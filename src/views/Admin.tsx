@@ -1,106 +1,147 @@
 import { useMemo, useState } from 'react'
-import { Banknote, CircleAlert, MessageCircle, RotateCcw, CalendarDays, TrendingUp, HelpCircle } from 'lucide-react'
+import { Banknote, ChevronLeft, ChevronRight, MessageCircle, RotateCcw, HelpCircle } from 'lucide-react'
 import {
-  COURTS, POLICIES, WEEK_ORDER, actions, addDays, fmtDay, fromIso, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
-  TIMES, iso, type UnpaidPolicy,
+  COURTS, POLICIES, WEEK_ORDER, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
+  iso, isOverdue, paidAmount, type UnpaidPolicy,
 } from '../store'
-import { CountUp, Ring, initials, useReveal, waLink } from '../ui'
+import { CountUp, initials, useReveal, waLink } from '../ui'
+import { CourtProgress } from '../fx'
+
+type Debt = { bookingId: string; group: string; date: string; time: string; i: number }
+type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 export default function Admin() {
   const { bookings, payments, settings } = useStore()
   const [tab, setTab] = useState<'deben' | 'agenda' | 'ajustes'>('deben')
-  const ref = useReveal<HTMLDivElement>([tab])
+  const [week, setWeek] = useState(0)
+  const [open, setOpen] = useState<string | null>(null)
+  const ref = useReveal<HTMLDivElement>([tab, week])
   const each = share(settings)
-  const ws = startOfWeek()
-  const today = new Date()
+  const ws = addDays(startOfWeek(), week * 7)
 
   const data = useMemo(() => {
     const occ = bookings.flatMap((b) => occurrencesInWeek(b, ws).map((date) => ({ b, date, n: paidCount(payments, b, date) })))
-    const collected = occ.reduce((s, o) => s + o.n * each, 0)
+    const collected = occ.reduce((s, o) => s + o.b.players.reduce((t, _, i) => t + paidAmount(payments[payKey(o.b.id, o.date, i)], settings), 0), 0)
     const expected = occ.length * 4 * each
-    const debtors = occ
-      .filter((o) => fromIso(o.date) <= today)
-      .flatMap((o) => o.b.players.map((p, i) => ({ ...o, p, i })).filter((x) => !payments[payKey(x.b.id, x.date, x.i)]))
-    const slotsWeek = COURTS.length * TIMES.length * 7
-    return { occ, collected, expected, debtors, complete: occ.filter((o) => o.n === 4).length, occupancy: Math.round((occ.length / slotsWeek) * 100) }
+    // Deuda vencida: fechas cuyo plazo de pago ya pasó, agrupada por jugador
+    const map = new Map<string, Debtor>()
+    for (const o of occ) {
+      if (!isOverdue(o.date, o.b.time, settings)) continue
+      o.b.players.forEach((p, i) => {
+        if (payments[payKey(o.b.id, o.date, i)]) return
+        const k = `${p.name}|${p.phone}`
+        if (!map.has(k)) map.set(k, { name: p.name, phone: p.phone, i, debts: [] })
+        map.get(k)!.debts.push({ bookingId: o.b.id, group: o.b.group, date: o.date, time: o.b.time, i })
+      })
+    }
+    const debtors = [...map.values()].sort((a, b) => b.debts.length - a.debts.length)
+    const debtCount = debtors.reduce((n, d) => n + d.debts.length, 0)
+    return { occ, collected, expected, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings, payments, each])
+  }, [bookings, payments, settings, week])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
-  const fmtPct = useMemo(() => (n: number) => `${n}%`, [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
+  const weekLabel = week === 0 ? 'Esta semana' : week === -1 ? 'Semana pasada' : week === 1 ? 'Semana que viene' : `Semana del ${fmtDay(iso(ws))}`
 
   return (
     <div ref={ref} className="view admin">
       <header className="view-head" data-anim>
         <h1 className="view-title">Panel de Vivi</h1>
-        <p className="muted">Semana del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
+        <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
       </header>
+
+      <div className="week-nav" data-anim>
+        <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
+        <strong aria-live="polite">{weekLabel}</strong>
+        <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
+      </div>
 
       <div className="kpis" data-anim>
         <div className="kpi kpi-main">
-          <small>Cobrado esta semana</small>
+          <small>Cobrado</small>
           <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
           <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
         <div className="kpi">
-          <CircleAlert size={18} />
-          <strong><CountUp value={data.debtors.length * each} format={fmtMoney} /></strong>
+          <strong><CountUp value={data.debtCount * each} format={fmtMoney} /></strong>
           <small>Deuda vencida</small>
         </div>
         <div className="kpi">
-          <CalendarDays size={18} />
-          <strong><CountUp value={data.complete} format={fmtInt} />/{data.occ.length}</strong>
-          <small>Turnos con los 4 pagos</small>
+          <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.occ.length}</span></strong>
+          <small>Turnos confirmados</small>
         </div>
         <div className="kpi">
-          <TrendingUp size={18} />
-          <strong><CountUp value={data.occupancy} format={fmtPct} /></strong>
-          <small>Ocupación con turnos fijos</small>
+          <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
+          <small>Grupos con turno fijo</small>
         </div>
       </div>
 
-      <div className="tabs" role="tablist" data-anim>
+      <div className="tabs" role="tablist" aria-label="Secciones del panel" data-anim
+        onKeyDown={(e) => {
+          const order = ['deben', 'agenda', 'ajustes'] as const
+          const i = order.indexOf(tab)
+          const n = e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'ArrowLeft' ? (i + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1
+          if (n < 0) return
+          e.preventDefault()
+          setTab(order[n])
+          requestAnimationFrame(() => document.getElementById(`tab-${order[n]}`)?.focus())
+        }}>
         {(['deben', 'agenda', 'ajustes'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+          <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)}>
             {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'agenda' ? 'Agenda' : 'Ajustes'}
           </button>
         ))}
       </div>
 
       {tab === 'deben' && (
-        <section data-anim>
+        <section data-anim role="tabpanel" id="panel-deben" aria-labelledby="tab-deben">
           {data.debtors.length === 0 ? (
-            <p className="empty">Nadie debe nada. Semana perfecta.</p>
+            <p className="empty">Nadie debe nada esta semana.</p>
           ) : (
             <ul className="debtors">
-              {data.debtors.map((d) => (
-                <li key={`${d.b.id}${d.date}${d.i}`} className="card">
-                  <span className="avatar" data-i={d.i}>{initials(d.p.name)}</span>
-                  <div className="pname">
-                    <strong>{d.p.name}</strong>
-                    <small>{d.b.group}, {fmtDay(d.date)} a las {d.b.time}</small>
-                  </div>
-                  <strong className="owe">{money(each)}</strong>
-                  <div className="row-actions">
-                    <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${d.p.name}`}
-                      href={waLink(d.p.phone, `Hola ${d.p.name.split(' ')[0]}, te recordamos que quedó pendiente tu parte del turno del ${fmtDay(d.date)} (${money(each)}). ¡Gracias!`)}>
-                      <MessageCircle size={18} />
-                    </a>
-                    <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.pay(d.b.id, d.date, d.i, 'efectivo')}>
-                      <Banknote size={16} /> Cobré en efectivo
+              {data.debtors.map((d) => {
+                const k = `${d.name}|${d.phone}`
+                const total = d.debts.length * each
+                const fechas = d.debts.map((x) => fmtDay(x.date)).join(', ')
+                return (
+                  <li key={k} className="card">
+                    <span className="avatar" data-i={d.i}>{initials(d.name)}</span>
+                    <button className="pname debtor-toggle" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>
+                      <strong>{d.name}</strong>
+                      <small>{d.debts.length === 1 ? `${d.debts[0].group}, ${fmtDay(d.debts[0].date)} ${d.debts[0].time}` : `${d.debts.length} fechas: ${fechas}`}</small>
                     </button>
-                  </div>
-                </li>
-              ))}
+                    <strong className="owe">{money(total)}</strong>
+                    <div className="row-actions">
+                      <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${d.name}`}
+                        href={waLink(d.phone, `Hola ${d.name.split(' ')[0]}, te recordamos que quedó pendiente tu parte del turno (${fechas}): ${money(total)}. ¡Gracias!`)}>
+                        <MessageCircle size={18} />
+                      </a>
+                      <button className="btn btn-sm btn-ghost-dark" onClick={() => d.debts.forEach((x) => actions.pay(x.bookingId, x.date, x.i, 'efectivo'))}>
+                        <Banknote size={16} /> Cobré en efectivo
+                      </button>
+                    </div>
+                    {open === k && d.debts.length > 1 && (
+                      <ul className="debt-detail">
+                        {d.debts.map((x) => (
+                          <li key={x.bookingId + x.date}>
+                            <span>{x.group} · {fmtDay(x.date)} {x.time}</span>
+                            <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.pay(x.bookingId, x.date, x.i, 'efectivo')}>Cobrar {money(each)}</button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
       )}
 
       {tab === 'agenda' && (
-        <section data-anim className="agenda">
+        <section data-anim className="agenda" role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda">
           {WEEK_ORDER.map((wd) => {
             const date = iso(addDays(ws, (wd + 6) % 7))
             const items = data.occ.filter((o) => o.date === date).sort((a, b) => a.b.time.localeCompare(b.b.time))
@@ -115,12 +156,7 @@ export default function Admin() {
                       <strong>{o.b.group}</strong>
                       <small>{COURTS.find((c) => c.id === o.b.courtId)!.name}</small>
                     </div>
-                    <div className="mini-players">
-                      {o.b.players.map((p, i) => (
-                        <span key={i} className={`dot ${payments[payKey(o.b.id, o.date, i)] ? 'ok' : ''}`} title={p.name} />
-                      ))}
-                    </div>
-                    <Ring n={o.n} size={44} />
+                    <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((p) => initials(p.name))} size={40} />
                   </div>
                 ))}
               </div>
@@ -130,12 +166,11 @@ export default function Admin() {
       )}
 
       {tab === 'ajustes' && (
-        <section data-anim className="settings">
+        <section data-anim className="settings" role="tabpanel" id="panel-ajustes" aria-labelledby="tab-ajustes">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
-            <input type="number" inputMode="numeric" min={0} step={1000} value={settings.pricePerSlot}
-              onChange={(e) => actions.settings({ pricePerSlot: Math.max(0, Number(e.target.value) || 0) })} />
-            <em className="hint">Cada jugador paga {money(each)}.</em>
+            <PriceInput value={settings.pricePerSlot} />
+            <em className="hint">Cada jugador paga {money(each)}. Los pagos ya hechos mantienen su monto.</em>
           </label>
 
           <fieldset className="policy">
@@ -167,3 +202,21 @@ export default function Admin() {
   )
 }
 
+
+/** Precio con validación: se aplica recién cuando es un número razonable (múltiplo de 4 para dividir parejo). */
+function PriceInput({ value }: { value: number }) {
+  const [draft, setDraft] = useState(String(value))
+  const n = Number(draft)
+  const err = !Number.isFinite(n) || n < 1000 ? 'Ingresá un precio de al menos $1.000.' : n % 4 ? 'Usá un precio divisible por 4 para que la división sea pareja.' : ''
+  return (
+    <>
+      <input type="number" inputMode="numeric" min={1000} step={1000} value={draft} aria-invalid={!!err} aria-describedby={err ? 'err-price' : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          const v = Number(e.target.value)
+          if (Number.isFinite(v) && v >= 1000 && v % 4 === 0) actions.settings({ pricePerSlot: v })
+        }} />
+      {err && <em className="field-err" id="err-price">{err}</em>}
+    </>
+  )
+}

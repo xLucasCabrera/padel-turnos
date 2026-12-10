@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import confetti from 'canvas-confetti'
 import { Check, ChevronLeft, ChevronRight, CreditCard, Loader2, MessageCircle, ShieldCheck } from 'lucide-react'
-import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, type FixedBooking } from '../store'
+import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, isOverdue, type FixedBooking, type Settings } from '../store'
 import { Sheet, initials, reduced, useReveal, waLink } from '../ui'
 import { CourtProgress } from '../fx'
 import { getPalette } from '../theme'
@@ -13,7 +13,8 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
   const { bookings, payments, settings } = useStore()
   const [week, setWeek] = useState(0)
   const [target, setTarget] = useState<Target | null>(null)
-  const b = bookings.find((x) => x.id === bookingId) ?? bookings[0]
+  // Sin turno elegido: el último que reservó el usuario, o el primero de ejemplo
+  const b = bookings.find((x) => x.id === bookingId) ?? [...bookings].reverse().find((x) => x.createdAt) ?? bookings[0]
   const ref = useReveal<HTMLDivElement>([b?.id, week])
   if (!b) return <div className="view"><p>No hay turnos todavía.</p></div>
 
@@ -48,7 +49,7 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
             <div className="occ-head">
               <div>
                 <h2>{fmtDay(date)}</h2>
-                <span className={`badge ${n === 4 ? 'ok' : 'warn'}`}>{n === 4 ? 'Confirmado' : `Faltan ${4 - n}`}</span>
+                <StatusBadge n={n} overdue={isOverdue(date, b.time, settings)} settings={settings} />
               </div>
               <CourtProgress paid={b.players.map((_, i) => !!payments[payKey(b.id, date, i)])} names={b.players.map((x) => initials(x.name))} size={70} />
             </div>
@@ -80,7 +81,7 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
         )
       })}
 
-      <Checkout target={target} amount={share(settings)} onClose={() => setTarget(null)} />
+      <Checkout key={target ? payKey(target.b.id, target.date, target.idx) : 'none'} target={target} amount={share(settings)} onClose={() => setTarget(null)} />
     </div>
   )
 }
@@ -89,6 +90,8 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
   const { payments } = useStore()
   const [stage, setStage] = useState<'idle' | 'processing' | 'done'>('idle')
   const check = useRef<HTMLDivElement>(null)
+  const timer = useRef<number>()
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   useLayoutEffect(() => {
     if (stage !== 'done' || !check.current || reduced()) return
@@ -99,11 +102,12 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
   if (!target) return null
   const { b, date, idx } = target
   const p = b.players[idx]
-  const close = () => { setStage('idle'); onClose() }
+  // Cerrar durante "Procesando" cancela el pago: no quedan pagos fantasma
+  const close = () => { clearTimeout(timer.current); setStage('idle'); onClose() }
 
   const pay = () => {
     setStage('processing')
-    setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       const before = paidCount(payments, b, date)
       actions.pay(b.id, date, idx)
       setStage('done')
@@ -134,10 +138,21 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
             <svg viewBox="0 0 24 24" width="44" height="44"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="40" /></svg>
           </div>
           <h3>{nowComplete ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
-          <p className="muted">{nowComplete ? 'Pagaron los 4. Nos vemos en la cancha.' : `Faltan ${4 - paidCount(payments, b, date)} para confirmar el turno.`}</p>
+          <p className="muted">{nowComplete ? 'Pagaron los 4. Nos vemos en la cancha.' : (4 - paidCount(payments, b, date) === 1 ? 'Falta 1 para confirmar el turno.' : `Faltan ${4 - paidCount(payments, b, date)} para confirmar el turno.`)}</p>
           <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver</button>
         </div>
       )}
     </Sheet>
   )
+}
+
+/** Estado de una fecha según los pagos, el plazo y la política del club. */
+function StatusBadge({ n, overdue, settings }: { n: number; overdue: boolean; settings: Settings }) {
+  if (n === 4) return <span className="badge ok">Confirmado</span>
+  const falta = 4 - n === 1 ? 'Falta 1' : `Faltan ${4 - n}`
+  if (!overdue) return <span className="badge warn">{falta}</span>
+  if (settings.policy === 'release') return <span className="badge bad">Liberado: no pagaron a tiempo</span>
+  if (settings.policy === 'cover' && n > 0)
+    return <span className="badge warn">Cubren los que pagaron: {money(Math.ceil(((4 - n) * share(settings)) / n))} c/u</span>
+  return <span className="badge bad">Vencido · {falta.toLowerCase()}</span>
 }

@@ -23,11 +23,12 @@ export type Settings = {
   policy: UnpaidPolicy
   deadlineHours: number
 }
-type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo' }
+type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo'; amount?: number }
 type State = {
   bookings: FixedBooking[]
   payments: Record<string, Payment> // `${bookingId}|${fecha}|${jugador}`
   settings: Settings
+  seededWeek?: string // semana en la que se generaron los pagos de ejemplo
 }
 
 export const COURTS = [
@@ -94,21 +95,30 @@ function seed(): State {
     { id: 'b5', courtId: 'c2', weekdays: [6], time: '17:00', group: 'Sábado Mixto', createdAt: '', players: [P('Vale R.', '11 5555-0501'), P('Gonza P.', '11 5555-0502'), P('Meli S.', '11 5555-0503'), P('Lucho K.', '11 5555-0504')] },
     { id: 'b6', courtId: 'c3', weekdays: [4], time: '20:00', group: 'Jueves Picante', createdAt: '', players: [P('Emi C.', '11 5555-0601'), P('Santi O.', '11 5555-0602'), P('Bruno H.', '11 5555-0603'), P('Maxi N.', '11 5555-0604')] },
   ]
-  // Pagos de ejemplo: casi todos pagaron, algunos deben
+  const settings: Settings = { pricePerSlot: 48000, policy: 'keep', deadlineHours: 24 }
+  return { bookings, payments: demoPayments(bookings, settings), settings, seededWeek: iso(startOfWeek()) }
+}
+
+const SEED_IDS = new Set(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
+/** Pagos de ejemplo creíbles: semanas pasadas pagas, esta semana con algunos deudores. */
+function demoPayments(bookings: FixedBooking[], settings: Settings): State['payments'] {
   const payments: State['payments'] = {}
   const owe = new Set(['b1:2', 'b2:3', 'b4:1'])
-  const ws = startOfWeek()
-  for (const b of bookings) {
-    for (const date of occurrencesInWeek(b, ws)) {
-      const future = fromIso(date) > new Date()
-      b.players.forEach((_, i) => {
-        // Fechas pasadas: pagaron todos menos los deudores. Futuras: van pagando de a poco.
-        const paid = future ? (i + fromIso(date).getDate()) % 4 !== 0 : !owe.has(`${b.id}:${i}`)
-        if (paid) payments[`${b.id}|${date}|${i}`] = { paidAt: new Date().toISOString(), method: i === 3 ? 'efectivo' : 'mercadopago' }
-      })
+  const amount = Math.round(settings.pricePerSlot / 4)
+  const now = new Date()
+  for (const k of [-3, -2, -1, 0]) {
+    const ws = addDays(startOfWeek(), k * 7)
+    for (const b of bookings.filter((x) => SEED_IDS.has(x.id))) {
+      for (const date of occurrencesInWeek(b, ws)) {
+        const future = fromIso(date) > now
+        b.players.forEach((_, i) => {
+          const paid = k < 0 ? true : future ? (i + fromIso(date).getDate()) % 4 !== 0 : !owe.has(`${b.id}:${i}`)
+          if (paid) payments[`${b.id}|${date}|${i}`] = { paidAt: now.toISOString(), method: i === 3 ? 'efectivo' : 'mercadopago', amount }
+        })
+      }
     }
   }
-  return { bookings, payments, settings: { pricePerSlot: 48000, policy: 'keep', deadlineHours: 24 } }
+  return payments
 }
 
 export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
@@ -122,7 +132,16 @@ const subs = new Set<() => void>()
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const s = JSON.parse(raw) as State
+      const ok = s && Array.isArray(s.bookings) && s.payments && typeof s.payments === 'object' && s.settings && typeof s.settings.pricePerSlot === 'number'
+      if (ok) {
+        // Si cambió la semana, se regeneran los pagos de ejemplo (los pagos reales de la demo se conservan)
+        const wk = iso(startOfWeek())
+        if (s.seededWeek !== wk) return { ...s, payments: { ...demoPayments(s.bookings, s.settings), ...s.payments }, seededWeek: wk }
+        return s
+      }
+    }
   } catch {}
   return seed()
 }
@@ -148,7 +167,7 @@ export const actions = {
     return nb
   },
   pay(bookingId: string, date: string, idx: number, method: Payment['method'] = 'mercadopago') {
-    set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method } } })
+    set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method, amount: share(state.settings) } } })
   },
   settings(patch: Partial<Settings>) {
     set({ ...state, settings: { ...state.settings, ...patch } })
@@ -165,4 +184,30 @@ export function slotOwner(bookings: FixedBooking[], courtId: string, weekday: nu
 
 export function paidCount(payments: State['payments'], b: FixedBooking, date: string) {
   return b.players.reduce((n, _, i) => n + (payments[payKey(b.id, date, i)] ? 1 : 0), 0)
+}
+
+/** Monto efectivamente cobrado en un pago (guardado al pagar; si es viejo, el precio actual). */
+export const paidAmount = (p: Payment | undefined, s: Settings) => (p ? p.amount ?? share(s) : 0)
+
+/** Fecha y hora de un turno concreto. */
+export const slotDate = (date: string, time: string) => {
+  const d = fromIso(date)
+  const [h, m] = time.split(':').map(Number)
+  d.setHours(h, m, 0, 0)
+  return d
+}
+/** ¿Ya venció el plazo para pagar esta fecha? */
+export const isOverdue = (date: string, time: string, s: Settings, now = new Date()) =>
+  slotDate(date, time).getTime() - s.deadlineHours * 3600_000 <= now.getTime()
+
+/** Normaliza un celular argentino a 10 dígitos (código de área + número), o null si no es válido. */
+export function normPhone(raw: string) {
+  let d = raw.replace(/\D/g, '')
+  if (d.startsWith('54')) d = d.slice(2)
+  if (d.startsWith('9') && d.length === 11) d = d.slice(1)
+  if (d.startsWith('0')) d = d.slice(1)
+  // 11 15 5555 0101 → 11 5555 0101
+  const m = d.match(/^(\d{2,4})15(\d{6,8})$/)
+  if (m && (m[1] + m[2]).length === 10) d = m[1] + m[2]
+  return d.length === 10 ? d : null
 }

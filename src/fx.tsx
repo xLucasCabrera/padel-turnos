@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { reduced } from './ui'
 
-const GLYPHS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789:'
+const GLYPHS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉ0123456789:'
 
 /**
  * Marcador de paletas (split-flap) como el de un club o una estación.
@@ -20,18 +20,24 @@ export function Flap({ text, size = 'lg', className = '' }: { text: string; size
     const first = prev.current === ''
     prev.current = text
     if (reduced()) { tiles.forEach((t, i) => (t.querySelector('b')!.textContent = chars[i])); return }
+    // Como un cartel de paletas real: cada ficha avanza en orden por el abecedario hasta la letra nueva
     const tweens = tiles.map((tile, i) => {
       const b = tile.querySelector('b')!
       const target = chars[i]
-      if (target === ' ') { b.textContent = ' '; return null }
-      const steps = 4 + Math.floor(Math.random() * 5) + (first ? 3 : 0)
+      const from = b.textContent ?? ' '
+      if (from === target && !first) return null
+      let k = GLYPHS.indexOf(from); if (k < 0) k = 0
+      const steps = first ? 3 + (i % 3) : 3 + Math.floor(Math.random() * 3)
       let n = 0
       return gsap.fromTo(tile, { rotateX: 0 }, {
-        rotateX: -90, duration: 0.05, ease: 'power1.in', repeat: steps * 2 - 1, yoyo: true,
-        delay: i * 0.035,
+        rotateX: -80, duration: 0.06, ease: 'power2.in', repeat: steps * 2 - 1, yoyo: true,
+        delay: i * 0.03,
         onRepeat() {
           n++
-          if (n % 2 === 1) b.textContent = n >= steps * 2 - 1 ? target : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
+          if (n % 2 === 1) {
+            k = (k + 1) % GLYPHS.length
+            b.textContent = n >= steps * 2 - 1 ? target : GLYPHS[k]
+          }
         },
         onComplete() { b.textContent = target; gsap.set(tile, { rotateX: 0 }) },
       })
@@ -76,11 +82,11 @@ export function CourtProgress({ paid, names, size = 132 }: { paid: boolean[]; na
     paid.forEach((p, i) => {
       if (p && !last.current[i] && !reduced()) {
         const q = svg.querySelector(`[data-q="${i}"]`)
-        gsap.fromTo(q, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.55)' })
+        gsap.fromTo(q, { opacity: 0, scale: 0.8, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'expo.out' })
       }
     })
     if (n === 4 && last.current.filter(Boolean).length < 4 && !reduced()) {
-      gsap.fromTo(svg, { scale: 1 }, { scale: 1.08, duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.out' })
+      gsap.fromTo(svg, { scale: 1 }, { scale: 1.05, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' })
     }
     last.current = paid
   }, [paid, n])

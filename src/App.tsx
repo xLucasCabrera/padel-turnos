@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
@@ -13,26 +13,54 @@ const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
   { id: 'admin', label: 'Panel', Icon: LayoutDashboard },
 ]
 
-const fromHash = (): View => {
-  const h = location.hash.replace('#', '') as View
-  return NAV.some((n) => n.id === h) ? h : 'home'
+// El hash guarda la vista y, en Pagar, el turno abierto: #pay-b123
+const fromHash = (): { view: View; booking: string | null } => {
+  const [v, ...rest] = location.hash.replace('#', '').split('-')
+  const view = (NAV.some((n) => n.id === v) ? v : 'home') as View
+  return { view, booking: view === 'pay' && rest.length ? rest.join('-') : null }
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(fromHash)
-  const [bookingId, setBookingId] = useState<string | null>(null)
+  const [view, setView] = useState<View>(() => fromHash().view)
+  const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
+  const setBookingId = (id: string) => {
+    setBookingIdState(id)
+    history.replaceState(null, '', `#pay-${id}`)
+  }
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
-    const on = () => setView(fromHash())
+    const on = () => {
+      const h = fromHash()
+      setView(h.view)
+      if (h.booking) setBookingIdState(h.booking)
+    }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
 
-  const go = (v: View) => {
-    if (v !== view) location.hash = v
+  const go = (v: View, booking?: string) => {
+    const h = booking ? `${v}-${booking}` : v
+    if (location.hash.replace('#', '') !== h) location.hash = h
     window.scrollTo({ top: 0 })
   }
+
+  // Al cambiar de vista, el foco va al título (lectores de pantalla y teclado)
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return }
+    const h1 = document.querySelector<HTMLElement>('main h1')
+    if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
+  }, [view])
+
+  // Barra superior: transparente sobre la portada, con fondo al bajar
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > window.innerHeight * 0.5)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [view])
 
   useEffect(() => {
     if (!toast) return
@@ -42,11 +70,11 @@ export default function App() {
 
   return (
     <div className={`app v-${view}`}>
-      <header className="topbar">
+      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
         <button className="brand" onClick={() => go('home')} aria-label="Vivi Pádel, inicio">
           <span className="brand-ball" aria-hidden /> Vivi <b>Pádel</b>
         </button>
-        <nav className="topnav" aria-label="Secciones">
+        <nav className="topnav" aria-label="Secciones (barra superior)">
           {NAV.map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
           ))}
@@ -56,13 +84,13 @@ export default function App() {
       <main>
         {view === 'home' && <Home go={go} />}
         {view === 'book' && (
-          <Book onBooked={(id) => { setBookingId(id); setToast('¡Turno reservado! Ahora cada uno paga su parte.'); go('pay') }} />
+          <Book onBooked={(id) => { setBookingIdState(id); setToast('¡Turno reservado! Ahora cada uno paga su parte.'); go('pay', id) }} />
         )}
         {view === 'pay' && <Pay bookingId={bookingId} setBookingId={setBookingId} />}
         {view === 'admin' && <Admin />}
       </main>
 
-      <nav className="tabbar" aria-label="Secciones">
+      <nav className="tabbar" aria-label="Secciones (barra inferior)">
         {NAV.map(({ id, label, Icon }) => (
           <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
             <Icon size={22} strokeWidth={view === id ? 2.4 : 1.8} />

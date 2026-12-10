@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import gsap from 'gsap'
 import { X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { normPhone } from './store'
 
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -43,37 +45,53 @@ export function CountUp({ value, format }: { value: number; format: (n: number) 
   return <span ref={el}>{format(0)}</span>
 }
 
-/** Hoja inferior (bottom sheet) con animación de entrada/salida. */
+/** Hoja inferior (bottom sheet): se monta en <body>, atrapa el foco y lo devuelve al cerrar. */
+let sheetSeq = 0
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null)
+  const id = useRef(`sheet-${++sheetSeq}`)
+  const close = useRef(onClose)
+  close.current = onClose
   useLayoutEffect(() => {
     if (!open || !wrap.current) return
     const panel = wrap.current.querySelector('.sheet')
     const bg = wrap.current.querySelector('.sheet-bg')
     if (reduced()) return
-    gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power1.out' })
-    gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: 'expo.out' })
+    gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' })
+    gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' })
   }, [open])
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
+    const prev = document.activeElement as HTMLElement | null
+    const root = document.getElementById('root')
+    root?.setAttribute('inert', '')
     document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [open, onClose])
+    const panel = wrap.current?.querySelector<HTMLElement>('.sheet')
+    const first = panel?.querySelector<HTMLElement>('input, select, button:not(.sheet-close)') ?? panel?.querySelector<HTMLElement>('button')
+    first?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      root?.removeAttribute('inert')
+      document.body.style.overflow = ''
+      prev?.focus?.({ preventScroll: true })
+    }
+  }, [open])
   if (!open) return null
-  return (
-    <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="sheet-bg" onClick={onClose} />
+  return createPortal(
+    <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current}>
+      <div className="sheet-bg" onClick={onClose} aria-hidden />
       <div className="sheet">
-        <div className="sheet-grip" />
+        <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
-          <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
+          <h3 id={id.current}>{title}</h3>
+          <button className="icon-btn sheet-close" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
         </div>
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -99,4 +117,4 @@ export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('')
 
 export const waLink = (phone: string, text: string) =>
-  `https://wa.me/549${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
+  `https://wa.me/549${normPhone(phone) ?? phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`

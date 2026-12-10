@@ -104,6 +104,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
     renderer.outputColorSpace = THREE.SRGBColorSpace
     el.appendChild(renderer.domElement)
 
+    const ctx = gsap.context(() => {}) // agrupa todas las animaciones de la escena para matarlas al salir
     const scene = new THREE.Scene()
     scene.fog = new THREE.Fog(0x000000, 32, 75)
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200)
@@ -242,8 +243,10 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       const m = r.material as THREE.MeshBasicMaterial
       m.color.set(color ?? getPalette().accent)
       gsap.killTweensOf([r.scale, m])
-      gsap.fromTo(r.scale, { x: 0.5, y: 0.5 }, { x: 4, y: 4, duration: 0.7, ease: 'expo.out' })
-      gsap.fromTo(m, { opacity: 0.9 }, { opacity: 0, duration: 0.7, ease: 'power2.out' })
+      ctx.add(() => {
+        gsap.fromTo(r.scale, { x: 0.5, y: 0.5 }, { x: 4, y: 4, duration: 0.7, ease: 'expo.out' })
+        gsap.fromTo(m, { opacity: 0.9 }, { opacity: 0, duration: 0.7, ease: 'power2.out' })
+      })
     }
 
     /* ── Jugadores como marcadores de transmisión: aro en el piso, varilla y pin con inicial ── */
@@ -268,7 +271,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       return { g, ring, disc, pin, home, side: sd, i }
     })
     const hitFx = (pl: P) => {
-      gsap.fromTo(pl.pin.scale, { x: 0.9, y: 0.9 }, { x: 0.62, y: 0.62, duration: 0.5, ease: 'back.out(3)' })
+      ctx.add(() => gsap.fromTo(pl.pin.scale, { x: 0.9, y: 0.9 }, { x: 0.62, y: 0.62, duration: 0.4, ease: 'expo.out' }))
       spawnRing(pl.g.position.x, pl.g.position.z, 0.03, false, getPalette().players[pl.i])
     }
 
@@ -316,7 +319,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       const accent = getPalette().accent
       glassPanels.filter((g) => g.end === end && g.mesh.rotation.y === 0 && Math.abs(g.mesh.position.x - x) < 1.4).forEach((g) => {
         g.mat.color.set(accent)
-        gsap.fromTo(g.mat, { opacity: 0.45 }, { opacity: 0.08, duration: 0.6, ease: 'power2.out', onComplete: () => { g.mat.color.set(0xcfe3ff) } })
+        ctx.add(() => gsap.fromTo(g.mat, { opacity: 0.45 }, { opacity: 0.08, duration: 0.6, ease: 'power2.out', onComplete: () => { g.mat.color.set(0xcfe3ff) } }))
       })
       spawnRing(x, end * (HALF_L - 0.03), y, true)
     }
@@ -485,13 +488,16 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       gsap.killTweensOf(cam)
       startCuts?.kill()
       clearInterval(cutTimer)
-      renderer.dispose()
+      ctx.revert()
       scene.traverse((o) => {
         const m = o as THREE.Mesh
         m.geometry?.dispose?.()
-        const mat = m.material as THREE.Material | THREE.Material[] | undefined
-        ;(Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose())
+        const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | THREE.Material[] | undefined
+        ;(Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => { (x as { map?: THREE.Texture | null }).map?.dispose(); x.dispose() })
       })
+      glowTex.dispose(); mt.dispose(); netTex.dispose()
+      renderer.forceContextLoss()
+      renderer.dispose()
       renderer.domElement.remove()
       api.current = null
     }

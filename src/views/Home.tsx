@@ -3,7 +3,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, Check } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
-import Court3D from '../Court3D'
+import { lazy, Suspense } from 'react'
+const Court3D = lazy(() => import('../Court3D'))
 import { useStore, share, money } from '../store'
 import type { View } from '../App'
 
@@ -28,15 +29,16 @@ export default function Home({ go }: { go: (v: View) => void }) {
   useEffect(() => {
     const el = root.current
     if (!el) return
-    let first = true
+    const wipe = el.querySelector('.cut-wipe')
+    let t: gsap.core.Tween | undefined
     const on = (e: Event) => {
       setShot((e as CustomEvent<string>).detail)
-      if (first) { first = false; return }
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      gsap.fromTo('.cut-wipe', { xPercent: -120 }, { xPercent: 420, duration: 0.45, ease: 'power2.inOut' })
+      t?.kill()
+      t = gsap.fromTo(wipe, { xPercent: -120 }, { xPercent: 420, duration: 0.45, ease: 'power2.inOut' })
     }
     el.addEventListener('shot', on)
-    return () => el.removeEventListener('shot', on)
+    return () => { el.removeEventListener('shot', on); t?.kill() }
   }, [])
 
   // El marcador va rotando días y horarios
@@ -68,7 +70,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       const counter = { n: 0 }
       const countEl = root.current!.querySelector('.story-count') as HTMLElement
       SQUAD.forEach((_, i) => {
-        st.fromTo(`.sq-${i}`, { opacity: 0.18, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 1.5 + i * 0.45)
+        st.fromTo(`.sq-${i}`, { opacity: 0.18, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'power3.out' }, 1.5 + i * 0.45)
           .fromTo(`.sq-${i} .sq-fill`, { scaleY: 0 }, { scaleY: 1, duration: 0.35, ease: 'power2.out' }, 1.55 + i * 0.45)
           .fromTo(`.sq-${i} .sq-pay`, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25 }, 1.7 + i * 0.45)
           .to(counter, { n: i + 1, duration: 0.2, onUpdate: () => { countEl.textContent = `${Math.round(counter.n)}` } }, 1.7 + i * 0.45)
@@ -114,7 +116,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
           </div>
         </div>
 
-        <Court3D scrollTrigger=".hero" />
+        <Suspense fallback={<div className="court3d" />}><Court3D scrollTrigger=".hero" /></Suspense>
         <div className="cut-wipe" aria-hidden />
         <div className="bug" aria-hidden>
           <span className="bug-live"><i /> En vivo</span>
@@ -175,7 +177,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       </section>
 
       <section className="finale">
-        <div className="finale-board"><Flap text="NOS VEMOS" size="sm" /><Flap text="EN LA CANCHA" size="sm" /></div>
+        <div className="finale-board"><Flap text="NOS VEMOS" size="sm" className="accent" /><Flap text="EN LA CANCHA" size="sm" className="accent" /></div>
         <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
           Ver horarios libres <ArrowRight size={20} />
         </button>
