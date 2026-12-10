@@ -3,7 +3,8 @@ import gsap from 'gsap'
 import confetti from 'canvas-confetti'
 import { Check, ChevronLeft, ChevronRight, CreditCard, Loader2, MessageCircle, ShieldCheck } from 'lucide-react'
 import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, type FixedBooking } from '../store'
-import { Ring, Sheet, initials, reduced, useReveal, waLink } from '../ui'
+import { Sheet, initials, reduced, useReveal, waLink } from '../ui'
+import { CourtProgress } from '../fx'
 
 type Target = { b: FixedBooking; date: string; idx: number }
 
@@ -48,7 +49,7 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
                 <h2>{fmtDay(date)}</h2>
                 <span className={`badge ${n === 4 ? 'ok' : 'warn'}`}>{n === 4 ? 'Confirmado' : `Faltan ${4 - n}`}</span>
               </div>
-              <Ring n={n} />
+              <CourtProgress paid={b.players.map((_, i) => !!payments[payKey(b.id, date, i)])} names={b.players.map((x) => initials(x.name))} size={70} />
             </div>
             <ul className="plist">
               {b.players.map((p, i) => {
@@ -106,7 +107,7 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
       actions.pay(b.id, date, idx)
       setStage('done')
       if (before === 3 && !reduced()) {
-        confetti({ particleCount: 140, spread: 80, origin: { y: 0.7 }, colors: ['#D7FF3B', '#3D7BFF', '#ffffff'] })
+        confetti({ particleCount: 160, spread: 90, origin: { y: 0.7 }, colors: ['#e6f23c', '#38e0c8', '#ff7a59', '#b18cff', '#ffffff'], zIndex: 100 })
       }
     }, 1300)
   }

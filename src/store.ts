@@ -96,14 +96,14 @@ function seed(): State {
   ]
   // Pagos de ejemplo: casi todos pagaron, algunos deben
   const payments: State['payments'] = {}
-  const owe = new Set(['b1:2', 'b2:1', 'b2:3', 'b3:0', 'b4:2', 'b6:1', 'b6:3', 'b5:2'])
+  const owe = new Set(['b1:2', 'b2:3', 'b4:1'])
   const ws = startOfWeek()
   for (const b of bookings) {
     for (const date of occurrencesInWeek(b, ws)) {
       const future = fromIso(date) > new Date()
       b.players.forEach((_, i) => {
         // Fechas pasadas: pagaron todos menos los deudores. Futuras: van pagando de a poco.
-        const paid = future ? (i + fromIso(date).getDate()) % 3 !== 0 : !owe.has(`${b.id}:${i}`)
+        const paid = future ? (i + fromIso(date).getDate()) % 4 !== 0 : !owe.has(`${b.id}:${i}`)
         if (paid) payments[`${b.id}|${date}|${i}`] = { paidAt: new Date().toISOString(), method: i === 3 ? 'efectivo' : 'mercadopago' }
       })
     }
@@ -116,7 +116,7 @@ export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'vivi-padel-demo-v1'
+const KEY = 'vivi-padel-demo-v2'
 let state: State = load()
 const subs = new Set<() => void>()
 function load(): State {
