@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, Check } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
+import Court3D from '../Court3D'
 import { useStore, share, money } from '../store'
 import type { View } from '../App'
 
@@ -21,6 +22,22 @@ export default function Home({ go }: { go: (v: View) => void }) {
   const { settings } = useStore()
   const root = useRef<HTMLDivElement>(null)
   const [k, setK] = useState(0)
+  const [shot, setShot] = useState('Cámara 1 · General')
+
+  // Cartel de transmisión: muestra la cámara activa y pasa una cortina en cada corte
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    let first = true
+    const on = (e: Event) => {
+      setShot((e as CustomEvent<string>).detail)
+      if (first) { first = false; return }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      gsap.fromTo('.cut-wipe', { xPercent: -120 }, { xPercent: 420, duration: 0.45, ease: 'power2.inOut' })
+    }
+    el.addEventListener('shot', on)
+    return () => el.removeEventListener('shot', on)
+  }, [])
 
   // El marcador va rotando días y horarios
   useEffect(() => {
@@ -36,39 +53,8 @@ export default function Home({ go }: { go: (v: View) => void }) {
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
       tl.from('.h-kicker > *', { y: 30, opacity: 0, duration: 0.9, stagger: 0.08 })
         .from('.h-board', { y: 40, opacity: 0, duration: 1 }, 0.15)
-        .from('.arena', { rotateX: 30, y: 120, opacity: 0, duration: 1.8 }, 0.2)
-        .from('.glass', { scaleY: 0, duration: 1.1, stagger: 0.08 }, 0.9)
+        .from('.court3d', { opacity: 0, duration: 1.6, ease: 'power2.out' }, 0)
         .from('.h-sub, .h-cta', { y: 24, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.7)
-
-      /* 2 · Pelota: pica en el piso, rebota en el vidrio del fondo y vuelve */
-      const arenaEl = root.current!.querySelector('.arena') as HTMLElement
-      const W = () => arenaEl.offsetWidth
-      const H = () => arenaEl.offsetHeight
-      const ball = gsap.timeline({ repeat: -1, delay: 1.6, defaults: { ease: 'none' } })
-      ball
-        .set(['.ball3', '.shadow3'], { x: () => W() * 0.5, y: () => H() * 0.85 })
-        .set('.ball3', { z: 90 })
-        // saque hacia el fondo, pica en el piso
-        .to(['.ball3', '.shadow3'], { y: () => H() * 0.28, x: () => W() * 0.35, duration: 1.1 })
-        .to('.ball3', { z: 4, duration: 1.1, ease: 'power2.in' }, '<')
-        // sube y va contra el vidrio del fondo
-        .to(['.ball3', '.shadow3'], { y: () => H() * 0.02, x: () => W() * 0.3, duration: 0.45 })
-        .to('.ball3', { z: 70, duration: 0.45, ease: 'power2.out' }, '<')
-        .to('.glass-back', { '--hit': 1, duration: 0.1, yoyo: true, repeat: 1 }, '>-0.08')
-        // vuelve a la otra punta
-        .to(['.ball3', '.shadow3'], { y: () => H() * 0.85, x: () => W() * 0.5, duration: 1.5, ease: 'power1.inOut' })
-        .to('.ball3', { z: 90, duration: 1.5, ease: 'sine.out' }, '<')
-
-      /* 3 · Parallax con el dedo o el mouse: la cancha se inclina */
-      const arena = root.current!.querySelector('.arena-tilt') as HTMLElement
-      const rx = gsap.quickTo(arena, 'rotationX', { duration: 0.9, ease: 'power3.out' })
-      const rz = gsap.quickTo(arena, 'rotationZ', { duration: 0.9, ease: 'power3.out' })
-      const onMove = (e: PointerEvent) => {
-        rz((e.clientX / innerWidth - 0.5) * -12)
-        rx(-(e.clientY / innerHeight - 0.5) * 8)
-      }
-      window.addEventListener('pointermove', onMove)
-      gsap.to('.arena-tilt', { rotationZ: '+=6', duration: 6, ease: 'sine.inOut', yoyo: true, repeat: -1 })
 
       /* 4 · Historia con scroll: un turno, cuatro jugadores, cuatro pagos */
       const st = gsap.timeline({
@@ -95,7 +81,6 @@ export default function Home({ go }: { go: (v: View) => void }) {
       /* 5 · Pasos: aparecen una sola vez */
       gsap.from('.step', { y: 60, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: '.steps-grid', start: 'top 85%' } })
 
-      return () => window.removeEventListener('pointermove', onMove)
     })
     return () => mm.revert()
   }, [])
@@ -106,7 +91,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
     <div ref={root} className="home">
       {/* ───────── PORTADA ───────── */}
       <section className="hero">
-        <div className="hero-floodlights" aria-hidden><i /><i /></div>
+        <div className="hero-veil" aria-hidden />
         <div className="hero-copy">
           <h1 className="h-kicker">
             <span>Tu cancha,</span> <span>todos los</span>
@@ -129,26 +114,12 @@ export default function Home({ go }: { go: (v: View) => void }) {
           </div>
         </div>
 
-        <div className="arena-stage" aria-hidden>
-          <div className="arena-tilt">
-            <div className="arena">
-              <div className="cl cl-out" />
-              <div className="cl cl-svc1" />
-              <div className="cl cl-svc2" />
-              <div className="cl cl-ctr" />
-              <div className="net" />
-              <div className="glass glass-back" />
-              <div className="glass glass-front" />
-              <div className="glass glass-side glass-l1" />
-              <div className="glass glass-side glass-r1" />
-              <div className="glass glass-side glass-l2" />
-              <div className="glass glass-side glass-r2" />
-              <div className="mesh mesh-l" />
-              <div className="mesh mesh-r" />
-              <div className="shadow3" />
-              <div className="ball3" />
-            </div>
-          </div>
+        <Court3D scrollTrigger=".hero" />
+        <div className="cut-wipe" aria-hidden />
+        <div className="bug" aria-hidden>
+          <span className="bug-live"><i /> En vivo</span>
+          <span className="bug-court">Cancha 1</span>
+          <span className="bug-cam">{shot}</span>
         </div>
       </section>
 

@@ -51,7 +51,8 @@ export function Flap({ text, size = 'lg', className = '' }: { text: string; size
   )
 }
 
-export const PLAYER_COLORS = ['#e6f23c', '#38e0c8', '#ff7a59', '#b18cff']
+/** Colores de jugador como variables CSS: cambian solos con la paleta. */
+export const PLAYER_COLORS = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)']
 
 /**
  * La cancha vista desde arriba, dividida en 4 cuartos: uno por jugador.
@@ -91,7 +92,7 @@ export function CourtProgress({ paid, names, size = 132 }: { paid: boolean[]; na
       {quads.map((q, i) => (
         <g key={i}>
           {paid[i] && (
-            <rect data-q={i} x={q.x + 2} y={q.y + 2} width={qw - 4} height={qh - 4} rx="4" fill={PLAYER_COLORS[i]} className="cp-q" />
+            <rect data-q={i} x={q.x + 2} y={q.y + 2} width={qw - 4} height={qh - 4} rx="4" style={{ fill: PLAYER_COLORS[i] }} className="cp-q" />
           )}
           {names && (
             <text x={q.x + qw / 2} y={q.y + qh / 2} textAnchor="middle" dominantBaseline="central" className={`cp-name ${paid[i] ? 'on' : ''}`}>

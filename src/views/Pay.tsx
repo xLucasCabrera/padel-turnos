@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, CreditCard, Loader2, MessageCircle, S
 import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, type FixedBooking } from '../store'
 import { Sheet, initials, reduced, useReveal, waLink } from '../ui'
 import { CourtProgress } from '../fx'
+import { getPalette } from '../theme'
 
 type Target = { b: FixedBooking; date: string; idx: number }
 
@@ -107,7 +108,7 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
       actions.pay(b.id, date, idx)
       setStage('done')
       if (before === 3 && !reduced()) {
-        confetti({ particleCount: 160, spread: 90, origin: { y: 0.7 }, colors: ['#e6f23c', '#38e0c8', '#ff7a59', '#b18cff', '#ffffff'], zIndex: 100 })
+        confetti({ particleCount: 160, spread: 90, origin: { y: 0.7 }, colors: [...getPalette().players, '#ffffff'], zIndex: 100 })
       }
     }, 1300)
   }
