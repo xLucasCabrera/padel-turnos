@@ -1,1 +1,28 @@
-# padel-turnos
+# Vivi Pádel · Turnos fijos
+
+Demo de reservas para el club: turnos fijos semanales (ej. lunes y jueves 20:00) para un grupo de 4,
+donde **cada jugador paga su parte por separado** y el turno se confirma cuando pagan los 4.
+Incluye el panel de la dueña con quién debe, la agenda y los ajustes.
+
+> Demo: los pagos son simulados y los datos se guardan en el navegador (localStorage).
+
+## Correr
+
+```bash
+npm install
+npm run dev          # desarrollo
+npm run build        # producción en dist/
+npm run build:single # un solo index.html para compartir
+```
+
+## Stack
+React 18 + TypeScript + Vite, GSAP para animaciones, lucide-react para íconos.
+
+## Pendiente con la clienta
+- Qué pasa si uno de los 4 no paga (en Ajustes hay tres políticas para elegir).
+- Precio real del turno y plazo de pago.
+- Integración real con Mercado Pago (un link de pago por jugador y fecha, o débito automático semanal).
+
+## Skills incluidas
+En `.claude/skills`: frontend-design (Anthropic), gsap-* (GreenSock), ui-ux-pro-max, emil-design-eng,
+mobile-native, web-design-guidelines y las de Laplace (frontend y QA).
