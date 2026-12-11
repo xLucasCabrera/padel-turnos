@@ -100,12 +100,13 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   }
 
   return (
-    <div ref={ref} className="view">
+    <div ref={ref} className="view v-book">
       <header className="view-head" data-anim>
         <h1 className="view-title">Elegí tu horario</h1>
         <p className="muted">Se repite todas las semanas en los días que marques.</p>
       </header>
 
+      <h2 className="label label-court" data-anim>Cancha</h2>
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
         <div className="seg-pill" />
         {COURTS.map((c) => (
@@ -157,7 +158,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
                 aria-label={taken ? `${t} ocupado` : `${t} libre`}
               >
                 <span className="slot-t">{t}</span>
-                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : <span className="sr-only">Libre</span>}</span>
+                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : <span className="sr-only">Libre</span>}</span>
               </button>
             ))}
           </div>
