@@ -6,7 +6,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
 import { lazy, Suspense } from 'react'
 const Court3D = lazy(() => import('../Court3D'))
-import { useStore, share, money, slotOwner, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking } from '../store'
+import { useStore, share, money, slotOwner, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking } from '../store'
 import { reduced } from '../ui'
 import type { View } from '../App'
 
@@ -20,7 +20,7 @@ function freeBoard(bookings: FixedBooking[]) {
     // Se va cambiando de horario de un día al otro para que el marcador no repita siempre el mismo
     const order = [...WANTED.slice(n % 3), ...WANTED.slice(0, n % 3)]
     for (const t of order) {
-      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t))
+      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t) && !CLASSES.some((k) => k.courtId === x.id && k.weekday === wd && k.time === t))
       if (c) { out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time: t, court: c.name }); break }
     }
   })

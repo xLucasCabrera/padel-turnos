@@ -1,16 +1,18 @@
 import logoDark from './assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard } from 'lucide-react'
+import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard, GraduationCap } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
 import Admin from './views/Admin'
+import Classes from './views/Classes'
 import { actions, cleanCode, fmtCode, unpackGroup } from './store'
 
-export type View = 'home' | 'book' | 'pay' | 'admin'
+export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
 const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
   { id: 'home', label: 'Inicio', Icon: HomeIcon },
   { id: 'book', label: 'Reservar', Icon: CalendarPlus },
+  { id: 'clases', label: 'Clases', Icon: GraduationCap },
   { id: 'pay', label: 'Pagar', Icon: Wallet },
   { id: 'admin', label: 'Panel', Icon: LayoutDashboard },
 ]
@@ -135,6 +137,7 @@ export default function App() {
           <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', code) }} />
         )}
         {view === 'pay' && <Pay bookingRef={bookingId} setBookingRef={setBookingId} />}
+        {view === 'clases' && <Classes />}
         {view === 'admin' && <Admin />}
       </main>
 

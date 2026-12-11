@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
 
@@ -34,7 +34,7 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function Movements() {
   const store = useStore()
-  const { bookings, payments, settings, log, singles } = store
+  const { bookings, payments, settings, log, singles, signups } = store
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind | 'todo'>('todo')
   const [group, setGroup] = useState('all')
@@ -63,12 +63,19 @@ export function Movements() {
         text: x.name,
       })
     }
+    for (const [key, list] of Object.entries(signups)) {
+      const [classId, day] = key.split('|'); const k = CLASSES.find((c) => c.id === classId)
+      list.forEach((p, i) => {
+        if (!p.payment) return
+        moves.push({ id: `${key}|${i}`, at: new Date(p.payment.paidAt), kind: p.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: p.payment.amount ?? classPrice(settings), group: 'Clase', slot: `${k ? k.level.toLowerCase() : ''} ${fmtDay(day)} ${k?.time ?? ''}`.trim(), text: p.name })
+      })
+    }
     for (const e of log) {
       const b = e.bookingId ? byId.get(e.bookingId) : undefined
       moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${timeOn(b, e.date)}` : undefined })
     }
     return moves.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, settings, log, singles])
+  }, [bookings, payments, settings, log, singles, signups])
 
   const list = useMemo(() => {
     const days = PERIODS.find((x) => x.id === period)!.days
@@ -176,7 +183,7 @@ export function Movements() {
                     <strong>{m.text}</strong>
                     <span className="move-meta">
                       <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}</small>
-                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.group === 'Turno suelto' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
+                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.group === 'Turno suelto' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
                     </span>
                   </div>
                   {m.amount > 0 && <strong className="move-amount">+{money(m.amount)}</strong>}

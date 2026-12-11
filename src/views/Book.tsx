@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, Lock, Plus } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
@@ -44,7 +44,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   // Ocupado por otro turno fijo o por un turno suelto ya vendido en ese día y horario
   const takenOn = (d: number, t: string) => {
     const today = iso(new Date())
-    return !!slotOwner(bookings, court, d, t) || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d)
+    return !!slotOwner(bookings, court, d, t) || CLASSES.some((k) => k.courtId === court && k.weekday === d && k.time === t) || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d)
   }
   const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps

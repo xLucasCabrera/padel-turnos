@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
-  iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, type Debt, type UnpaidPolicy,
+  iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
 import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
@@ -72,8 +72,9 @@ export default function Admin() {
     }
     Object.values(payments).forEach((p) => add(p, each))
     store.singles.forEach((x) => add(x.payment, x.price))
+    Object.values(store.signups).forEach((l) => l.forEach((x) => add(x.payment, x.payment?.amount ?? 0)))
     return { cash, mp }
-  }, [payments, store.singles, each])
+  }, [payments, store.singles, store.signups, each])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -196,6 +197,11 @@ export default function Admin() {
             <em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. Un precio nuevo rige desde dentro de 3 días; lo ya pagado y lo que está por jugarse no cambia.</em>
           </label>
 
+          <label className="field">
+            <span>Precio de la clase (1 hora, por persona)</span>
+            <ClassPriceInput key={classPrice(settings)} value={classPrice(settings)} />
+          </label>
+
           <fieldset className="policy">
             <legend>Si a la hora límite el turno no está pago…</legend>
             {(Object.keys(POLICIES) as UnpaidPolicy[]).map((k) => (
@@ -241,6 +247,20 @@ function PriceInput({ value }: { value: number }) {
         onBlur={() => { if (!err && n !== value) actions.settings({ pricePerSlot: n }) }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
       {err && <em className="field-err" id="err-price">{err}</em>}
+    </>
+  )
+}
+
+function ClassPriceInput({ value }: { value: number }) {
+  const [draft, setDraft] = useState<number | ''>(value)
+  const n = draft === '' ? 0 : draft
+  const err = n < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
+  return (
+    <>
+      <MoneyInput value={draft} onChange={setDraft} aria-invalid={!!err} aria-describedby={err ? 'err-cprice' : undefined}
+        onBlur={() => { if (!err && n !== value) actions.settings({ classPrice: n }) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+      {err && <em className="field-err" id="err-cprice" role="alert">{err}</em>}
     </>
   )
 }

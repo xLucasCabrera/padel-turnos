@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ban, Banknote, CalendarPlus, ChevronLeft, ChevronRight, CreditCard, Lock, Trash2, X } from 'lucide-react'
 import {
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
-  slotDate, useStore, type FixedBooking, type Payment,
+  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, type FixedBooking, type Payment,
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps } from '../ui'
 import { CourtProgress } from '../fx'
@@ -44,7 +44,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
     const left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth
     if (left < row.scrollLeft + 8 || right > row.scrollLeft + row.clientWidth - 40) row.scrollLeft = Math.max(0, left - (row.clientWidth - on.offsetWidth) / 2)
   }, [day])
-  const countOn = (d: string) => occ.filter((o) => o.date === d).length + singles.filter((x) => x.date === d).length + blocks.filter((x) => x.date === d).length
+  const countOn = (d: string) => occ.filter((o) => o.date === d).length + CLASSES.filter((k) => k.weekday === fromIso(d).getDay()).length + singles.filter((x) => x.date === d).length + blocks.filter((x) => x.date === d).length
 
   return (
     <section className="agenda">
@@ -85,6 +85,18 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
               )}
             </div>
           ) })),
+          ...CLASSES.filter((k) => k.weekday === fromIso(date).getDay() && !blockAt(blocks, k.courtId, date, k.time)).map((k) => {
+            const people = store.signups[classKey(k.id, date)] ?? []
+            const owe = people.filter((p) => !p.payment).length
+            const late = owe > 0 && slotDate(date, k.time) <= new Date()
+            return { t: k.time, k: `k${k.id}`, el: (
+              <div key={`k${k.id}`} className={`agenda-item card class-row ${late ? 'due' : ''}`}>
+                <span className="time">{k.time}</span>
+                <div className="pname"><strong>Clase de {k.level.toLowerCase()}</strong><small>{courtName(k.courtId)} · profe {k.coach} · {people.length}/{k.capacity} anotados{owe ? <> · <span className={late ? 'due-text' : ''}>{owe} sin pagar</span></> : ''}</small></div>
+                <PayDots paid={Array.from({ length: k.capacity }, (_, i) => !!people[i]?.payment)} />
+              </div>
+            ) }
+          }),
           ...blocks.filter((x) => x.date === date).map((x) => ({ t: x.times[0], k: x.id, el: (
             <div key={x.id} className="agenda-item card blocked">
               <span className="time"><Lock size={16} /></span>
@@ -344,7 +356,7 @@ export function Occupancy() {
 
 /* ───────────── Caja del día ───────────── */
 export function CashDay() {
-  const { bookings, payments, singles, closes, settings } = useStore()
+  const { bookings, payments, singles, closes, settings, signups } = useStore()
   const [date, setDate] = useState(todayIso())
   const [counted, setCounted] = useState<number | ''>('')
   const [reopenDay, setReopenDay] = useState('')
@@ -359,10 +371,17 @@ export function CashDay() {
     }
     for (const x of singles) {
       if (!x.payment || iso(new Date(x.payment.paidAt)) !== date) continue
-      out.push({ id: x.id, at: new Date(x.payment.paidAt), name: x.name, what: `Turno suelto · ${courtName(x.courtId)} ${x.time}`, method: x.payment.method, amount: x.payment.amount ?? x.price })
+      out.push({ id: x.id, at: new Date(x.payment.paidAt), name: x.name, what: `Turno suelto · ${courtName(x.courtId)} ${fmtDay(x.date)} ${x.time}`, method: x.payment.method, amount: x.payment.amount ?? x.price })
+    }
+    for (const [key, list] of Object.entries(signups)) {
+      const [classId, day] = key.split('|'); const k = CLASSES.find((c) => c.id === classId)
+      list.forEach((p, i) => {
+        if (!p.payment || iso(new Date(p.payment.paidAt)) !== date) return
+        out.push({ id: `${key}|${i}`, at: new Date(p.payment.paidAt), name: p.name, what: `Clase${k ? ` de ${k.level.toLowerCase()}` : ''} · ${fmtDay(day)} ${k?.time ?? ''}`, method: p.payment.method, amount: p.payment.amount ?? classPrice(settings) })
+      })
     }
     return out.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, singles, date, settings])
+  }, [bookings, payments, singles, signups, date, settings])
   const cash = items.reduce((n, x) => n + (x.method === 'efectivo' ? x.amount : 0), 0)
   const mp = items.reduce((n, x) => n + (x.method === 'mercadopago' ? x.amount : 0), 0)
   const closed = closes.find((c) => c.date === date)
