@@ -113,7 +113,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
             <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
               Reservar turno fijo <ArrowRight size={20} />
             </button>
-            <button className="btn btn-ghost btn-lg" onClick={() => go('pay')}>Pagar mi parte</button>
+            <button className="btn btn-ghost btn-lg" onClick={() => go('pay')}>Ya tengo turno</button>
           </div>
         </div>
 
