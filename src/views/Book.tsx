@@ -5,6 +5,8 @@ import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, i
 import { Sheet, initials, reduced, useReveal } from '../ui'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
+// Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
+const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + 90; return `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
@@ -111,7 +113,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         <div className="seg-pill" />
         {COURTS.map((c) => (
           <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}) }}>
-            <strong>{c.name}</strong><small>{c.kind}</small>
+            <span className="seg-k">Cancha</span>{' '}<strong>{c.name.replace(/^Cancha\s*/, '')}</strong>{' '}<small>{c.kind}</small>
           </button>
         ))}
       </div>
@@ -155,10 +157,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
                 disabled={taken}
                 aria-pressed={current === t}
                 onClick={() => pick(t)}
-                aria-label={taken ? `${t} ocupado` : `${t} libre`}
+                aria-label={taken ? `${t} ocupado` : `${t} libre, hasta ${endOf(t)}`}
               >
                 <span className="slot-t">{t}</span>
-                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : <span className="sr-only">Libre</span>}</span>
+                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : <span className="slot-end">hasta {endOf(t)}</span>}</span>
               </button>
             ))}
           </div>

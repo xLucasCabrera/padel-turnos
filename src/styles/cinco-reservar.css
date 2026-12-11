@@ -79,3 +79,40 @@
   .v-book .slot.taken .slot-t { font-size: 26px; }
   .v-book .day { min-height: 52px; font-size: 20px; }
 }
+
+/* P3-01 Canchas como marcador: "CANCHA" chico arriba, el número grande en condensada y el tipo en mayúscula chica;
+   esquinas rectas y filetes finos entre canchas (Book.tsx separa "Cancha" del número) */
+.v-book .seg { border-radius: 2px !important; padding: 3px; }
+.v-book .seg-pill { border-radius: 2px !important; top: 3px; bottom: 3px; }
+.v-book .seg button { min-height: 0; padding: 7px 4px 8px; gap: 0; border-radius: 2px !important; line-height: 1; }
+.v-book .seg button + button::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line-2); }
+.v-book .seg button[aria-pressed='true']::before, .v-book .seg button[aria-pressed='true'] + button::before { opacity: 0; }
+.v-book .seg .seg-k { font-family: var(--display); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-2); }
+.v-book .seg button strong { font-size: 34px; font-weight: 800; line-height: .92; margin: 1px 0 1px; font-variant-numeric: tabular-nums; }
+.v-book .seg button small { font-family: var(--display); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.v-book .seg button[aria-pressed='true'] .seg-k { color: var(--on-night-2); }
+.v-book .seg button[aria-pressed='true'] small { color: #fff; }
+
+/* P3-02 Cada horario libre dice hasta qué hora es ("HASTA 09:30"): todas las chapas quedan en dos renglones
+   parejos (hora grande + renglón chico), igual que la elegida y la ocupada */
+.v-book .slot { justify-content: center; }
+.v-book .slot:not(.taken):not(.on) .slot-s { display: flex; margin-top: 4px; font-family: var(--display); font-weight: 700; font-size: 13px;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.v-book .slot:not(.taken):not(.on) .slot-t { font-size: 28px; }
+.v-book .slot.on .slot-t { font-size: 30px; }
+@media (min-width: 900px) { .v-book .slot:not(.taken):not(.on) .slot-t { font-size: 32px; } .v-book .slot.on .slot-t { font-size: 34px; } }
+
+/* P3-03 Barra "Continuar" como zócalo de TV: arriba el antetítulo en lima ("CANCHA 1 · TODAS LAS SEMANAS"),
+   abajo el día y la hora grandes; y un filete que la separa de la barra de pestañas */
+.v-book .dock > div { flex-direction: column-reverse; gap: 3px; }
+.v-book .dock small { font-family: var(--display); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); line-height: 1.1; }
+.v-book .dock strong { font-size: 24px; }
+@media (max-width: 899px) { .v-book .dock { border-bottom: 1px solid color-mix(in oklab, var(--night), white 18%); } }
+@media (max-width: 340px) { .v-book .dock small { font-size: 12px; letter-spacing: .04em; } .v-book .dock strong { font-size: 21px; } }
+
+/* P3-04 Horario ocupado un poco más legible (la hora tenía poco contraste, sobre todo en escritorio) */
+.v-book .slot.taken .slot-t { color: color-mix(in oklab, var(--ink) 62%, white); }
+.v-book .slot.taken .slot-s { color: color-mix(in oklab, var(--ink) 70%, white); }
+
+/* P3-05 Escritorio: aire abajo de la grilla para que la barra fija de Continuar no tape la última fila */
+@media (min-width: 900px) { .v-book:has(.dock.show) { padding-bottom: 120px; } }

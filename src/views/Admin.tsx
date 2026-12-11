@@ -98,6 +98,8 @@ export default function Admin() {
         <div className="kpi kpi-main">
           <small>Cobrado</small>
           <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
+          {/* P3-01 Porcentaje cobrado, como marcador */}
+          <span className="kpi-pct" aria-hidden>{Math.min(100, Math.round((data.collected / Math.max(1, data.expected)) * 100))}<small>%</small></span>
           <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
@@ -108,6 +110,8 @@ export default function Admin() {
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
           <small>Turnos fijos confirmados</small>
+          {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
+          <div className="bar kpi-line" aria-hidden><span style={{ width: `${(data.complete / Math.max(1, data.live.length)) * 100}%` }} /></div>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
@@ -117,7 +121,7 @@ export default function Admin() {
 
       <div className="acc-list">
         <Section id="deben" icon={AlertCircle} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
-          summary={debt.debtors.length ? `${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'} · ${money(debt.total)} vencido` : 'Nada vencido al día de hoy'}>
+          summary={debt.debtors.length ? <><b>{debt.debtors.length}</b> {debt.debtors.length === 1 ? 'persona' : 'personas'} · <b>{money(debt.total)}</b> vencido</> : 'Nada vencido al día de hoy'}>
           {debt.debtors.length === 0 ? (
             <p className="empty">Nadie debe nada vencido al día de hoy.</p>
           ) : (
@@ -164,12 +168,12 @@ export default function Admin() {
         </Section>
 
         <Section id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
-          summary={`${data.occ.length + data.weekSingles.length} turnos · ${weekLabel.toLowerCase()}`}>
+          summary={<><b>{data.occ.length + data.weekSingles.length}</b> turnos · {weekLabel.toLowerCase()}</>}>
           <Agenda ws={ws} occ={data.occ} />
         </Section>
 
         <Section id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
-          summary={`Hoy ${money(today.cash + today.mp)} · ${money(today.cash)} efectivo`}>
+          summary={<>Hoy <b>{money(today.cash + today.mp)}</b> · {money(today.cash)} efectivo</>}>
           <CashDay />
         </Section>
 
@@ -179,7 +183,7 @@ export default function Admin() {
         </Section>
 
         <Section id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
-          summary={`${bookings.length} grupos con turno fijo`}>
+          summary={<><b>{bookings.length}</b> grupos con turno fijo</>}>
           <Groups />
         </Section>
 
@@ -189,7 +193,7 @@ export default function Admin() {
         </Section>
 
         <Section id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
-          summary={`${money(settings.pricePerSlot)} el turno · ${POLICIES[settings.policy].title.toLowerCase()}`}>
+          summary={<><b>{money(settings.pricePerSlot)}</b> el turno · {POLICIES[settings.policy].title.toLowerCase()}</>}>
           <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
@@ -266,7 +270,7 @@ function ClassPriceInput({ value }: { value: number }) {
 }
 
 function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children }: {
-  id: string; icon: typeof AlertCircle; title: string; summary: string; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode
+  id: string; icon: typeof AlertCircle; title: string; summary: React.ReactNode; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode
 }) {
   // El contenido se queda montado mientras se cierra, y la altura se anima (sin saltos de lo que está abajo)
   const [mounted, setMounted] = useState(open)

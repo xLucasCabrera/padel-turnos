@@ -58,3 +58,36 @@
 
 /* P2-05 "Pagó" de la agenda como sello recto con borde verde marca (antes era texto suelto) */
 .admin .agenda-item .paid-chip { padding: 4px 8px; border: 1.5px solid var(--brand); border-radius: 2px !important; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; }
+
+/* P3-01 Cobrado como marcador: porcentaje grande en lima arriba a la derecha y barra recta (sin puntas redondas) */
+.admin .kpis .kpi-main { position: relative; }
+.admin .kpis .kpi-pct { position: absolute; top: 18px; right: 20px; font-family: var(--display); font-weight: 800; font-size: clamp(34px, 10vw, 46px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.admin .kpis .kpi-pct small { font-size: .55em; color: var(--accent); margin-left: 1px; }
+.admin .kpis .kpi-main .bar { height: 8px; border-radius: 0; background: rgba(255,255,255,.16); }
+.admin .kpis .kpi-main .bar span { border-radius: 0; background: var(--accent); }
+
+/* P3-02 "Turnos fijos confirmados": filete de avance verde marca al pie de la celda (6 de 10 se ve sin leer) */
+.admin .kpis .kpi { position: relative; }
+.admin .kpis .kpi .kpi-line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; margin: 0; border-radius: 0; background: var(--line); }
+.admin .kpis .kpi .kpi-line span { border-radius: 0; background: var(--brand); }
+
+/* P3-03 Resúmenes con la cifra clave resaltada en condensada (74 turnos, $ 1.245.000, 6 grupos): se leen como zócalo */
+.admin .acc-title small b { font-family: var(--display); font-weight: 800; font-size: 1.2em; line-height: 1; letter-spacing: .01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.admin .acc.bad .acc-title small b { color: inherit; }
+.admin .acc.open > .acc-h .acc-title small b { color: #fff; }
+
+/* P3-04 Selector de semana de la cabecera: flechas en casilleros rectos separados por filete, como el resto del panel */
+.admin .admin-bar .week-nav { padding: 0; border-radius: 2px; gap: 0; }
+.admin .admin-bar .week-nav > .icon-btn { width: 48px; height: 48px; border-radius: 0 !important; flex: none; }
+.admin .admin-bar .week-nav > .icon-btn:first-child { border-right: 1px solid rgba(255,255,255,.18); }
+.admin .admin-bar .week-nav > .icon-btn:last-child { border-left: 1px solid rgba(255,255,255,.18); color: var(--accent); }
+.admin .admin-bar .week-nav > .icon-btn:first-child { color: var(--accent); }
+.admin .admin-bar .week-pick { border-radius: 0; }
+.admin .admin-bar .week-pick strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 20px; }
+
+/* P3-05 Caja del día abierta con el mismo idioma que los números de arriba: casilleros rectos (2 px),
+   "EFECTIVO EN CAJA" en condensada lima como "COBRADO" y el día del selector en condensada mayúscula */
+.admin .cash .week-nav, .admin .cash .card, .admin .cash .week-nav .icon-btn { border-radius: 2px !important; }
+.admin .cash .week-nav > strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 20px; }
+.admin .cash .cash-main small { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 16px; color: var(--accent) !important; }
+.admin .cash .cash-totals .card:not(.cash-main) small { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 14px; }
