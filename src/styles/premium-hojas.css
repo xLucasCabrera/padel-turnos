@@ -1,1 +1,22 @@
 /* Pasadas premium: hojas (bloques PR<n>-xx) */
+
+/* PR3-01 Arrastrar para cerrar: la manija y la cabecera negra son el lugar para agarrar la hoja.
+   La manija se ve un poco más y su zona de toque es de 44 px (la rayita sola era de 4 px). */
+@media (max-width: 899px) {
+  .sheet-wrap .sheet-head { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .sheet-wrap .sheet-head .sheet-close { cursor: pointer; }
+  .sheet-wrap .sheet-grip { display: block; width: 44px; background: rgba(255,255,255,.5); touch-action: none; cursor: grab; }
+  .sheet-wrap .sheet-grip::before { content: ''; position: absolute; left: -12px; right: -12px; top: -8px; height: 44px; }
+  .sheet-wrap .sheet.is-dragging { cursor: grabbing; will-change: transform; }
+  .sheet-wrap .sheet.is-dragging .sheet-head, .sheet-wrap .sheet.is-dragging .sheet-grip { cursor: grabbing; }
+  .sheet-wrap .sheet.is-dragging .sheet-grip { background: var(--accent); }
+}
+
+/* PR3-02 Hoja de reserva, "Tus datos": el texto de ayuda ocupa el ancho entero (antes iba apretado en la mitad,
+   6 renglones) y el rótulo usa la condensada mayúscula de "Nombre del grupo"; lo mismo "Tu equipo". */
+.sheet .me-row > .hint { grid-column: 1 / -1; margin: 2px 0 0; max-width: 60ch; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.sheet .me-row > .field-err { margin-top: 0; }
+.sheet .me-row > legend, .sheet .team > .label { font-family: var(--display); font-weight: 800; font-size: 16px; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--ink); line-height: 1.15; }
+.sheet .me-row > legend .muted, .sheet .team > .label .muted { font-family: var(--body); font-weight: 600; font-size: 14px;
+  text-transform: none; letter-spacing: 0; color: var(--ink-2); }

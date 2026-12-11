@@ -35,20 +35,33 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         <p className="muted">Entrá con el código de tu grupo: ves qué falta pagar de cada turno, pagás tu parte o el turno entero.</p>
       </header>
       {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese grupo en este celular. Pedile a quien reservó que te pase el link completo (el botón de compartir de su grupo), o probá con K7P-2QM.</p>}
-      <CodeEntry onFound={(x) => setBookingRef(x.code)} />
-      {/* PR1: Pagar vacío con el mismo idioma que Reservar: cómo funciona en pasos y zócalo para quien no tiene grupo */}
-      <section className="pay-how" data-anim aria-labelledby="pay-how-t">
-        <h2 className="pay-how-t" id="pay-how-t">Cómo se paga</h2>
-        <ol>
-          <li><strong>Entrás con el código</strong><small>El que te pasó quien reservó</small></li>
-          <li><strong>Pagás tu parte</strong><small>O el turno entero, con Mercado Pago</small></li>
-          <li><strong>Turno confirmado</strong><small>Cuando están las 4 partes</small></li>
-        </ol>
-        <a className="pay-how-cta" href="#book">
-          <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno fijo</strong></span>
-          <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
-        </a>
-      </section>
+      {/* PR3: entrada de Pagar con el sistema de la app. El código va en un casillero de marcador y "Cómo se paga" es un
+          zócalo negro con la cancha de 4 partes (el hilo de toda la demo). En escritorio, los dos bloques lado a lado.
+          Mismo flujo: se entra con el código. */}
+      <div className="pay-entry">
+        <div className="pay-entry-main">
+          <CodeEntry onFound={(x) => setBookingRef(x.code)} />
+        </div>
+        <section className="pay-how" data-anim aria-labelledby="pay-how-t">
+          <div className="pay-how-top">
+            <div>
+              <small className="pay-how-k">1 turno · 4 partes</small>
+              <h2 className="pay-how-t" id="pay-how-t">Cómo se paga</h2>
+              <p className="pay-how-p">Cada jugador paga su parte por separado, desde su celular.</p>
+            </div>
+            <PartsCourt />
+          </div>
+          <ol>
+            <li><strong>Entrás con el código</strong><small>El que te pasó quien reservó</small></li>
+            <li><strong>Pagás tu parte</strong><small>O el turno entero, con Mercado Pago</small></li>
+            <li><strong>Turno confirmado</strong><small>Cuando están las 4 partes</small></li>
+          </ol>
+          <a className="pay-how-cta" href="#book">
+            <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno fijo</strong></span>
+            <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
+          </a>
+        </section>
+      </div>
     </div>
   )
 
@@ -226,6 +239,22 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
         </ScoreMoment>
       )}
     </Sheet>
+  )
+}
+
+/** PR3: la cancha vista de arriba con sus 4 partes, que se encienden de a una (decorativa: el texto la explica). */
+function PartsCourt() {
+  return (
+    <svg className="parts-court" viewBox="0 0 64 104" width="64" height="104" aria-hidden focusable="false">
+      <rect className="pc-bg" x="1" y="1" width="62" height="102" />
+      <rect className="pc-q" x="2" y="2" width="30" height="50" />
+      <rect className="pc-q" x="32" y="2" width="30" height="50" />
+      <rect className="pc-q" x="2" y="52" width="30" height="50" />
+      <rect className="pc-q" x="32" y="52" width="30" height="50" />
+      <path className="pc-l" d="M1.5 1.5h61v101h-61zM1.5 24h61M1.5 80h61M32 24v56" />
+      <path className="pc-net" d="M0 52h64" />
+      <g className="pc-n"><rect x="17" y="44" width="30" height="16" /><text x="32" y="52.5" textAnchor="middle">4/4</text></g>
+    </svg>
   )
 }
 

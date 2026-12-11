@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
-import { Sheet, initials, reduced, useReveal } from '../ui'
+import { Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -208,6 +208,17 @@ function BookSheet(p: {
   const me = p.players[0]
   const each = share({ pricePerSlot: p.price, policy: 'keep', deadlineHours: 0 })
   const [edit, setEdit] = useState<number | null>(null)
+  // PR3: al reservar, vibración corta (Android) y se saca el paso de la hoja del historial antes de ir a Pagar,
+  // así "atrás" desde el grupo vuelve a Reservar en un solo toque. Con datos incompletos sigue igual (marca los errores).
+  const busy = useRef(false)
+  const reserve = async () => {
+    const ok = !!p.group.trim() && !!me.name.trim() && !!normPhone(me.phone)
+    if (!ok) { p.onConfirm(); return }
+    if (busy.current) return
+    busy.current = true
+    buzz(10)
+    try { await releaseSheetHistory(); p.onConfirm() } finally { busy.current = false }
+  }
 
   // Invitar: con la agenda del celular si el navegador lo permite (Chrome en Android); si no, a mano
   const invite = async (i: number) => {
@@ -231,7 +242,7 @@ function BookSheet(p: {
     <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
       <div className="book-foot">
         <div><strong>{money(p.price)} <span>el turno</span></strong><small>Se paga antes de cada fecha · o {money(each)} cada uno</small></div>
-        <button className="btn btn-primary btn-lg" onClick={p.onConfirm}><Check size={20} /> Reservar</button>
+        <button className="btn btn-primary btn-lg" onClick={reserve}><Check size={20} /> Reservar</button>
       </div>
     }>
       <p className="sheet-summary">{p.summary}</p>
@@ -241,7 +252,7 @@ function BookSheet(p: {
           aria-invalid={err(!!p.group.trim())} aria-describedby={err(!!p.group.trim()) ? 'err-group' : undefined} />
         {err(!!p.group.trim()) && <em className="field-err" id="err-group">Poné un nombre para reconocer el turno.</em>}
       </label>
-      <fieldset className="player-row">
+      <fieldset className="player-row me-row">
         <legend>Tus datos <span className="muted">· sos el titular del turno</span></legend>
         <input value={me.name} onChange={(e) => upd(0, 'name', e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
           aria-label="Tu nombre" aria-invalid={err(!!me.name.trim())} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="name" />

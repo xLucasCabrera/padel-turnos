@@ -1,1 +1,78 @@
 /* Pasadas premium: instalar (bloques PR<n>-xx) */
+/* PR3-01 (index.html + main.tsx) Instalable: manifest, íconos y metas de iPhone. Sin CSS acá. */
+/* PR3-02 (index.html) Pantalla de arranque negra con el logo: el CSS va en el <style> de index.html porque tiene
+   que estar antes de que cargue el JS. */
+
+/* PR3-03 Pagar vacío: el código se escribe en un casillero de marcador (negro, letra lima en condensada, con la
+   línea fina al medio de las fichas del cartel de la portada). El rojo solo si el código no existe. */
+.v-pay .code-form .code-input {
+  min-height: 76px; border: 0; border-radius: 2px !important; color: var(--accent); caret-color: var(--accent);
+  background: linear-gradient(to bottom, transparent calc(50% - .5px), rgba(255, 255, 255, .08) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), var(--night);
+  box-shadow: inset 0 -3px 0 var(--brand);
+}
+.v-pay .code-form .code-input::placeholder { color: color-mix(in oklab, var(--accent) 34%, var(--night)); opacity: 1; }
+.v-pay .code-form .code-input:focus { border: 0; outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: inset 0 -3px 0 var(--accent); }
+.v-pay .code-form .code-input[aria-invalid='true'] { box-shadow: inset 0 -3px 0 var(--due); }
+.v-pay .code-form .code-input[aria-invalid='true']:focus { outline-color: var(--due); }
+
+/* PR3-04 Pagar vacío: "Cómo se paga" pasa a ser un zócalo negro con filete lima (como la cabecera). Arriba, antetítulo
+   "1 TURNO · 4 PARTES" y la cancha vista de arriba; los pasos en blanco; abajo, la fila para ir a Reservar. */
+.v-pay .pay-entry .pay-how { position: relative; overflow: hidden; max-width: none; margin: 4px 0 8px; padding: 20px 18px 0; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 8px), var(--night); color: #fff;
+  box-shadow: inset 0 3px 0 var(--accent); }
+.v-pay .pay-how-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; margin-bottom: 16px; }
+.v-pay .pay-how-k { display: block; margin-bottom: 6px; font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.1;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.v-pay .pay-entry .pay-how-t { margin: 0; color: #fff; font-size: 30px; line-height: .95; }
+.v-pay .pay-how-p { margin: 8px 0 0; max-width: 30ch; font-size: 15px; line-height: 1.4; color: var(--on-night-2); }
+.v-pay .pay-entry .pay-how ol { border-top: 1px solid rgba(255, 255, 255, .14); }
+.v-pay .pay-entry .pay-how li { grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.v-pay .pay-entry .pay-how li:last-child { border-bottom: 0; }
+.v-pay .pay-entry .pay-how li::before { width: 30px; height: 30px; background: var(--night-2); color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-size: 18px; }
+.v-pay .pay-entry .pay-how li strong { color: #fff; }
+.v-pay .pay-entry .pay-how li small { color: var(--on-night-2); }
+/* La fila de Reservar ocupa todo el ancho del zócalo, apenas más clara, como la última línea de un gráfico de TV */
+.v-pay .pay-entry .pay-how-cta { margin: 6px -18px 0; padding: 12px 12px 12px 18px; background: var(--night-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
+@media (hover: hover) and (pointer: fine) { .v-pay .pay-entry .pay-how-cta:hover { background: var(--night-3); } }
+.v-pay .pay-entry .pay-how-cta:focus-visible { outline-offset: -3px; }
+
+/* PR3-05 La cancha de 4 partes: los cuartos se encienden de a uno desde la red hacia el fondo (barrido, sin fundido)
+   y al final aparece "4/4", como el contador del pago confirmado. Con "reducir movimiento" queda encendida y quieta. */
+.parts-court { flex: none; display: block; overflow: visible; margin-top: 2px; }
+.parts-court .pc-bg { fill: var(--night-2); }
+.parts-court .pc-q { fill: var(--brand); transform-box: fill-box; }
+.parts-court .pc-q:nth-of-type(-n+3) { transform-origin: 50% 100%; }
+.parts-court .pc-q:nth-of-type(n+4) { transform-origin: 50% 0; }
+.parts-court .pc-l { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.25; }
+.parts-court .pc-net { stroke: #fff; stroke-width: 2.5; }
+.parts-court .pc-n rect { fill: var(--night); }
+.parts-court .pc-n text { font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: .04em; fill: var(--accent); dominant-baseline: central; }
+@media (prefers-reduced-motion: no-preference) {
+  .parts-court .pc-q { animation: pc-on .26s cubic-bezier(.2, .8, .2, 1) both; }
+  .parts-court .pc-q:nth-of-type(2) { animation-delay: .45s; }
+  .parts-court .pc-q:nth-of-type(3) { animation-delay: .8s; }
+  .parts-court .pc-q:nth-of-type(4) { animation-delay: 1.15s; }
+  .parts-court .pc-q:nth-of-type(5) { animation-delay: 1.5s; }
+  .parts-court .pc-n { animation: pc-count 1.8s steps(1, end) both; }
+}
+@keyframes pc-on { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pc-count { from { opacity: 0; } to { opacity: 1; } }
+
+/* PR3-06 Escritorio y tablet: el código y el zócalo ocupan todo el ancho (antes 460 px y vacío a la derecha); desde
+   900 px van lado a lado con la misma altura, la fila de Reservar al pie del zócalo. */
+@media (min-width: 760px) {
+  .v-pay .pay-entry .code-form, .v-pay .pay-entry .mine { max-width: none; }
+}
+@media (min-width: 900px) {
+  .v-pay .pay-entry { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 24px; align-items: stretch; }
+  .v-pay .pay-entry-main { display: flex; flex-direction: column; }
+  .v-pay .pay-entry-main > .code-form { flex: 1 1 auto; display: flex; flex-direction: column; margin-bottom: 0; }
+  .v-pay .pay-entry-main > .code-form > .btn { margin-top: auto; }
+  .v-pay .pay-entry .code-form { padding: 24px; }
+  .v-pay .pay-entry .code-form .field > span { font-size: 18px; }
+  .v-pay .pay-entry .code-form .code-input { min-height: 104px; font-size: 48px !important; }
+  .v-pay .pay-entry-main > .mine { margin-top: 18px; }
+  .v-pay .pay-entry .pay-how { display: flex; flex-direction: column; margin: 0; }
+  .v-pay .pay-entry .pay-how-cta { margin-top: auto; }
+  .v-pay .pay-entry .pay-how ol { margin-bottom: 14px; }
+}

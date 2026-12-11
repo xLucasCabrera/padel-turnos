@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './theme'
+import { DEFAULT } from './theme'
+import logoDark from './assets/logo-dark.webp'
 import App from './App'
 import ErrorBoundary from './ErrorBoundary'
 import './styles.css'
@@ -19,3 +21,54 @@ import './styles/premium-cancha.css'
 import './styles/premium-escritorio.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
+
+/* PR3-01 Instalable como app. Todo va en un solo index.html, así que el manifest no es un archivo aparte: se arma acá
+ * con la dirección absoluta de la demo (un manifest en blob no tiene carpeta propia) y los íconos se dibujan en canvas
+ * con el logo que ya viene en el bundle (no suma peso). En iPhone, además, la pantalla de arranque del tamaño exacto. */
+function installable() {
+  if (!/^https?:$/.test(location.protocol) || document.querySelector('link[rel="manifest"]')) return
+  const logo = new Image()
+  logo.src = logoDark
+  logo.decode().then(() => {
+    const night = DEFAULT.night, lima = DEFAULT.accent
+    // Logo sobre negro con un filete lima debajo (el zócalo de la app). frac = ancho del logo sobre el lado del ícono
+    const draw = (w: number, h: number, frac: number, bar = 0.21) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      const g = c.getContext('2d')!
+      g.fillStyle = night; g.fillRect(0, 0, w, h)
+      const lw = Math.round(Math.min(w, h) * frac), lh = Math.round(lw * logo.naturalHeight / logo.naturalWidth)
+      const y = Math.round((h - lh) / 2 - Math.min(w, h) * 0.03)
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(logo, Math.round((w - lw) / 2), y, lw, lh)
+      const bw = Math.round(lw * bar), bh = Math.max(2, Math.round(lw * 0.029))
+      g.fillStyle = lima; g.fillRect(Math.round((w - bw) / 2), y + lh + Math.round(lw * 0.08), bw, bh)
+      return c.toDataURL('image/png')
+    }
+    const base = location.origin + location.pathname
+    const manifest = {
+      id: base, start_url: base, scope: base.replace(/[^/]*$/, ''),
+      name: 'Nexo 46 · Turnos fijos', short_name: 'NEXO 46', lang: 'es-AR', dir: 'ltr',
+      description: 'Tu turno fijo de pádel en Nexo 46. Cada jugador paga su parte por separado.',
+      display: 'standalone', background_color: night, theme_color: night,
+      icons: [
+        { src: draw(192, 192, 0.76), sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: draw(512, 512, 0.76), sizes: '512x512', type: 'image/png', purpose: 'any' },
+        // Android recorta los íconos "maskable" en círculo o gota: el logo va dentro de la zona segura (80 % central)
+        { src: draw(512, 512, 0.6), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    }
+    const link = document.createElement('link')
+    link.rel = 'manifest'
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }))
+    document.head.appendChild(link)
+    // iPhone no arma la pantalla de arranque desde el manifest: le damos una del tamaño de esta pantalla
+    if ('standalone' in navigator) {
+      const r = devicePixelRatio || 1, w = Math.round(screen.width * r), h = Math.round(screen.height * r)
+      const s = document.createElement('link')
+      s.rel = 'apple-touch-startup-image'; s.href = draw(w, h, 172 / screen.width, 112 / 172) // igual a #boot de index.html
+      document.head.appendChild(s)
+    }
+  }, () => {})
+}
+const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+if (idle) idle(installable, { timeout: 1500 }); else setTimeout(installable, 300)

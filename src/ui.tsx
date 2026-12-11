@@ -180,6 +180,63 @@ export function shieldTaps(ms = 420) {
   shieldTimer = window.setTimeout(() => document.body.classList.remove('tap-shield'), ms)
 }
 
+/* ───────── PR3 · Hojas como en una app: "atrás" cierra la hoja y se arrastra para cerrar ───────── */
+
+/**
+ * Atrás (gesto o botón de Android, botón del navegador) con una hoja abierta: cierra la hoja y no se va de la pantalla.
+ * Mientras haya alguna hoja abierta queda UN paso extra en el historial, con la misma dirección (el mismo hash: App.tsx
+ * no cambia de pantalla). Atrás lo consume y cierra la hoja de arriba. Si la hoja se cierra de otra forma (X, fondo,
+ * Escape, arrastre), la hoja saca ese paso sola. Si mientras tanto se cambió de pantalla (hash nuevo), no se toca nada.
+ */
+const SHEET_STATE = 'nexoSheet'
+const openSheets: (() => void)[] = [] // cierres de las hojas abiertas, la de arriba al final
+let ownBack = 0 // atrás que hizo la hoja misma (no hay que cerrar nada)
+let histTimer = 0
+const onSheetEntry = () => !!(history.state as Record<string, unknown> | null)?.[SHEET_STATE]
+/** Pone o saca el paso extra según haya hojas abiertas. Se corre al final del paso (relevo de una hoja a otra = sin cambios). */
+function syncSheetHistory() {
+  clearTimeout(histTimer)
+  histTimer = window.setTimeout(() => {
+    if (openSheets.length && !onSheetEntry()) history.pushState({ [SHEET_STATE]: 1 }, '', location.href)
+    else if (!openSheets.length && onSheetEntry()) { ownBack++; history.back() }
+  })
+}
+if (typeof window !== 'undefined') {
+  // Recargar estando en el paso de una hoja: ya no hay hoja, el paso queda como uno común
+  if (onSheetEntry()) history.replaceState(null, '', location.href)
+  window.addEventListener('popstate', () => {
+    if (ownBack) { ownBack--; return }
+    if (onSheetEntry()) {
+      // Se volvió a un paso de hoja que quedó atrás (se cambió de pantalla con la hoja abierta): ya no hay hoja que mostrar
+      if (!openSheets.length) history.replaceState(null, '', location.href)
+      return
+    }
+    openSheets.at(-1)?.()
+    // Si esa hoja no se dejó cerrar (ej.: un pago en curso), vuelve a poner su paso para el próximo "atrás"
+    window.setTimeout(syncSheetHistory, 150)
+  })
+}
+/**
+ * Saca el paso de la hoja antes de cambiar de pantalla desde adentro de ella (ej.: Reservar → Pagar), así el historial
+ * no queda con un paso vacío. Devuelve una promesa que se cumple cuando el navegador ya volvió.
+ */
+export function releaseSheetHistory(): Promise<void> {
+  if (!onSheetEntry()) return Promise.resolve()
+  clearTimeout(histTimer)
+  return new Promise((done) => {
+    const t = window.setTimeout(finish, 400) // por si el navegador no avisa
+    function finish() { clearTimeout(t); window.removeEventListener('popstate', finish); done() }
+    window.addEventListener('popstate', finish)
+    ownBack++
+    history.back()
+  })
+}
+
+/** Vibración corta (Android); donde no existe (iPhone, escritorio) no hace nada. */
+export const buzz = (pattern: number | number[] = 10) => {
+  try { navigator.vibrate?.(pattern) } catch { /* sin permiso: nada */ }
+}
+
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null)
   const id = useRef(`sheet-${++sheetSeq}`)
@@ -192,6 +249,9 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const lastTitle = useRef(title)
   const swapped = useRef(false)
   const relayH = useRef<number | null>(null)
+  const openNow = useRef(open)
+  openNow.current = open
+  const fling = useRef<number | null>(null) // PR3: duración de la salida cuando se cerró con un tirón (sigue la velocidad del dedo)
   // Salida (más rápida que la entrada)
   useLayoutEffect(() => {
     if (open) { setShown(true); return }
@@ -204,7 +264,8 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     const tb = gsap.to(bg, { opacity: 0, duration: 0.2, ease: 'power1.out', overwrite: true })
     const t = gsap.to(panel, isDesk()
       ? { opacity: 0, scale: 0.97, duration: 0.14, ease: 'power2.out', overwrite: true, onComplete: done }
-      : { yPercent: 100, y: 0, duration: 0.24, ease: 'power2.out', overwrite: true, onComplete: done })
+      : { yPercent: 100, y: 0, duration: fling.current ?? 0.24, ease: fling.current ? 'power1.out' : 'power2.out', overwrite: true, onComplete: done })
+    fling.current = null
     return () => { t.kill(); tb.kill() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -271,7 +332,14 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       close.current()
     }
     window.addEventListener('keydown', onKey)
+    // PR3: "atrás" cierra esta hoja
+    const closeMe = () => close.current()
+    openSheets.push(closeMe)
+    syncSheetHistory()
     return () => {
+      const i = openSheets.lastIndexOf(closeMe)
+      if (i >= 0) openSheets.splice(i, 1)
+      syncSheetHistory()
       window.removeEventListener('keydown', onKey)
       shieldTaps()
       root?.removeAttribute('inert')
@@ -281,11 +349,71 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       else document.querySelector<HTMLElement>('.view h1, .view h2, main')?.focus?.({ preventScroll: true })
     }
   }, [open])
+  // PR3: arrastrar la hoja hacia abajo desde la manija o la cabecera para cerrarla (solo como hoja inferior)
+  const drag = useRef<{ id: number; y0: number; h: number; dy: number; pts: [number, number][] } | null>(null)
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement
+    const panel = e.currentTarget
+    if (!open || isDesk() || (e.pointerType === 'mouse' && e.button !== 0) || t.closest('button, a, input, select, textarea')) return
+    if (!t.closest('.sheet-grip, .sheet-head, .sheet-drag')) return
+    e.preventDefault() // con mouse, arrastrar no selecciona texto
+    // Si estaba entrando o acomodando su alto, sigue desde donde está
+    const now = (gsap.getProperty(panel, 'y') as number) + ((gsap.getProperty(panel, 'yPercent') as number) / 100) * panel.offsetHeight
+    gsap.killTweensOf(panel)
+    panel.style.boxShadow = ''
+    gsap.set(panel, { yPercent: 0, y: Math.max(0, now) })
+    drag.current = { id: e.pointerId, y0: e.clientY - Math.max(0, now), h: panel.offsetHeight, dy: Math.max(0, now), pts: [[e.timeStamp, e.clientY]] }
+    panel.setPointerCapture(e.pointerId)
+    panel.classList.add('is-dragging')
+  }
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.id) return
+    const raw = e.clientY - d.y0
+    // Hacia arriba no se va: cede un poco y frena (como una goma)
+    d.dy = raw >= 0 ? raw : -12 * (1 - Math.exp(raw / 40))
+    d.pts.push([e.timeStamp, e.clientY])
+    if (d.pts.length > 6) d.pts.shift()
+    gsap.set(e.currentTarget, { y: d.dy })
+    const bg = wrap.current?.querySelector('.sheet-bg')
+    if (bg) gsap.set(bg, { opacity: 1 - Math.max(0, d.dy) / d.h * 0.85 })
+  }
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.id) return
+    drag.current = null
+    const panel = e.currentTarget
+    panel.classList.remove('is-dragging')
+    if (panel.hasPointerCapture(e.pointerId)) panel.releasePointerCapture(e.pointerId)
+    // Velocidad de los últimos ~100 ms (px por ms; positiva = hacia abajo)
+    const last = d.pts.at(-1)!
+    const first = d.pts.find(([ts]) => last[0] - ts <= 100) ?? d.pts[0]
+    const v = last[0] > first[0] ? (last[1] - first[1]) / (last[0] - first[0]) : 0
+    const bg = wrap.current?.querySelector('.sheet-bg')
+    const cancelled = e.type === 'pointercancel'
+    if (!cancelled && (d.dy > d.h / 3 || (v > 0.45 && d.dy > 12))) {
+      // Cierra siguiendo el envión del dedo: cuanto más rápido, más corta la salida
+      const left = Math.max(0, d.h - d.dy)
+      fling.current = Math.min(0.26, Math.max(0.12, left / Math.max(v, 1.4) / 1000))
+      if (reduced()) gsap.set(panel, { y: d.h })
+      close.current()
+      // Si quien usa la hoja no la cerró (ej.: está procesando un pago), vuelve a su lugar
+      window.setTimeout(() => { if (openNow.current) { fling.current = null; settle(panel) } }, 80)
+      return
+    }
+    settle(panel) // no llegó: vuelve a su lugar
+  }
+  const settle = (panel: HTMLElement) => {
+    const bg = wrap.current?.querySelector('.sheet-bg')
+    if (reduced()) { gsap.set(panel, { y: 0 }); if (bg) gsap.set(bg, { opacity: 1 }); return }
+    gsap.to(panel, { y: 0, duration: 0.34, ease: 'back.out(1.1)', overwrite: true })
+    if (bg) gsap.to(bg, { opacity: 1, duration: 0.24, ease: 'power1.out', overwrite: true })
+  }
   if (!open && !shown) return null
   return createPortal(
     <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current} style={open ? undefined : { pointerEvents: 'none' }}>
       <div className="sheet-bg" onClick={onClose} aria-hidden />
-      <div className="sheet">
+      <div className="sheet" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
           <h3 id={id.current} tabIndex={-1}>{title}</h3>
@@ -395,10 +523,12 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   const after = now.filter(Boolean).length
   const full = celebrate && after >= cells // celebrate=false: completo pero sin "luces" (ej.: lugar tomado, todavía sin pagar)
   const [n, setN] = useState(() => (reduced() ? after : before))
+  const buzzed = useRef(false) // una sola vibración por momento (el doble montaje de desarrollo no la repite)
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
-    if (full) navigator.vibrate?.(12) // Android: un toque corto; iPhone lo ignora
+    // PR3: vibración corta al confirmar (pago, lugar, clase); doble pulso si se completó. Android; iPhone lo ignora
+    if (!buzzed.current) { buzzed.current = true; buzz(full ? [12, 70, 18] : 10) }
     if (reduced()) { setN(after); return }
     el.classList.remove('is-lit')
     const q = (s: string) => el.querySelectorAll<HTMLElement>(s)
