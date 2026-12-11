@@ -5,6 +5,7 @@ import {
   iso, isOverdue, paidAmount, type UnpaidPolicy,
   playerAt,
 } from '../store'
+import { WeekPicker } from '../WeekPicker'
 import { CountUp, initials, useReveal, waLink } from '../ui'
 import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, Occupancy } from './AdminOps'
@@ -78,7 +79,7 @@ export default function Admin() {
         </div>
         <div className="week-nav compact">
           <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
-          <strong aria-live="polite">{weekLabel}</strong>
+          <WeekPicker week={week} onChange={setWeek} />
           <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
         </div>
       </header>

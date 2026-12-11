@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import confetti from 'canvas-confetti'
 import { Check, ChevronLeft, ChevronRight, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, allOccurrencesInWeek, blockAt, paidCount, payKey, share, shareOn, startOfWeek, useStore, isOverdue, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, type FixedBooking, type Settings } from '../store'
+import { WeekPicker } from '../WeekPicker'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot } from './Join'
 import { CourtProgress } from '../fx'
@@ -60,7 +61,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
       <div className="week-nav" data-anim>
         <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
-        <strong>{week === 0 ? 'Esta semana' : week === 1 ? 'Semana que viene' : week === -1 ? 'Semana pasada' : `Semana del ${fmtDay(iso(ws))}`}</strong>
+        <WeekPicker week={week} onChange={setWeek} />
         <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
       </div>
 
