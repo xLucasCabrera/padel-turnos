@@ -169,12 +169,12 @@ export default function Admin() {
         </Section>
 
         <Section id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
-          summary={`Hoy: ${money(today.cash)} en efectivo · ${money(today.cash + today.mp)} en total`}>
+          summary={`Hoy ${money(today.cash + today.mp)} · ${money(today.cash)} efectivo`}>
           <CashDay />
         </Section>
 
         <Section id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
-          summary="Todo lo que pasó, con buscador, filtros y descarga">
+          summary="Buscador, filtros y descarga">
           <Movements />
         </Section>
 
@@ -184,7 +184,7 @@ export default function Admin() {
         </Section>
 
         <Section id="ocupacion" icon={Flame} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
-          summary="Qué horarios se llenan y cuáles quedan vacíos">
+          summary="Qué horarios se llenan y cuáles no">
           <Occupancy />
         </Section>
 

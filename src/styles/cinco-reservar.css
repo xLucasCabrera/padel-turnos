@@ -35,3 +35,47 @@
 .v-book .slot { height: 62px; }
 @media (max-width: 340px) { .v-book .slot { padding-left: 14px; } .v-book .slot-t { font-size: 27px; } .v-book .label { font-size: 19px; }
   .v-book .time-mode .chip { font-size: 15px; letter-spacing: .01em; padding-inline: 4px; } }
+
+/* P2-01 Chips de días en condensada mayúscula (como los títulos), más grandes y con esquinas rectas */
+.v-book .day { font-family: var(--display); font-weight: 700; font-size: 19px; text-transform: uppercase; letter-spacing: .04em;
+  border-radius: 2px !important; box-shadow: inset 0 -2px 0 var(--line-2); }
+.v-book .day.on { box-shadow: inset 0 -4px 0 var(--accent) !important; }
+@media (max-width: 340px) { .v-book .day { font-size: 16px; letter-spacing: 0; } }
+
+/* P2-02 Barra "Continuar" como zócalo de TV: fondo negro, filete lima arriba, botón lima con letra negra */
+.v-book .dock { background: var(--night); color: #fff; border-top: 3px solid var(--accent) !important; box-shadow: 0 -10px 28px color-mix(in srgb, var(--night) 28%, transparent) !important; }
+.v-book .dock strong { color: #fff; }
+.v-book .dock small { color: var(--on-night-2); }
+.v-book .dock .btn-primary:not(:disabled) { background: var(--accent); color: var(--night); box-shadow: inset 0 -3px 0 var(--brand) !important; }
+.v-book .dock .btn-primary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .v-book .dock .btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--accent), white 18%); } }
+@media (min-width: 900px) { .v-book .dock { border-radius: 2px !important; } }
+@media (max-width: 340px) { .v-book .dock small { white-space: normal; font-size: 13px; line-height: 1.2; } }
+
+/* P2-03 Pestañas de "Un horario por día": día en condensada a la izquierda y hora a la derecha;
+   las que ya tienen hora llevan el filete verde de "libre", las pendientes quedan punteadas */
+.v-book .time-days { gap: 8px; }
+.v-book .time-day { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: row; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 12px 8px 16px; border-radius: 2px !important; text-align: left; }
+.v-book .time-day strong { font-family: var(--display); font-weight: 800; font-size: 22px; text-transform: uppercase; letter-spacing: .03em; line-height: 1; }
+.v-book .time-day small { font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: .02em; line-height: 1; }
+.v-book .time-day:not(.set) small { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.v-book .time-day.set:not([aria-pressed='true']) { border: 1px solid var(--line-2); box-shadow: inset 4px 0 0 var(--brand); }
+.v-book .time-day[aria-pressed='true'] small { color: var(--accent) !important; }
+@media (max-width: 340px) { .v-book .time-day { padding-inline: 12px 8px; } .v-book .time-day strong { font-size: 19px; } .v-book .time-day small { font-size: 17px; } }
+
+/* P2-04 Cabecera negra más compacta en el celular: recupera espacio para que se vea una fila más de horarios */
+@media (max-width: 759px) {
+  .v-book .view-head { padding-top: 14px; padding-bottom: 16px; margin-bottom: 14px; }
+  .v-book .view-head .view-title { margin-bottom: 2px; }
+  .v-book .view-head .muted { font-size: 15px; line-height: 1.3; }
+}
+
+/* P2-05 Escritorio: chapas de horario más altas y números más grandes para que la grilla no quede chica */
+@media (min-width: 900px) {
+  .v-book .slot { height: 76px; }
+  .v-book .slot .slot-t { font-size: 34px; }
+  .v-book .slot.on .slot-t { font-size: 36px; }
+  .v-book .slot.taken .slot-t { font-size: 26px; }
+  .v-book .day { min-height: 52px; font-size: 20px; }
+}

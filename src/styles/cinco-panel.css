@@ -34,3 +34,27 @@
 .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { font-size: clamp(30px, 9vw, 40px); }
 .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { padding: 14px 18px 16px; gap: 4px; }
 .admin .acc-list { border-radius: 2px; }
+
+/* P2-01 Resúmenes cerrados en un renglón: textos más cortos en Admin.tsx (Caja del día, Movimientos, Ocupación).
+   Los montos se muestran igual; solo se sacaron palabras de relleno. */
+
+/* P2-02 Quién debe: filas más compactas y sobrias. Iniciales en casillero negro con base roja (deuda),
+   WhatsApp como botón recto de borde fino (sin el verde claro), menos aire entre deudores. */
+.admin .acc-body .debtors > li { padding: 12px 0; row-gap: 10px; }
+.admin .debtors .avatar { width: 40px; height: 40px; border-radius: 2px !important; background: var(--night) !important; color: #fff !important; box-shadow: inset 0 -4px 0 var(--due) !important; font-size: 16px; letter-spacing: .02em; }
+.admin .debtors li.collected .avatar { box-shadow: inset 0 -4px 0 var(--accent) !important; }
+.admin .debtors .owe { font-size: clamp(22px, 6.4vw, 28px); }
+.admin .debtors .icon-btn.wa { background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: 2px !important; }
+@media (hover: hover) and (pointer: fine) { .admin .debtors .icon-btn.wa:hover { border-color: var(--ink); } }
+.admin .debtors .row-actions .btn { border-radius: 2px !important; }
+
+/* P2-03 Agenda: el título de cada día es un zócalo negro (fecha en blanco, cantidad en lima), igual que la tarjeta abierta */
+.admin .acc-body .agenda-day h3 { background: var(--night); color: #fff; padding: 9px 12px 8px; border-bottom: 3px solid var(--accent); text-transform: uppercase; letter-spacing: .02em; }
+.admin .acc-body .agenda-day h3 .muted { color: var(--accent); text-transform: none; letter-spacing: 0; }
+
+/* P2-04 "COBRADO" en mayúscula condensada lima, como "DEUDA VENCIDA": lectura de marcador de TV.
+   (Probé lo mismo en las etiquetas chicas y quedaban en 2 renglones pesados: se dejaron como estaban.) */
+.admin .kpis .kpi-main > small:first-child { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 16px; line-height: 1.15; color: var(--accent); }
+
+/* P2-05 "Pagó" de la agenda como sello recto con borde verde marca (antes era texto suelto) */
+.admin .agenda-item .paid-chip { padding: 4px 8px; border: 1.5px solid var(--brand); border-radius: 2px !important; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; }
