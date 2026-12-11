@@ -60,7 +60,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
 
       /* 4 · Historia con scroll: un turno, cuatro jugadores, cuatro pagos */
       const st = gsap.timeline({
-        scrollTrigger: { trigger: '.story', start: 'top top', end: '+=2200', scrub: 0.6, pin: true, anticipatePin: 1 },
+        scrollTrigger: { trigger: '.story', start: 'top top', end: '+=120%', scrub: 0.4, pin: true, anticipatePin: 1 },
         defaults: { ease: 'none' },
       })
       st.fromTo('.story-court', { rotateX: 55, rotateZ: -30, scale: 0.75 }, { rotateX: 0, rotateZ: 0, scale: 1, duration: 1 })
@@ -78,7 +78,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       st.to('.story-line-2', { opacity: 0, y: -40, duration: 0.3 }, 3.6)
         .fromTo('.story-line-3', { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.4 }, 3.8)
         .to('.story-court', { '--glow': 1, duration: 0.4 }, 3.8)
-        .to({}, { duration: 0.6 })
+        .to({}, { duration: 0.25 })
 
       /* 5 · Pasos: aparecen una sola vez */
       gsap.from('.step', { y: 60, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: '.steps-grid', start: 'top 85%' } })
