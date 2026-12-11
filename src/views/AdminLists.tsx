@@ -5,6 +5,7 @@ import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
 
 /* ───────────── Movimientos: todo lo que pasó, con filtros ───────────── */
+type DownloadsApi = { save: (r: { filename: string; data: string }) => Promise<unknown> }
 type Kind = 'mp' | 'efectivo' | LogKind
 type Move = { id: string; at: Date; kind: Kind; text: string; amount: number; bookingId?: string; group: string; slot?: string }
 
@@ -37,6 +38,7 @@ export function Movements() {
   const [group, setGroup] = useState('all')
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('7')
   const [limit, setLimit] = useState(40)
+  const [note, setNote] = useState('')
 
   const all = useMemo<Move[]>(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
@@ -79,13 +81,26 @@ export function Movements() {
     else days.push([d, [m]])
   }
 
-  const download = () => {
+  const download = async () => {
     const rows = [['Fecha', 'Hora', 'Tipo', 'Detalle', 'Grupo', 'Turno', 'Monto']]
     for (const m of list) rows.push([m.at.toLocaleDateString('es-AR'), hhmm(m.at), KIND_NAME[m.kind], m.text, m.group, m.slot ?? '', m.amount ? String(m.amount) : ''])
     const csv = '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
+    const filename = `nexo46-movimientos-${new Date().toISOString().slice(0, 10)}.csv`
+    setNote('')
+    // Dentro del visor de Claude, las descargas pasan por su permiso; fuera, un link común
+    const claude = (window as unknown as { claude?: { use?: (n: string) => Promise<DownloadsApi | null> } }).claude
+    const api = claude?.use ? await claude.use('downloads') : null
+    if (api) {
+      try { await api.save({ filename, data: csv }) } catch (e) {
+        const code = (e as { code?: string }).code
+        if (code === 'host_unavailable') setNote('Desde esta app no se pueden guardar archivos. Abrilo en el navegador o en la compu.')
+        else if (code !== 'declined') setNote('No se pudo descargar. Probá de nuevo en un rato.')
+      }
+      return
+    }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    a.download = `nexo46-movimientos-${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = filename
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -127,6 +142,7 @@ export function Movements() {
         <button className="btn btn-sm btn-ghost-dark" onClick={download} disabled={!list.length}><Download size={16} /> Excel</button>
       </div>
 
+      {note && <p className="field-err" role="alert">{note}</p>}
       {list.length === 0 && <p className="empty">No hay movimientos con estos filtros.</p>}
       {days.map(([d, moves]) => (
         <div key={d} className="moves-day">
