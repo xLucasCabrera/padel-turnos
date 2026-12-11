@@ -1,5 +1,7 @@
 import logoDark from './assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import gsap from 'gsap'
 import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard, GraduationCap } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
@@ -7,6 +9,7 @@ import Pay from './views/Pay'
 import Admin from './views/Admin'
 import Classes from './views/Classes'
 import { actions, cleanCode, fmtCode, unpackGroup } from './store'
+import { reduced } from './ui'
 
 export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
 const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
@@ -33,6 +36,36 @@ const fromHash = (): { view: View; booking: string | null } => {
   return { view, booking: ref }
 }
 
+// PR2 · Transición entre pantallas (ver src/styles/premium-transicion.css)
+// Con View Transitions: la pantalla vieja queda quieta y una cortina lima/brand en diagonal (la de los cortes de cámara)
+// la cruza y deja la nueva debajo. Sin la API: cambio directo. En los dos casos la cabecera entra como zócalo.
+type VT = { finished: Promise<void> }
+const startVT = (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => VT }).startViewTransition?.bind(document)
+let vtSeq = 0
+let enterTimer = 0
+let fixScroll: (() => void) | null = null // vuelve a poner el scroll guardado si el alto no alcanzaba
+/** La entrada de cada pantalla la hace la hoja de la transición: corta la de useReveal (el fundido que lavaba la pantalla). */
+const settleReveal = () => {
+  const els = document.querySelectorAll('main [data-anim], main .view-head > *, main .admin-bar > *, main .acc-body')
+  if (els.length) gsap.getTweensOf(els).forEach((t) => t.progress(1).kill())
+}
+const swapView = (apply: () => void) => {
+  const root = document.documentElement
+  const enter = () => {
+    flushSync(apply)
+    settleReveal()
+    root.classList.remove('vt-in'); void root.offsetWidth; root.classList.add('vt-in')
+    clearTimeout(enterTimer)
+    enterTimer = window.setTimeout(() => root.classList.remove('vt-in'), 480)
+  }
+  if (!startVT || document.hidden) { enter(); return }
+  const n = ++vtSeq
+  root.classList.add('vt-run')
+  // La pantalla nueva se fotografía cuando ya volvió a su scroll (la portada termina de armar su alto un instante después)
+  const t = startVT(() => { root.classList.add('vt-cut'); enter(); return new Promise<void>((r) => setTimeout(() => { fixScroll?.(); r() })) })
+  t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut') })
+}
+
 export default function App() {
   const [view, setView] = useState<View>(() => fromHash().view)
   const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
@@ -42,15 +75,30 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
   const [toast, setToast] = useState<string | null>(null)
-  // Cada pantalla arranca arriba (si no, la portada se abría a mitad de página)
+  // PR2 · Cada pestaña recuerda su scroll (como en una app). La primera vez, arriba.
+  const viewRef = useRef(view) // la pantalla pedida (se adelanta al render, por si llegan popstate y hashchange juntos)
+  const scrollOf = useRef<Partial<Record<View, number>>>({})
   const firstView = useRef(true)
-  useLayoutEffect(() => { if (firstView.current) { firstView.current = false; return } window.scrollTo(0, 0) }, [view])
+  useLayoutEffect(() => {
+    if (firstView.current) { firstView.current = false; return }
+    const y = scrollOf.current[view] ?? 0
+    window.scrollTo(0, y)
+    // La portada arma su historia con pin después del primer render: si el alto todavía no alcanzaba, se reintenta
+    fixScroll = y ? () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y) } : null
+    if (y) requestAnimationFrame(() => fixScroll?.())
+  }, [view])
 
   useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     const on = () => {
       const h = fromHash()
-      setView(h.view)
-      setBookingIdState(h.booking)
+      const from = viewRef.current
+      const apply = () => { setView(h.view); setBookingIdState(h.booking) }
+      if (h.view === from) { apply(); return }
+      scrollOf.current[from] = window.scrollY
+      viewRef.current = h.view
+      if (reduced()) { apply(); return } // menos movimiento: cambio instantáneo
+      swapView(apply)
     }
     window.addEventListener('hashchange', on)
     window.addEventListener('popstate', on)
@@ -59,9 +107,32 @@ export default function App() {
 
   const go = (v: View, booking?: string) => {
     const h = booking ? `${v}-${booking}` : v
+    const same = v === viewRef.current
+    if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
     if (location.hash.replace('#', '') !== h) location.hash = h
-    window.scrollTo({ top: 0 })
+    // Tocar la pestaña en la que ya estás sube arriba
+    if (same) window.scrollTo({ top: 0, behavior: reduced() || booking ? 'auto' : 'smooth' })
   }
+
+  // PR2 · La raya de la pestaña activa se desliza (barra de abajo y menú de arriba)
+  const tabInd = useRef<HTMLSpanElement>(null)
+  const topInd = useRef<HTMLSpanElement>(null)
+  const placeInd = () => {
+    for (const ind of [tabInd.current, topInd.current]) {
+      const btn = ind?.parentElement?.querySelector<HTMLElement>('button[aria-current="page"]')
+      if (!ind || !btn || !btn.offsetWidth) continue
+      ind.style.setProperty('--ind-x', `${btn.offsetLeft}px`)
+      ind.style.setProperty('--ind-y', `${btn.offsetTop + btn.offsetHeight}px`)
+      ind.style.setProperty('--ind-w', `${btn.offsetWidth}px`)
+      if (!ind.dataset.on) requestAnimationFrame(() => { ind.dataset.on = '1' }) // la primera vez se ubica sin deslizarse
+    }
+  }
+  useLayoutEffect(placeInd, [view])
+  useEffect(() => {
+    window.addEventListener('resize', placeInd)
+    document.fonts?.ready.then(placeInd)
+    return () => window.removeEventListener('resize', placeInd)
+  }, [])
 
   // Al cambiar de vista, el foco va al título (lectores de pantalla y teclado)
   const firstRender = useRef(true)
@@ -128,6 +199,7 @@ export default function App() {
           {NAV.map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
           ))}
+          <span ref={topInd} className="nav-ind top-ind" aria-hidden />
         </nav>
       </header>
 
@@ -148,7 +220,10 @@ export default function App() {
             <span>{label}</span>
           </button>
         ))}
+        <span ref={tabInd} className="nav-ind tab-ind" aria-hidden />
       </nav>
+
+      <div className="tr-cortina" aria-hidden><i /></div>
 
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast ?? lastToast.current}</div>
     </div>

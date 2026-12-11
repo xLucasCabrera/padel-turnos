@@ -143,7 +143,8 @@ function dropGhost(ghost: HTMLElement) {
 function stepSwap(panel: HTMLElement, oldH: number) {
   const desk = isDesk()
   const d = panel.offsetHeight - oldH
-  const parts = panel.querySelectorAll('.sheet-head h3, .sheet-body > *, .sheet-foot')
+  // PR2: el momento de confirmación ([data-moment]) hace su propia entrada: así nunca queda un cuadro con la hoja vacía
+  const parts = panel.querySelectorAll('.sheet-head h3, .sheet-body > :not([data-moment]), .sheet-foot')
   gsap.fromTo(parts, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', stagger: { amount: 0.06 }, clearProps: CLEAR, overwrite: 'auto' })
   if (!desk && oldH > 0 && Math.abs(d) > 1) {
     // Si la hoja se achica, una sombra del mismo color tapa el hueco de abajo mientras baja
@@ -352,5 +353,90 @@ export function MoneyInput({ value, onChange, ...rest }: { value: number | ''; o
           onChange(d ? Number(d) : '')
         }} />
     </span>
+  )
+}
+
+/* ───────── PR2 · Momento de confirmación como gráfico de marcador de TV ───────── */
+
+/** Una ficha de paleta que gira de un número al siguiente (media vuelta, cambia, media vuelta). */
+function FlipNum({ value }: { value: number }) {
+  const tile = useRef<HTMLSpanElement>(null)
+  const shown = useRef(value)
+  useLayoutEffect(() => {
+    const el = tile.current
+    const b = el?.querySelector('b')
+    if (!el || !b || shown.current === value) return
+    const to = String(value), from = String(shown.current)
+    shown.current = value
+    if (reduced()) { b.textContent = to; return }
+    b.textContent = from // React ya escribió el nuevo: vuelve el viejo hasta la media vuelta
+    const tl = gsap.timeline()
+      .to(el, { rotateX: -90, duration: 0.09, ease: 'power2.in' })
+      .call(() => { b.textContent = to })
+      .fromTo(el, { rotateX: 90 }, { rotateX: 0, duration: 0.16, ease: 'power3.out' })
+    return () => { tl.kill(); b.textContent = to; gsap.set(el, { clearProps: 'transform' }) }
+  }, [value])
+  return <span ref={tile} className="flap-tile mo-tile"><b>{value}</b></span>
+}
+
+/**
+ * Pago confirmado, lugar tomado, clase anotada: un gráfico de marcador en lugar de un tilde con confeti.
+ * La cancha (4 cuartos) enciende los cuartos nuevos con un barrido, el contador gira de ficha (3/4 → 4/4)
+ * y el título entra como un zócalo. Si se completa, un destello lima barre la cancha (se prenden las luces).
+ * lit: lugares que ya estaban; fresh: los que se encienden ahora.
+ */
+export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, children }: {
+  lit: boolean[]; fresh: number[]; names?: string[]; unit: string; caption: string; celebrate?: boolean; children: ReactNode
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const cells = lit.length
+  const now = lit.map((x, i) => x || fresh.includes(i))
+  const before = lit.filter(Boolean).length
+  const after = now.filter(Boolean).length
+  const full = celebrate && after >= cells // celebrate=false: completo pero sin "luces" (ej.: lugar tomado, todavía sin pagar)
+  const [n, setN] = useState(() => (reduced() ? after : before))
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    if (full) navigator.vibrate?.(12) // Android: un toque corto; iPhone lo ignora
+    if (reduced()) { setN(after); return }
+    el.classList.remove('is-lit')
+    const q = (s: string) => el.querySelectorAll<HTMLElement>(s)
+    const tl = gsap.timeline({ defaults: { overwrite: 'auto' } })
+    // El tablero entra como un zócalo de TV: arranca ya visible a medias, así no hay cuadro vacío
+    tl.fromTo(q('.mo-board'), { clipPath: 'inset(0 55% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.26, ease: 'power3.out', clearProps: 'clipPath' })
+      .fromTo(q('.mo-q.is-fresh'), { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 0.22, ease: 'power2.out', stagger: 0.07, clearProps: 'clipPath' }, 0.16)
+      .call(() => setN(after), [], 0.26)
+    if (full) {
+      tl.fromTo(q('.mo-sweep'), { xPercent: -100, opacity: 1 }, { xPercent: 420, duration: 0.5, ease: 'power2.inOut' }, 0.44)
+        .call(() => el.classList.add('is-lit'), [], 0.6)
+    }
+    tl.fromTo(q('.mo-title'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.26, ease: 'power3.out', clearProps: 'clipPath' }, 0.3)
+      .fromTo(q('.mo-rest > *'), { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.26, ease: 'power3.out', stagger: 0.05, clearProps: CLEAR }, 0.4)
+    return () => { tl.kill(); el.classList.add('is-lit') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div ref={root} className={`success moment ${full ? 'is-full' : ''} ${reduced() && full ? 'is-lit' : ''}`} data-moment>
+      <div className="mo-board" role="img" aria-label={`${after} de ${cells} ${unit.toLowerCase()}`}>
+        <span className="mo-cap">{caption}</span>
+        <div className="mo-row">
+          <div className={`mo-court ${cells === 4 ? '' : 'is-row'}`} aria-hidden>
+            {now.map((on, i) => (
+              <span key={i} className={`mo-q ${on ? 'is-on' : ''} ${fresh.includes(i) && !lit[i] ? 'is-fresh' : ''}`} data-i={i}>
+                {names[i] ?? ''}
+              </span>
+            ))}
+            {cells === 4 && <><i className="mo-net" /><i className="mo-svc l" /><i className="mo-svc r" /><i className="mo-mid" /></>}
+            <i className="mo-sweep" />
+          </div>
+          <div className="mo-count" aria-hidden>
+            <span className="mo-num"><FlipNum value={n} /><span className="mo-of">/{cells}</span></span>
+            <small>{unit}</small>
+          </div>
+        </div>
+      </div>
+      {children}
+    </div>
   )
 }

@@ -1,1 +1,144 @@
 /* Pasadas premium: momentos (bloques PR<n>-xx) */
+
+/* PR2-01 Momento de confirmación (pago, lugar tomado, clase anotada): tablero negro tipo marcador de TV.
+   Lo arma ScoreMoment (src/ui.tsx); acá va su forma. Solo negros, verdes de la marca y blanco. */
+.sheet .moment { align-items: stretch; text-align: left; padding-top: 2px; }
+.moment .mo-board {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 15px;
+  background: var(--night); color: #fff; border-radius: 2px; box-shadow: inset 0 -3px 0 var(--accent);
+  transition: box-shadow .5s ease-out;
+}
+.moment .mo-cap {
+  font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.1; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.moment .mo-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+
+/* La cancha vista de arriba, acostada (20 x 10 m): 4 cuartos, red al medio y líneas de saque */
+.moment .mo-court {
+  position: relative; flex: 1 1 auto; min-width: 0; max-width: 240px; aspect-ratio: 2 / 1; overflow: hidden;
+  display: grid; grid-template: 1fr 1fr / 1fr 1fr; grid-auto-flow: column; gap: 3px; padding: 3px;
+  background: var(--night-2); border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);
+}
+.moment .mo-court.is-row { aspect-ratio: auto; grid-template: 44px / none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.moment .mo-q {
+  display: grid; place-items: center; border-radius: 1px; background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: .03em; color: var(--on-night-3);
+  transition: background-color .25s ease-out, color .25s ease-out;
+}
+.moment .mo-q.is-on { background: var(--brand); color: #fff; box-shadow: none; }
+.moment .mo-q.is-fresh { background: var(--accent); color: var(--night); }
+.moment .mo-court > i { position: absolute; pointer-events: none; background: rgba(255,255,255,.55); }
+.moment .mo-net { left: calc(50% - 1.5px); top: 0; bottom: 0; width: 3px; background: #fff !important; }
+.moment .mo-svc { top: 3px; bottom: 3px; width: 1px; }
+.moment .mo-svc.l { left: 15.25%; }
+.moment .mo-svc.r { right: 15.25%; }
+.moment .mo-mid { top: calc(50% - .5px); height: 1px; left: 15.25%; right: 15.25%; }
+/* El destello: una franja lima que cruza la cancha cuando se completa */
+.moment .mo-sweep {
+  top: -30% !important; bottom: -30%; left: 0; width: 26%; opacity: 0; z-index: 2;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-hi) 85%, transparent) 50%, transparent) !important;
+  transform: skewX(-18deg);
+}
+
+/* El contador: una ficha de paleta (la del marcador de la portada) que gira de 3 a 4 */
+.moment .mo-count { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.moment .mo-num { display: flex; align-items: baseline; gap: 3px; perspective: 300px; font-size: 50px; line-height: 1; }
+.moment .mo-tile { width: .7em; height: 1.08em; }
+.moment .mo-tile b { font-size: .86em; font-variant-numeric: tabular-nums; }
+.moment .mo-of { font-family: var(--display); font-weight: 800; font-size: 28px; color: var(--on-night-2); font-variant-numeric: tabular-nums; }
+.moment .mo-count small {
+  font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--on-night-2);
+}
+
+/* Completo: se prenden las luces. Los 4 cuartos en lima, líneas lima y un resplandor corto del tablero */
+.moment.is-lit .mo-q.is-on { background: var(--accent); color: var(--night); }
+.moment.is-lit .mo-court { box-shadow: inset 0 0 0 1px var(--accent); }
+.moment.is-lit .mo-court > i:not(.mo-sweep) { background: color-mix(in srgb, var(--accent-hi) 80%, transparent); }
+.moment.is-lit .mo-net { background: var(--accent-hi) !important; }
+.moment.is-lit .mo-count small { color: var(--accent); }
+.moment.is-full .mo-board { animation: mo-glow 1s ease-out .55s backwards; }
+@keyframes mo-glow { 0% { box-shadow: inset 0 -3px 0 var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  100% { box-shadow: inset 0 -3px 0 var(--accent), 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }
+
+/* Debajo, el título entra como zócalo y después el texto y los botones */
+.moment .mo-title { margin-top: 16px; font-size: 34px; line-height: 1; }
+.moment .mo-rest { display: flex; flex-direction: column; }
+.moment .mo-rest p { margin: 8px 0 18px; max-width: 40ch; }
+.moment .mo-rest .btn + .btn { margin-top: 10px; }
+.moment .mo-rest .btn-link { align-self: center; }
+
+@media (max-width: 359px) {
+  .moment .mo-row { gap: 10px; }
+  .moment .mo-num { font-size: 42px; }
+  .moment .mo-of { font-size: 24px; }
+  .moment .mo-q { font-size: 15px; }
+}
+@media (min-width: 900px) { .moment .mo-court { max-width: 260px; } }
+
+/* PR2-02 Elegir (horario, día, filtro, semana, opción): el negro entra con un barrido de abajo hacia arriba en vez de
+   fundir el fondo (el fundido pasaba 1-2 cuadros por un gris sucio). Se pinta como capa de fondo, así la raya lima
+   de abajo (una sombra interior) queda arriba del barrido. El texto cambia de color de golpe a mitad del barrido. */
+:root:root :is(.slot:not(.taken), .day, .time-day, .chip, .week-list button, .policy-opt) {
+  background-image: linear-gradient(var(--night), var(--night)) !important;
+  background-repeat: no-repeat !important; background-position: 0 100% !important; background-size: 100% 0% !important;
+  transition: transform .16s var(--ease-out), background-size .14s cubic-bezier(.4, 0, .6, 1), background-color 0s,
+    color 0s linear .06s, border-color 0s linear .06s, box-shadow 0s linear .06s !important;
+}
+:root:root :is(.slot.on:not(.taken), .day.on, .time-day[aria-pressed='true'], .chip[aria-pressed='true'], .week-list button[aria-pressed='true'], .policy-opt.on) {
+  background-color: #fff !important; background-size: 100% 100% !important;
+  transition: transform .16s var(--ease-out), background-size .19s cubic-bezier(.2, .7, .2, 1), background-color 0s,
+    color 0s linear .05s, border-color 0s linear .02s, box-shadow 0s linear .12s !important;
+}
+:root:root :is(.slot.on, .day.on, .time-day[aria-pressed='true'], .chip[aria-pressed='true'], .week-list button[aria-pressed='true']) :is(small, .slot-s) {
+  transition: color 0s linear .05s !important;
+}
+/* "Mismo horario / Un horario por día" no lleva fondo negro: solo la raya lima, sin barrido */
+:root:root .v-book .time-mode .chip { background-image: none !important; }
+
+/* PR2-03 Cabeceras del Panel al abrir: el negro entra de izquierda a derecha, como un zócalo */
+:root:root .admin .acc-h button {
+  background-image: linear-gradient(var(--night), var(--night)); background-repeat: no-repeat; background-position: 0 0;
+  background-size: 0% 100%;
+  transition: transform .16s var(--ease-out), background-size .16s cubic-bezier(.4, 0, .6, 1), background-color 0s, color 0s linear .05s, box-shadow 0s linear .05s;
+}
+:root:root .admin .acc.open > .acc-h button {
+  background-color: transparent; background-size: 100% 100%;
+  transition: transform .16s var(--ease-out), background-size .2s cubic-bezier(.2, .7, .2, 1), background-color 0s, color 0s linear .06s, box-shadow 0s linear .14s;
+}
+:root:root .admin .acc-h button :is(strong, small, b, .acc-icon, .acc-chev, .acc-rule) { transition: color 0s linear .06s, border-color 0s linear .06s, background-color 0s linear .06s, transform .3s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { :root:root .admin .acc.open > .acc-h button:hover { background-image: linear-gradient(var(--night-2), var(--night-2)); } }
+
+/* PR2-04 Toques en los botones principales */
+/* La raya de abajo se hunde al apoyar el dedo (el botón "se aprieta" como una tecla) */
+:root:root .btn-primary:active:not(:disabled) { box-shadow: inset 0 -6px 0 var(--brand-deep) !important; }
+:root:root .btn-mp:active:not(:disabled) { box-shadow: inset 0 -6px 0 #009ee3 !important; }
+.btn-ball:active { box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+/* Las flechas empujan hacia donde vas */
+.btn > .lucide-arrow-right, .btn > .lucide-chevron-right, .dock-go, .mine-item > .lucide-arrow-right, .pay-how-cta .dock-go {
+  transition: transform .2s var(--ease-out);
+}
+.btn:active:not(:disabled) > .lucide-arrow-right, .btn:active:not(:disabled) .dock-go,
+.mine-item:active > .lucide-arrow-right, .pay-how-cta:active .dock-go { transform: translateX(4px); transition-duration: .06s; }
+/* "Procesando pago…": una barra lima avanza abajo del botón mientras se espera (el pago simulado tarda ~1,2 s) */
+.btn-mp { position: relative; overflow: hidden; }
+.btn-mp:disabled::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent);
+  transform-origin: 0 50%; animation: mo-proc 1.2s cubic-bezier(.3, .6, .3, 1) forwards;
+}
+@keyframes mo-proc { from { transform: scaleX(0); } to { transform: scaleX(.96); } }
+/* La casilla "Quedarme fijo" responde al toque */
+.sheet .check input { transition: transform .16s var(--ease-out); }
+.sheet .check:active input { transform: scale(.88); transition-duration: .06s; }
+
+/* PR2-05 Reducir movimiento: sin barridos ni empujes; el cambio de estado es instantáneo y el tablero queda quieto */
+@media (prefers-reduced-motion: reduce) {
+  :root:root :is(.slot, .day, .time-day, .chip, .week-list button, .policy-opt),
+  :root:root .admin .acc-h button, :root:root .admin .acc-h button * { transition: none !important; }
+  .btn:active > .lucide-arrow-right, .btn:active .dock-go, .mine-item:active > .lucide-arrow-right, .pay-how-cta:active .dock-go,
+  .sheet .check:active input { transform: none !important; }
+  .btn-mp:disabled::after { animation: none; transform: scaleX(.96); opacity: .6; }
+  .moment.is-full .mo-board { animation: none; }
+  .moment .mo-q, .moment .mo-board { transition: none; }
+}

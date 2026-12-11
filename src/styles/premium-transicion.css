@@ -1,1 +1,58 @@
 /* Pasadas premium: transicion (bloques PR<n>-xx) */
+
+/* PR2-01 Raya de la pestaña activa: una sola raya lima que se desliza (antes cada botón tenía la suya y saltaba).
+   App.tsx la ubica con --ind-x / --ind-w / --ind-y según el botón activo. Solo se mueve con transform. */
+.nav-ind { position: absolute; left: 0; top: 0; width: var(--ind-w, 0); height: 3px; background: var(--ball); pointer-events: none; }
+.nav-ind[data-on] { transition: transform .26s cubic-bezier(.2, .8, .2, 1), width .26s cubic-bezier(.2, .8, .2, 1); }
+.tab-ind { transform: translateX(var(--ind-x, 0)); view-transition-name: tr-tab-ind; }
+.topnav { position: relative; }
+.top-ind { transform: translate(var(--ind-x, 0), calc(var(--ind-y, 0px) - 3px)); view-transition-name: tr-top-ind; }
+/* Las rayas propias de cada botón se apagan: queda la que se desliza */
+.tabbar button[aria-current='page'], .topnav button[aria-current='page'] { box-shadow: none; }
+@media (max-width: 899px) { .tabbar button[aria-current='page'] { box-shadow: none; } }
+/* Durante la cortina la raya la desliza el navegador (View Transitions): sin transición propia para no duplicarla */
+html.vt-run .nav-ind { transition: none; }
+
+/* PR2-02 Cortina de TV entre pantallas (View Transitions). La pantalla vieja queda quieta; una franja en diagonal
+   lima con bordes brand (la de los cortes de cámara de la portada) la cruza en 0,34 s y deja la nueva detrás.
+   El borde de lo que se descubre viaja en el centro de la franja, con la misma curva, así nunca se ve la costura.
+   Sin la API (Firefox viejo, Safari < 18): cambio directo + la entrada del bloque PR2-03. */
+.tr-cortina { display: none; }
+html.vt-cut .tr-cortina { display: block; position: fixed; inset: 0; z-index: 1000; pointer-events: none; view-transition-name: tr-cortina; }
+.tr-cortina i { position: absolute; top: 0; bottom: 0; left: 35%; width: 30%; transform: skewX(-12deg);
+  background: linear-gradient(90deg, var(--night) 0 3%, var(--brand) 3% 20%, var(--accent) 20% 80%, var(--brand) 80% 97%, var(--night) 97%); }
+
+html.vt-run::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html.vt-run::view-transition-new(root) { animation: tr-descubre .34s cubic-bezier(.65, 0, .35, 1) both; mix-blend-mode: normal; }
+html.vt-run::view-transition-group(tr-cortina) { animation: none; }
+html.vt-run::view-transition-new(tr-cortina) { animation: tr-cruza .34s cubic-bezier(.65, 0, .35, 1) both; }
+html.vt-run::view-transition-group(tr-tab-ind), html.vt-run::view-transition-group(tr-top-ind) { animation-duration: .26s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html.vt-run::view-transition-old(tr-tab-ind), html.vt-run::view-transition-old(tr-top-ind),
+html.vt-run::view-transition-new(tr-tab-ind), html.vt-run::view-transition-new(tr-top-ind) { animation: none; }
+html.vt-run::view-transition-old(tr-tab-ind), html.vt-run::view-transition-old(tr-top-ind) { opacity: 0; }
+/* 10,63vh = tan(12°) · media altura: la inclinación de la franja */
+@keyframes tr-descubre {
+  from { clip-path: polygon(0 0, calc(-50% + 10.63vh) 0, calc(-50% - 10.63vh) 100%, 0 100%); }
+  to { clip-path: polygon(0 0, calc(150% + 10.63vh) 0, calc(150% - 10.63vh) 100%, 0 100%); }
+}
+@keyframes tr-cruza { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* PR2-03 La cabecera de la pantalla nueva entra como zócalo de TV (barrido de izquierda a derecha) y su texto detrás;
+   el resto sube 10 px escalonado, sin fundido (el fundido general dejaba la pantalla lavada ~0,3 s).
+   Todo termina antes de 0,4 s desde el cambio (0,45 s desde el toque). App.tsx pone .vt-in al cambiar de pantalla y corta la entrada vieja (useReveal). */
+html.vt-in main .view-head, html.vt-in main .admin-bar { animation: tr-zocalo .22s cubic-bezier(.2, .8, .2, 1) .08s both; }
+html.vt-in main .view-head > *, html.vt-in main .admin-bar > * { animation: tr-rotulo .18s cubic-bezier(.2, .8, .2, 1) .14s both; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar) { animation: tr-sube .18s cubic-bezier(.2, .8, .2, 1) .1s both; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(3) { animation-delay: .13s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(4) { animation-delay: .16s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(n+5) { animation-delay: .19s; }
+@keyframes tr-zocalo { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tr-rotulo { from { translate: -12px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes tr-sube { from { translate: 0 10px; } to { translate: 0 0; } }
+
+/* PR2-04 Menos movimiento: cambio instantáneo (App.tsx no arranca la cortina) y la raya salta sin deslizarse */
+@media (prefers-reduced-motion: reduce) {
+  .nav-ind[data-on] { transition: none; }
+  html.vt-in main .view-head, html.vt-in main .admin-bar, html.vt-in main .view-head > *, html.vt-in main .admin-bar > *,
+  html.vt-in main [data-anim] { animation: none; }
+}

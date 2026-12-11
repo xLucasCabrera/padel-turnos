@@ -1,12 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
-import confetti from 'canvas-confetti'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
-import { Sheet, initials, reduced, useReveal } from '../ui'
+import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
 import { CodeEntry, TakeSpot } from './Join'
 import { CourtProgress } from '../fx'
-import { getPalette } from '../theme'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
 export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string }
@@ -179,15 +176,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 export function Checkout({ target, onClose }: { target: Target | null; onClose: () => void }) {
   const store = useStore()
   const [stage, setStage] = useState<'idle' | 'processing' | 'done'>('idle')
-  const check = useRef<HTMLDivElement>(null)
+  // PR2: cómo estaba la cancha antes de pagar, para el marcador (qué cuartos ya estaban y cuáles se encienden)
+  const [was, setWas] = useState<boolean[]>([])
   const timer = useRef<number>()
   useEffect(() => () => clearTimeout(timer.current), [])
-
-  useLayoutEffect(() => {
-    if (stage !== 'done' || !check.current || reduced()) return
-    gsap.fromTo(check.current, { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'power3.out' })
-    gsap.fromTo(check.current.querySelector('path'), { strokeDashoffset: 40 }, { strokeDashoffset: 0, duration: 0.4, delay: 0.1, ease: 'power2.out' })
-  }, [stage])
 
   if (!target) return null
   const { b, date, idxs } = target
@@ -201,12 +193,10 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
   const pay = () => {
     setStage('processing')
     timer.current = window.setTimeout(() => {
-      const before = paidCount(store.payments, b, date)
+      const miss = missingParts(store.payments, b, date)
+      setWas([0, 1, 2, 3].map((i) => !miss.includes(i)))
       actions.payParts(b.id, date, idxs, 'mercadopago', name)
       setStage('done')
-      if (before + idxs.length >= 4 && !reduced()) {
-        confetti({ particleCount: 160, spread: 90, origin: { y: 0.7 }, colors: [...getPalette().players, '#ffffff'], zIndex: 100 })
-      }
     }, 1300)
   }
   const left = 4 - paidCount(store.payments, b, date)
@@ -226,14 +216,14 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
           <p className="hint center"><ShieldCheck size={14} /> Demo: el pago es simulado, no se cobra nada.</p>
         </>
       ) : (
-        <div className="success">
-          <div className="success-check" ref={check}>
-            <svg viewBox="0 0 24 24" width="44" height="44"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="40" /></svg>
+        <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
+          names={[0, 1, 2, 3].map((i) => initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
+          <h3 className="mo-title">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
+          <div className="mo-rest">
+            <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>
+            <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver</button>
           </div>
-          <h3>{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
-          <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>
-          <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver</button>
-        </div>
+        </ScoreMoment>
       )}
     </Sheet>
   )

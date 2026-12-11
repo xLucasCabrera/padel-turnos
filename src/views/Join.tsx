@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, MessageCircle } from 'lucide-react'
-import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
-import { Sheet } from '../ui'
+import { ArrowRight, MessageCircle } from 'lucide-react'
+import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { ScoreMoment, Sheet, initials } from '../ui'
 
 /** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
 export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
@@ -73,6 +73,9 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const [fixed, setFixed] = useState(newSpot)
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(false)
+  const store = useStore()
+  // PR2: quiénes juegan esa fecha antes de tomar el lugar, para el marcador
+  const [was, setWas] = useState<boolean[]>([])
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
@@ -81,6 +84,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
     setTried(true)
     if (!name.trim()) return nameRef.current?.focus()
     if (!normPhone(phone)) return phoneRef.current?.focus()
+    setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
     actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
     setDone(true)
   }
@@ -117,14 +121,16 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
           <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>
         </form>
       ) : (
-        <div className="success">
-          <div className="success-check"><Check size={40} strokeWidth={3} /></div>
-          <h3>Listo, {first}</h3>
-          <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
-          <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
-          <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
-          <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
-        </div>
+        <ScoreMoment lit={was} fresh={[idx]} unit="Juegan" celebrate={false} caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
+          names={[0, 1, 2, 3].map((i) => i === idx ? initials(name) : initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
+          <h3 className="mo-title">Listo, {first}</h3>
+          <div className="mo-rest">
+            <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
+            <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
+            <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
+            <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
+          </div>
+        </ScoreMoment>
       )}
     </Sheet>
   )

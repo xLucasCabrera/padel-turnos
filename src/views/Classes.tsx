@@ -4,7 +4,7 @@ import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
-import { Sheet, useReveal } from '../ui'
+import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
 
 const LEVEL_TEXT: Record<Level, string> = {
   Iniciación: 'Para arrancar: golpes básicos y reglas.',
@@ -112,6 +112,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const [tried, setTried] = useState(false)
   const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full'>('form')
   const [paid, setPaid] = useState(false)
+  const [was, setWas] = useState(0) // PR2: cuántos había antes de anotarme, para el marcador
   const [askLeave, setAskLeave] = useState<number | null>(null)
   const okName = !!name.trim(), okPhone = !!normPhone(phone)
   const mine = myClasses()
@@ -120,6 +121,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     setTried(true)
     if (!okName || !okPhone) { requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus()); return }
     const go = () => {
+      setWas((store.signups[key] ?? []).length)
       const ok = actions.signUp(k.id, date, { name: name.trim(), phone: normPhone(phone)! }, pay ? 'mercadopago' : undefined)
       if (!ok) return setStage('full')
       rememberClass(`${key}~${ok}`)
@@ -177,12 +179,14 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       )}
 
       {stage === 'done' && (
-        <div className="success">
-          <div className="success-check"><Check size={40} strokeWidth={3} /></div>
-          <h3>Te esperamos, {name.trim().split(' ')[0]}</h3>
-          <p className="muted">{paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde acá para liberar el lugar.</p>
-          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
-        </div>
+        <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
+          caption={`Clase · ${fmtDay(date)} · ${k.time} hs`} names={people.map((p) => initials(p.name))}>
+          <h3 className="mo-title">Te esperamos, {name.trim().split(' ')[0]}</h3>
+          <div className="mo-rest">
+            <p className="muted">{paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde acá para liberar el lugar.</p>
+            <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          </div>
+        </ScoreMoment>
       )}
     </Sheet>
   )
