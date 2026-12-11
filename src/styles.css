@@ -401,3 +401,36 @@ input[aria-invalid='true'] { border-color: #d0453a; }
 .debt-detail li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
 .btn-sm { min-height: 44px; }
 .agenda-item .court-progress { margin-left: auto; }
+
+/* ───────── Código del grupo y reemplazos ───────── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.group-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 14px; border-left: 6px solid var(--accent); }
+.group-code > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.group-code small { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.group-code .muted { font-size: 14px; line-height: 1.35; }
+.code { font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: .12em; line-height: 1.1; color: var(--court-deep); font-variant-numeric: tabular-nums; }
+@media (max-width: 459px) { .group-code { flex-wrap: wrap; } .group-code .row-actions { width: 100%; } .group-code .row-actions .btn { flex: 1; } }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 3px; font-family: var(--body); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; background: color-mix(in oklab, var(--p2) 22%, white); color: color-mix(in oklab, var(--p2), black 55%); }
+.avatar.free, .plist li.free .avatar { background: transparent !important; border: 2px dashed var(--line-2); color: var(--ink-2); }
+.plist li.free strong { color: var(--court-deep); }
+.btn-ghost-dark.btn-sm { gap: 6px; }
+.join-cta { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; margin: 4px 0 18px; text-align: left; color: var(--ink); border-left: 6px solid var(--court); }
+.join-cta > span { flex: 1; display: flex; flex-direction: column; }
+.join-cta small { color: var(--ink-2); font-size: 14px; }
+.join-cta svg:first-child { color: var(--court); }
+@media (hover: hover) and (pointer: fine) { .join-cta:hover { background: var(--tint); } }
+.code-form { padding: 18px; margin-bottom: 18px; }
+.code-input { font-family: var(--display) !important; font-size: 34px !important; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; text-align: center; min-height: 64px; }
+.code-input::placeholder { color: var(--line-2); }
+.join-group { margin: 6px 0 14px; }
+.join-group small { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--court); }
+.join-group h2 { font-family: var(--display); font-size: 40px; font-weight: 800; text-transform: uppercase; line-height: 1; margin: 2px 0 6px; }
+.join-group p { margin: 0; color: var(--ink-2); }
+.join-empty { display: flex; gap: 10px; align-items: center; padding: 16px; color: var(--ok); font-weight: 600; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin: 4px 0 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: #fff; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--court); flex: none; }
+.check > span { display: flex; flex-direction: column; }
+.check small { color: var(--ink-2); font-size: 14px; }
+.success .btn + .btn { margin-top: 10px; }
+.btn-link { margin-top: 10px; min-height: 44px; color: var(--court-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+a.btn { text-decoration: none; }

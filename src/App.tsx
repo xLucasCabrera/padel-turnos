@@ -5,8 +5,10 @@ import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
 import Admin from './views/Admin'
+import Join from './views/Join'
+import { fmtCode } from './store'
 
-export type View = 'home' | 'book' | 'pay' | 'admin'
+export type View = 'home' | 'book' | 'pay' | 'admin' | 'join'
 const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
   { id: 'home', label: 'Inicio', Icon: HomeIcon },
   { id: 'book', label: 'Reservar', Icon: CalendarPlus },
@@ -14,16 +16,18 @@ const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
   { id: 'admin', label: 'Panel', Icon: LayoutDashboard },
 ]
 
-// El hash guarda la vista y, en Pagar, el turno abierto: #pay-b123
-const fromHash = (): { view: View; booking: string | null } => {
+// El hash guarda la vista y, en Pagar, el turno abierto: #pay-b123. Sumarse con código: #join-K7P2QM
+const fromHash = (): { view: View; booking: string | null; code: string | null } => {
   const [v, ...rest] = location.hash.replace('#', '').split('-')
-  const view = (NAV.some((n) => n.id === v) ? v : 'home') as View
-  return { view, booking: view === 'pay' && rest.length ? rest.join('-') : null }
+  const view = (NAV.some((n) => n.id === v) || v === 'join' ? v : 'home') as View
+  const arg = rest.length ? rest.join('-') : null
+  return { view, booking: view === 'pay' ? arg : null, code: view === 'join' ? arg : null }
 }
 
 export default function App() {
   const [view, setView] = useState<View>(() => fromHash().view)
   const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
+  const [code, setCode] = useState<string | null>(() => fromHash().code)
   const setBookingId = (id: string) => {
     setBookingIdState(id)
     history.replaceState(null, '', `#pay-${id}`)
@@ -35,6 +39,7 @@ export default function App() {
       const h = fromHash()
       setView(h.view)
       if (h.booking) setBookingIdState(h.booking)
+      if (h.view === 'join') setCode(h.code)
     }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
@@ -77,7 +82,7 @@ export default function App() {
         </button>
         <nav className="topnav" aria-label="Secciones (barra superior)">
           {NAV.map(({ id, label }) => (
-            <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
+            <button key={id} aria-current={(view === 'join' ? 'pay' : view) === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
           ))}
         </nav>
       </header>
@@ -85,15 +90,18 @@ export default function App() {
       <main>
         {view === 'home' && <Home go={go} />}
         {view === 'book' && (
-          <Book onBooked={(id) => { setBookingIdState(id); setToast('¡Turno reservado! Ahora cada uno paga su parte.'); go('pay', id) }} />
+          <Book onBooked={(id, code) => { setBookingIdState(id); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', id) }} />
         )}
-        {view === 'pay' && <Pay bookingId={bookingId} setBookingId={setBookingId} />}
+        {view === 'pay' && <Pay bookingId={bookingId} setBookingId={setBookingId} onJoin={() => go('join')} />}
+        {view === 'join' && (
+          <Join code={code} onCode={(c) => history.replaceState(null, '', `#join-${c}`)} openGroup={(id) => { setBookingIdState(id); go('pay', id) }} />
+        )}
         {view === 'admin' && <Admin />}
       </main>
 
       <nav className="tabbar" aria-label="Secciones (barra inferior)">
         {NAV.map(({ id, label, Icon }) => (
-          <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
+          <button key={id} aria-current={(view === 'join' ? 'pay' : view) === id ? 'page' : undefined} onClick={() => go(id)}>
             <Icon size={22} strokeWidth={view === id ? 2.4 : 1.8} />
             <span>{label}</span>
           </button>

@@ -16,6 +16,7 @@ export type FixedBooking = {
   group: string
   players: Player[] // siempre 4
   createdAt: string
+  code: string // código del grupo: con él, alguien de afuera ve los lugares libres y se suma
 }
 export type UnpaidPolicy = 'keep' | 'release' | 'cover'
 export type Settings = {
@@ -29,6 +30,10 @@ type State = {
   payments: Record<string, Payment> // `${bookingId}|${fecha}|${jugador}`
   settings: Settings
   seededWeek?: string // semana en la que se generaron los pagos de ejemplo
+  /** Reemplazos de una fecha: `${bookingId}|${fecha}|${jugador}` → quien juega y paga en lugar del titular */
+  subs: Record<string, Player>
+  /** Lugares que el titular liberó para una fecha ("me bajo") y todavía nadie tomó */
+  freed: Record<string, true>
 }
 
 export const COURTS = [
@@ -88,15 +93,16 @@ export const money = (n: number) =>
 const P = (name: string, phone: string): Player => ({ name, phone })
 function seed(): State {
   const bookings: FixedBooking[] = [
-    { id: 'b1', courtId: 'c1', weekdays: [1, 4], time: '20:00', group: 'Los del Lunes', createdAt: '', players: [P('Martín R.', '11 5555-0101'), P('Juan P.', '11 5555-0102'), P('Nico G.', '11 5555-0103'), P('Fede L.', '11 5555-0104')] },
-    { id: 'b2', courtId: 'c2', weekdays: [2, 5], time: '18:30', group: 'Chicas del Martes', createdAt: '', players: [P('Sofi M.', '11 5555-0201'), P('Caro D.', '11 5555-0202'), P('Lu B.', '11 5555-0203'), P('Agus T.', '11 5555-0204')] },
-    { id: 'b3', courtId: 'c1', weekdays: [3], time: '21:30', group: 'After Office', createdAt: '', players: [P('Pablo S.', '11 5555-0301'), P('Diego A.', '11 5555-0302'), P('Tomi V.', '11 5555-0303'), P('Rama C.', '11 5555-0304')] },
-    { id: 'b4', courtId: 'c3', weekdays: [1, 3, 5], time: '09:30', group: 'Mañaneros', createdAt: '', players: [P('Ricardo F.', '11 5555-0401'), P('Hugo M.', '11 5555-0402'), P('Carlos E.', '11 5555-0403'), P('Jorge Z.', '11 5555-0404')] },
-    { id: 'b5', courtId: 'c2', weekdays: [6], time: '17:00', group: 'Sábado Mixto', createdAt: '', players: [P('Vale R.', '11 5555-0501'), P('Gonza P.', '11 5555-0502'), P('Meli S.', '11 5555-0503'), P('Lucho K.', '11 5555-0504')] },
-    { id: 'b6', courtId: 'c3', weekdays: [4], time: '20:00', group: 'Jueves Picante', createdAt: '', players: [P('Emi C.', '11 5555-0601'), P('Santi O.', '11 5555-0602'), P('Bruno H.', '11 5555-0603'), P('Maxi N.', '11 5555-0604')] },
+    { id: 'b1', code: 'K7P2QM', courtId: 'c1', weekdays: [1, 4], time: '20:00', group: 'Los del Lunes', createdAt: '', players: [P('Martín R.', '11 5555-0101'), P('Juan P.', '11 5555-0102'), P('Nico G.', '11 5555-0103'), P('Fede L.', '11 5555-0104')] },
+    { id: 'b2', code: 'LN4R8X', courtId: 'c2', weekdays: [2, 5], time: '18:30', group: 'Chicas del Martes', createdAt: '', players: [P('Sofi M.', '11 5555-0201'), P('Caro D.', '11 5555-0202'), P('Lu B.', '11 5555-0203'), P('Agus T.', '11 5555-0204')] },
+    { id: 'b3', code: 'AF9T3W', courtId: 'c1', weekdays: [3], time: '21:30', group: 'After Office', createdAt: '', players: [P('Pablo S.', '11 5555-0301'), P('Diego A.', '11 5555-0302'), P('Tomi V.', '11 5555-0303'), P('Rama C.', '11 5555-0304')] },
+    { id: 'b4', code: 'M2H6YD', courtId: 'c3', weekdays: [1, 3, 5], time: '09:30', group: 'Mañaneros', createdAt: '', players: [P('Ricardo F.', '11 5555-0401'), P('Hugo M.', '11 5555-0402'), P('Carlos E.', '11 5555-0403'), P('Jorge Z.', '11 5555-0404')] },
+    { id: 'b5', code: 'S5V8JC', courtId: 'c2', weekdays: [6], time: '17:00', group: 'Sábado Mixto', createdAt: '', players: [P('Vale R.', '11 5555-0501'), P('Gonza P.', '11 5555-0502'), P('Meli S.', '11 5555-0503'), P('Lucho K.', '11 5555-0504')] },
+    { id: 'b6', code: 'JP3E7K', courtId: 'c3', weekdays: [4], time: '20:00', group: 'Jueves Picante', createdAt: '', players: [P('Emi C.', '11 5555-0601'), P('Santi O.', '11 5555-0602'), P('Bruno H.', '11 5555-0603'), P('Maxi N.', '11 5555-0604')] },
   ]
   const settings: Settings = { pricePerSlot: 48000, policy: 'keep', deadlineHours: 24 }
-  return { bookings, payments: demoPayments(bookings, settings), settings, seededWeek: iso(startOfWeek()) }
+  const payments = demoPayments(bookings, settings)
+  return { bookings, payments, settings, seededWeek: iso(startOfWeek()), subs: {}, freed: demoFreed(bookings[0], payments) }
 }
 
 const SEED_IDS = new Set(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
@@ -121,13 +127,26 @@ function demoPayments(bookings: FixedBooking[], settings: Settings): State['paym
   return payments
 }
 
+/** Ejemplo: en el próximo turno de "Los del Lunes", Nico se bajó y hay una vacante. */
+function demoFreed(b: FixedBooking, payments: State['payments']): State['freed'] {
+  const now = new Date()
+  for (const k of [0, 1]) for (const date of occurrencesInWeek(b, addDays(startOfWeek(now), k * 7))) {
+    if (slotDate(date, b.time) > now) {
+      const key = payKey(b.id, date, 2)
+      delete payments[key]
+      return { [key]: true }
+    }
+  }
+  return {}
+}
+
 export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
   return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7)))
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'vivi-padel-demo-v2'
-let state: State = load()
+const KEY = 'nexo46-demo-v3'
+let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 function load(): State {
   try {
@@ -135,7 +154,7 @@ function load(): State {
     if (raw) {
       const s = JSON.parse(raw) as State
       const ok = s && Array.isArray(s.bookings) && s.payments && typeof s.payments === 'object' && s.settings && typeof s.settings.pricePerSlot === 'number'
-      if (ok) {
+      if (ok && s.subs && s.freed && s.bookings.every((b) => b.code)) {
         // Si cambió la semana, se regeneran los pagos de ejemplo (los pagos reales de la demo se conservan)
         const wk = iso(startOfWeek())
         if (s.seededWeek !== wk) return { ...s, payments: { ...demoPayments(s.bookings, s.settings), ...s.payments }, seededWeek: wk }
@@ -161,13 +180,31 @@ export const payKey = (bookingId: string, date: string, idx: number) => `${booki
 export const share = (s: Settings) => Math.round(s.pricePerSlot / 4)
 
 export const actions = {
-  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt'>) {
-    const nb = { ...b, id: `b${Date.now()}`, createdAt: new Date().toISOString() }
+  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>) {
+    const nb = { ...b, id: `b${Date.now()}`, createdAt: new Date().toISOString(), code: newCode(state.bookings) }
     set({ ...state, bookings: [...state.bookings, nb] })
     return nb
   },
   pay(bookingId: string, date: string, idx: number, method: Payment['method'] = 'mercadopago') {
     set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method, amount: share(state.settings) } } })
+  },
+  /** El titular se baja de una fecha: su lugar queda libre para que lo tome otro con el código. */
+  free(bookingId: string, date: string, idx: number) {
+    const k = payKey(bookingId, date, idx)
+    const subs = { ...state.subs }; delete subs[k]
+    set({ ...state, subs, freed: { ...state.freed, [k]: true } })
+  },
+  /** Alguien se suma con el código y toma un lugar. `fixed`: se queda en el grupo todas las semanas. */
+  takeSpot(bookingId: string, date: string, idx: number, player: Player, fixed: boolean) {
+    const k = payKey(bookingId, date, idx)
+    const freed = { ...state.freed }; delete freed[k]
+    if (fixed) {
+      const bookings = state.bookings.map((b) => (b.id === bookingId ? { ...b, players: b.players.map((p, i) => (i === idx ? player : p)) } : b))
+      const subs = { ...state.subs }; delete subs[k]
+      set({ ...state, bookings, subs, freed })
+    } else {
+      set({ ...state, subs: { ...state.subs, [k]: player }, freed })
+    }
   },
   settings(patch: Partial<Settings>) {
     set({ ...state, settings: { ...state.settings, ...patch } })
@@ -211,3 +248,44 @@ export function normPhone(raw: string) {
   if (m && (m[1] + m[2]).length === 10) d = m[1] + m[2]
   return d.length === 10 ? d : null
 }
+
+/* ───────────── Código del grupo ───────────── */
+// Sin letras ni números que se confundan (0/O, 1/I/L)
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function newCode(bookings: FixedBooking[]) {
+  let c = ''
+  do {
+    const r = crypto.getRandomValues(new Uint32Array(6))
+    c = Array.from(r, (n) => CODE_CHARS[n % CODE_CHARS.length]).join('')
+  } while (bookings.some((b) => b.code === c))
+  return c
+}
+/** Normaliza lo que escribe la persona: mayúsculas, sin espacios ni guiones. */
+export const cleanCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+/** Para mostrar: K7P-2QM */
+export const fmtCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`
+export const findByCode = (bookings: FixedBooking[], raw: string) => bookings.find((b) => b.code === cleanCode(raw))
+
+/** Quién ocupa un lugar en una fecha: el reemplazo, nadie (lo liberó el titular) o el titular. */
+export function playerAt(s: Pick<State, 'subs' | 'freed'>, b: FixedBooking, date: string, idx: number): Player | null {
+  const k = payKey(b.id, date, idx)
+  return s.subs[k] ?? (s.freed[k] ? null : b.players[idx])
+}
+export const isSub = (s: Pick<State, 'subs'>, b: FixedBooking, date: string, idx: number) => !!s.subs[payKey(b.id, date, idx)]
+
+/** Vacantes: lugares que alguien liberó ("me bajo") en las próximas 2 semanas. Es lo que ve quien entra con el código. */
+export function openSpots(s: State, b: FixedBooking, now = new Date()) {
+  const out: { date: string; spots: { idx: number; left: Player }[]; paid: boolean[] }[] = []
+  for (const k of [0, 1]) {
+    for (const date of occurrencesInWeek(b, addDays(startOfWeek(now), k * 7))) {
+      if (slotDate(date, b.time) <= now) continue
+      const paid = b.players.map((_, i) => !!s.payments[payKey(b.id, date, i)])
+      const spots = paid.flatMap((p, idx) => (p || playerAt(s, b, date, idx) ? [] : [{ idx, left: b.players[idx] }]))
+      if (spots.length) out.push({ date, spots, paid })
+    }
+  }
+  return out
+}
+
+// Cargar el estado recién acá: seed() usa funciones definidas más arriba
+state = load()

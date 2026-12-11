@@ -6,7 +6,7 @@ import { Sheet, reduced, useReveal } from '../ui'
 
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
-export default function Book({ onBooked }: { onBooked: (id: string) => void }) {
+export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
   const { bookings, settings } = useStore()
   const [court, setCourt] = useState(COURTS[0].id)
   const [days, setDays] = useState<number[]>([1, 4])
@@ -59,7 +59,7 @@ export default function Book({ onBooked }: { onBooked: (id: string) => void }) {
     }
     const b = actions.addBooking({ courtId: court, weekdays: days, time, group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone)! })) })
     setOpen(false); setTime(null); setGroup(''); setPlayers(empty()); setTried(false)
-    onBooked(b.id)
+    onBooked(b.id, b.code)
   }
 
   return (

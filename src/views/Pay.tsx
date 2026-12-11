@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import confetti from 'canvas-confetti'
-import { Check, ChevronLeft, ChevronRight, CreditCard, Loader2, MessageCircle, ShieldCheck } from 'lucide-react'
-import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, isOverdue, type FixedBooking, type Settings } from '../store'
+import { Check, ChevronLeft, ChevronRight, Copy, CreditCard, Loader2, MessageCircle, Share2, ShieldCheck, UserMinus, UserPlus } from 'lucide-react'
+import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, isOverdue, fmtCode, playerAt, isSub, type FixedBooking, type Settings } from '../store'
 import { Sheet, initials, reduced, useReveal, waLink } from '../ui'
 import { CourtProgress } from '../fx'
 import { getPalette } from '../theme'
 
 type Target = { b: FixedBooking; date: string; idx: number }
 
-export default function Pay({ bookingId, setBookingId }: { bookingId: string | null; setBookingId: (id: string) => void }) {
-  const { bookings, payments, settings } = useStore()
+export default function Pay({ bookingId, setBookingId, onJoin }: { bookingId: string | null; setBookingId: (id: string) => void; onJoin: () => void }) {
+  const store = useStore()
+  const { bookings, payments, settings } = store
+  const [copied, setCopied] = useState(false)
   const [week, setWeek] = useState(0)
   const [target, setTarget] = useState<Target | null>(null)
   // Sin turno elegido: el último que reservó el usuario, o el primero de ejemplo
@@ -28,6 +30,10 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
         <h1 className="view-title">{b.group}</h1>
         <p className="muted">{court.name} · {b.time} hs · {money(share(settings))} por persona</p>
       </header>
+
+      <GroupCode b={b} copied={copied} onCopy={() => {
+        navigator.clipboard?.writeText(b.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) }, () => {})
+      }} />
 
       <label className="field compact" data-anim>
         <span>Ver otro turno</span>
@@ -54,13 +60,25 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
               <CourtProgress paid={b.players.map((_, i) => !!payments[payKey(b.id, date, i)])} names={b.players.map((x) => initials(x.name))} size={70} />
             </div>
             <ul className="plist">
-              {b.players.map((p, i) => {
+              {b.players.map((_, i) => {
                 const paid = !!payments[payKey(b.id, date, i)]
+                const p = playerAt(store, b, date, i)
+                const sub = isSub(store, b, date, i)
+                if (!p) return (
+                  <li key={i} className="free">
+                    <span className="avatar free" aria-hidden>?</span>
+                    <div className="pname">
+                      <strong>Lugar libre</strong>
+                      <small>{b.players[i].name} se bajó. Pasá el código para que se sume otro.</small>
+                    </div>
+                    <a className="btn btn-sm btn-ghost-dark" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={16} /> Código</a>
+                  </li>
+                )
                 return (
                   <li key={i} className={paid ? 'paid' : ''}>
                     <span className="avatar" data-i={i}>{initials(p.name)}</span>
                     <div className="pname">
-                      <strong>{p.name}</strong>
+                      <strong>{p.name}{sub && <span className="tag">Reemplazo</span>}</strong>
                       <small>{paid ? 'Pagó su parte' : `Debe ${money(share(settings))}`}</small>
                     </div>
                     {paid ? (
@@ -70,6 +88,7 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
                         <a className="icon-btn wa" href={waLink(p.phone, `¡Hola ${p.name.split(' ')[0]}! Te paso el link para pagar tu parte del turno de pádel del ${fmtDay(date)} a las ${b.time}: ${money(share(settings))}.`)} target="_blank" rel="noreferrer" aria-label={`Mandar link de pago a ${p.name} por WhatsApp`}>
                           <MessageCircle size={18} />
                         </a>
+                        <button className="icon-btn" onClick={() => actions.free(b.id, date, i)} aria-label={`${p.name} se baja del ${fmtDay(date)}`} title="Se baja de esta fecha"><UserMinus size={18} /></button>
                         <button className="btn btn-primary btn-sm" onClick={() => setTarget({ b, date, idx: i })}>Pagar</button>
                       </div>
                     )}
@@ -81,13 +100,20 @@ export default function Pay({ bookingId, setBookingId }: { bookingId: string | n
         )
       })}
 
+      <button className="join-cta card" onClick={onJoin} data-anim>
+        <UserPlus size={22} />
+        <span><strong>¿Te pasaron un código?</strong><small>Sumate a un grupo y pagá el lugar que falta.</small></span>
+        <ChevronRight size={20} />
+      </button>
+
       <Checkout key={target ? payKey(target.b.id, target.date, target.idx) : 'none'} target={target} amount={share(settings)} onClose={() => setTarget(null)} />
     </div>
   )
 }
 
-function Checkout({ target, amount, onClose }: { target: Target | null; amount: number; onClose: () => void }) {
-  const { payments } = useStore()
+export function Checkout({ target, amount, onClose }: { target: Target | null; amount: number; onClose: () => void }) {
+  const store = useStore()
+  const { payments } = store
   const [stage, setStage] = useState<'idle' | 'processing' | 'done'>('idle')
   const check = useRef<HTMLDivElement>(null)
   const timer = useRef<number>()
@@ -101,7 +127,7 @@ function Checkout({ target, amount, onClose }: { target: Target | null; amount: 
 
   if (!target) return null
   const { b, date, idx } = target
-  const p = b.players[idx]
+  const p = playerAt(store, b, date, idx) ?? b.players[idx]
   // Cerrar durante "Procesando" cancela el pago: no quedan pagos fantasma
   const close = () => { clearTimeout(timer.current); setStage('idle'); onClose() }
 
@@ -155,4 +181,27 @@ function StatusBadge({ n, overdue, settings }: { n: number; overdue: boolean; se
   if (settings.policy === 'cover' && n > 0)
     return <span className="badge warn">Cubren los que pagaron: {money(Math.ceil(((4 - n) * share(settings)) / n))} c/u</span>
   return <span className="badge bad">Vencido · {falta.toLowerCase()}</span>
+}
+
+const appUrl = () => location.href.split('#')[0]
+export const joinUrl = (b: FixedBooking) => `${appUrl()}#join-${b.code}`
+/** WhatsApp sin destinatario: el grupo elige a quién mandarle el código. */
+export const shareLink = (b: FixedBooking) =>
+  `https://wa.me/?text=${encodeURIComponent(`¡Sumate a jugar con ${b.group} en Nexo 46! Código del grupo: ${fmtCode(b.code)}. Entrá acá, elegí el lugar libre y pagá tu parte: ${joinUrl(b)}`)}`
+
+function GroupCode({ b, copied, onCopy }: { b: FixedBooking; copied: boolean; onCopy: () => void }) {
+  return (
+    <div className="group-code card" data-anim>
+      <div>
+        <small>Código del grupo</small>
+        <strong className="code">{fmtCode(b.code)}</strong>
+        <span className="muted">Si alguien se baja, pasale este código al reemplazo.</span>
+      </div>
+      <div className="row-actions">
+        <button className="icon-btn" onClick={onCopy} aria-label="Copiar código">{copied ? <Check size={18} /> : <Copy size={18} />}</button>
+        <a className="btn btn-sm btn-primary" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={16} /> Compartir</a>
+      </div>
+      <span className="sr-only" aria-live="polite">{copied ? 'Código copiado' : ''}</span>
+    </div>
+  )
 }

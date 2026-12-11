@@ -3,6 +3,7 @@ import { Banknote, ChevronLeft, ChevronRight, MessageCircle, RotateCcw, HelpCirc
 import {
   COURTS, POLICIES, WEEK_ORDER, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
   iso, isOverdue, paidAmount, type UnpaidPolicy,
+  playerAt,
 } from '../store'
 import { CountUp, initials, useReveal, waLink } from '../ui'
 import { CourtProgress } from '../fx'
@@ -11,7 +12,8 @@ type Debt = { bookingId: string; group: string; date: string; time: string; i: n
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 export default function Admin() {
-  const { bookings, payments, settings } = useStore()
+  const store = useStore()
+  const { bookings, payments, settings } = store
   const [tab, setTab] = useState<'deben' | 'agenda' | 'ajustes'>('deben')
   const [week, setWeek] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
@@ -27,8 +29,9 @@ export default function Admin() {
     const map = new Map<string, Debtor>()
     for (const o of occ) {
       if (!isOverdue(o.date, o.b.time, settings)) continue
-      o.b.players.forEach((p, i) => {
-        if (payments[payKey(o.b.id, o.date, i)]) return
+      o.b.players.forEach((_, i) => {
+        const p = playerAt(store, o.b, o.date, i)
+        if (!p || payments[payKey(o.b.id, o.date, i)]) return
         const k = `${p.name}|${p.phone}`
         if (!map.has(k)) map.set(k, { name: p.name, phone: p.phone, i, debts: [] })
         map.get(k)!.debts.push({ bookingId: o.b.id, group: o.b.group, date: o.date, time: o.b.time, i })
@@ -38,7 +41,7 @@ export default function Admin() {
     const debtCount = debtors.reduce((n, d) => n + d.debts.length, 0)
     return { occ, collected, expected, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings, payments, settings, week])
+  }, [bookings, payments, settings, week, store.subs, store.freed])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -156,7 +159,7 @@ export default function Admin() {
                       <strong>{o.b.group}</strong>
                       <small>{COURTS.find((c) => c.id === o.b.courtId)!.name}</small>
                     </div>
-                    <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((p) => initials(p.name))} size={40} />
+                    <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((_, i) => { const p = playerAt(store, o.b, o.date, i); return p ? initials(p.name) : '?' })} size={40} />
                   </div>
                 ))}
               </div>
