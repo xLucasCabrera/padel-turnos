@@ -71,7 +71,7 @@ function labelTexture(letter: string, color: string) {
   x.fillStyle = color
   x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill()
   x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.95)'; x.stroke()
-  x.fillStyle = '#0b1020'
+  x.fillStyle = '#070a06'
   x.font = '800 64px "Barlow Condensed", system-ui, sans-serif'
   x.textAlign = 'center'; x.textBaseline = 'middle'
   x.fillText(letter, 64, 68)

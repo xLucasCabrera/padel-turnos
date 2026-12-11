@@ -47,7 +47,7 @@ export default function Admin() {
   return (
     <div ref={ref} className="view admin">
       <header className="view-head" data-anim>
-        <h1 className="view-title">Panel de Vivi</h1>
+        <h1 className="view-title">Panel de Nexo 46</h1>
         <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
       </header>
 
@@ -192,7 +192,7 @@ export default function Admin() {
 
           <div className="note card">
             <HelpCircle size={20} />
-            <p><strong>Para charlar con Vivi:</strong> qué pasa cuando uno de los 4 no paga. Dejamos las tres opciones listas para que elija la que prefiera.</p>
+            <p><strong>Para definir con el club:</strong> qué pasa cuando uno de los 4 no paga. Dejamos las tres opciones listas para que elija la que prefiera.</p>
           </div>
 
           <button className="btn btn-ghost-dark" onClick={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</button>

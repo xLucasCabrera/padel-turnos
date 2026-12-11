@@ -1,3 +1,4 @@
+import logoDark from '../assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -177,6 +178,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       </section>
 
       <section className="finale">
+        <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
         <div className="finale-board"><Flap text="NOS VEMOS" size="sm" className="accent" /><Flap text="EN LA CANCHA" size="sm" className="accent" /></div>
         <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
           Ver horarios libres <ArrowRight size={20} />

@@ -1,3 +1,4 @@
+import logoDark from './assets/logo-dark.webp'
 import { useEffect, useRef, useState } from 'react'
 import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
@@ -71,8 +72,8 @@ export default function App() {
   return (
     <div className={`app v-${view}`}>
       <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-        <button className="brand" onClick={() => go('home')} aria-label="Vivi Pádel, inicio">
-          <span className="brand-ball" aria-hidden /> Vivi <b>Pádel</b>
+        <button className="brand" onClick={() => go('home')} aria-label="Nexo 46, inicio">
+          <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
         </button>
         <nav className="topnav" aria-label="Secciones (barra superior)">
           {NAV.map(({ id, label }) => (

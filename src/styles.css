@@ -2,10 +2,10 @@
    TODOS los colores de marca salen de estas variables. Para cambiar la paleta del club,
    editá src/theme.ts. El 3D también lee de acá. */
 :root {
-  --brand: #1d3e9e;      /* color principal (piso de la cancha) */
-  --accent: #e6f23c;     /* acento (pelota, botones principales) */
-  --night: #070d24;      /* fondo oscuro de la portada */
-  --p1: #e6f23c; --p2: #38e0c8; --p3: #ff7a59; --p4: #b18cff; /* jugadores 1 a 4 */
+  --brand: #2f7d12;      /* color principal (piso de la cancha) */
+  --accent: #8bd61f;     /* acento (pelota, botones principales) */
+  --night: #070a06;      /* fondo oscuro de la portada */
+  --p1: #8bd61f; --p2: #4fd1ff; --p3: #ff8a3d; --p4: #b18cff; /* jugadores 1 a 4 */
 
   /* Derivados automáticos: no hace falta tocarlos */
   --brand-2: color-mix(in oklab, var(--brand), white 18%);
@@ -67,6 +67,8 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .v-home .topbar.scrolled { background: color-mix(in srgb, var(--night) 88%, transparent) !important; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .brand { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: 0.01em; min-height: 44px; }
 .brand b { font-weight: 800; }
+.brand-logo { display: block; height: 44px; width: auto; }
+.finale-logo { display: block; width: min(340px, 72vw); height: auto; margin-bottom: 6px; }
 .brand-ball { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent-hi), var(--ball) 55%, var(--accent-lo)); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 .topnav { display: none; gap: 4px; }
 .topnav button { padding: 10px 16px; border-radius: 4px; font-family: var(--display); font-size: 18px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; transition: background 0.2s var(--ease-out); }

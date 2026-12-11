@@ -1,4 +1,4 @@
-# Vivi Pádel · Turnos fijos
+# Nexo 46 · Turnos fijos
 
 Demo de reservas para el club: turnos fijos semanales (ej. lunes y jueves 20:00) para un grupo de 4,
 donde **cada jugador paga su parte por separado** y el turno se confirma cuando pagan los 4.
