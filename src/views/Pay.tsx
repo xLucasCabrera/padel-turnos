@@ -99,7 +99,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     <span className="avatar" data-i={i}>{initials(who.name) || '?'}</span>
                     <div className="pname">
                       <strong>{who.name || 'Jugador'}{sub && <span className="tag">Reemplazo</span>}</strong>
-                      <small>{paid ? 'Pagó su parte' : `Debe ${money(share(settings))}`}</small>
+                      <small className={paid ? '' : 'due-text'}>{paid ? 'Pagó su parte' : `Debe ${money(share(settings))}`}</small>
                     </div>
                     {paid ? (
                       <span className="paid-chip"><Check size={16} /> Pagó</span>

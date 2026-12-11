@@ -100,8 +100,12 @@ export function CourtProgress({ paid, names, size = 132 }: { paid: boolean[]; na
           {paid[i] && (
             <rect data-q={i} x={q.x + 2} y={q.y + 2} width={qw - 4} height={qh - 4} rx="4" style={{ fill: PLAYER_COLORS[i] }} className="cp-q" />
           )}
+          {/* No pagó: cuarto en rojo (si el lugar tiene jugador) */}
+          {!paid[i] && (!names || names[i]) && (
+            <rect x={q.x + 2} y={q.y + 2} width={qw - 4} height={qh - 4} rx="4" className="cp-due" />
+          )}
           {names && (
-            <text x={q.x + qw / 2} y={q.y + qh / 2} textAnchor="middle" dominantBaseline="central" className={`cp-name ${paid[i] ? 'on' : ''}`}>
+            <text x={q.x + qw / 2} y={q.y + qh / 2} textAnchor="middle" dominantBaseline="central" className={`cp-name ${paid[i] ? 'on' : names?.[i] ? 'due' : ''}`}>
               {names[i]}
             </text>
           )}

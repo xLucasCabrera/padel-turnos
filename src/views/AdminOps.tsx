@@ -34,9 +34,9 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
             </div>
           ) })),
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
-            <div key={x.id} className="agenda-item card single">
+            <div key={x.id} className={`agenda-item card single ${x.payment ? '' : 'due'}`}>
               <span className="time">{x.time}</span>
-              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {money(x.price)}</small></div>
+              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : <span className="due-text">Debe {money(x.price)}</span>}</small></div>
               {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
                   <button className="icon-btn" onClick={() => actions.cancelSingle(x.id)} aria-label={`Cancelar el turno de ${x.name}`}><X size={18} /></button>
