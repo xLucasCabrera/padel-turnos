@@ -7,14 +7,17 @@ import {
 } from '../store'
 import { CountUp, initials, useReveal, waLink } from '../ui'
 import { CourtProgress } from '../fx'
+import { Groups, Movements } from './AdminLists'
 
+type Tab = 'deben' | 'movimientos' | 'grupos' | 'agenda' | 'ajustes'
+const TABS: Tab[] = ['deben', 'movimientos', 'grupos', 'agenda', 'ajustes']
 type Debt = { bookingId: string; group: string; date: string; time: string; i: number }
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 export default function Admin() {
   const store = useStore()
   const { bookings, payments, settings } = store
-  const [tab, setTab] = useState<'deben' | 'agenda' | 'ajustes'>('deben')
+  const [tab, setTab] = useState<Tab>('deben')
   const [week, setWeek] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const ref = useReveal<HTMLDivElement>([tab, week])
@@ -83,17 +86,19 @@ export default function Admin() {
 
       <div className="tabs" role="tablist" aria-label="Secciones del panel" data-anim
         onKeyDown={(e) => {
-          const order = ['deben', 'agenda', 'ajustes'] as const
+          const order = TABS
+          const L = order.length
           const i = order.indexOf(tab)
-          const n = e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'ArrowLeft' ? (i + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1
+          const n = e.key === 'ArrowRight' ? (i + 1) % L : e.key === 'ArrowLeft' ? (i + L - 1) % L : e.key === 'Home' ? 0 : e.key === 'End' ? L - 1 : -1
           if (n < 0) return
           e.preventDefault()
           setTab(order[n])
           requestAnimationFrame(() => document.getElementById(`tab-${order[n]}`)?.focus())
         }}>
-        {(['deben', 'agenda', 'ajustes'] as const).map((t) => (
-          <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)}>
-            {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'agenda' ? 'Agenda' : 'Ajustes'}
+        {TABS.map((t) => (
+          <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1}
+            onClick={(e) => { setTab(t); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }) }}>
+            {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'movimientos' ? 'Movimientos' : t === 'grupos' ? `Grupos (${bookings.length})` : t === 'agenda' ? 'Agenda' : 'Ajustes'}
           </button>
         ))}
       </div>
@@ -142,6 +147,9 @@ export default function Admin() {
           )}
         </section>
       )}
+
+      {tab === 'movimientos' && <Movements />}
+      {tab === 'grupos' && <Groups />}
 
       {tab === 'agenda' && (
         <section data-anim className="agenda" role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda">

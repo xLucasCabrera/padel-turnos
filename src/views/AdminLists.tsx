@@ -1,0 +1,247 @@
+import { useMemo, useState } from 'react'
+import { ArrowRightLeft, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
+import { COURTS, courtLabel, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, share, type FixedBooking, type LogKind } from '../store'
+import { initials, waLink } from '../ui'
+import { shareLink } from './Pay'
+
+/* ───────────── Movimientos: todo lo que pasó, con filtros ───────────── */
+type Kind = 'mp' | 'efectivo' | LogKind
+type Move = { id: string; at: Date; kind: Kind; text: string; amount: number; bookingId?: string; group: string; slot?: string }
+
+const KINDS: { id: Kind | 'todo'; label: string }[] = [
+  { id: 'todo', label: 'Todo' },
+  { id: 'mp', label: 'Mercado Pago' },
+  { id: 'efectivo', label: 'Efectivo' },
+  { id: 'baja', label: 'Bajas' },
+  { id: 'reemplazo', label: 'Reemplazos' },
+  { id: 'reserva', label: 'Reservas' },
+  { id: 'ajuste', label: 'Ajustes' },
+]
+const KIND_NAME: Record<Kind, string> = { mp: 'Pago Mercado Pago', efectivo: 'Cobro en efectivo', baja: 'Baja', reemplazo: 'Reemplazo', reserva: 'Reserva', ajuste: 'Ajuste' }
+const ICON: Record<Kind, typeof CreditCard> = { mp: CreditCard, efectivo: Banknote, baja: UserMinus, reemplazo: ArrowRightLeft, reserva: CalendarPlus, ajuste: Settings2 }
+const PERIODS = [
+  { id: '7', label: 'Últimos 7 días', days: 7 },
+  { id: '30', label: 'Últimos 30 días', days: 30 },
+  { id: 'todo', label: 'Todo', days: Infinity },
+] as const
+
+const dayLong = (d: Date) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric' })
+const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+export function Movements() {
+  const store = useStore()
+  const { bookings, payments, settings, log } = store
+  const [q, setQ] = useState('')
+  const [kind, setKind] = useState<Kind | 'todo'>('todo')
+  const [group, setGroup] = useState('all')
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('7')
+  const [limit, setLimit] = useState(40)
+
+  const all = useMemo<Move[]>(() => {
+    const byId = new Map(bookings.map((b) => [b.id, b]))
+    const moves: Move[] = []
+    for (const [k, p] of Object.entries(payments)) {
+      const [bookingId, date, idx] = k.split('|')
+      const b = byId.get(bookingId)
+      if (!b) continue
+      const name = p.name || b.players[+idx]?.name || 'Jugador'
+      moves.push({
+        id: k, at: new Date(p.paidAt), kind: p.method === 'efectivo' ? 'efectivo' : 'mp', amount: paidAmount(p, settings), bookingId, group: b.group, slot: `${fmtDay(date)} ${b.time}`,
+        text: p.method === 'efectivo' ? `Cobraste en efectivo a ${name}` : `${name} pagó su parte`,
+      })
+    }
+    for (const e of log) {
+      const b = e.bookingId ? byId.get(e.bookingId) : undefined
+      moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${b.time}` : undefined })
+    }
+    return moves.sort((a, b) => +b.at - +a.at)
+  }, [bookings, payments, settings, log])
+
+  const list = useMemo(() => {
+    const days = PERIODS.find((x) => x.id === period)!.days
+    const since = Date.now() - days * 86400_000
+    const nq = norm(q.trim())
+    return all.filter((m) =>
+      (kind === 'todo' || m.kind === kind) &&
+      (group === 'all' || m.bookingId === group) &&
+      +m.at >= since &&
+      (!nq || norm(`${m.text} ${m.group}`).includes(nq)))
+  }, [all, kind, group, period, q])
+
+  const mp = list.reduce((s, m) => s + (m.kind === 'mp' ? m.amount : 0), 0)
+  const cash = list.reduce((s, m) => s + (m.kind === 'efectivo' ? m.amount : 0), 0)
+  const shown = list.slice(0, limit)
+  const days: [string, Move[]][] = []
+  for (const m of shown) {
+    const d = dayLong(m.at)
+    if (days.at(-1)?.[0] === d) days.at(-1)![1].push(m)
+    else days.push([d, [m]])
+  }
+
+  const download = () => {
+    const rows = [['Fecha', 'Hora', 'Tipo', 'Detalle', 'Grupo', 'Turno', 'Monto']]
+    for (const m of list) rows.push([m.at.toLocaleDateString('es-AR'), hhmm(m.at), KIND_NAME[m.kind], m.text, m.group, m.slot ?? '', m.amount ? String(m.amount) : ''])
+    const csv = '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    a.download = `nexo46-movimientos-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+
+  return (
+    <section data-anim role="tabpanel" id="panel-movimientos" aria-labelledby="tab-movimientos" className="moves">
+      <div className="filters card">
+        <label className="search">
+          <Search size={18} aria-hidden />
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(40) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" />
+        </label>
+        <div className="chips" role="group" aria-label="Tipo de movimiento">
+          {KINDS.map((k) => (
+            <button key={k.id} className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setLimit(40) }}>{k.label}</button>
+          ))}
+        </div>
+        <div className="filter-row">
+          <label className="field compact">
+            <span>Grupo</span>
+            <select value={group} onChange={(e) => setGroup(e.target.value)}>
+              <option value="all">Todos los grupos</option>
+              {bookings.map((b) => <option key={b.id} value={b.id}>{b.group}</option>)}
+            </select>
+          </label>
+          <label className="field compact">
+            <span>Período</span>
+            <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
+              {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div className="moves-sum" aria-live="polite">
+        <div>
+          <strong>{list.length} {list.length === 1 ? 'movimiento' : 'movimientos'}</strong>
+          <small>Cobrado {money(mp + cash)} · Mercado Pago {money(mp)} · Efectivo {money(cash)}</small>
+        </div>
+        <button className="btn btn-sm btn-ghost-dark" onClick={download} disabled={!list.length}><Download size={16} /> Excel</button>
+      </div>
+
+      {list.length === 0 && <p className="empty">No hay movimientos con estos filtros.</p>}
+      {days.map(([d, moves]) => (
+        <div key={d} className="moves-day">
+          <h3>{d}</h3>
+          <ul className="card">
+            {moves.map((m) => {
+              const Icon = ICON[m.kind]
+              return (
+                <li key={m.id} className={`move k-${m.kind}`}>
+                  <span className="move-icon" aria-hidden><Icon size={18} /></span>
+                  <div className="pname">
+                    <strong>{m.text}</strong>
+                    <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}{m.group ? ` · ${m.group}` : ''}{m.slot ? ` · turno ${m.slot}` : ''}</small>
+                  </div>
+                  {m.amount > 0 && <strong className="move-amount">+{money(m.amount)}</strong>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      {list.length > limit && <button className="btn btn-ghost-dark btn-block" onClick={() => setLimit((l) => l + 40)}>Ver más ({list.length - limit})</button>}
+    </section>
+  )
+}
+
+/* ───────────── Grupos: estado de cada turno fijo ───────────── */
+type GFilter = 'todos' | 'deuda' | 'libres' | 'aldia'
+
+export function Groups() {
+  const store = useStore()
+  const { bookings, payments, settings } = store
+  const [q, setQ] = useState('')
+  const [f, setF] = useState<GFilter>('todos')
+  const [open, setOpen] = useState<string | null>(null)
+
+  const rows = useMemo(() => bookings.map((b) => {
+    let debt = 0, collected = 0
+    for (const [k, p] of Object.entries(payments)) if (k.startsWith(`${b.id}|`)) collected += paidAmount(p, settings)
+    // Deuda vencida de las últimas 4 semanas
+    for (let k = -3; k <= 0; k++) {
+      for (const ds of occurrencesInWeek(b, addDays(startOfWeek(), k * 7))) {
+        if (!isOverdue(ds, b.time, settings)) continue
+        b.players.forEach((_, i) => { if (!payments[payKey(b.id, ds, i)] && playerAt(store, b, ds, i)) debt += share(settings) })
+      }
+    }
+    const free = openSpots(store, b).reduce((n, o) => n + o.spots.length, 0)
+    return { b, debt, collected, free }
+  }), [bookings, payments, settings, store])
+
+  const nq = norm(q.trim())
+  const list = rows.filter(({ b, debt, free }) =>
+    (f === 'todos' || (f === 'deuda' && debt > 0) || (f === 'libres' && free > 0) || (f === 'aldia' && debt === 0)) &&
+    (!nq || norm(`${b.group} ${b.code} ${b.players.map((p) => p.name).join(' ')}`).includes(nq)))
+  const count = (x: GFilter) => rows.filter(({ debt, free }) => x === 'todos' || (x === 'deuda' && debt > 0) || (x === 'libres' && free > 0) || (x === 'aldia' && debt === 0)).length
+
+  return (
+    <section data-anim role="tabpanel" id="panel-grupos" aria-labelledby="tab-grupos" className="groups">
+      <div className="filters card">
+        <label className="search">
+          <Search size={18} aria-hidden />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar grupo, jugador o código" aria-label="Buscar grupo, jugador o código" enterKeyHint="search" />
+        </label>
+        <div className="chips" role="group" aria-label="Filtrar grupos">
+          {([['todos', 'Todos'], ['deuda', 'Con deuda'], ['libres', 'Con lugares libres'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
+            <button key={id} className="chip" aria-pressed={f === id} onClick={() => setF(id)}>{label} <span>{count(id)}</span></button>
+          ))}
+        </div>
+      </div>
+
+      {list.length === 0 && <p className="empty">Ningún grupo coincide con estos filtros.</p>}
+      <ul className="group-list">
+        {list.map(({ b, debt, collected, free }) => (
+          <li key={b.id} className="card">
+            <button className="group-row" aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}>
+              <div className="pname">
+                <strong>{b.group}</strong>
+                <small>{courtLabel(b)} · {fmtCode(b.code)}</small>
+                <span className="group-badges">
+                  {debt > 0 ? <span className="badge bad">Debe {money(debt)}</span> : <span className="badge ok">Al día</span>}
+                  {free > 0 && <span className="badge warn">{free === 1 ? '1 lugar libre' : `${free} lugares libres`}</span>}
+                </span>
+              </div>
+              <ChevronDown size={20} className="chev" aria-hidden />
+            </button>
+            {open === b.id && <GroupDetail b={b} collected={collected} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function GroupDetail({ b, collected }: { b: FixedBooking; collected: number }) {
+  const since = b.createdAt ? fromIso(b.createdAt.slice(0, 10)) : null
+  return (
+    <div className="group-detail">
+      <dl className="group-stats">
+        <div><dt>Cobrado en total</dt><dd>{money(collected)}</dd></div>
+        <div><dt>Cancha</dt><dd>{COURTS.find((c) => c.id === b.courtId)!.name}</dd></div>
+        <div><dt>Desde</dt><dd>{since ? fmtDay(b.createdAt.slice(0, 10)) : 'Grupo de ejemplo'}</dd></div>
+      </dl>
+      <ul className="plist">
+        {b.players.map((p, i) => (
+          <li key={i} className={p.name ? 'paid' : 'free'}>
+            <span className={`avatar ${p.name ? '' : 'free'}`}>{p.name ? initials(p.name) : '+'}</span>
+            <div className="pname"><strong>{p.name || 'Lugar libre'}</strong><small>{p.name ? (i === 0 ? 'Reservó el turno' : 'Jugador fijo') : 'Se suma con el código'}</small></div>
+            {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
+          </li>
+        ))}
+      </ul>
+      <div className="group-actions">
+        <a className="btn btn-sm btn-ghost-dark" href={`#pay-${b.code}`}><ExternalLink size={16} /> Ver pagos</a>
+        <a className="btn btn-sm btn-ghost-dark" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={16} /> Compartir código</a>
+      </div>
+    </div>
+  )
+}
