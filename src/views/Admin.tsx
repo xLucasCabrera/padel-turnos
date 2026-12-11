@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
+import { AlertCircle, Banknote, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
@@ -110,12 +110,15 @@ export default function Admin() {
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
           <small>Turnos fijos confirmados</small>
+          {/* P4-06 Ícono de celda, como marcador */}
+          <span className="kpi-ico" aria-hidden><CalendarCheck size={18} /></span>
           {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
           <div className="bar kpi-line" aria-hidden><span style={{ width: `${(data.complete / Math.max(1, data.live.length)) * 100}%` }} /></div>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
           <small>Grupos con turno fijo</small>
+          <span className="kpi-ico" aria-hidden><Users size={18} /></span>
         </div>
       </div>
 
@@ -193,7 +196,7 @@ export default function Admin() {
         </Section>
 
         <Section id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
-          summary={<><b>{money(settings.pricePerSlot)}</b> el turno · {POLICIES[settings.policy].title.toLowerCase()}</>}>
+          summary={<><b>{money(settings.pricePerSlot)}</b> el turno<span className="sr-only"> · </span><span className="acc-rule">{/* P4-04 La regla va en su propio renglón, como sello */}{POLICIES[settings.policy].title.toLowerCase()}</span></>}>
           <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>

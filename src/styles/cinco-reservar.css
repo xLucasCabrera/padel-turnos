@@ -116,3 +116,46 @@
 
 /* P3-05 Escritorio: aire abajo de la grilla para que la barra fija de Continuar no tape la última fila */
 @media (min-width: 900px) { .v-book:has(.dock.show) { padding-bottom: 120px; } }
+
+/* P4-01 Paso listo: cuando el paso está completo, el cuadrito del número pasa a lima con tilde negra
+   (Book.tsx agrega .is-done y el ícono Check). El paso que falta queda negro con su número: guía la vista */
+.v-book .label.is-done::before { content: none; }
+.v-book .label .step-ok { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 2px;
+  background: var(--accent); color: var(--night); box-shadow: inset 0 -2px 0 var(--brand); }
+@media (prefers-reduced-motion: no-preference) {
+  .v-book .label .step-ok svg { animation: p4-tilde .22s var(--ease-out, ease-out) both; }
+  @keyframes p4-tilde { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+/* P4-02 Ocupado rayado fino: el punteado solo se confundía con "ELEGÍ" (pendiente) del modo por día.
+   Rayas diagonales finas de la misma tinta (no es un color nuevo); el texto sigue con su contraste */
+.v-book .slot.taken { background: repeating-linear-gradient(-45deg, transparent 0 7px, color-mix(in oklab, var(--ink) 8%, transparent) 7px 8px) !important;
+  border-style: solid !important; border-color: color-mix(in oklab, var(--ink) 16%, white) !important; }
+.v-book .slot.taken .slot-t { color: color-mix(in oklab, var(--ink) 66%, white); }
+
+/* P4-03 Ritmo más apretado en el celular: menos hueco entre pasos y bajo los títulos,
+   para que la 4ª fila de horarios entre completa en 390x844 (estaba cortada desde P3-01) */
+@media (max-width: 759px) {
+  .v-book .block { margin-top: 20px; }
+  .v-book .label { margin-bottom: 8px; }
+  .v-book .view-head { margin-bottom: 12px; }
+  .v-book .time-mode { margin-bottom: 10px; padding: 3px; }
+}
+
+/* P4-04 Escritorio (1366x768): todo el paso a paso entra en la pantalla con la barra Continuar a la vista,
+   sin que la barra fija tape la 2ª fila de horarios (pasaba desde P2). Se compacta la cabecera negra
+   (solo aire, mismo diseño), los huecos y las chapas, y la barra baja un poco y es más fina. P3-05 sigue igual */
+@media (min-width: 900px) {
+  .v-book .view-head { padding-top: 18px; padding-bottom: 16px; margin-bottom: 18px; }
+  .v-book .block { margin-top: 16px; }
+  .v-book .label { margin-bottom: 8px; }
+  .v-book .seg button { padding-block: 5px 6px; }
+  .v-book .slots { gap: 8px; }
+  .v-book .slot { height: 66px; }
+  .v-book .time-mode { margin-bottom: 8px; padding: 2px; }
+  .v-book .dock { bottom: 12px; padding-block: 8px; }
+}
+
+/* P4-05 "90 minutos" como sello recto (condensada mayúscula con filete), no texto suelto de otra letra */
+.v-book .label .muted { margin-left: 2px; padding: 4px 7px 3px; border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
+  font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }

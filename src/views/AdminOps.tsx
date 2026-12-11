@@ -69,7 +69,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
           ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), k: `f${o.b.id}`, el: (
             <div key={`f${o.b.id}`} className={`agenda-item card ${turnStatus(store, o.b, o.date) === 'late' ? 'due' : ''}`}>
               <span className="time">{timeOn(o.b, o.date)}</span>
-              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}{turnStatus(store, o.b, o.date) === 'late' && <> · <span className="due-text">vencido, lo debe el titular</span></>}</small></div>
+              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}</small>{/* P4-03 Aviso de vencido en su propio renglón, como sello rojo */}{turnStatus(store, o.b, o.date) === 'late' && <span className="due-text due-tag">Vencido, lo debe el titular</span>}</div>
               {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge">Liberado</span> : <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />}
             </div>
           ) })),

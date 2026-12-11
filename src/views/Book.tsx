@@ -7,6 +7,8 @@ import { Sheet, initials, reduced, useReveal } from '../ui'
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
 const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + 90; return `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
+// Paso completo: el cuadrito del número pasa a tilde lima (P4-01); el lector de pantalla oye "listo"
+const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
@@ -108,7 +110,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         <p className="muted">Se repite todas las semanas en los días que marques.</p>
       </header>
 
-      <h2 className="label label-court" data-anim>Cancha</h2>
+      <h2 className="label label-court is-done" data-anim><StepOk />Cancha</h2>
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
         <div className="seg-pill" />
         {COURTS.map((c) => (
@@ -119,7 +121,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       </div>
 
       <div className="block" data-anim>
-        <h2 className="label">Días de la semana</h2>
+        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Días de la semana</h2>
         <div className="days">
           {WEEK_ORDER.map((d) => (
             <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)}>
@@ -130,7 +132,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       </div>
 
       <div className="block" data-anim>
-        <h2 className="label">Horario <span className="muted">· 90 minutos</span></h2>
+        <h2 className={`label ${ready ? 'is-done' : ''}`}>{ready && <StepOk />}Horario <span className="muted">90 minutos</span></h2>
         {days.length > 1 && (
           <div className="time-mode" role="group" aria-label="Horario de cada día">
             <button className="chip" aria-pressed={same} onClick={() => setMode(true)}>Mismo horario</button>

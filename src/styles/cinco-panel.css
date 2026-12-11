@@ -91,3 +91,39 @@
 .admin .cash .week-nav > strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 20px; }
 .admin .cash .cash-main small { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 16px; color: var(--accent) !important; }
 .admin .cash .cash-totals .card:not(.cash-main) small { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 14px; }
+
+/* P4-01 Cuerpos abiertos con el mismo idioma recto: filtros (chips), buscador, selectores, tarjetas de resumen
+   y celdas del mapa de ocupación a 2 px; los chips en condensada mayúscula como los títulos */
+.admin .acc-body .chip, .admin .acc-body .search, .admin .acc-body select, .admin .acc-body input,
+.admin .acc-body .card, .admin .acc-body .btn, .admin .acc-body .occ-sum .card, .admin .acc-body .heat-cell { border-radius: 2px !important; }
+.admin .acc-body .chips .chip, .admin .acc-body .agenda-days .chip { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 16px; }
+.admin .acc-body .chip span { font-family: var(--display); }
+.admin .acc-body .heat-cell { font-variant-numeric: tabular-nums; }
+
+/* P4-02 Estado de cada grupo como sello recto (igual que "PAGÓ"): Debe con borde rojo, Al día con borde verde marca,
+   lugar libre punteado. Antes eran pastillas de fondo rosado / verde claro */
+.admin .group-badges .badge { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 9px; border-radius: 2px !important; background: #fff; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 15px; line-height: 1; }
+.admin .group-badges .badge.bad { border: 1.5px solid var(--due); color: var(--due-ink); box-shadow: inset 4px 0 0 var(--due); padding-left: 11px; }
+.admin .group-badges .badge.ok { border: 1.5px solid var(--brand); color: var(--brand); }
+.admin .group-badges .badge.free { border: 1.5px dashed var(--line-2); color: var(--ink-2); }
+
+/* P4-03 Agenda: "vencido, lo debe el titular" en su propio renglón como sello rojo (AdminOps.tsx); la fila baja de 4 a 3 renglones */
+.admin .agenda-item .due-tag { display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 2px; background: var(--due-bg); box-shadow: inset 4px 0 0 var(--due); padding-left: 11px; color: var(--due-ink); font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; line-height: 1.15; }
+.admin .agenda-item .pname { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* P4-04 Ajustes cerrado: precio arriba y la regla de pago en su propio renglón, en mayúscula condensada chica (Admin.tsx) */
+.admin .acc-title small .acc-rule { display: block; margin-top: 3px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 13px; color: var(--ink-2); }
+.admin .acc.open > .acc-h .acc-title small .acc-rule { color: var(--accent); }
+
+/* P4-05 Etiquetas de resumen abiertas como marcador: "OCUPACIÓN PROMEDIO / LO MÁS PEDIDO" en condensada, con filete
+   verde marca arriba; día de Movimientos ("VIERNES 11-12") en condensada mayúscula */
+.admin .occ-sum .card { box-shadow: inset 0 3px 0 var(--brand); padding-top: 14px; }
+.admin .occ-sum small { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 14px; color: var(--ink-2); }
+.admin .moves-day h3 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 17px; }
+.admin .occupancy .chips { margin-bottom: 14px; }
+
+/* P4-06 Celdas chicas de números parejas: las dos llevan un ícono recto verde marca arriba a la derecha (Admin.tsx),
+   así "Grupos" ya no queda vacía al lado de "Turnos" (probé una base negra llena y parecía una barra de avance: se sacó) */
+.admin .kpis .kpi .kpi-ico { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--brand); border-radius: 2px; color: var(--brand); }
+@media (max-width: 359px) { .admin .kpis .kpi .kpi-ico { width: 26px; height: 26px; top: 10px; right: 10px; } }
+@media (min-width: 720px) { .admin .kpis .kpi .kpi-ico { display: none; } } /* en escritorio las celdas son una fila y el ícono pisaba la etiqueta */
