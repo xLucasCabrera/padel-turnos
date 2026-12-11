@@ -47,7 +47,7 @@ export function CountUp({ value, format }: { value: number; format: (n: number) 
 
 /** Hoja inferior (bottom sheet): se monta en <body>, atrapa el foco y lo devuelve al cerrar. */
 let sheetSeq = 0
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null)
   const id = useRef(`sheet-${++sheetSeq}`)
   const close = useRef(onClose)
@@ -89,6 +89,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           <button className="icon-btn sheet-close" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
         </div>
         <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-foot">{footer}</div>}
       </div>
     </div>,
     document.body,

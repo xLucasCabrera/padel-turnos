@@ -140,8 +140,10 @@ function demoFreed(b: FixedBooking, payments: State['payments']): State['freed']
   return {}
 }
 
+/** Fechas del turno en una semana. Un turno nuevo empieza el día que se reservó: no hay deudas de antes. */
 export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
-  return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7)))
+  const from = b.createdAt ? iso(new Date(b.createdAt)) : ''
+  return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => d >= from)
 }
 
 /* ───────────── Store (localStorage) ───────────── */
@@ -265,11 +267,21 @@ export const cleanCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g
 /** Para mostrar: K7P-2QM */
 export const fmtCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`
 export const findByCode = (bookings: FixedBooking[], raw: string) => bookings.find((b) => b.code === cleanCode(raw))
+/** El hash de Pagar puede traer el id del turno o el código del grupo (links compartidos). */
+export const findBooking = (bookings: FixedBooking[], ref: string | null) =>
+  ref ? bookings.find((b) => b.id === ref) ?? findByCode(bookings, ref) : undefined
+
+/* Grupos que se abrieron en este celular, para entrar sin volver a escribir el código */
+const MINE = 'nexo46-mis-grupos'
+export const myCodes = (): string[] => { try { return JSON.parse(localStorage.getItem(MINE) || '[]') } catch { return [] } }
+export const rememberCode = (code: string) => {
+  try { localStorage.setItem(MINE, JSON.stringify([code, ...myCodes().filter((c) => c !== code)].slice(0, 5))) } catch {}
+}
 
 /** Quién ocupa un lugar en una fecha: el reemplazo, nadie (lo liberó el titular) o el titular. */
 export function playerAt(s: Pick<State, 'subs' | 'freed'>, b: FixedBooking, date: string, idx: number): Player | null {
   const k = payKey(b.id, date, idx)
-  return s.subs[k] ?? (s.freed[k] ? null : b.players[idx])
+  return s.subs[k] ?? (s.freed[k] || !b.players[idx].name ? null : b.players[idx])
 }
 export const isSub = (s: Pick<State, 'subs'>, b: FixedBooking, date: string, idx: number) => !!s.subs[payKey(b.id, date, idx)]
 

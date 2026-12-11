@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, Lock } from 'lucide-react'
+import { Check, Lock, Plus } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
-import { Sheet, reduced, useReveal } from '../ui'
+import { Sheet, initials, reduced, useReveal } from '../ui'
 
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
@@ -45,7 +45,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     setDays((ds) => (ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d].sort()))
   }
 
-  const valid = group.trim() && players.every((p) => p.name.trim() && normPhone(p.phone))
+  // Solo hacen falta el grupo y tus datos: el resto se suma con el código
+  const valid = group.trim() && players[0].name.trim() && normPhone(players[0].phone)
   const courtName = COURTS.find((c) => c.id === court)!.name
   const daysText = WEEK_ORDER.filter((d) => days.includes(d)).map((d) => WEEKDAYS_LONG[d])
   const daysLabel = daysText.length > 1 ? `${daysText.slice(0, -1).join(', ')} y ${daysText.at(-1)}` : daysText[0]
@@ -57,7 +58,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus())
       return
     }
-    const b = actions.addBooking({ courtId: court, weekdays: days, time, group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone)! })) })
+    const b = actions.addBooking({ courtId: court, weekdays: days, time, group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) })
     setOpen(false); setTime(null); setGroup(''); setPlayers(empty()); setTried(false)
     onBooked(b.id, b.code)
   }
@@ -136,6 +137,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   )
 }
 
+type Contact = { name?: string[]; tel?: string[] }
+type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<Contact[]> } }
+const contactsApi = () => (navigator as ContactsNav).contacts
+
 function BookSheet(p: {
   open: boolean; onClose: () => void; summary: string; price: number
   group: string; setGroup: (s: string) => void
@@ -144,8 +149,35 @@ function BookSheet(p: {
 }) {
   const upd = (i: number, k: keyof Player, v: string) => p.setPlayers((ps) => ps.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const err = (ok: boolean) => p.tried && !ok
+  const me = p.players[0]
+  const each = share({ pricePerSlot: p.price, policy: 'keep', deadlineHours: 0 })
+  const [edit, setEdit] = useState<number | null>(null)
+
+  // Invitar: con la agenda del celular si el navegador lo permite (Chrome en Android); si no, a mano
+  const invite = async (i: number) => {
+    const api = contactsApi()
+    if (api && !p.players[i].name) {
+      try {
+        const picked = await api.select(['name', 'tel'], { multiple: true })
+        const free = p.players.map((x, j) => (j > 0 && !x.name ? j : -1)).filter((j) => j > 0)
+        p.setPlayers((ps) => {
+          const next = [...ps]
+          picked.slice(0, free.length).forEach((c, k) => { next[free[k]] = { name: c.name?.[0]?.slice(0, 30) ?? '', phone: normPhone(c.tel?.[0] ?? '') ?? '' } })
+          return next
+        })
+        return
+      } catch { /* cancelado o sin permiso: sigue a mano */ }
+    }
+    setEdit(i)
+  }
+
   return (
-    <Sheet open={p.open} onClose={p.onClose} title="Tu grupo de 4">
+    <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
+      <div className="book-foot">
+        <div><strong>{money(each)} <span>cada uno</span></strong><small>Turno {money(p.price)} ÷ 4 · se cobra semana a semana</small></div>
+        <button className="btn btn-primary btn-lg" onClick={p.onConfirm}><Check size={20} /> Reservar</button>
+      </div>
+    }>
       <p className="sheet-summary">{p.summary}</p>
       <label className="field">
         <span>Nombre del grupo</span>
@@ -153,29 +185,64 @@ function BookSheet(p: {
           aria-invalid={err(!!p.group.trim())} aria-describedby={err(!!p.group.trim()) ? 'err-group' : undefined} />
         {err(!!p.group.trim()) && <em className="field-err" id="err-group">Poné un nombre para reconocer el turno.</em>}
       </label>
-      <div className="players-form">
-        {p.players.map((pl, i) => (
-          <fieldset key={i} className="player-row">
-            <legend>Jugador {i + 1}{i === 0 ? ' (vos)' : ''}</legend>
-            <input value={pl.name} onChange={(e) => upd(i, 'name', e.target.value)} placeholder="Nombre" maxLength={30} enterKeyHint="next"
-              aria-label={`Nombre jugador ${i + 1}`} aria-invalid={err(!!pl.name.trim())} aria-describedby={p.tried ? 'err-players' : undefined} autoComplete={i === 0 ? 'name' : 'off'} />
-            <input value={pl.phone} onChange={(e) => upd(i, 'phone', e.target.value)} placeholder="11 5555 0000" type="tel" inputMode="tel" maxLength={20} enterKeyHint={i === 3 ? 'done' : 'next'}
-              aria-label={`WhatsApp jugador ${i + 1}`} aria-invalid={err(!!normPhone(pl.phone))} aria-describedby={p.tried ? 'err-players' : undefined} autoComplete={i === 0 ? 'tel' : 'off'} />
-          </fieldset>
-        ))}
-        {p.tried && p.players.some((x) => !x.name.trim() || !normPhone(x.phone)) && (
-          <em className="field-err" id="err-players" role="alert">Completá nombre y WhatsApp (con código de área, 10 números) de los 4 jugadores.</em>
+      <fieldset className="player-row">
+        <legend>Tus datos</legend>
+        <input value={me.name} onChange={(e) => upd(0, 'name', e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
+          aria-label="Tu nombre" aria-invalid={err(!!me.name.trim())} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="name" />
+        <input value={me.phone} onChange={(e) => upd(0, 'phone', e.target.value)} placeholder="Tu WhatsApp" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+          aria-label="Tu WhatsApp" aria-invalid={err(!!normPhone(me.phone))} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="tel" />
+        {p.tried && (!me.name.trim() || !normPhone(me.phone)) && (
+          <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>
         )}
+      </fieldset>
+
+      <div className="team">
+        <h4 className="label">Tu equipo <span className="muted">· opcional</span></h4>
+        <div className="team-court" role="group" aria-label="Lugares del turno">
+          {p.players.map((pl, i) => {
+            const filled = i === 0 ? !!me.name.trim() : !!pl.name
+            return (
+              <button key={i} type="button" className={`team-spot ${filled ? 'on' : ''} ${edit === i ? 'editing' : ''}`}
+                disabled={i === 0} onClick={() => (pl.name ? setEdit(i) : invite(i))}
+                aria-label={i === 0 ? 'Vos' : pl.name ? `Editar a ${pl.name}` : `Invitar al jugador ${i + 1}`}>
+                <span className="team-dot">{i === 0 ? (initials(me.name) || 'VOS') : pl.name ? initials(pl.name) : <Plus size={18} />}</span>
+                <span className="team-name">{i === 0 ? 'Vos' : pl.name ? pl.name.split(' ')[0] : 'Invitar'}</span>
+              </button>
+            )
+          })}
+        </div>
+        {edit !== null && edit > 0 && (
+          <InviteEditor key={edit} player={p.players[edit]} n={edit + 1}
+            onSave={(pl) => { p.setPlayers((ps) => ps.map((x, j) => (j === edit ? pl : x))); setEdit(null) }}
+            onRemove={() => { p.setPlayers((ps) => ps.map((x, j) => (j === edit ? { name: '', phone: '' } : x))); setEdit(null) }}
+            onCancel={() => setEdit(null)} />
+        )}
+        <p className="hint">Los que no cargues se suman después con el código del grupo, que te damos al reservar para pasarlo por WhatsApp.</p>
       </div>
-      <div className="split-box">
-        <div><small>Turno</small><strong>{money(p.price)}</strong></div>
-        <span className="split-op">÷ 4</span>
-        <div className="split-each"><small>Cada uno paga</small><strong>{money(share({ pricePerSlot: p.price, policy: 'keep', deadlineHours: 0 }))}</strong></div>
-      </div>
-      <p className="hint">Cada semana, cada jugador recibe su link para pagar su parte. El turno se confirma cuando pagan los 4.</p>
-      <button className="btn btn-primary btn-lg btn-block" onClick={p.onConfirm}>
-        <Check size={20} /> Reservar turno fijo
-      </button>
     </Sheet>
+  )
+}
+
+function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Player; n: number; onSave: (p: Player) => void; onRemove: () => void; onCancel: () => void }) {
+  const [name, setName] = useState(player.name)
+  const [phone, setPhone] = useState(player.phone)
+  const [tried, setTried] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => { nameRef.current?.focus({ preventScroll: false }) }, [])
+  const ok = !!name.trim() && !!normPhone(phone)
+  const save = () => { setTried(true); if (ok) onSave({ name: name.trim(), phone: normPhone(phone)! }) }
+  return (
+    <div className="invite-editor" role="group" aria-label={`Jugador ${n}`}>
+      <div className="player-row">
+        <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`} aria-invalid={(tried && !name.trim()) || undefined} autoComplete="off" enterKeyHint="next" />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" type="tel" inputMode="tel" maxLength={20} aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} autoComplete="off" enterKeyHint="done"
+          onKeyDown={(e) => e.key === 'Enter' && save()} />
+      </div>
+      {tried && !ok && <em className="field-err" role="alert">Nombre y WhatsApp con código de área (10 números).</em>}
+      <div className="invite-actions">
+        {player.name ? <button type="button" className="btn btn-link" onClick={onRemove}>Quitar</button> : <button type="button" className="btn btn-link" onClick={onCancel}>Cancelar</button>}
+        <button type="button" className="btn btn-primary btn-sm" onClick={save}>Listo</button>
+      </div>
+    </div>
   )
 }
