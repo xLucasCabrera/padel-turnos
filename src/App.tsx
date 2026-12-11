@@ -78,6 +78,35 @@ export default function App() {
     return () => window.removeEventListener('scroll', on)
   }, [view])
 
+  // Las confirmaciones en rojo ("¿No va…? Sí") aparecen justo debajo del dedo: un segundo toque pegado al primero no cuenta
+  useEffect(() => {
+    let last = 0
+    const on = (e: MouseEvent) => {
+      const now = e.timeStamp
+      const quick = now - last < 500
+      last = now
+      if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation() }
+    }
+    document.addEventListener('click', on, true)
+    return () => document.removeEventListener('click', on, true)
+  }, [])
+
+  // Teclado en pantalla: en iPhone la página no se achica, así que las hojas se ajustan al alto que queda a la vista
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const root = document.documentElement
+    const fit = () => {
+      const kb = vv.scale < 1.02 && window.innerHeight - vv.height > 120
+      root.classList.toggle('kb-open', kb)
+      if (kb) { root.style.setProperty('--vvh', `${Math.round(vv.height)}px`); root.style.setProperty('--vvt', `${Math.round(vv.offsetTop)}px`) }
+      else { root.style.removeProperty('--vvh'); root.style.removeProperty('--vvt') }
+    }
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); root.classList.remove('kb-open') }
+  }, [])
+
   // El aviso se va con su texto puesto (no vacío)
   const lastToast = useRef<string | null>(null)
   if (toast) lastToast.current = toast

@@ -8,7 +8,7 @@ import {
 import { WeekPicker } from '../WeekPicker'
 import { CountUp, MoneyInput, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements } from './AdminLists'
-import { Agenda, CashDay, Occupancy } from './AdminOps'
+import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
@@ -203,8 +203,9 @@ export default function Admin() {
           <label className="field">
             <span>Plazo para pagar</span>
             <select value={settings.deadlineHours} onChange={(e) => actions.settings({ deadlineHours: Number(e.target.value) })}>
-              {[2, 6, 12, 24, 48].map((h) => <option key={h} value={h}>Hasta {h} horas antes del primer turno del mes</option>)}
+              {[2, 6, 12, 24, 48].map((h) => <option key={h} value={h}>Hasta {h} horas antes</option>)}
             </select>
+            <em className="hint">Se cuenta desde el primer turno del mes.</em>
           </label>
 
           <div className="note card">
@@ -212,7 +213,9 @@ export default function Admin() {
             <p><strong>Para definir con el club:</strong> qué pasa cuando uno de los 4 no paga. Dejamos las tres opciones listas para que elija la que prefiera.</p>
           </div>
 
-          <button className="btn btn-ghost-dark" onClick={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</button>
+          <div className="settings-reset">
+            <ConfirmButton className="btn btn-ghost-dark" yes="¿Borrar todo y reiniciar? Sí" onConfirm={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</ConfirmButton>
+          </div>
           </div>
         </Section>
       </div>

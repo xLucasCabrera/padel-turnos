@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ban, Banknote, CalendarPlus, ChevronLeft, ChevronRight, CreditCard, Lock, Trash2, X } from 'lucide-react'
 import {
   paymentGroups, monthName, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
@@ -10,16 +10,40 @@ import { CourtProgress } from '../fx'
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
 const todayIso = () => iso(new Date())
 
+/** Confirmación en dos toques que un doble toque no atraviesa: el "Sí" aparece donde estaba el dedo,
+ *  así que recién acepta el toque pasado medio segundo. Si no se confirma, vuelve solo. */
+export function ConfirmButton({ className = 'icon-btn', label, yes, onConfirm, children }: { className?: string; label?: string; yes: string; onConfirm: () => void; children: ReactNode }) {
+  const [asking, setAsking] = useState(false)
+  const armed = useRef(false)
+  useEffect(() => {
+    if (!asking) return
+    armed.current = false
+    const arm = setTimeout(() => { armed.current = true }, 500)
+    const back = setTimeout(() => setAsking(false), 6000)
+    return () => { clearTimeout(arm); clearTimeout(back) }
+  }, [asking])
+  return asking
+    ? <button className="btn btn-sm btn-due confirm-yes" autoFocus onBlur={() => setAsking(false)} onClick={() => { if (!armed.current) return; setAsking(false); onConfirm() }}>{yes}</button>
+    : <button className={className} aria-label={label} onClick={() => setAsking(true)}>{children}</button>
+}
+
 /* ───────────── Agenda: turnos fijos, sueltos y bloqueos ───────────── */
 export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: string }[] }) {
   const store = useStore()
   const { payments, singles, blocks } = store
   const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
-  const [askCancel, setAskCancel] = useState<string | null>(null)
   // Día elegido: hoy si cae en la semana mostrada; si no, toda la semana
   const days = WEEK_ORDER.map((wd) => iso(addDays(ws, (wd + 6) % 7)))
   const [pick, setPick] = useState<string>('')
   const day = pick === 'all' || days.includes(pick) ? pick : days.includes(todayIso()) ? todayIso() : 'all'
+  // El día elegido queda a la vista en la fila de días (en celular la fila se desliza de costado)
+  const daysRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = daysRow.current, on = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!row || !on) return
+    const left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth
+    if (left < row.scrollLeft + 8 || right > row.scrollLeft + row.clientWidth - 40) row.scrollLeft = Math.max(0, left - (row.clientWidth - on.offsetWidth) / 2)
+  }, [day])
   const countOn = (d: string) => occ.filter((o) => o.date === d).length + singles.filter((x) => x.date === d).length + blocks.filter((x) => x.date === d).length
 
   return (
@@ -29,7 +53,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
         <button className="btn btn-ghost-dark" onClick={() => setSheet('block')}><Ban size={18} /> Bloquear cancha</button>
       </div>
 
-      <div className="agenda-days" role="group" aria-label="Día">
+      <div className="agenda-days" ref={daysRow} role="group" aria-label="Día">
         <button className="chip" aria-pressed={day === 'all'} onClick={() => setPick('all')}>Semana</button>
         {days.map((d, i) => (
           <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => setPick(d)} aria-label={`${fmtDay(d)}, ${countOn(d)} turnos`}>
@@ -55,9 +79,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
               <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : <span className="due-text">Debe {money(x.price)}</span>}</small></div>
               {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
-                  {askCancel === x.id
-                    ? <button className="btn btn-sm btn-due" autoFocus onBlur={() => setAskCancel(null)} onClick={() => { actions.cancelSingle(x.id); setAskCancel(null) }}>¿Cancelar? Sí</button>
-                    : <button className="icon-btn" onClick={() => setAskCancel(x.id)} aria-label={`Cancelar el turno de ${x.name}`}><X size={18} /></button>}
+                  <ConfirmButton label={`Cancelar el turno de ${x.name}`} yes="¿Cancelar? Sí" onConfirm={() => actions.cancelSingle(x.id)}><X size={18} /></ConfirmButton>
                   <button className="btn btn-sm btn-primary" onClick={() => actions.paySingle(x.id, 'efectivo')}>Cobrar</button>
                 </div>
               )}
@@ -67,7 +89,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
             <div key={x.id} className="agenda-item card blocked">
               <span className="time"><Lock size={16} /></span>
               <div className="pname"><strong>{x.reason}</strong><small>{blockText(x).split(' · ')[0].replace(`, ${fmtDay(x.date)}`, '')}</small></div>
-              <button className="icon-btn" onClick={() => actions.removeBlock(x.id)} aria-label={`Quitar el bloqueo: ${x.reason}`}><Trash2 size={18} /></button>
+              <ConfirmButton label={`Quitar el bloqueo: ${x.reason}`} yes="¿Quitar? Sí" onConfirm={() => actions.removeBlock(x.id)}><Trash2 size={18} /></ConfirmButton>
             </div>
           ) })),
         ].sort((a, b) => a.t.localeCompare(b.t))
@@ -85,6 +107,13 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
     </section>
   )
 }
+
+/** Si Guardar no pasa, el primer campo con error toma el foco y queda a la vista. */
+const focusFirstError = () => requestAnimationFrame(() => {
+  const el = document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')
+  el?.focus({ preventScroll: true })
+  el?.scrollIntoView({ block: 'center' })
+})
 
 /** Cuatro puntos (verde pagó, rojo debe) y el conteo: más liviano que la mini cancha en una lista. */
 function PayDots({ paid }: { paid: boolean[] }) {
@@ -113,7 +142,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     setTried(true)
-    if (!t || !name.trim() || price === '' || !(price > 0)) return
+    if (!t || !name.trim() || price === '' || !(price > 0)) { focusFirstError(); return }
     const payment = paid === 'no' ? undefined : { paidAt: new Date().toISOString(), method: paid, amount: price, name: name.trim() }
     actions.addSingle({ courtId: court, date, time: t, name: name.trim(), phone: phone.trim(), price, payment })
     onClose()
@@ -142,16 +171,17 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
       {tried && !t && <em className="field-err" role="alert">Elegí un horario libre.</em>}
       <label className="field">
         <span>Nombre</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Quién reserva" aria-invalid={(tried && !name.trim()) || undefined} autoComplete="off" />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Quién reserva" aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !name.trim() ? 'err-sname' : undefined} autoComplete="off" autoCapitalize="words" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
+        {tried && !name.trim() && <em className="field-err" id="err-sname" role="alert">Escribí quién reserva.</em>}
       </label>
       <div className="filter-row">
         <label className="field">
           <span>WhatsApp <span className="muted">(opcional)</span></span>
-          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" />
+          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" enterKeyHint="done" />
         </label>
         <label className="field">
           <span>Precio</span>
-          <MoneyInput value={price} onChange={setPrice} aria-invalid={(tried && !(Number(price) > 0)) || undefined} />
+          <MoneyInput value={price} onChange={setPrice} aria-invalid={(tried && !(Number(price) > 0)) || undefined} enterKeyHint="done" />
         </label>
       </div>
       <fieldset className="policy">
@@ -189,7 +219,7 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     setTried(true)
-    if (!courts.length || !times.length || !why) return
+    if (!courts.length || !times.length || !why) { focusFirstError(); return }
     actions.addBlock({ courtIds: COURTS.map((c) => c.id).filter((id) => courts.includes(id)), date, times, reason: why })
     onClose()
   }
@@ -228,7 +258,8 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
         <div className="seg-plain" role="group" aria-label="Motivo">
           {[...REASONS, 'Otro'].map((x) => <button key={x} className="chip" aria-pressed={reason === x} onClick={() => setReason(x)}>{x}</button>)}
         </div>
-        {reason === 'Otro' && <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={40} placeholder="Escribí el motivo" aria-label="Otro motivo" aria-invalid={(tried && !why) || undefined} />}
+        {reason === 'Otro' && <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={40} placeholder="Escribí el motivo" aria-label="Otro motivo" aria-invalid={(tried && !why) || undefined} autoComplete="off" enterKeyHint="done" />}
+        {reason === 'Otro' && tried && !why && <em className="field-err" role="alert">Escribí el motivo.</em>}
       </div>
       {(fixed.length > 0 || single.length > 0) && (
         <div className="note card warn-note" role="status">
@@ -368,7 +399,7 @@ export function CashDay() {
           <>
             <label className="field">
               <span>Efectivo contado en la caja</span>
-              <MoneyInput value={counted} onChange={setCounted} placeholder={`Ej: ${cash.toLocaleString('es-AR')}`} />
+              <MoneyInput value={counted} onChange={setCounted} placeholder={`Ej: ${cash.toLocaleString('es-AR')}`} enterKeyHint="done" />
             </label>
             {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
             <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => { actions.closeCash(date, cash, n); setReopenDay('') }}><Lock size={18} /> Cerrar caja</button>

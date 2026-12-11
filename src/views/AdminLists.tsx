@@ -120,7 +120,8 @@ export function Movements() {
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(40) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" />
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(40) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
         </label>
         <div className="chips" role="group" aria-label="Tipo de movimiento">
           {KINDS.map((k) => (
@@ -153,7 +154,13 @@ export function Movements() {
       </div>
 
       {note && <p className="field-err" role="alert">{note}</p>}
-      {list.length === 0 && <p className="empty">No hay movimientos con estos filtros.</p>}
+      {list.length === 0 && (
+        <div className="empty empty-box" role="status">
+          <Search size={22} aria-hidden />
+          <p><strong>No hay movimientos con estos filtros.</strong>{period !== 'todo' && ` Estás mirando ${PERIODS.find((x) => x.id === period)!.label.toLowerCase()}.`}</p>
+          {(q || kind !== 'todo' || group !== 'all' || period !== 'todo') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setKind('todo'); setGroup('all'); setPeriod('todo'); setLimit(40) }}>Quitar filtros y ver todo</button>}
+        </div>
+      )}
       {days.map(([d, moves]) => (
         <div key={d} className="moves-day">
           <h3>{d}</h3>
@@ -165,7 +172,10 @@ export function Movements() {
                   <span className="move-icon" aria-hidden><Icon size={18} /></span>
                   <div className="pname">
                     <strong>{m.text}</strong>
-                    <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}{m.group ? ` · ${m.group}` : ''}{m.slot ? ` · ${m.slot.startsWith('cuota') ? '' : 'turno '}${m.slot}` : ''}</small>
+                    <span className="move-meta">
+                      <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}</small>
+                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.group === 'Turno suelto' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
+                    </span>
                   </div>
                   {m.amount > 0 && <strong className="move-amount">+{money(m.amount)}</strong>}
                 </li>
@@ -210,7 +220,8 @@ export function Groups() {
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar grupo, jugador o código" aria-label="Buscar grupo, jugador o código" enterKeyHint="search" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar grupo, jugador o código" aria-label="Buscar grupo, jugador o código" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
         </label>
         <div className="chips" role="group" aria-label="Filtrar grupos">
           {([['todos', 'Todos'], ['deuda', 'Con deuda'], ['libres', 'Con lugares libres'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
@@ -219,7 +230,13 @@ export function Groups() {
         </div>
       </div>
 
-      {list.length === 0 && <p className="empty">Ningún grupo coincide con estos filtros.</p>}
+      {list.length === 0 && (
+        <div className="empty empty-box" role="status">
+          <Search size={22} aria-hidden />
+          <p><strong>Ningún grupo coincide con estos filtros.</strong></p>
+          {(q || f !== 'todos') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setF('todos') }}>Ver todos los grupos</button>}
+        </div>
+      )}
       <ul className="group-list">
         {list.map(({ b, debt, collected, free }) => (
           <li key={b.id} className="card">

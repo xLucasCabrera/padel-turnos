@@ -103,6 +103,15 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace
     el.appendChild(renderer.domElement)
+    // La cancha entra con un fundido recién cuando tiene su primer cuadro (pasada-movimiento.css)
+    if (!reduce) renderer.domElement.classList.add('waiting')
+    let ready = false
+    const announce = () => {
+      if (ready) return
+      ready = true
+      renderer.domElement.classList.remove('waiting')
+      el.dispatchEvent(new CustomEvent('court-ready', { bubbles: true }))
+    }
 
     const ctx = gsap.context(() => {}) // agrupa todas las animaciones de la escena para matarlas al salir
     const scene = new THREE.Scene()
@@ -477,6 +486,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       }
       placeCamera(now)
       render()
+      announce()
     }
     shoot()
     function renderStill() {
@@ -489,6 +499,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       shadow.position.set(1.2, 0.015, 4)
       trail.forEach((t) => (t.visible = false))
       renderStill()
+      announce()
     } else {
       raf = requestAnimationFrame(loop)
     }

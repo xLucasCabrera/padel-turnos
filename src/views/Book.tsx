@@ -76,6 +76,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     if (v) setTimes({})
     else setActive(ordered[0] ?? 1)
   }
+  // Texto corto para la barra de "Continuar": primero lo que se acaba de elegir (días y hora)
+  const shortDays = ordered.map((d) => WEEKDAYS[d])
+  const dockTitle = same ? `${shortDays.length > 1 ? `${shortDays.slice(0, -1).join(', ')} y ${shortDays.at(-1)}` : shortDays[0] ?? ''} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS[d]} ${times[d] ?? '—'}`).join(' · ')
   const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
@@ -163,8 +166,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
       <div className={`dock ${ready ? 'show' : ''}`}>
         <div>
-          <strong>{courtName}</strong>
-          <small>{schedule}</small>
+          <strong>{dockTitle}</strong>
+          <small>{courtName} · todas las semanas</small>
         </div>
         <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ready}>
           Continuar

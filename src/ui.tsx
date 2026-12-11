@@ -6,20 +6,38 @@ import { normPhone } from './store'
 
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Anima la entrada de los hijos marcados con [data-anim] cuando se monta la vista. */
+// Solo transform y opacity (nunca visibility: un título oculto no puede recibir el foco)
+const CLEAR = 'transform,opacity'
+
+/**
+ * Entrada de pantalla: corta y pareja en todas las vistas.
+ * - La banda negra de cabecera (.view-head / .admin-bar) queda quieta, como un zócalo de TV: solo entra su texto.
+ * - El resto de los bloques [data-anim] sube 14 px con un escalonado que nunca pasa de 0,2 s en total.
+ * - Si solo cambia el último dato (el mes en Pagar), no se repite la entrada: el contenido se corre
+ *   hacia el lado del cambio y la cabecera y el selector no se tocan (sin parpadeo).
+ */
 export function useReveal<T extends HTMLElement>(deps: unknown[] = []) {
   const ref = useRef<T>(null)
+  const prev = useRef<unknown[] | null>(null)
   useLayoutEffect(() => {
+    const before = prev.current
+    prev.current = deps
     if (!ref.current || reduced()) return
     const ctx = gsap.context(() => {
-      gsap.from('[data-anim]', {
-        y: 24,
-        opacity: 0,
-        duration: 0.6,
-        ease: 'power3.out',
-        stagger: 0.06,
-        clearProps: 'transform,opacity',
-      })
+      const all = gsap.utils.toArray<HTMLElement>('[data-anim]')
+      const bands = all.filter((el) => el.matches('.view-head, .admin-bar'))
+      const rest = all.filter((el) => !bands.includes(el))
+      const a = before?.[before.length - 1], b = deps[deps.length - 1]
+      const sameView = !!before && before.length === deps.length && before.slice(0, -1).every((x, i) => x === deps[i])
+      if (sameView && a !== b && (typeof a === 'string' || typeof a === 'number')) {
+        const dir = (b as string | number) > a ? 1 : -1
+        const moving = rest.filter((el) => !el.matches('.week-nav'))
+        gsap.fromTo(moving, { x: 14 * dir, opacity: 0.25 }, { x: 0, opacity: 1, duration: 0.24, ease: 'power3.out', clearProps: CLEAR })
+        return
+      }
+      const text = bands.flatMap((el) => Array.from(el.children))
+      if (text.length) gsap.from(text, { x: -10, opacity: 0, duration: 0.28, ease: 'power3.out', stagger: { amount: 0.08 }, clearProps: CLEAR })
+      if (rest.length) gsap.from(rest, { y: 14, opacity: 0, duration: 0.34, ease: 'power3.out', delay: 0.04, stagger: { amount: Math.min(0.2, 0.04 * (rest.length - 1)) }, clearProps: CLEAR })
     }, ref)
     return () => ctx.revert()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -27,22 +45,128 @@ export function useReveal<T extends HTMLElement>(deps: unknown[] = []) {
   return ref
 }
 
-/** Número que cuenta hasta su valor. */
+/**
+ * Número que cuenta hasta su valor.
+ * La cuenta larga desde 0 pasa una sola vez por visita; al volver a la pantalla el número ya está.
+ * Cuando el valor cambia (se cobró, cambió la semana) cuenta corto desde el número anterior.
+ */
+let countIntroAt = 0
 export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
   const el = useRef<HTMLSpanElement>(null)
-  const last = useRef(0)
+  const last = useRef<number | null>(null)
+  // Texto inicial fijo: React no lo vuelve a escribir y no pisa la cuenta
+  const initial = useRef(format(countIntroAt ? value : 0)).current
   useEffect(() => {
-    if (!el.current) return
-    if (reduced()) { el.current.textContent = format(value); last.current = value; return }
-    const o = { n: last.current }
-    const t = gsap.to(o, {
-      n: value, duration: 1.1, ease: 'power3.out',
-      onUpdate: () => { if (el.current) el.current.textContent = format(Math.round(o.n)) },
-    })
+    const node = el.current
+    if (!node) return
+    const from = last.current
     last.current = value
-    return () => { t.kill() }
+    const now = performance.now()
+    const intro = from === null && (!countIntroAt || now - countIntroAt < 400)
+    if (intro && !countIntroAt) countIntroAt = now
+    if (reduced() || from === value || (from === null && !intro)) { node.textContent = format(value); return }
+    const o = { n: from ?? 0 }
+    const t = gsap.to(o, {
+      n: value, duration: from === null ? 0.7 : 0.45, ease: 'power2.out',
+      onUpdate: () => { node.textContent = format(Math.round(o.n)) },
+    })
+    return () => { t.kill(); last.current = from }
   }, [value, format])
-  return <span ref={el}>{format(0)}</span>
+  return <span ref={el}>{initial}</span>
+}
+
+/* ───────── Hoja inferior ───────── */
+const DESK = '(min-width: 900px)' // el mismo corte que centra la hoja en styles.css
+const isDesk = () => matchMedia(DESK).matches
+
+/** Última hoja que el padre desmontó estando abierta: si en el mismo paso se abre otra, se hace un relevo en el lugar. */
+let handoff: { src: HTMLElement; ghost: HTMLElement; height: number } | null = null
+
+/**
+ * Salida de una hoja que el padre desmonta de golpe ({cond && <Hoja/>}): se deja una copia sin vida
+ * del último contenido y esa copia hace la salida. Así ninguna hoja corta en seco.
+ */
+function ghostExit(node: HTMLElement) {
+  const panel = node.querySelector<HTMLElement>('.sheet')
+  const bg = node.querySelector<HTMLElement>('.sheet-bg')
+  if (!panel || !bg) return
+  const desk = isDesk()
+  const y0 = new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42
+  const o0 = +getComputedStyle(panel).opacity
+  const bg0 = +getComputedStyle(bg).opacity
+  const h = panel.offsetHeight
+  if (h === 0 || (desk ? o0 < 0.02 : y0 >= h - 1)) return // ya había salido
+  const ghost = node.cloneNode(true) as HTMLElement
+  // La copia no trae lo que se escribió ni el scroll: se copian a mano
+  const src = node.querySelectorAll<HTMLInputElement>('input, select, textarea')
+  ghost.querySelectorAll<HTMLInputElement>('input, select, textarea').forEach((d, i) => {
+    const s = src[i]
+    if (!s) return
+    if (s.type === 'checkbox' || s.type === 'radio') d.checked = s.checked
+    else d.value = s.value
+  })
+  ghost.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'))
+  for (const at of ['role', 'aria-modal', 'aria-labelledby']) ghost.removeAttribute(at)
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.setAttribute('inert', '')
+  ghost.classList.add('sheet-ghost')
+  ghost.style.pointerEvents = 'none'
+  document.body.appendChild(ghost)
+  const scroll = node.querySelector('.sheet-body')?.scrollTop ?? 0
+  const gBody = ghost.querySelector('.sheet-body')
+  if (gBody) gBody.scrollTop = scroll
+  const gp = ghost.querySelector<HTMLElement>('.sheet')!
+  const gbg = ghost.querySelector<HTMLElement>('.sheet-bg')!
+  const left = desk ? o0 : Math.max(0.35, 1 - y0 / h) // si ya venía saliendo, termina lo que falta
+  gsap.fromTo(gbg, { opacity: bg0 }, { opacity: 0, duration: 0.2 * left, ease: 'power1.out' })
+  if (desk) gsap.to(gp, { opacity: 0, scale: 0.97, duration: 0.14 * left, ease: 'power2.out', onComplete: () => ghost.remove() })
+  else {
+    gsap.set(gp, { clearProps: 'transform' })
+    gsap.fromTo(gp, { y: y0 }, { y: h + 24, duration: 0.24 * left, ease: 'power2.out', onComplete: () => ghost.remove() })
+  }
+  handoff = { src: node, ghost, height: h }
+  // Al terminar este paso de React: si la hoja sigue en pantalla era el doble montaje de desarrollo y la copia sobra
+  queueMicrotask(() => {
+    if (node.isConnected) dropGhost(ghost)
+    if (handoff?.ghost === ghost) handoff = null
+  })
+}
+function dropGhost(ghost: HTMLElement) {
+  gsap.killTweensOf(ghost.querySelectorAll('.sheet, .sheet-bg'))
+  ghost.remove()
+}
+
+/**
+ * Cambio de paso dentro de la misma hoja (formulario → "¡Listo!", Tomar lugar → Pagar):
+ * el contenido nuevo entra con un fundido corto y la hoja acomoda su alto deslizando, sin salto.
+ */
+function stepSwap(panel: HTMLElement, oldH: number) {
+  const desk = isDesk()
+  const d = panel.offsetHeight - oldH
+  const parts = panel.querySelectorAll('.sheet-head h3, .sheet-body > *, .sheet-foot')
+  gsap.fromTo(parts, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', stagger: { amount: 0.06 }, clearProps: CLEAR, overwrite: 'auto' })
+  if (!desk && oldH > 0 && Math.abs(d) > 1) {
+    // Si la hoja se achica, una sombra del mismo color tapa el hueco de abajo mientras baja
+    gsap.killTweensOf(panel)
+    panel.style.boxShadow = ''
+    if (d < 0) {
+      const cs = getComputedStyle(panel)
+      panel.style.boxShadow = `${cs.boxShadow !== 'none' ? cs.boxShadow + ', ' : ''}0 ${-d}px 0 0 ${cs.backgroundColor}`
+    }
+    gsap.fromTo(panel, { y: d, yPercent: 0 }, { y: 0, duration: 0.3, ease: 'power3.out', onComplete: () => { panel.style.boxShadow = '' } })
+  }
+  // El tilde de éxito: entra seco (sin rebote) y se dibuja. Corre después de los efectos de quien usa la hoja.
+  queueMicrotask(() => {
+    const check = panel.querySelector<HTMLElement>('.success-check')
+    if (!check) return
+    const stroke = check.querySelector<SVGGeometryElement>('path, polyline')
+    gsap.killTweensOf([check, stroke])
+    gsap.fromTo(check, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'power3.out', clearProps: CLEAR })
+    if (stroke?.getTotalLength) {
+      const len = Math.ceil(stroke.getTotalLength())
+      gsap.fromTo(stroke, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.32, delay: 0.14, ease: 'power2.out' })
+    }
+  })
 }
 
 /** Hoja inferior (bottom sheet): se monta en <body>, atrapa el foco y lo devuelve al cerrar. */
@@ -54,28 +178,73 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   close.current = onClose
   // Se queda montada mientras anima la salida
   const [shown, setShown] = useState(open)
+  const exiting = useRef(false)
+  const lastH = useRef(0)
+  const lastTitle = useRef(title)
+  const swapped = useRef(false)
+  const relayH = useRef<number | null>(null)
+  // Salida (más rápida que la entrada)
   useLayoutEffect(() => {
     if (open) { setShown(true); return }
     if (!shown || !wrap.current) return
     if (reduced()) { setShown(false); return }
     const panel = wrap.current.querySelector('.sheet')
     const bg = wrap.current.querySelector('.sheet-bg')
-    const desk = matchMedia('(min-width: 760px)').matches
-    gsap.to(bg, { opacity: 0, duration: 0.2, ease: 'power1.in' })
-    const t = gsap.to(panel, desk ? { opacity: 0, scale: 0.97, duration: 0.16, ease: 'power2.in' } : { yPercent: 100, duration: 0.26, ease: 'power3.in', onComplete: () => setShown(false) })
-    if (desk) t.eventCallback('onComplete', () => setShown(false))
-    return () => { t.kill() }
+    exiting.current = true
+    const done = () => { exiting.current = false; setShown(false) }
+    const tb = gsap.to(bg, { opacity: 0, duration: 0.2, ease: 'power1.out', overwrite: true })
+    const t = gsap.to(panel, isDesk()
+      ? { opacity: 0, scale: 0.97, duration: 0.14, ease: 'power2.out', overwrite: true, onComplete: done }
+      : { yPercent: 100, y: 0, duration: 0.24, ease: 'power2.out', overwrite: true, onComplete: done })
+    return () => { t.kill(); tb.kill() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+  // Entrada
   useLayoutEffect(() => {
     if (!open || !wrap.current) return
-    const panel = wrap.current.querySelector('.sheet')
+    const panel = wrap.current.querySelector<HTMLElement>('.sheet')!
     const bg = wrap.current.querySelector('.sheet-bg')
+    const relay = handoff && handoff.src !== wrap.current ? handoff : null
+    panel.style.boxShadow = ''
+    if (handoff) dropGhost(handoff.ghost) // la copia sobra: hay relevo, o era el doble montaje de desarrollo
+    handoff = null
+    if (relay) {
+      relayH.current = relay.height
+      queueMicrotask(() => { relayH.current = null }) // vale solo para este paso (y su repetición en desarrollo)
+    }
     if (reduced()) return
-    gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' })
-    if (matchMedia('(min-width: 760px)').matches) gsap.fromTo(panel, { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.26, ease: 'power3.out' })
+    if (relayH.current !== null) {
+      // Una hoja reemplaza a otra en el mismo toque: el fondo no parpadea y la hoja no vuelve a subir
+      swapped.current = true
+      gsap.set(bg, { opacity: 1 })
+      stepSwap(panel, relayH.current)
+      return
+    }
+    if (exiting.current) {
+      // Se reabrió a mitad del cierre: sigue desde donde estaba
+      exiting.current = false
+      gsap.to(bg, { opacity: 1, duration: 0.2, ease: 'power1.out', overwrite: true })
+      gsap.to(panel, isDesk() ? { opacity: 1, scale: 1, duration: 0.2, ease: 'power3.out', overwrite: true } : { yPercent: 0, y: 0, duration: 0.32, ease: 'expo.out', overwrite: true })
+      return
+    }
+    gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power1.out' })
+    if (isDesk()) gsap.fromTo(panel, { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.24, ease: 'power3.out' })
     else gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' })
-  }, [open, shown])
+  }, [open])
+  // Cambio de paso con la hoja abierta (cambia el título): fundido del contenido y alto sin salto
+  useLayoutEffect(() => {
+    const panel = wrap.current?.querySelector<HTMLElement>('.sheet')
+    if (!panel) return
+    if (open && lastTitle.current !== title && !swapped.current && !reduced()) stepSwap(panel, lastH.current)
+    swapped.current = false
+    lastTitle.current = title
+    lastH.current = panel.offsetHeight
+  })
+  // Si el padre la desmonta abierta (o a mitad de la salida), una copia hace la salida
+  useLayoutEffect(() => {
+    const node = wrap
+    return () => { if (node.current && !reduced()) ghostExit(node.current) }
+  }, [])
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null

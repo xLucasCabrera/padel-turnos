@@ -31,7 +31,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         <h1 className="view-title">Pagá tu cuota</h1>
         <p className="muted">Entrá con el código de tu grupo: ves quién pagó el mes, pagás tu cuota o tomás un lugar libre.</p>
       </header>
-      {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese grupo en este celular. Pedile a quien reservó que te pase el link completo (el botón de compartir de su grupo), o probá con K7P-2QM.</p>}
+      {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese grupo en este celular. Pedile a quien reservó que te pase el link completo (el botón de compartir de su grupo), o probá con <span className="nowrap">K7P-2QM</span>.</p>}
       <CodeEntry onFound={(x) => setBookingRef(x.code)} />
     </div>
   )
@@ -64,6 +64,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
     return []
   }))
   const mName = monthName(month)
+  // La próxima fecha a jugar se destaca en la tira de fechas (solo en el mes que toca)
+  const nextDate = month === startMonth(b) ? monthAllDates(b, month).find((d) => future(d) && !suspended.some((x) => x.date === d)) : undefined
 
   return (
     <div ref={ref} className="view">
@@ -87,7 +89,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
       </div>
 
       {dates.length === 0 ? <p className="card occ-empty" data-anim>Este turno no tiene fechas en {mName}.</p> : (
-        <section className={`occ card ${nPaid === 4 ? 'complete' : ''}`} data-anim>
+        <section className={`occ card ${nPaid === 4 ? 'complete' : ''} ${overdue ? 'overdue' : ''}`} data-anim>
           <div className="occ-head">
             <div>
               <h2>Cuota de {mName}</h2>
@@ -132,7 +134,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <ul className="month-dates" aria-label={`Fechas de ${mName}`}>
             {monthAllDates(b, month).map((d) => {
               const off = suspended.find((x) => x.date === d)
-              return <li key={d} className={off ? 'off' : slotDate(d, timeOn(b, d)) < now ? 'past' : ''} title={off ? `Suspendido: ${off.reason}` : undefined}>{fmtDay(d)}{off && <small> · {off.reason}</small>}</li>
+              return <li key={d} className={off ? 'off' : slotDate(d, timeOn(b, d)) < now ? 'past' : d === nextDate ? 'next' : ''} title={off ? `Suspendido: ${off.reason}` : undefined}>{fmtDay(d)}{off && <small> · {off.reason}</small>}</li>
             })}
           </ul>
         </section>
@@ -210,7 +212,7 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
   const what = month ? 'el mes' : 'el turno'
 
   return (
-    <Sheet open onClose={close} title={stage === 'done' ? '¡Listo!' : month ? 'Pagar la cuota' : 'Pagar mi lugar'}>
+    <Sheet open onClose={close} title={stage === 'done' ? 'Pago' : month ? 'Pagar la cuota' : 'Pagar mi lugar'}>
       {stage !== 'done' ? (
         <>
           <div className="checkout-amount">

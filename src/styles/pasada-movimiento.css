@@ -1,0 +1,81 @@
+/* Pasada de diseño 2026-12-11: movimiento
+   Solo transform y opacity (más fundidos de color en estados). Salidas más cortas que las entradas.
+   Tono transmisión deportiva: curvas secas, sin rebotes. Todo con su variante para "reducir movimiento" al final. */
+
+/* ── 1 · Presión: el control baja al instante y vuelve suave ───────────────────────────── */
+/* Controles que no respondían al dedo (el resaltado del navegador está apagado en toda la app) */
+.seg button, .debtor-toggle, .policy-opt, .check, .join-cta, .head-link, .brand, .team-spot, .topnav button {
+  transition: transform .16s var(--ease-out), opacity .16s ease, background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.seg button:active, .policy-opt:active { transform: scale(.97); }
+.debtor-toggle:active, .check:active, .join-cta:active { transform: scale(.985); }
+.team-spot:active:not(:disabled) { transform: scale(.96); }
+.head-link:active, .brand:active { opacity: .6; }
+.topnav button:active { transform: scale(.96); }
+
+/* Bajar es inmediato (se siente que el toque entró); soltar tarda lo de siempre */
+.btn:active:not(:disabled), .icon-btn:active, .tabbar button:active, .day:active, .slot:active:not(:disabled),
+.chip:active, .time-day:active, .week-pick:active, .week-list button:active, .acc-h button:active, .group-row:active,
+.mine-item:active, .tabs button:active, .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active,
+.join-cta:active, .team-spot:active, .topnav button:active, .head-link:active, .brand:active { transition-duration: .06s; }
+
+/* ── 2 · Estado "elegido": todas las capas cambian juntas (antes el borde y la raya lima saltaban) ── */
+.chip, .week-list button, .time-day, .slot, .day {
+  transition: transform .16s var(--ease-out), background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.slot-s, .time-day small, .week-list button small { transition: color .18s ease; }
+
+/* ── 3 · Avisos y barra de "Continuar": entran en .3 s, se van en menos de .2 s ─────────── */
+.toast { transition: transform .18s ease-out, opacity .14s ease-out; }
+.toast.show { transition: transform .32s var(--ease-out), opacity .2s ease-out; }
+.dock { transition: transform .2s ease-out, opacity .14s ease-out, visibility 0s .2s; }
+.dock.show { transition: transform .32s var(--ease-out), opacity .2s ease-out, visibility 0s 0s; }
+
+/* ── 4 · Lo que aparecía de golpe ahora cae 6 px con un fundido corto ───────────────────── */
+@keyframes mv-drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes mv-rise { from { opacity: 0; transform: translateY(6px); } }
+.group-detail, .debt-detail, .time-days { animation: mv-drop .22s var(--ease-out) backwards; }
+.field-err, .cash-diff { animation: mv-drop .18s var(--ease-out) backwards; }
+.collected-msg { animation: mv-rise .2s var(--ease-out) backwards; }
+
+/* ── 5 · Pago: "Procesando" que se nota vivo y un "¡Listo!" seco ─────────────────────────── */
+.spin { animation-duration: .7s; } /* un spinner más rápido hace que la espera parezca más corta */
+.btn-mp:disabled { opacity: .82; }   /* mientras procesa no se apaga a la mitad: sigue siendo el botón que tocaste */
+.success-check { will-change: transform, opacity; }
+
+/* ── 6 · Barra de arriba en la portada: el fondo sólido entra con fundido (un degradado no puede
+        hacer transición a un color: antes aparecía en un cuadro) ─────────────────────────── */
+.v-home .topbar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--night) 88%, transparent);
+  opacity: 0; transition: opacity .18s ease-out;
+}
+.v-home .topbar.scrolled::before { opacity: 1; transition: opacity .28s ease-out; }
+.app.v-home .topbar.scrolled {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--night) 85%, transparent), color-mix(in srgb, var(--night) 0%, transparent)) !important;
+}
+
+/* ── 7 · Portada: la cancha 3D entra sola con un fundido cuando ya tiene su primer cuadro ── */
+.court3d canvas { transition: opacity .9s ease-out; }
+.court3d canvas.waiting { opacity: 0; }
+.bug-cam { will-change: opacity; }
+
+/* ── 8 · Hojas ─────────────────────────────────────────────────────────────────────────── */
+.sheet { will-change: transform; }
+.sheet-ghost { z-index: 49; } /* la copia que hace la salida queda debajo de una hoja nueva */
+
+/* ── Reducir movimiento: nada se desplaza ni escala; quedan los cambios de color y opacidad ── */
+@media (prefers-reduced-motion: reduce) {
+  .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active, .join-cta:active,
+  .team-spot:active:not(:disabled), .topnav button:active, .btn:active:not(:disabled), .icon-btn:active,
+  .tabbar button:active, .day:active, .slot:active:not(:disabled), .tabs button:active, .group-row:active, .mine-item:active {
+    transform: none; opacity: .72;
+  }
+  .toast, .toast.show { transform: translate(-50%, 0); }
+  .group-detail, .debt-detail, .time-days, .field-err, .cash-diff, .collected-msg { animation: none; }
+  /* El spinner no gira, pero late: "Procesando" no puede parecer trabado */
+  .spin { animation: mv-pulse 1s ease-in-out infinite !important; animation-duration: 1s !important; }
+  .court3d canvas, .court3d canvas.waiting { opacity: 1; transition: none; }
+  .sheet { will-change: auto; }
+}
+@keyframes mv-pulse { 50% { opacity: .3; } }

@@ -1,0 +1,206 @@
+/* Pasada de diseño 2026-12-11: celular */
+/* Cada bloque dice qué arregla. Para volver atrás, borrá el bloque entero. */
+
+/* ───────── 1 · iPhone viejo (iOS 15 a 16.1): no entiende color-mix() ─────────
+ * Solo corre en navegadores SIN color-mix; en el resto no cambia nada.
+ * Son los mismos colores que calcula hoy Chrome con la paleta de Nexo 46. */
+@supports not (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --brand-2: #579446; --brand-deep: #184806; --night-2: #10200c; --night-3: #17310f;
+    --accent-hi: #d7f2bf; --accent-lo: #507f0e; --on-night-2: #d1e2cd; --on-night-3: #accba4;
+    --ink: #0f1e0b; --ink-2: #4e594a; --glass: #f2f7f1; --tint: #e6efe3; --line: #e2eddf; --line-2: #cde0c8;
+    --ok-bg: #e6f7d7; --warn-bg: #eef5ed;
+  }
+  .topbar { border-bottom-color: rgba(47,125,18,.35) !important; }
+  .v-home .topbar { background: linear-gradient(180deg, rgba(7,10,6,.85), rgba(7,10,6,0)) !important; }
+  .v-home .topbar.scrolled { background: rgba(7,10,6,.9) !important; }
+  .tabbar { background: #070a06; }
+  .tabbar button[aria-current='page'] { background: rgba(255,255,255,.06); }
+  .hero .btn-ghost { background: rgba(7,10,6,.55); }
+  .bug-cam { background: rgba(7,10,6,.85); }
+  .hero-veil { background: linear-gradient(180deg, rgba(7,10,6,.92) 0%, rgba(7,10,6,.7) 45%, rgba(7,10,6,0) 78%); }
+  .sheet-bg { background: rgba(7,10,6,.55); }
+  .code-strip { background: rgba(7,10,6,.35); }
+  .tag { background: #e6f7d7; color: #184806; }
+  .move.k-mp .move-icon { background: #dcf4c8; }
+  .warn-note { border-color: #c1d8bb; }
+  .heat-cell { background: linear-gradient(rgb(47 125 18 / var(--p)), rgb(47 125 18 / var(--p))), #f2f7f1; }
+  .debtors > li.collected { background: #ecf9e2 !important; }
+  .search:focus-within { box-shadow: 0 0 0 3px rgba(47,125,18,.18); }
+  .step { border-top-color: rgba(47,125,18,.45); }
+  .plist li:not(.paid):not(.free) .avatar, .debtors .avatar { box-shadow: inset 0 0 0 2px #eb9a94; }
+  @media (min-width: 900px) {
+    .hero-veil { background: linear-gradient(90deg, rgba(7,10,6,.96) 0%, rgba(7,10,6,.82) 32%, rgba(7,10,6,0) 58%) !important; }
+    .step + .step { border-left-color: rgba(47,125,18,.3); }
+  }
+}
+
+/* ───────── 2 · Que se sienta app, no página ───────── */
+/* Tirar de más hacia abajo no recarga la página ni mueve el fondo */
+html { overscroll-behavior-y: none; }
+/* Sin demora de doble toque en nada que se toque */
+a, label, select, input, summary, .chip, .policy-opt { touch-action: manipulation; }
+/* Mantener apretado un control no selecciona su texto ni abre el menú de copiar/guardar */
+a.btn, a.icon-btn, a.mine-item, a.join-cta, .chip, .policy-opt, .tabbar, .topnav, .week-pick, .acc-h, .group-row, .debtor-toggle, .seg-plain, .agenda-days {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.brand-logo, .move-icon, .acc-icon, .avatar { -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* El código del grupo sí: mantenerlo apretado lo selecciona entero */
+.code-strip .code { -webkit-user-select: all; user-select: all; }
+/* Con una hoja abierta, arrastrar sobre el fondo oscuro no mueve la página de atrás */
+.sheet-bg { touch-action: none; }
+.sheet-body { -webkit-overflow-scrolling: touch; }
+/* iPhone: el buscador y la fecha dejan de verse como controles del sistema (píldora gris, texto centrado) */
+input[type='search'] { -webkit-appearance: none; appearance: none; }
+input[type='search']::-webkit-search-decoration { -webkit-appearance: none; }
+input[type='date'] { -webkit-appearance: none; appearance: none; min-height: 48px; text-align: left; background-color: #fff; }
+input[type='date']::-webkit-date-and-time-value { text-align: left; }
+/* Ningún campo baja de 16 px en pantallas táctiles (si no, iPhone hace zoom al enfocarlo) */
+@media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em); } }
+
+/* ───────── 3 · Teclado en pantalla ───────── */
+/* Mientras se escribe, la barra de pestañas se corre: no tapa el botón ni le saca lugar al campo */
+@media (pointer: coarse) and (max-width: 899px) {
+  body:has(input:not([type='radio']):not([type='checkbox']):not([type='date']):focus, textarea:focus) .tabbar { visibility: hidden; transform: translateY(110%); }
+  body:has(input:not([type='radio']):not([type='checkbox']):not([type='date']):focus, textarea:focus) main { padding-bottom: 24px; }
+  /* Pie de la hoja de reserva, compacto mientras se escribe */
+  .sheet:has(.sheet-body input:focus) .book-foot small { display: none; }
+  .sheet:has(.sheet-body input:focus) .sheet-foot { padding-top: 8px; padding-bottom: 8px; }
+}
+html.kb-open .tabbar { visibility: hidden; transform: translateY(110%); }
+/* iPhone: la hoja ocupa solo lo que queda arriba del teclado (App.tsx mide ese alto) */
+html.kb-open .sheet-wrap { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
+html.kb-open .sheet { max-height: calc(var(--vvh, 100vh) - 6px); }
+html.kb-open .sheet-foot, html.kb-open .sheet-body { padding-bottom: 10px; }
+/* Al enfocar con teclado o lector, nada queda escondido detrás de las barras fijas */
+html { scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); scroll-padding-bottom: calc(96px + var(--safe-b, 0px)); }
+html:has(.dock.show) { scroll-padding-bottom: calc(190px + var(--safe-b, 0px)); }
+@media (min-width: 900px) { html { scroll-padding-bottom: 32px; } html:has(.dock.show) { scroll-padding-bottom: 120px; } }
+
+/* ───────── 4 · Celular acostado: notch a los costados y barras más bajas ───────── */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
+  .topbar { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .tabbar { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+  .tabbar button { flex-direction: row; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 0; font-size: 14px; }
+  .app:not(.v-home) main { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); padding-bottom: calc(72px + var(--safe-b, 0px)); }
+  .dock { bottom: calc(52px + var(--safe-b, 0px)); padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .sheet { max-height: 100svh; max-height: 100dvh; }
+}
+
+/* ───────── 5 · Filas de filtros que se deslizan de costado ───────── */
+/* El borde derecho se desvanece (se entiende que sigue), el último filtro llega a verse entero y el gesto no dispara "atrás" */
+.chips, .agenda-days {
+  overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 12px;
+  padding-right: 32px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+.chips > .chip, .agenda-days > .chip { scroll-snap-align: start; }
+.chips { padding-block: 2px; }
+/* Donde hay lugar, los filtros se acomodan en renglones y no hace falta deslizar */
+@media (min-width: 700px) {
+  .chips, .agenda-days { flex-wrap: wrap; overflow: visible; padding-right: 12px; -webkit-mask-image: none; mask-image: none; }
+  .agenda-days { padding-right: 2px; }
+}
+
+/* ───────── 6 · Dedos: 44 px y botones que no se pisan ───────── */
+/* Reservar a 360 px: los siete días llegan a 44 px de ancho */
+@media (max-width: 380px) { .days { gap: 3px; margin-inline: -4px; } }
+/* Elegir semana, opciones y filas enteras: el toque responde al apoyar el dedo */
+.policy-opt { min-height: 48px; }
+.week-list button { min-height: 52px; }
+.debt-detail li { min-height: 44px; }
+.debtor-toggle { min-height: 44px; text-align: left; }
+/* La confirmación no ensancha la página: si no entra, baja de renglón */
+.btn-due { white-space: normal; line-height: 1.15; text-align: center; }
+.row-actions { min-width: 0; }
+
+/* ───────── 7 · Panel de la dueña ───────── */
+/* Nombres largos: bajan de renglón en vez de cortarse con "…" */
+.agenda-item .pname strong, .debtors .pname strong, .move .pname strong, .group-row .pname strong, .group-detail .pname strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.pname small { overflow-wrap: anywhere; }
+
+/* Agenda: los dos botones de arriba entran enteros en 360 px */
+.agenda-actions .btn { min-width: 0; padding-inline: 10px; }
+@media (max-width: 430px) { .agenda-actions .btn { font-size: 15px; gap: 6px; letter-spacing: 0; } .agenda-actions .btn svg { width: 16px; height: 16px; flex: none; } }
+@media (max-width: 340px) { .agenda-actions { grid-template-columns: 1fr; } }
+/* Agenda: la X de cancelar y el tacho se leen como botones y quedan separados de "Cobrar" */
+.agenda-item .row-actions { gap: 12px; }
+.agenda-item .row-actions .icon-btn, .agenda-item.blocked > .icon-btn { background: #fff; border: 1.5px solid var(--line-2); color: var(--ink-2); flex: none; }
+.agenda-item .confirm-yes { flex: none; }
+.agenda-item.blocked .pname { min-width: 0; }
+.agenda-item .time { flex: none; }
+.pay-dots { flex: none; }
+
+/* Quién debe (celular): los botones arrancan debajo del nombre y "Cobré en efectivo" ocupa el ancho */
+@media (max-width: 699px) {
+  .debtors .row-actions .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 10px; }
+  .debtors .collected-msg { justify-content: flex-start; }
+  .debt-detail li { flex-wrap: wrap; }
+}
+.debt-detail li > span { flex: 1 1 140px; min-width: 0; }
+
+/* Movimientos y Caja: la hora y el tipo en un renglón, el grupo y el turno en otro (en vez de cuatro renglones partidos) */
+.move-meta { display: flex; flex-direction: column; min-width: 0; }
+.move .pname small { line-height: 1.4; }
+@media (min-width: 700px) {
+  .move-meta { flex-direction: row; flex-wrap: wrap; column-gap: 5px; }
+  .move-meta small + small::before { content: '· '; }
+}
+.move-amount { white-space: nowrap; }
+/* En celular el monto va al lado del nombre y el detalle usa todo el ancho de abajo */
+@media (max-width: 699px) {
+  .move { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 1px; align-items: start; }
+  .move .move-icon { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: 2px; }
+  .move .pname { display: contents; }
+  .move .pname > strong { grid-column: 2; grid-row: 1; }
+  .move .move-amount { grid-column: 3; grid-row: 1; }
+  .move .pname > small, .move .move-meta { grid-column: 2 / 4; grid-row: 2; }
+  .move .pname > strong:only-child { grid-row: 1 / span 2; align-self: center; }
+  .move .pname > strong, .move .move-amount { align-self: center; }
+}
+.moves-sum .btn { flex: none; }
+
+/* Filtros de Movimientos en celular: Grupo y Período uno debajo del otro, con el nombre al costado (no se cortan) */
+@media (max-width: 430px) {
+  .filters .filter-row { grid-template-columns: minmax(0, 1fr); }
+  .filters .filter-row .field.compact { flex-direction: row; align-items: center; gap: 10px; margin: 0; }
+  .filters .filter-row .field.compact > span { flex: none; width: 62px; }
+  .filters .filter-row .field.compact select { flex: 1; min-width: 0; }
+}
+.filter-row > * { min-width: 0; }
+.filter-row select, .filter-row input, .field select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.search input { flex: 1; min-width: 0; width: 100%; }
+.search svg { flex: none; }
+
+/* Estados vacíos: se entiende que no hay nada y cómo salir */
+.empty-box { display: grid; justify-items: center; gap: 8px; padding: 22px 16px !important; margin: 0 0 12px; border: 1.5px dashed var(--line-2); border-radius: var(--r-m); background: #fff; }
+.empty-box p { margin: 0; max-width: 34ch; }
+.empty-box strong { display: block; color: var(--ink); }
+.empty-box svg { color: var(--ink-2); }
+.acc-body p.empty { border: 1.5px dashed var(--line-2); border-radius: var(--r-m); background: #fff; margin-bottom: 8px; }
+
+/* Grupos: tres datos que no se aprietan en 360 px */
+@media (max-width: 400px) {
+  .group-stats { grid-template-columns: 1fr 1fr; }
+  .group-stats div:first-child { grid-column: 1 / -1; }
+}
+.group-stats dd { overflow-wrap: anywhere; line-height: 1.15; }
+.group-actions .btn { min-width: 0; }
+
+/* Caja: el total grande no se sale en pantallas angostas */
+.cash-main strong { font-size: clamp(30px, 10vw, 40px) !important; }
+.cash-diff .btn { margin-top: 8px; display: flex; }
+.week-nav > strong { text-align: center; min-width: 0; }
+
+/* Ajustes: reiniciar pide confirmación y no queda pegado al borde */
+.settings-reset { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.settings-reset .btn { min-width: 0; }
+.settings .field .hint { margin: 2px 0 0; }
+
+/* Ocupación a 360 px: entra la semana entera sin deslizar */
+@media (max-width: 380px) {
+  .heat { padding: 8px 6px; }
+  .heat-row { grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .heat-legend { margin-left: 42px; }
+}

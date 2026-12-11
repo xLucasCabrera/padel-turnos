@@ -37,8 +37,8 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             aria-invalid={notFound || undefined} aria-describedby={notFound ? 'err-code' : 'hint-code'}
           />
           {notFound
-            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código en este celular. Abrí el link que te pasó tu grupo, o probá con K7P-2QM.</em>
-            : <em className="hint" id="hint-code">Te lo pasa quien reservó el turno. Para probar: K7P-2QM.</em>}
+            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código en este celular. Abrí el link que te pasó tu grupo, o probá con <span className="nowrap">K7P-2QM</span>.</em>
+            : <em className="hint" id="hint-code">Te lo pasa quien reservó el turno. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
         </label>
         <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={code.length < 6}>
           Entrar al grupo <ArrowRight size={20} />
@@ -88,7 +88,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
 
   return (
-    <Sheet open onClose={onClose} title={done ? '¡Estás adentro!' : 'Tomar el lugar'}>
+    <Sheet open onClose={onClose} title={done ? 'Lugar tomado' : 'Tomar el lugar'}>
       {!done ? (
         <form onSubmit={submit} noValidate>
           <div className="checkout-amount">
