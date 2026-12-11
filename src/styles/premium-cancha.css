@@ -1,1 +1,15 @@
 /* Pasadas premium: cancha (bloques PR<n>-xx) */
+
+/* PR4-01 Viñeta de transmisión sobre la cancha 3D: oscurece los bordes con el negro de noche (sin costo de GPU en la escena) */
+.court3d { overflow: hidden; }
+.court3d::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 62% 58%, transparent 55%, color-mix(in srgb, var(--night) 55%, transparent) 100%);
+}
+
+/* PR4-02 Sin WebGL: en lugar de un hueco, un fondo de césped de noche con las líneas de la cancha (solo CSS) */
+.court3d.no-webgl {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(244,247,240,.35) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    radial-gradient(70% 60% at 60% 65%, color-mix(in srgb, var(--brand) 70%, var(--night)) 0%, var(--night) 100%);
+}

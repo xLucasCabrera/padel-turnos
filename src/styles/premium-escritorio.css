@@ -1,1 +1,149 @@
-/* Pasadas premium: escritorio (bloques PR<n>-xx) */
+/* Pasadas premium: escritorio (bloques PR<n>-xx)
+ * PASADA 4 · ESCRITORIO. Todo vive dentro de media queries ≥ 900 px: el celular no cambia. */
+
+/* PR4-01 Medidas del escritorio: un ancho de página (--dw) que crece con la pantalla y una escala tipográfica más grande.
+ * La barra de arriba, las cabeceras negras y el contenido se alinean al mismo borde. */
+@media (min-width: 900px) {
+  .app { --dw: min(1160px, calc(100vw - 96px)); --dw-pad: max(28px, calc((100vw - var(--dw)) / 2)); }
+  .app .topbar { padding-left: var(--dw-pad); padding-right: var(--dw-pad); }
+  .app:not(.v-home) main .view { max-width: none; width: var(--dw); padding: 18px 0 0; }
+  .app:not(.v-home) main .view.admin { max-width: none; width: var(--dw); }
+  body:has(.app:not(.v-home)) { font-size: 17px; }
+
+  .app:not(.v-home) .view-head { margin: -18px calc(50% - 50vw) 32px; padding: 34px var(--dw-pad) 34px; }
+  .app:not(.v-home) .view-head::after { left: calc(var(--dw-pad) - 26px); }
+  .app:not(.v-home) .view-head .view-title { font-size: clamp(64px, 5.4vw, 92px); line-height: .9; margin-bottom: 12px; letter-spacing: -.005em; }
+  .app:not(.v-home) .view-head .muted { font-size: 18px; max-width: 58ch; }
+  .app:not(.v-home) .admin-bar { margin: -18px calc(50% - 50vw) 32px; padding: 30px var(--dw-pad) 28px; }
+  .app:not(.v-home) .admin-bar::before { left: calc(var(--dw-pad) - 26px); }
+  .app:not(.v-home) .admin-bar .view-title { font-size: clamp(52px, 4.2vw, 72px); line-height: .9; }
+  .app:not(.v-home) .admin-bar .muted { font-size: 16px; margin-top: 6px; }
+}
+@media (min-width: 1600px) {
+  .app { --dw: 1320px; }
+  /* La portada sigue el mismo borde que la barra (hasta 1600 ya coincidían) */
+  .app.v-home .hero { padding-left: var(--dw-pad); padding-right: var(--dw-pad); }
+  .app.v-home .bug { right: var(--dw-pad); }
+}
+
+/* PR4-02 Fondo con textura: en lugar del menta plano, franjas anchas de césped cortado (verde de la marca al 3 %),
+ * un grano fino negro (SVG generado, sin archivos) y un halo verde bajo la cabecera. Las cabeceras negras llevan el
+ * mismo grano, como el papel de una transmisión. */
+@media (min-width: 900px) {
+  body:has(.app:not(.v-home)) {
+    background-color: var(--glass);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .04 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"),
+      radial-gradient(1200px 520px at 50% 0, color-mix(in srgb, var(--brand) 11%, transparent), transparent 70%),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--brand) 4.5%, transparent) 0 140px, transparent 140px 280px);
+    background-repeat: repeat, no-repeat, repeat;
+  }
+  html:has(.v-book .dock.show) { scroll-padding-bottom: 32px; } /* el ticket ya no tapa abajo: sin colchón de la barra */
+  .app:not(.v-home) .view-head, .app:not(.v-home) .admin-bar {
+    background-color: var(--night);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .84 0 0 0 0 .12 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
+      radial-gradient(900px 300px at 85% 0, color-mix(in srgb, var(--brand) 26%, transparent), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 9px);
+  }
+  /* Las tarjetas blancas, con una sombra seca y corta para que se despeguen del fondo con textura */
+  .app:not(.v-home) main .card, .app:not(.v-home) main :not(.admin) > .acc-list, .app:not(.v-home) main .seg, .app:not(.v-home) main .pay-entry-main {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--night) 6%, transparent), 0 10px 24px -18px color-mix(in srgb, var(--night) 45%, transparent);
+  }
+  .app:not(.v-home) main .acc-list .card { box-shadow: none; }
+}
+
+/* PR4-03 Reservar en dos columnas: los pasos a la izquierda y un "ticket" negro fijo a la derecha con el resumen y
+ * Continuar (es la misma barra del celular, acomodada). Antes de elegir horario el ticket dice qué falta. */
+@media (min-width: 900px) {
+  .app .v-book { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px); column-gap: 40px; align-items: start; padding-bottom: 0 !important; }
+  .app .v-book > * { grid-column: 1; }
+  .app .v-book > .view-head { grid-column: 1 / -1; }
+  .app .v-book > .block { margin: 30px 0 0; }
+  .app .v-book .label { font-size: 22px; margin-bottom: 14px; }
+  .app .v-book .label .muted { font-size: 13px; }
+  .app .v-book .seg button { min-height: 92px; }
+  .app .v-book .seg button strong { font-size: 44px; }
+  .app .v-book .day { min-height: 60px; font-size: 22px; }
+  .app .v-book .slots { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } /* a 900 entran 4 por fila, sin meterse abajo del ticket */
+  .app .v-book .slot { min-height: 84px; padding-left: 20px; }
+  .app .v-book .slot-t { font-size: 38px; }
+  .app .v-book .slot-s { font-size: 13px; }
+
+  .app .v-book > .dock {
+    grid-column: 2; grid-row: 2 / span 4; position: sticky; top: 96px; left: auto; right: auto; bottom: auto; width: auto; margin: 0;
+    flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden;
+    transform: none; opacity: 1; visibility: visible; transition: none;
+    background: var(--night); border-top: 4px solid var(--accent) !important; border-radius: 2px !important;
+    box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--night) 70%, transparent) !important;
+  }
+  .app .v-book > .dock::before {
+    content: 'Tu turno fijo'; display: block; padding: 20px 24px 0; font-family: var(--display); font-weight: 800; font-size: 14px;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--on-night-3);
+  }
+  .app .v-book > .dock > div { gap: 8px; padding: 10px 24px 22px; border-bottom: 2px dashed rgba(255,255,255,.16); }
+  .app .v-book > .dock strong { display: block; font-size: 40px; line-height: 1; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; overflow-wrap: anywhere; }
+  .app .v-book > .dock small { font-size: 15px; white-space: normal; }
+  .app .v-book > .dock .btn { margin: 20px 24px 24px; min-height: 60px; height: auto; justify-content: space-between; padding-left: 20px; font-size: 22px; }
+  .app .v-book > .dock .dock-go { width: 36px; height: 36px; }
+  /* Sin horario todavía: el ticket queda en espera, con la línea de lo que falta y el botón punteado */
+  .app .v-book > .dock:not(.show) strong { display: none; }
+  .app .v-book > .dock:not(.show) > div::after {
+    content: 'Elegí días y horario para ver tu turno'; font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.05;
+    text-transform: uppercase; color: rgba(255,255,255,.82);
+  }
+  .app .v-book > .dock:not(.show) .btn { background: transparent !important; color: rgba(255,255,255,.72) !important; border: 1px dashed rgba(255,255,255,.4) !important; box-shadow: none !important; opacity: 1 !important; }
+  .app .v-book > .dock:not(.show) .dock-go { background: rgba(255,255,255,.08); color: rgba(255,255,255,.6); }
+  .app .v-book > .dock.show strong { animation: pe-ticket .32s var(--ease-out) both; }
+}
+@media (min-width: 900px) and (max-width: 1099px) { .app .v-book > .dock strong { font-size: 32px; } .app .v-book .seg button strong { font-size: 36px; } .app .v-book .day { font-size: 18px; } }
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) { .app .v-book > .dock.show strong { animation: none; } }
+@keyframes pe-ticket { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* PR4-04 Panel en dos columnas: las cifras arriba a lo ancho; abajo, lo que está abierto ocupa la columna ancha de la
+ * izquierda y las secciones cerradas quedan a la derecha como índice. Con todo cerrado, las tarjetas van en dos columnas. */
+@media (min-width: 900px) {
+  .app .admin .kpis { margin-bottom: 28px; }
+  .app .admin .kpis .kpi-main strong { font-size: clamp(56px, 4.6vw, 80px); }
+  .app .admin .acc-list { grid-template-columns: 1fr 1fr; background: transparent; border: 0; gap: 12px !important; box-shadow: none; }
+  .app .admin .acc-list > .acc { border: 1px solid var(--line); background: #fff; box-shadow: 0 10px 24px -20px color-mix(in srgb, var(--night) 45%, transparent); }
+  .app .admin .acc-list:has(> .acc.open) { grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 380px); grid-auto-flow: row dense; align-items: start; column-gap: 24px; row-gap: 0 !important;
+    grid-template-rows: repeat(7, auto) 1fr; } /* la última fila flexible se lleva el alto de lo abierto: el índice no se separa */
+  .app .admin .acc-list:has(> .acc.open) > .acc { grid-column: 2; margin-bottom: 10px; }
+  .app .admin .acc-list:has(> .acc.open) > .acc.open { grid-column: 1; grid-row: span 8; margin-bottom: 18px; }
+  .app .admin .acc-h h2, .app .admin .acc-h strong:first-child { font-size: 24px; }
+}
+
+/* PR4-05 Clases en grilla: los filtros y los días arriba a lo ancho, las clases en dos columnas. */
+@media (min-width: 900px) {
+  .app .classes .class-levels .chip { min-height: 48px; padding-inline: 20px; font-size: 18px; }
+  .app .classes .class-days .class-day { min-height: 104px; }
+  .app .classes .class-days .class-day strong { font-size: 34px; }
+  .app .classes .class-list { gap: 16px; margin-top: 6px; }
+  .app .classes .class-card { min-height: 168px; align-content: center; grid-template-columns: 124px minmax(0, 1fr) auto; column-gap: 18px; padding: 22px 24px 22px 28px !important; }
+  .app .classes .class-time strong { font-size: 46px; }
+  .app .classes .class-info h3 { font-size: 26px; }
+  .app .classes .class-info p { font-size: 16px; }
+  .app .classes .class-foot { font-size: 15px; margin-top: 22px; }
+}
+@media (min-width: 1200px) { /* dos por fila solo cuando cada tarjeta tiene ~560 px; más angosta se apretaba el texto */
+  .app .classes .class-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* PR4-06 Pagar con grupo: la fecha abierta (con sus 4 jugadores) a la izquierda, grande; las otras fechas en una columna a
+ * la derecha. Con todas cerradas vuelve a una sola lista. Pagar sin código: el mismo par código/zócalo, más ancho. */
+@media (min-width: 900px) {
+  .app .v-pay:has(> .turn.is-open) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 380px); column-gap: 24px; align-items: start; grid-auto-flow: row dense;
+    grid-template-rows: repeat(14, auto) 1fr; }
+  .app .v-pay:has(> .turn.is-open) > * { grid-column: 1 / -1; }
+  .app .v-pay:has(> .turn.is-open) > .turn { grid-column: 2; margin: 0 0 10px; }
+  .app .v-pay:has(> .turn.is-open) > .turn.is-open { grid-column: 1; grid-row: span 13; margin-bottom: 18px; }
+  .app .v-pay .group-head .code-strip { max-width: 560px; }
+  .app .v-pay .turn.is-open > .turn-head { padding: 24px 24px 24px 22px; }
+  .app .v-pay .turn.is-open > .turn-head h3 { font-size: 34px; }
+  .app .v-pay .turn.is-open > .turn-head .court-progress { width: 112px; height: auto; } /* la cancha de los 4, en grande */
+  .app .v-pay .turn-title { font-size: 26px; margin-bottom: 16px; }
+  .app .v-pay .turn-alert { font-size: 16px; }
+  .app .v-pay .pay-entry { max-width: none; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; }
+  .app .v-pay .pay-how { max-width: none; }
+}
