@@ -1,0 +1,76 @@
+/* Pasadas premium: portada (bloques PR<n>-xx) */
+
+/* PR1-01 La portada entra en la pantalla: columna del texto con márgenes iguales a izquierda y derecha
+   (antes medía 32 px más que la pantalla y el botón y el párrafo tocaban el borde derecho) */
+.hero.pr1-hero > .hero-copy { justify-self: stretch; }
+@media (max-width: 899px) {
+  .hero.pr1-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: max(22px, env(safe-area-inset-left, 0px));
+    padding-right: max(22px, env(safe-area-inset-right, 0px));
+  }
+}
+.pr1-hero .hero-copy { min-width: 0; max-width: 100%; container-type: inline-size; }
+.pr1-hero .h-sub { max-width: min(38ch, 100%); }
+@media (min-width: 900px) {
+  .pr1-hero .h-sub { max-width: min(40ch, 100%); }
+  .pr1-hero .h-free { font-size: 16px; margin-top: 16px; }
+  .pr1-hero .h-sub { margin: 14px 0 26px; }
+}
+
+/* PR1-05 Marcador a la medida de la columna: entran 9 fichas (MIÉRCOLES) en cualquier ancho, de 320 px a escritorio.
+   Fichas más angostas (letra condensada) y tamaño calculado desde el ancho real de la columna (cqi). */
+.pr1-hero .h-board .flap-lg { gap: 4px; font-size: min(clamp(40px, 14.5vw, 100px), calc((100cqi - 32px) / 5.6)); }
+.pr1-hero .h-board .flap-tile { width: .6em; height: 1.1em; border-radius: 2px; }
+.pr1-hero .h-board .flap-tile b { font-size: .84em; }
+/* Las fichas sin letra se ven como paletas apagadas de un cartel de verdad: el bloque mide siempre lo mismo */
+.pr1-hero .h-board .flap-tile.gap {
+  background: color-mix(in srgb, var(--night-2) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.pr1-hero .h-board .flap-tile.gap::after { display: block; opacity: .6; }
+/* "A LAS" a la misma altura visual que la hora, sin robarle ancho */
+.pr1-hero .h-board-row { gap: 10px; }
+.pr1-hero .h-board-at { flex: none; font-size: clamp(20px, 5.6vw, 32px); }
+
+/* PR1-06 Jerarquía: lo que se lee primero es el marcador; el resto acompaña con aire parejo */
+.pr1-hero .h-kicker { margin-bottom: 12px; line-height: 1; }
+.pr1-hero .h-board { gap: 8px; }
+.pr1-hero .h-free { margin-top: 14px; font-size: 14px; letter-spacing: .08em; }
+.pr1-hero .h-sub { margin: 16px 0 22px; line-height: 1.45; }
+.pr1-hero .h-cta .btn { border-radius: 2px; }
+/* Pantallas bajas (320x640, 360x640): todo entra arriba del cartel EN VIVO sin pisarse */
+@media (max-width: 899px) and (max-height: 700px) {
+  .hero.pr1-hero { padding-top: 84px; }
+  .pr1-hero .h-kicker { margin-bottom: 8px; }
+  .pr1-hero .h-board .flap-lg { font-size: min(clamp(40px, 14.5vw, 100px), calc((100cqi - 32px) / 5.6), 8svh); }
+  .pr1-hero .h-free { margin-top: 10px; }
+  .pr1-hero .h-sub { margin: 12px 0 16px; font-size: 16px; }
+  .pr1-hero .h-cta .btn { min-height: 52px; }
+  .pr1-hero .bug { bottom: calc(84px + var(--safe-b)); }
+}
+/* El sello EN VIVO tampoco se pasa del borde derecho */
+@media (max-width: 899px) { .pr1-hero .bug { left: max(22px, env(safe-area-inset-left, 0px)); max-width: calc(100% - 44px); } }
+
+/* PR1-03 El texto entra enseguida, sin esperar a la cancha 3D. Animación CSS (transform/opacity) que corre fuera
+   del hilo principal: no se congela mientras arranca el 3D. Al volver a Inicio la entrada es corta. */
+@keyframes pr1-rise { from { opacity: 0; transform: translate3d(0, var(--pr1-y, 22px), 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pr1-hero .h-kicker > span, .pr1-hero .h-board, .pr1-hero .h-sub, .pr1-hero .h-cta {
+    animation: pr1-rise .7s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .pr1-hero .h-kicker > span:nth-child(1) { animation-delay: .05s; }
+  .pr1-hero .h-kicker > span:nth-child(2) { animation-delay: .12s; }
+  .pr1-hero .h-board { --pr1-y: 28px; animation-duration: .8s; animation-delay: .18s; }
+  .pr1-hero .h-sub { --pr1-y: 16px; animation-delay: .42s; }
+  .pr1-hero .h-cta { --pr1-y: 16px; animation-delay: .5s; }
+  .hero-again .pr1-hero .h-kicker > span, .hero-again .pr1-hero .h-board, .hero-again .pr1-hero .h-sub, .hero-again .pr1-hero .h-cta {
+    --pr1-y: 10px; animation-duration: .35s; animation-delay: 0s;
+  }
+  .hero-again .pr1-hero .h-board { animation-delay: .04s; }
+  .hero-again .pr1-hero .h-sub, .hero-again .pr1-hero .h-cta { animation-delay: .08s; }
+  /* El cartel EN VIVO entra con un barrido corto, como un zócalo de TV, cuando ya está el texto */
+  .pr1-hero .bug { animation: pr1-bug .5s cubic-bezier(.16, 1, .3, 1) .9s backwards; }
+  .hero-again .pr1-hero .bug { animation-delay: .15s; }
+}
+@keyframes pr1-bug { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

@@ -22,13 +22,16 @@ export default function Classes() {
   const [level, setLevel] = useState<Level | 'Todas'>('Todas')
   // Los próximos 7 días, empezando hoy
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => iso(addDays(new Date(), i))), [])
-  const [day, setDay] = useState(days[0])
+  const now = new Date()
+  const of = (d: string, lv: Level | 'Todas' = level) => CLASSES.filter((k) => k.weekday === fromIso(d).getDay() && (lv === 'Todas' || k.level === lv)).sort((a, b) => a.time.localeCompare(b.time))
+  // PR1: Clases abre en el primer día que todavía tiene una clase por empezar (no en una que ya pasó)
+  const ahead = (d: string, k: ClassSlot) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time)
+  const [day, setDay] = useState(() => days.find((d) => of(d, 'Todas').some((k) => ahead(d, k))) ?? days[0])
   const [open, setOpen] = useState<{ k: ClassSlot; date: string } | null>(null)
   const ref = useReveal<HTMLDivElement>([day, level])
-  const now = new Date()
   const price = classPrice(store.settings)
-  const of = (d: string) => CLASSES.filter((k) => k.weekday === fromIso(d).getDay() && (level === 'Todas' || k.level === level)).sort((a, b) => a.time.localeCompare(b.time))
-  const list = of(day)
+  // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
+  const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
   const mine = myClasses()
 
   return (
@@ -65,11 +68,12 @@ export default function Classes() {
           const started = slotDate(day, k.time) <= now
           const off = blockAt(store.blocks, k.courtId, day, k.time)
           const isMine = mine.some((m) => m.startsWith(`${key}~`))
+          const st = off ? 'off' : started ? 'past' : left === 0 ? 'full' : left === 1 ? 'few' : 'ok'
           return (
-            <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''}`} data-anim>
+            <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''} ${isMine ? 'mine' : ''}`} data-anim>
               <div className="class-time">
                 <strong>{k.time}</strong>
-                <small>a {classEnd(k)}</small>
+                <small>Hasta {classEnd(k)}</small>
               </div>
               <div className="class-info">
                 <span className="class-level">{k.level}</span>
@@ -81,7 +85,7 @@ export default function Classes() {
                 <div className="class-spots" aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
                   {Array.from({ length: k.capacity }, (_, i) => <i key={i} className={i < people.length ? 'on' : ''} />)}
                 </div>
-                <small className="class-left">{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
+                <small className={`class-left st-${st}`}>{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
                 {!started && !off && (isMine
                   ? <button className="btn btn-sm btn-ghost-dark" onClick={() => setOpen({ k, date: day })}><Check size={16} /> Anotado</button>
                   : <button className="btn btn-sm btn-primary" disabled={left === 0} onClick={() => setOpen({ k, date: day })}>{left === 0 ? 'Completa' : 'Anotarme'}</button>)}

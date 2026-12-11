@@ -9,5 +9,13 @@ import './styles/pasada-movimiento.css'
 import './styles/pasada-celular.css'
 import './styles/cinco-reservar.css'
 import './styles/cinco-panel.css'
+import './styles/premium-portada.css'
+import './styles/premium-estilo.css'
+import './styles/premium-transicion.css'
+import './styles/premium-momentos.css'
+import './styles/premium-hojas.css'
+import './styles/premium-instalar.css'
+import './styles/premium-cancha.css'
+import './styles/premium-escritorio.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)

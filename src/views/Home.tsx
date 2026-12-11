@@ -39,8 +39,12 @@ export default function Home({ go }: { go: (v: View) => void }) {
   const root = useRef<HTMLDivElement>(null)
   const [k, setK] = useState(0)
   const [shot, setShot] = useState('Cámara 1 · General')
+  // La entrada larga pasa una vez; al volver a Inicio es corta (se decide al montar, no en cada render)
+  const [again] = useState(() => heroSeen)
 
-  // Cartel de transmisión: muestra la cámara activa y pasa una cortina en cada corte
+  // Cartel de transmisión: muestra la cámara activa y pasa una cortina en cada corte.
+  // PR1-02 · Una sola cadencia: el marcador (día, hora y cancha) gira en el mismo instante del corte de cámara,
+  // cuando la cortina tapa la imagen. Sin cancha 3D (sin WebGL) gira solo, al mismo ritmo que tendrían los cortes.
   useEffect(() => {
     const el = root.current
     if (!el) return
@@ -49,36 +53,38 @@ export default function Home({ go }: { go: (v: View) => void }) {
     let t: gsap.core.Tween | undefined
     let label: gsap.core.Tween | undefined
     let current = 'Cámara 1 · General'
+    let courtAlive = false // la cancha 3D avisa su primera cámara apenas arranca
+    // PR1-07 · La cortina espera fuera de cuadro. Antes, por el sesgo, asomaba una franja lima arriba a la izquierda
+    // (tapando "TU CANCHA") y, después del primer corte, otra a la derecha que quedaba quieta sobre la cancha.
+    gsap.set(wipe, { x: 0, xPercent: -260 })
+    const turn = () => setK((x) => (x + 1) % boardLen.current)
     const on = (e: Event) => {
+      courtAlive = true
       const name = (e as CustomEvent<string>).detail
       // Si la cámara no cambia (el aviso inicial) no hay cortina: cortina = corte
       if (name === current) return
       current = name
+      // Con menos movimiento la cámara cambia con cuadros quietos y el marcador queda fijo
       if (reduced()) { setShot(name); return }
       t?.kill(); label?.kill()
-      t = gsap.fromTo(wipe, { xPercent: -120 }, { xPercent: 420, duration: 0.42, ease: 'power2.inOut' })
-      // El nombre cambia cuando la cortina tapa la imagen, igual que la cámara (0,22 s)
+      t = gsap.fromTo(wipe, { x: 0, xPercent: -260 }, { xPercent: 480, duration: 0.46, ease: 'power2.inOut' })
+      // El nombre y el marcador cambian cuando la cortina tapa la imagen, igual que la cámara (0,22 s)
       label = gsap.delayedCall(0.22, () => {
         setShot(name)
+        turn()
         label = gsap.fromTo(cam, { opacity: 0.2 }, { opacity: 1, duration: 0.22, ease: 'power2.out', clearProps: 'opacity' })
       })
     }
     el.addEventListener('shot', on)
-    return () => { el.removeEventListener('shot', on); t?.kill(); label?.kill() }
-  }, [])
-
-  // El marcador va rotando días y horarios: solo mientras la portada está a la vista,
-  // y queda fijo si la persona pidió menos movimiento
-  useEffect(() => {
-    const hero = root.current?.querySelector('.hero')
-    if (!hero || reduced()) return
+    // Respaldo sin 3D: solo mientras la portada está a la vista (4,8 s, el mismo ritmo de los cortes de Court3D)
+    const hero = el.querySelector('.hero')
     let id = 0
-    const io = new IntersectionObserver(([e]) => {
+    const io = hero && !reduced() ? new IntersectionObserver(([e]) => {
       clearInterval(id)
-      if (e.isIntersecting) id = window.setInterval(() => setK((x) => (x + 1) % boardLen.current), 3200)
-    })
-    io.observe(hero)
-    return () => { io.disconnect(); clearInterval(id) }
+      if (e.isIntersecting) id = window.setInterval(() => { if (!courtAlive) turn() }, 4800)
+    }) : undefined
+    if (hero) io?.observe(hero)
+    return () => { el.removeEventListener('shot', on); t?.kill(); label?.kill(); io?.disconnect(); clearInterval(id) }
   }, [])
 
   useLayoutEffect(() => {
@@ -86,32 +92,10 @@ export default function Home({ go }: { go: (v: View) => void }) {
     if (!el) return
     const mm = gsap.matchMedia()
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      /* 1 · Entrada de la portada: espera a que la cancha 3D tenga su primer cuadro (si no, el arranque
-             del 3D congela la página y la entrada se pierde). Al volver a Inicio es más corta. */
-      const again = heroSeen
-      const tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' }, onComplete: () => { heroSeen = true } })
-      tl.from('.h-kicker > *', { y: again ? 12 : 24, opacity: 0, duration: again ? 0.35 : 0.7, stagger: again ? 0.03 : 0.07 })
-        .from('.h-board', { y: again ? 12 : 28, opacity: 0, duration: again ? 0.35 : 0.8 }, again ? 0.04 : 0.12)
-        .from('.h-sub, .h-cta', { y: again ? 10 : 16, opacity: 0, duration: again ? 0.35 : 0.6, stagger: 0.06 }, again ? 0.08 : 0.42)
-      // Arranca cuando la página ya responde: dos cuadros seguidos a ritmo normal (o 0,6 s como tope)
-      let raf = 0, asked = false
-      const play = () => {
-        if (asked) return
-        asked = true
-        const t0 = performance.now()
-        let last = t0, calm = 0
-        const check = (now: number) => {
-          calm = now - last < 40 ? calm + 1 : 0
-          last = now
-          if (calm >= 2 || now - t0 > 600) tl.play()
-          else raf = requestAnimationFrame(check)
-        }
-        raf = requestAnimationFrame(check)
-      }
-      // Al volver a Inicio no se espera a la cancha: el texto entra enseguida
-      if (again) tl.play()
-      el.addEventListener('court-ready', play, { once: true })
-      const safety = gsap.delayedCall(0.9, play) // sin WebGL, o si tarda demasiado
+      /* 1 · PR1-03 La entrada de la portada ya no espera a la cancha 3D: el texto entra con animaciones CSS
+             (premium-portada.css), que corren aparte del hilo principal y no se traban mientras arranca el 3D.
+             La cancha llega después con su propio fundido y su barrido de cámara. */
+      heroSeen = true
       /* 4 · Historia con scroll: un turno, cuatro jugadores, cuatro pagos */
       const st = gsap.timeline({
         scrollTrigger: { trigger: '.story', start: 'top top', end: '+=120%', scrub: 0.4, pin: true, anticipatePin: 1 },
@@ -137,7 +121,6 @@ export default function Home({ go }: { go: (v: View) => void }) {
       /* 5 · Pasos: aparecen una sola vez */
       gsap.from('.step', { y: 28, opacity: 0, duration: 0.5, ease: 'power3.out', stagger: 0.06, scrollTrigger: { trigger: '.steps-grid', start: 'top 85%' } })
 
-      return () => { el.removeEventListener('court-ready', play); safety.kill(); cancelAnimationFrame(raf) }
     })
     // Con movimiento reducido la historia se muestra completa: el contador también (decía 0/4 con todos pagos)
     mm.add('(prefers-reduced-motion: reduce)', () => {
@@ -151,9 +134,9 @@ export default function Home({ go }: { go: (v: View) => void }) {
   const day = slot.day.padEnd(9, ' '), time = slot.time
 
   return (
-    <div ref={root} className="home">
+    <div ref={root} className={`home${again ? ' hero-again' : ''}`}>
       {/* ───────── PORTADA ───────── */}
-      <section className="hero">
+      <section className="hero pr1-hero">
         <div className="hero-veil" aria-hidden />
         <div className="hero-copy">
           <h1 className="h-kicker">
@@ -181,7 +164,8 @@ export default function Home({ go }: { go: (v: View) => void }) {
         <div className="cut-wipe" aria-hidden />
         <div className="bug" aria-hidden>
           <span className="bug-live"><i /> En vivo</span>
-          <span className="bug-court">Cancha 1</span>
+          {/* PR1-04 · El sello muestra la misma cancha que el marcador */}
+          <span className="bug-court">{slot.court || 'Cancha 1'}</span>
           <span className="bug-cam">{shot}</span>
         </div>
       </section>

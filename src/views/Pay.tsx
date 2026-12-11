@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import confetti from 'canvas-confetti'
-import { Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot } from './Join'
@@ -32,13 +32,26 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
   // Sin grupo elegido: Pagar arranca pidiendo el código
   if (!b) return (
-    <div ref={ref} className="view">
+    <div ref={ref} className="view v-pay">
       <header className="view-head" data-anim>
         <h1 className="view-title">Pagá tu turno</h1>
         <p className="muted">Entrá con el código de tu grupo: ves qué falta pagar de cada turno, pagás tu parte o el turno entero.</p>
       </header>
       {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese grupo en este celular. Pedile a quien reservó que te pase el link completo (el botón de compartir de su grupo), o probá con K7P-2QM.</p>}
       <CodeEntry onFound={(x) => setBookingRef(x.code)} />
+      {/* PR1: Pagar vacío con el mismo idioma que Reservar: cómo funciona en pasos y zócalo para quien no tiene grupo */}
+      <section className="pay-how" data-anim aria-labelledby="pay-how-t">
+        <h2 className="pay-how-t" id="pay-how-t">Cómo se paga</h2>
+        <ol>
+          <li><strong>Entrás con el código</strong><small>El que te pasó quien reservó</small></li>
+          <li><strong>Pagás tu parte</strong><small>O el turno entero, con Mercado Pago</small></li>
+          <li><strong>Turno confirmado</strong><small>Cuando están las 4 partes</small></li>
+        </ol>
+        <a className="pay-how-cta" href="#book">
+          <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno fijo</strong></span>
+          <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
+        </a>
+      </section>
     </div>
   )
 
@@ -55,7 +68,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const lateTotal = late.reduce((n, d) => n + missingParts(payments, b, d).length * shareOn(settings, d), 0)
 
   return (
-    <div ref={ref} className="view">
+    <div ref={ref} className="view v-pay">
       <header className="view-head group-head" data-anim>
         <button className="head-link" onClick={() => setBookingRef(null)}><ChevronLeft size={16} /> Cambiar de grupo</button>
         <h1 className="view-title">{b.group}</h1>

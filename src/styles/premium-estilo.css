@@ -1,0 +1,185 @@
+/* Pasadas premium: estilo (bloques PR<n>-xx) */
+
+/* ───────── Pasada 1: Clases, Pagar, Sumarse y las hojas, al idioma de Reservar y Panel ───────── */
+
+/* PR1-01 Sello recto común (el mismo de "PAGÓ" y "DEBE $" del Panel): condensada mayúscula, borde de 1,5 px,
+   esquinas de 2 px y fondo blanco. Rojo = vencido/deuda, verde marca = pagado/al día, tinta = pendiente,
+   punteado = libre/suspendido. Se usa en Pagar (estado del turno), Clases (lugares) y las hojas */
+.v-pay .turn .badge, .classes .class-left, .sheet .class-people small, .v-pay .plist .paid-chip {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 4px 8px 3px; border-radius: 2px !important;
+  background: #fff; border: 1.5px solid var(--ink); color: var(--ink);
+  font-family: var(--display); font-weight: 800; font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.v-pay .turn .badge.bad { border-color: var(--due); color: var(--due-ink); box-shadow: inset 4px 0 0 var(--due); padding-left: 11px; }
+.v-pay .turn .badge.ok, .v-pay .plist .paid-chip, .sheet .class-people .ok-text { border-color: var(--brand); color: var(--brand); }
+.v-pay .turn .badge.warn { border-color: var(--ink); color: var(--ink); }
+.v-pay .turn-suspended .badge:not(.ok):not(.bad):not(.warn) { border-style: dashed; border-color: var(--ink-2); color: var(--ink-2); }
+
+/* PR1-02 Pagar (grupo): el aviso de vencido como fila de alarma del Panel (franja roja y monto en condensada),
+   no un párrafo rosa en letra de cuerpo */
+.v-pay .turn-alert { margin: 14px 0 0; padding: 12px 14px 12px 18px; border: 0; border-radius: 2px; background: var(--due-bg);
+  box-shadow: inset 6px 0 0 var(--due); font-size: 14px; line-height: 1.4; }
+.v-pay .turn-alert strong { display: block; margin-bottom: 2px; font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.05;
+  text-transform: uppercase; letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--due-ink); }
+
+/* PR1-03 Pagar: cada fecha como tarjeta recta; la que está abierta lleva cabecera negra tipo zócalo con filete lima
+   (igual que la tarjeta abierta del Panel). Si está vencida, el filete es rojo */
+.v-pay .turn { border-radius: 2px !important; overflow: hidden; }
+.v-pay .turn.is-open > .turn-head { background: var(--night); color: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
+.v-pay .turn-late.is-open > .turn-head { box-shadow: inset 0 -3px 0 var(--due); }
+.v-pay .turn.is-open > .turn-head h3 { color: #fff; }
+.v-pay .turn.is-open > .turn-head h3 span { color: var(--on-night-2); }
+.v-pay .turn.is-open > .turn-head .turn-sub { color: var(--on-night-2); font-weight: 600; }
+.v-pay .turn-late.is-open > .turn-head .turn-sub { color: #fff; }
+.v-pay .turn-head h3 span { font-variant-numeric: tabular-nums; }
+.v-pay .turn-head:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .v-pay .turn.is-open > .turn-head:hover { background: var(--night-2); } }
+.v-pay .turn .plist { border-top: 0; }
+
+/* PR1-04 Pagar: iniciales como en "Quién debe" del Panel: casillero negro con base lima (pagó) o roja (debe);
+   el pendiente que todavía está en fecha lleva base de tinta. "TITULAR" y "REEMPLAZO" como sello negro */
+.v-pay .plist li:not(.free) .avatar { background: var(--night) !important; color: #fff !important; box-shadow: inset 0 -4px 0 var(--line-2) !important; border: 0; font-size: 16px; }
+.v-pay .plist li.paid .avatar { box-shadow: inset 0 -4px 0 var(--accent) !important; }
+.v-pay .turn-late .plist li:not(.paid):not(.free) .avatar { box-shadow: inset 0 -4px 0 var(--due) !important; }
+.v-pay .plist li.free .avatar { border-radius: 2px !important; }
+.v-pay .pname .tag { padding: 3px 6px 2px; border-radius: 2px; background: var(--night); color: var(--accent); font-family: var(--display); font-weight: 700;
+  font-size: 12px; letter-spacing: .08em; line-height: 1; vertical-align: 3px; }
+.v-pay .plist .paid-chip { padding-block: 4px 3px; }
+.v-pay .plist .paid-chip svg { width: 14px; height: 14px; stroke-width: 3; }
+.v-pay .pname small { font-variant-numeric: tabular-nums; }
+
+/* PR1-05 Todos los controles de Pagar, Clases y las hojas con esquinas de 2 px (antes 3 a 8 px y píldoras) */
+.v-pay .btn, .v-pay .icon-btn, .v-pay .card, .v-pay input, .v-pay .code-strip, .v-pay .mine-item,
+.classes .btn, .classes .chip, .classes .card, .sheet .btn, .sheet input, .sheet .card, .sheet .check, .sheet .icon-btn { border-radius: 2px !important; }
+
+/* PR1-06 Pagar vacío: el campo del código con rótulo en condensada mayúscula y casillero recto; "Entrar al grupo"
+   apagado ya no es una barra gris: es un casillero punteado (como lo que falta elegir en Reservar) */
+.v-pay .code-form { border-radius: 2px; box-shadow: inset 0 3px 0 var(--brand); border-top-color: var(--brand); }
+.v-pay .code-form .field > span, .sheet .field > span { font-family: var(--display); font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink); }
+.v-pay .code-input { border: 1.5px solid var(--line-2); }
+.v-pay .code-form .btn-primary:disabled { background: #fff !important; color: var(--ink-2) !important; border: 1.5px dashed var(--line-2); box-shadow: none !important; }
+.v-pay .mine .label { font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .04em; }
+.v-pay .mine-item { border-left: 0; box-shadow: inset 4px 0 0 var(--brand); }
+.v-pay .mine-item small { font-variant-numeric: tabular-nums; }
+
+/* PR1-07 Pagar vacío: "Cómo se paga" en 3 pasos con el número en casillero negro y lima (los pasos de Reservar)
+   y un zócalo negro con filete lima para quien no tiene grupo (Pay.tsx). Llena el blanco sin alargar mucho */
+.v-pay .pay-how { margin: 22px 0 8px; }
+@media (min-width: 760px) { .v-pay .pay-how { max-width: 460px; } }
+.v-pay .pay-how-t { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
+.v-pay .pay-how ol { list-style: none; margin: 0; padding: 0; counter-reset: paso; border-top: 1px solid var(--line-2); }
+.v-pay .pay-how li { counter-increment: paso; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 12px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.v-pay .pay-how li::before { content: counter(paso); grid-row: 1 / 3; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 2px;
+  background: var(--night); color: var(--accent); font-family: var(--display); font-weight: 800; font-size: 17px; }
+.v-pay .pay-how li strong { font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; }
+.v-pay .pay-how li small { color: var(--ink-2); font-size: 14px; line-height: 1.3; }
+.v-pay .pay-how-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; min-height: 64px; padding: 10px 10px 10px 16px;
+  border-radius: 2px; background: var(--night); color: #fff; text-decoration: none; box-shadow: inset 0 3px 0 var(--accent); }
+.v-pay .pay-how-cta > span:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.v-pay .pay-how-cta small { font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.v-pay .pay-how-cta strong { font-family: var(--display); font-weight: 800; font-size: 23px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
+.v-pay .pay-how-cta .dock-go { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 2px; background: var(--accent); color: var(--night); box-shadow: inset 0 -3px 0 var(--brand); }
+.v-pay .pay-how-cta:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .v-pay .pay-how-cta:hover { background: var(--night-2); } }
+@media (prefers-reduced-motion: no-preference) {
+  .v-pay .pay-how-cta { transition: transform .16s var(--ease-out, ease-out), background .2s; }
+  .v-pay .pay-how-cta:active { transform: scale(.985); }
+}
+
+/* PR1-08 Clases: filtros de nivel en una sola tira (antes 2 renglones en letra de cuerpo), condensada mayúscula
+   como los días de Reservar; la tira y la de días llegan al borde de la pantalla y se deslizan */
+.classes .class-levels { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; margin: 16px 0 10px; padding: 0 0 2px; scrollbar-width: none; }
+.classes .class-levels::-webkit-scrollbar, .classes .class-days::-webkit-scrollbar { display: none; }
+.classes .class-levels .chip { flex: none; min-height: 44px; padding: 6px 13px; border: 1px solid var(--line-2); background: #fff;
+  font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 759px) {
+  .classes .class-levels, .classes .class-days { margin-inline: calc(-1 * var(--pad, 18px)); padding-inline: var(--pad, 18px); scroll-padding-inline: var(--pad, 18px); }
+}
+
+/* PR1-09 Clases: días como los de Reservar (día en condensada, cantidad en mayúscula chica) */
+.classes .class-day { border: 1px solid var(--line-2); background: #fff; }
+.classes .class-day span { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .05em; }
+.classes .class-day strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+.classes .class-day small { font-family: var(--display); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.classes .class-day[aria-pressed='true'] small { color: #fff; opacity: 1; }
+
+/* PR1-10 Clases: tarjeta como chapa de Reservar. Hora grande en condensada con "HASTA 19:30" abajo, filete verde
+   a la izquierda si se puede tomar. La que ya empezó o se suspendió ya no es una tarjeta gris lavada: queda rayada
+   fina (como el horario ocupado de Reservar) con el texto en su contraste normal */
+.classes .class-card { border: 1px solid var(--line-2); border-left-width: 1px; box-shadow: inset 4px 0 0 var(--brand); padding-left: 20px !important; }
+.classes .class-card.mine { box-shadow: inset 4px 0 0 var(--accent); }
+.classes .class-card.full { box-shadow: inset 4px 0 0 var(--ink); }
+.classes .class-card.past { opacity: 1; box-shadow: none; border-color: color-mix(in oklab, var(--ink) 16%, white);
+  background: repeating-linear-gradient(-45deg, transparent 0 7px, color-mix(in oklab, var(--ink) 6%, transparent) 7px 8px), #fff; }
+.classes .class-time strong { font-size: 34px; letter-spacing: -.01em; }
+.classes .class-time small { display: block; margin-top: 4px; font-family: var(--display); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+.classes .class-card.past .class-time strong { color: color-mix(in oklab, var(--ink) 66%, white); }
+.classes .class-level { padding: 4px 7px 3px; border-radius: 2px; font-family: var(--display); font-size: 13px; letter-spacing: .08em; line-height: 1; }
+.classes .class-info h3 { margin-top: 6px; }
+.classes .class-info > small { font-family: var(--display); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.classes .class-side { border-top-color: var(--line-2); }
+
+/* PR1-11 Clases: lugares como sello recto y casilleros de cupo rectos. Quedan lugares = verde marca,
+   queda 1 = negro con lima (urgencia sin color nuevo), completa = tinta, ya empezó / suspendida = punteado */
+.classes .class-spots { gap: 3px; }
+.classes .class-spots i { width: 16px; height: 16px; border-radius: 1px; border-color: var(--ink); }
+.classes .class-spots i.on { background: var(--ink); }
+.classes .class-left.st-ok { border-color: var(--brand); color: var(--brand); }
+.classes .class-left.st-few { background: var(--night); border-color: var(--night); color: var(--accent); }
+.classes .class-left.st-past, .classes .class-left.st-off { border-style: dashed; border-color: var(--ink-2); color: var(--ink-2); }
+.classes .occ-empty { border: 1.5px dashed var(--line-2); border-radius: 2px; background: #fff; }
+@media (max-width: 359px) { .classes .class-side { gap: 8px; } .classes .class-side .btn { min-width: 0; padding-inline: 12px; } .classes .class-left { font-size: 13px; padding-inline: 6px; } }
+
+/* PR1-12 Hojas: esquinas de 2 px (eran 6 px) y el resumen de arriba como zócalo negro con filete lima:
+   antetítulo en lima, el monto o la clase en grande y blanco (igual que la barra Continuar de Reservar) */
+.sheet-wrap .sheet { border-radius: 2px 2px 0 0 !important; }
+@media (min-width: 760px) { .sheet-wrap .sheet { border-radius: 2px !important; } }
+.sheet .checkout-amount { align-items: flex-start; text-align: left; padding: 14px 16px 16px; border: 0; border-radius: 2px; background: var(--night); color: #fff;
+  box-shadow: inset 0 -3px 0 var(--accent); }
+.sheet .checkout-amount small { font-family: var(--display); font-weight: 700; font-size: 14px; line-height: 1.15; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+.sheet .checkout-amount strong { color: #fff; margin: 6px 0 4px; }
+.sheet .checkout-amount span { color: var(--on-night-2); font-size: 15px; }
+.sheet .class-sheet-amount strong { letter-spacing: .01em; }
+
+/* PR1-13 Hojas: rótulos de campo en condensada mayúscula (PR1-06), "Ya anotados" como título de paso y cada anotado
+   con su sello "PAGÓ" / "PAGA EN EL CLUB"; la casilla "Quedarme fijo" recta con filete verde cuando está marcada */
+.sheet .class-people .label { font-family: var(--display); font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: .03em; }
+.sheet .class-people li { border-top-color: var(--line-2); }
+.sheet .class-people small:not(.ok-text) { border-style: dashed; border-color: var(--ink-2); color: var(--ink-2); }
+.sheet .field input { border-radius: 2px !important; }
+.sheet .check { border-color: var(--line-2); }
+.sheet .check:has(input:checked) { box-shadow: inset 4px 0 0 var(--brand); border-color: var(--brand); }
+.sheet .check strong { font-family: var(--display); font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: .02em; }
+.sheet .note { border-radius: 2px; }
+
+/* PR1-14 Clases (celular): columna de la hora más ancha para que "11:00" no toque el nivel y "HASTA 12:00" vaya
+   en un renglón; abajo, cupo y sello apilados a la izquierda y el botón a la derecha (antes se salía por el borde) */
+.classes .class-card { grid-template-columns: 82px minmax(0, 1fr); column-gap: 12px; }
+.classes .class-time small { white-space: nowrap; letter-spacing: .04em; }
+@media (max-width: 699px) {
+  .classes .class-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 8px; align-items: center; }
+  .classes .class-side .class-spots { grid-column: 1; grid-row: 1; }
+  .classes .class-side .class-left { grid-column: 1; grid-row: 2; justify-self: start; }
+  .classes .class-side .btn { grid-column: 2; grid-row: 1 / 3; margin-left: 0; }
+}
+@media (max-width: 359px) { .classes .class-card { grid-template-columns: 70px minmax(0, 1fr); padding-right: 12px !important; } .classes .class-time strong { font-size: 29px; } }
+
+/* PR1-15 Iniciales del que todavía no pagó: una regla vieja (.occ:not(.overdue) …) las dejaba en blanco sobre blanco;
+   se fuerza el casillero negro de PR1-04 con un selector más específico */
+.v-pay .occ.turn .plist li:not(.paid):not(.free) .avatar { background: var(--night) !important; color: #fff !important; }
+
+/* PR1-16 "Lugar libre" en condensada mayúscula, como los rótulos de Reservar (antes negrita de cuerpo) */
+.v-pay .plist li.free strong { font-family: var(--display); font-weight: 800; font-size: 19px; text-transform: uppercase; letter-spacing: .03em; }
+
+/* PR1-17 Escritorio: en Clases, la tarjeta vuelve a tres columnas (hora, profe, cupo y botón a la derecha);
+   en Pagar vacío, "Cómo se paga" va al lado del código en vez de debajo (menos vacío a la derecha) */
+@media (min-width: 700px) {
+  .classes .class-card { grid-template-columns: 96px minmax(0, 1fr) auto; }
+  .classes .class-side { align-items: flex-end; }
+}
+@media (min-width: 900px) {
+  .v-pay:has(> .pay-how) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .v-pay:has(> .pay-how) > :not(.code-form):not(.pay-how):not(.mine) { grid-column: 1 / -1; }
+  .v-pay:has(> .pay-how) > .code-form, .v-pay:has(> .pay-how) > .mine { grid-column: 1; max-width: none; }
+  .v-pay:has(> .pay-how) > .pay-how { grid-column: 2; grid-row: span 2; margin-top: 0; max-width: none; }
+}
