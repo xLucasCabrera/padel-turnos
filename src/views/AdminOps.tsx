@@ -17,7 +17,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
 
   return (
-    <section data-anim className="agenda" role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda">
+    <section className="agenda">
       <div className="agenda-actions">
         <button className="btn btn-primary" onClick={() => setSheet('single')}><CalendarPlus size={18} /> Turno suelto</button>
         <button className="btn btn-ghost-dark" onClick={() => setSheet('block')}><Ban size={18} /> Bloquear cancha</button>
@@ -239,7 +239,7 @@ export function Occupancy() {
   }, [store, court])
 
   return (
-    <section data-anim role="tabpanel" id="panel-ocupacion" aria-labelledby="tab-ocupacion" className="occupancy">
+    <section className="occupancy">
       <div className="chips" role="group" aria-label="Cancha">
         <button className="chip" aria-pressed={court === 'all'} onClick={() => setCourt('all')}>Todas</button>
         {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={court === c.id} onClick={() => setCourt(c.id)}>{c.name}</button>)}
@@ -306,7 +306,7 @@ export function CashDay() {
   const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
 
   return (
-    <section data-anim role="tabpanel" id="panel-caja" aria-labelledby="tab-caja" className="cash">
+    <section className="cash">
       <div className="week-nav">
         <button className="icon-btn" onClick={() => move(-1)} aria-label="Día anterior"><ChevronLeft /></button>
         <strong aria-live="polite">{isToday ? `Hoy, ${fmtDay(date)}` : fmtDay(date)}</strong>

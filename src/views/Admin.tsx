@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Banknote, ChevronLeft, ChevronRight, MessageCircle, RotateCcw, HelpCircle } from 'lucide-react'
+import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
   iso, isOverdue, paidAmount, type UnpaidPolicy,
@@ -10,18 +10,19 @@ import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, Occupancy } from './AdminOps'
 
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
-const TABS: Tab[] = ['deben', 'agenda', 'caja', 'movimientos', 'grupos', 'ocupacion', 'ajustes']
-const TAB_LABEL: Record<Tab, string> = { deben: 'Quién debe', agenda: 'Agenda', caja: 'Caja del día', movimientos: 'Movimientos', grupos: 'Grupos', ocupacion: 'Ocupación', ajustes: 'Ajustes' }
 type Debt = { bookingId: string; group: string; date: string; time: string; i: number }
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 export default function Admin() {
   const store = useStore()
   const { bookings, payments, settings } = store
-  const [tab, setTab] = useState<Tab>('deben')
+  // Secciones abiertas: se recuerdan en este dispositivo
+  const [openSet, setOpenSet] = useState<Tab[]>(() => { try { return JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]') } catch { return ['deben'] } })
+  const isOpen = (t: Tab) => openSet.includes(t)
+  const toggle = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
-  const ref = useReveal<HTMLDivElement>([tab, week])
+  const ref = useReveal<HTMLDivElement>([])
   const each = share(settings)
   const ws = addDays(startOfWeek(), week * 7)
 
@@ -50,6 +51,18 @@ export default function Admin() {
     return { occ, collected: collected + singlesCollected, expected, weekSingles, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks])
+
+  const today = useMemo(() => {
+    const t = iso(new Date())
+    let cash = 0, mp = 0
+    const add = (p?: { paidAt: string; method: string; amount?: number }, fallback = 0) => {
+      if (!p || iso(new Date(p.paidAt)) !== t) return
+      if (p.method === 'efectivo') cash += p.amount ?? fallback; else mp += p.amount ?? fallback
+    }
+    Object.values(payments).forEach((p) => add(p, each))
+    store.singles.forEach((x) => add(x.payment, x.price))
+    return { cash, mp }
+  }, [payments, store.singles, each])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -89,27 +102,9 @@ export default function Admin() {
         </div>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Secciones del panel" data-anim
-        onKeyDown={(e) => {
-          const order = TABS
-          const L = order.length
-          const i = order.indexOf(tab)
-          const n = e.key === 'ArrowRight' ? (i + 1) % L : e.key === 'ArrowLeft' ? (i + L - 1) % L : e.key === 'Home' ? 0 : e.key === 'End' ? L - 1 : -1
-          if (n < 0) return
-          e.preventDefault()
-          setTab(order[n])
-          requestAnimationFrame(() => document.getElementById(`tab-${order[n]}`)?.focus())
-        }}>
-        {TABS.map((t) => (
-          <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1}
-            onClick={(e) => { setTab(t); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }) }}>
-            {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'grupos' ? `Grupos (${bookings.length})` : TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'deben' && (
-        <section data-anim role="tabpanel" id="panel-deben" aria-labelledby="tab-deben">
+      <div className="acc-list">
+        <Section id="deben" icon={AlertCircle} title="Quién debe" tone={data.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
+          summary={data.debtors.length ? `${data.debtors.length} ${data.debtors.length === 1 ? 'persona' : 'personas'} · ${money(data.debtCount * each)} vencido` : 'Nadie debe esta semana'}>
           {data.debtors.length === 0 ? (
             <p className="empty">Nadie debe nada esta semana.</p>
           ) : (
@@ -150,18 +145,36 @@ export default function Admin() {
               })}
             </ul>
           )}
-        </section>
-      )}
+        </Section>
 
-      {tab === 'movimientos' && <Movements />}
-      {tab === 'grupos' && <Groups />}
+        <Section id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
+          summary={`${data.occ.length + data.weekSingles.length} turnos · ${weekLabel.toLowerCase()}`}>
+          <Agenda ws={ws} occ={data.occ} />
+        </Section>
 
-      {tab === 'agenda' && <Agenda ws={ws} occ={data.occ} />}
-      {tab === 'caja' && <CashDay />}
-      {tab === 'ocupacion' && <Occupancy />}
+        <Section id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
+          summary={`Hoy: ${money(today.cash)} en efectivo · ${money(today.cash + today.mp)} en total`}>
+          <CashDay />
+        </Section>
 
-      {tab === 'ajustes' && (
-        <section data-anim className="settings" role="tabpanel" id="panel-ajustes" aria-labelledby="tab-ajustes">
+        <Section id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
+          summary="Todo lo que pasó, con buscador, filtros y descarga">
+          <Movements />
+        </Section>
+
+        <Section id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
+          summary={`${bookings.length} grupos con turno fijo`}>
+          <Groups />
+        </Section>
+
+        <Section id="ocupacion" icon={Flame} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
+          summary="Qué horarios se llenan y cuáles quedan vacíos">
+          <Occupancy />
+        </Section>
+
+        <Section id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
+          summary={`${money(settings.pricePerSlot)} el turno · ${POLICIES[settings.policy].title.toLowerCase()}`}>
+          <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
             <PriceInput value={settings.pricePerSlot} />
@@ -191,8 +204,9 @@ export default function Admin() {
           </div>
 
           <button className="btn btn-ghost-dark" onClick={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</button>
-        </section>
-      )}
+          </div>
+        </Section>
+      </div>
     </div>
   )
 }
@@ -213,5 +227,24 @@ function PriceInput({ value }: { value: number }) {
         }} />
       {err && <em className="field-err" id="err-price">{err}</em>}
     </>
+  )
+}
+
+function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children }: {
+  id: string; icon: typeof AlertCircle; title: string; summary: string; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode
+}) {
+  return (
+    <section className={`acc card ${open ? 'open' : ''} ${tone ?? ''}`} data-anim>
+      <h2 className="acc-h">
+        <button id={`acc-btn-${id}`} aria-expanded={open} aria-controls={`acc-${id}`} onClick={onToggle}>
+          <span className="acc-icon" aria-hidden><Icon size={20} /></span>
+          <span className="acc-title"><strong>{title}</strong><small>{summary}</small></span>
+          <ChevronDown className="acc-chev" size={22} aria-hidden />
+        </button>
+      </h2>
+      <div className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open}>
+        {open && children}
+      </div>
+    </section>
   )
 }

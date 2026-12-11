@@ -116,7 +116,7 @@ export function Movements() {
   }
 
   return (
-    <section data-anim role="tabpanel" id="panel-movimientos" aria-labelledby="tab-movimientos" className="moves">
+    <section className="moves">
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
@@ -210,7 +210,7 @@ export function Groups() {
   const count = (x: GFilter) => rows.filter(({ debt, free }) => x === 'todos' || (x === 'deuda' && debt > 0) || (x === 'libres' && free > 0) || (x === 'aldia' && debt === 0)).length
 
   return (
-    <section data-anim role="tabpanel" id="panel-grupos" aria-labelledby="tab-grupos" className="groups">
+    <section className="groups">
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
