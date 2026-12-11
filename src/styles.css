@@ -5,7 +5,7 @@
   --brand: #2f7d12;      /* color principal (piso de la cancha) */
   --accent: #8bd61f;     /* acento (pelota, botones principales) */
   --night: #070a06;      /* fondo oscuro de la portada */
-  --p1: #8bd61f; --p2: #4fd1ff; --p3: #ff8a3d; --p4: #b18cff; /* jugadores 1 a 4 */
+  --p1: #8bd61f; --p2: #8bd61f; --p3: #8bd61f; --p4: #8bd61f; /* jugadores 1 a 4 */
 
   /* Derivados automáticos: no hace falta tocarlos */
   --brand-2: color-mix(in oklab, var(--brand), white 18%);
@@ -317,7 +317,7 @@ input[aria-invalid='true'] { border-color: #d0453a; }
 .plist li + li { border-top: 1px solid var(--line); }
 .avatar { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--night-2); background: var(--p1); }
 .avatar[data-i='1'] { background: var(--p2); } .avatar[data-i='2'] { background: var(--p3); } .avatar[data-i='3'] { background: var(--p4); }
-.plist li:not(.paid) .avatar { background: var(--tint) !important; color: #6b7694; }
+.plist li:not(.paid) .avatar { background: var(--tint) !important; color: var(--ink-2); }
 
 .pname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pname strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -434,3 +434,7 @@ input[aria-invalid='true'] { border-color: #d0453a; }
 .success .btn + .btn { margin-top: 10px; }
 .btn-link { margin-top: 10px; min-height: 44px; color: var(--court-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 a.btn { text-decoration: none; }
+
+/* Sobrio: avatares en verde oscuro de la marca; el lima queda solo para "pagó" en la mini cancha */
+.avatar, .avatar[data-i] { background: var(--court-deep); color: #fff; }
+.tag { background: var(--tint); color: var(--court-deep); }
