@@ -15,6 +15,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   const store = useStore()
   const { payments, singles, blocks } = store
   const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
+  const [askCancel, setAskCancel] = useState<string | null>(null)
   // Día elegido: hoy si cae en la semana mostrada; si no, toda la semana
   const days = WEEK_ORDER.map((wd) => iso(addDays(ws, (wd + 6) % 7)))
   const [pick, setPick] = useState<string>('')
@@ -54,7 +55,9 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
               <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : <span className="due-text">Debe {money(x.price)}</span>}</small></div>
               {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
-                  <button className="icon-btn" onClick={() => actions.cancelSingle(x.id)} aria-label={`Cancelar el turno de ${x.name}`}><X size={18} /></button>
+                  {askCancel === x.id
+                    ? <button className="btn btn-sm btn-due" autoFocus onBlur={() => setAskCancel(null)} onClick={() => { actions.cancelSingle(x.id); setAskCancel(null) }}>¿Cancelar? Sí</button>
+                    : <button className="icon-btn" onClick={() => setAskCancel(x.id)} aria-label={`Cancelar el turno de ${x.name}`}><X size={18} /></button>}
                   <button className="btn btn-sm btn-primary" onClick={() => actions.paySingle(x.id, 'efectivo')}>Cobrar</button>
                 </div>
               )}
@@ -365,7 +368,7 @@ export function CashDay() {
           <>
             <label className="field">
               <span>Efectivo contado en la caja</span>
-              <input type="number" inputMode="numeric" min={0} step={100} value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={String(cash)} />
+              <input type="number" inputMode="numeric" min={0} step={100} value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={`Ej: ${money(cash)}`} />
             </label>
             {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
             <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => { actions.closeCash(date, cash, n); setReopenDay('') }}><Lock size={18} /> Cerrar caja</button>

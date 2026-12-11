@@ -31,7 +31,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             className="code-input"
             value={input}
             onChange={(e) => { setTried(false); const c = cleanCode(e.target.value); setInput(c.length > 3 ? fmtCode(c) : c) }}
-            placeholder="K7P-2QM"
+            placeholder="ABC-123"
             autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
             enterKeyHint="go" maxLength={7}
             aria-invalid={notFound || undefined} aria-describedby={notFound ? 'err-code' : 'hint-code'}

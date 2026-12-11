@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import gsap from 'gsap'
 import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -52,14 +52,30 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const id = useRef(`sheet-${++sheetSeq}`)
   const close = useRef(onClose)
   close.current = onClose
+  // Se queda montada mientras anima la salida
+  const [shown, setShown] = useState(open)
+  useLayoutEffect(() => {
+    if (open) { setShown(true); return }
+    if (!shown || !wrap.current) return
+    if (reduced()) { setShown(false); return }
+    const panel = wrap.current.querySelector('.sheet')
+    const bg = wrap.current.querySelector('.sheet-bg')
+    const desk = matchMedia('(min-width: 760px)').matches
+    gsap.to(bg, { opacity: 0, duration: 0.2, ease: 'power1.in' })
+    const t = gsap.to(panel, desk ? { opacity: 0, scale: 0.97, duration: 0.16, ease: 'power2.in' } : { yPercent: 100, duration: 0.26, ease: 'power3.in', onComplete: () => setShown(false) })
+    if (desk) t.eventCallback('onComplete', () => setShown(false))
+    return () => { t.kill() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   useLayoutEffect(() => {
     if (!open || !wrap.current) return
     const panel = wrap.current.querySelector('.sheet')
     const bg = wrap.current.querySelector('.sheet-bg')
     if (reduced()) return
     gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power1.out' })
-    gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' })
-  }, [open])
+    if (matchMedia('(min-width: 760px)').matches) gsap.fromTo(panel, { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.26, ease: 'power3.out' })
+    else gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' })
+  }, [open, shown])
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
@@ -67,7 +83,9 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     root?.setAttribute('inert', '')
     document.body.style.overflow = 'hidden'
     const panel = wrap.current?.querySelector<HTMLElement>('.sheet')
-    const first = panel?.querySelector<HTMLElement>('input, select, button:not(.sheet-close)') ?? panel?.querySelector<HTMLElement>('button')
+    // En pantallas táctiles el foco va al título: así no se abre el teclado y tapa la hoja
+    const touch = matchMedia('(pointer: coarse)').matches
+    const first = touch ? panel?.querySelector<HTMLElement>('.sheet-head h3') : panel?.querySelector<HTMLElement>('input, select, button:not(.sheet-close)') ?? panel?.querySelector<HTMLElement>('button')
     first?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       // Un Escape que ya usó otro control (editor interno, select abierto) no cierra la hoja
@@ -84,14 +102,14 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       else document.querySelector<HTMLElement>('.view h1, .view h2, main')?.focus?.({ preventScroll: true })
     }
   }, [open])
-  if (!open) return null
+  if (!open && !shown) return null
   return createPortal(
-    <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current}>
+    <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current} style={open ? undefined : { pointerEvents: 'none' }}>
       <div className="sheet-bg" onClick={onClose} aria-hidden />
       <div className="sheet">
         <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
-          <h3 id={id.current}>{title}</h3>
+          <h3 id={id.current} tabIndex={-1}>{title}</h3>
           <button className="icon-btn sheet-close" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
         </div>
         <div className="sheet-body">{children}</div>

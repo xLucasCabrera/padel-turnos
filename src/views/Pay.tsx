@@ -105,7 +105,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                   <div className="row-actions">
                     {r.next && (askFree === `${r.next}|${r.i}`
                       ? <button className="btn btn-sm btn-due" autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, r.next!, r.i); setAskFree(null) }}>¿No va el {fmtDay(r.next)}? Sí</button>
-                      : <button className="icon-btn" onClick={() => setAskFree(`${r.next}|${r.i}`)} aria-label={`${r.who.name} no va el ${fmtDay(r.next)}`} title={`No va el ${fmtDay(r.next)}`}><UserMinus size={18} /></button>)}
+                      : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAskFree(`${r.next}|${r.i}`)} aria-label={`${r.who.name} no va el ${fmtDay(r.next)}`}><UserMinus size={16} /> No va el {fmtDay(r.next).split(' ')[1]}</button>)}
                     <button className="btn btn-primary btn-sm" onClick={() => setTarget({ b, idx: r.i, month, amount: r.amount, count: r.due.length })}>Pagar el mes</button>
                   </div>
                 )}

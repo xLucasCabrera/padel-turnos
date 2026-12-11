@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
@@ -6,7 +7,7 @@ import {
   playerAt,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
-import { CountUp, initials, useReveal, waLink } from '../ui'
+import { CountUp, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, Occupancy } from './AdminOps'
 
@@ -237,6 +238,27 @@ function PriceInput({ value }: { value: number }) {
 function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children }: {
   id: string; icon: typeof AlertCircle; title: string; summary: string; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode
 }) {
+  // El contenido se queda montado mientras se cierra, y la altura se anima (sin saltos de lo que está abajo)
+  const [mounted, setMounted] = useState(open)
+  const body = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (open) setMounted(true)
+  }, [open])
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el || first.current) return
+    if (reduced()) { if (!open) setMounted(false); return }
+    if (open && mounted) {
+      const t = gsap.fromTo(el, { height: 0, opacity: 0.4, overflow: 'hidden' }, { height: 'auto', opacity: 1, duration: 0.32, ease: 'power3.out', clearProps: 'height,opacity,overflow' })
+      return () => { t.kill() }
+    }
+    if (!open && mounted) {
+      const t = gsap.to(el, { height: 0, opacity: 0, overflow: 'hidden', duration: 0.22, ease: 'power3.inOut', onComplete: () => { setMounted(false); gsap.set(el, { clearProps: 'height,opacity,overflow' }) } })
+      return () => { t.kill() }
+    }
+  }, [open, mounted])
   return (
     <section className={`acc card ${open ? 'open' : ''} ${tone ?? ''}`} data-anim>
       <h2 className="acc-h">
@@ -246,8 +268,8 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
           <ChevronDown className="acc-chev" size={22} aria-hidden />
         </button>
       </h2>
-      <div className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open}>
-        {open && children}
+      <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && !mounted}>
+        {(open || mounted) && children}
       </div>
     </section>
   )

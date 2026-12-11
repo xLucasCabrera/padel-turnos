@@ -413,9 +413,10 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
     const nextShot = () => {
       // Sigue cortando aunque se haya bajado un poco; se frena solo cuando la cámara ya pasó a la vista de arriba
       if (!visible || document.hidden || scrollCam.k > 0.35) return
-      shot = (shot + 1) % SHOTS.length
-      el.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[shot].name, bubbles: true }))
-      if (reduce) renderStill()
+      const next = (shot + 1) % SHOTS.length
+      el.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[next].name, bubbles: true }))
+      // La cámara cambia cuando la cortina ya tapa la imagen (como un corte de transmisión)
+      if (reduce) { shot = next; renderStill() } else gsap.delayedCall(0.22, () => { shot = next })
     }
     const startCuts = reduce ? undefined : gsap.delayedCall(3.4, () => {
       introDone = true

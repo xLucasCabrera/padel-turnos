@@ -131,7 +131,7 @@ export function Movements() {
           <label className="field compact">
             <span>Grupo</span>
             <select value={group} onChange={(e) => setGroup(e.target.value)}>
-              <option value="all">Todos los grupos</option>
+              <option value="all">Todos</option>
               {bookings.map((b) => <option key={b.id} value={b.id}>{b.group}</option>)}
             </select>
           </label>

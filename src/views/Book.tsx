@@ -154,7 +154,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
                 aria-label={taken ? `${t} ocupado` : `${t} libre`}
               >
                 <span className="slot-t">{t}</span>
-                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : 'Libre'}</span>
+                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : <span className="sr-only">Libre</span>}</span>
               </button>
             ))}
           </div>
