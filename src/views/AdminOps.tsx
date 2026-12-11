@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Ban, Banknote, CalendarPlus, ChevronLeft, ChevronRight, CreditCard, Lock, Trash2, X } from 'lucide-react'
 import {
-  COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
+  paymentGroups, monthName, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, type FixedBooking, type Payment,
 } from '../store'
 import { Sheet, initials } from '../ui'
@@ -41,9 +41,9 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
         const date = iso(addDays(ws, (wd + 6) % 7))
         if (day !== 'all' && day !== date) return null
         const items = [
-          ...occ.filter((o) => o.date === date).map((o) => ({ t: o.b.time, k: `f${o.b.id}`, el: (
+          ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), k: `f${o.b.id}`, el: (
             <div key={`f${o.b.id}`} className="agenda-item card">
-              <span className="time">{o.b.time}</span>
+              <span className="time">{timeOn(o.b, o.date)}</span>
               <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo</small></div>
               <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />
             </div>
@@ -307,26 +307,25 @@ export function Occupancy() {
 
 /* ───────────── Caja del día ───────────── */
 export function CashDay() {
-  const { bookings, payments, singles, closes } = useStore()
+  const { bookings, payments, singles, closes, settings } = useStore()
   const [date, setDate] = useState(todayIso())
   const [counted, setCounted] = useState('')
   const [reopenDay, setReopenDay] = useState('')
   const items = useMemo(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
     const out: { id: string; at: Date; name: string; what: string; method: Payment['method']; amount: number }[] = []
-    for (const [k, p] of Object.entries(payments)) {
-      const at = new Date(p.paidAt)
+    for (const g of paymentGroups(payments, settings)) {
+      const at = new Date(g.p.paidAt)
       if (iso(at) !== date) continue
-      const [bid, d] = k.split('|')
-      const b = byId.get(bid)
-      out.push({ id: k, at, name: p.name || 'Jugador', what: b ? `${b.group} · ${fmtDay(d)}` : 'Turno fijo', method: p.method, amount: p.amount ?? 0 })
+      const b = byId.get(g.bookingId)
+      out.push({ id: g.id, at, name: g.p.name || 'Jugador', what: b ? `${b.group} · ${g.month ? `cuota de ${monthName(g.month)}` : fmtDay(g.dates[0])}` : 'Turno fijo', method: g.p.method, amount: g.amount })
     }
     for (const x of singles) {
       if (!x.payment || iso(new Date(x.payment.paidAt)) !== date) continue
       out.push({ id: x.id, at: new Date(x.payment.paidAt), name: x.name, what: `Turno suelto · ${courtName(x.courtId)} ${x.time}`, method: x.payment.method, amount: x.payment.amount ?? x.price })
     }
     return out.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, singles, date])
+  }, [bookings, payments, singles, date, settings])
   const cash = items.reduce((n, x) => n + (x.method === 'efectivo' ? x.amount : 0), 0)
   const mp = items.reduce((n, x) => n + (x.method === 'mercadopago' ? x.amount : 0), 0)
   const closed = closes.find((c) => c.date === date)

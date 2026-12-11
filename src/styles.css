@@ -685,3 +685,23 @@ a.icon-btn.on-dark { color: #fff; }
 .week-list button small { color: var(--ink-2); font-size: 13px; }
 .week-list button[aria-pressed='true'] { background: var(--brand, #2f7d12); border-color: var(--brand, #2f7d12); color: #fff; }
 .week-list button[aria-pressed='true'] small { color: rgba(255,255,255,.85); }
+
+/* Pagar por mes */
+.month-sub { margin: 2px 0 8px; color: var(--ink-2); font-size: 14px; }
+.month-dates { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.month-dates li { padding: 4px 10px; border-radius: 999px; background: var(--glass, #f1f3ef); border: 1px solid var(--line); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.month-dates li.past { opacity: .55; text-decoration: line-through; text-decoration-thickness: 1px; }
+.month-dates li.off { background: repeating-linear-gradient(135deg, rgba(0,0,0,.05) 0 6px, transparent 6px 12px); border-style: dashed; }
+.extras { padding: 16px; margin-top: 12px; }
+.extras h2 { font-size: 20px; margin: 0 0 6px; }
+.extras .pname strong { white-space: normal; }
+
+/* Reservar: horario por día */
+.time-mode { display: flex; gap: 8px; margin: 0 0 10px; }
+.time-days { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; }
+.time-day { flex: 1 0 auto; min-width: 72px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1.5px dashed var(--line-2, #c9cfc4); border-radius: var(--r-m, 12px); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.time-day small { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.time-day.set { border-style: solid; }
+.time-day.set small { color: var(--brand, #2f7d12); font-weight: 700; }
+.time-day[aria-pressed='true'] { background: var(--brand, #2f7d12); border: 1.5px solid var(--brand, #2f7d12); color: #fff; }
+.time-day[aria-pressed='true'] small { color: rgba(255,255,255,.9); }

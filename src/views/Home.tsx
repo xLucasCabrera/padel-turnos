@@ -107,7 +107,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
             </div>
           </div>
           <p className="h-sub">
-            Reservás una vez y el turno es de tu grupo todas las semanas. Cada uno de los cuatro paga su parte desde el celular.
+            Reservás una vez y el turno es de tu grupo todas las semanas. Cada uno de los cuatro paga su cuota del mes desde el celular.
           </p>
           <div className="h-cta">
             <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
@@ -129,7 +129,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       <section className="story">
         <div className="story-text">
           <p className="story-line story-line-1">Un turno.<br />Una cancha.</p>
-          <p className="story-line story-line-2">Cuatro jugadores.<br />Cuatro pagos de {money(share(settings))}.</p>
+          <p className="story-line story-line-2">Cuatro jugadores.<br />Cada uno paga su mes.</p>
           <p className="story-line story-line-3">Pagaron los cuatro.<br /><em>Turno confirmado.</em></p>
         </div>
         <div className="story-stage">
@@ -166,7 +166,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
           <li className="step">
             <span className="step-n">3</span>
             <h3>Cada uno paga lo suyo</h3>
-            <p>{money(share(settings))} por persona con Mercado Pago. Con los cuatro pagos, el turno se confirma.</p>
+            <p>{money(share(settings))} por turno por persona, todo el mes en un pago con Mercado Pago. Con las cuatro cuotas, el mes queda confirmado.</p>
           </li>
           <li className="step">
             <span className="step-n">4</span>

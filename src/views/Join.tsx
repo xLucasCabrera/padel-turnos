@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, Check, MessageCircle } from 'lucide-react'
-import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, useStore, type FixedBooking } from '../store'
+import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, useStore, scheduleText, timeOn, type FixedBooking } from '../store'
 import { Sheet } from '../ui'
 
 /** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
@@ -52,7 +52,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             {mine.map((b) => (
               <li key={b.id}>
                 <button className="mine-item card" onClick={() => onFound(b)}>
-                  <span><strong>{b.group}</strong><small>{COURTS.find((c) => c.id === b.courtId)!.name} · {b.time} hs · {fmtCode(b.code)}</small></span>
+                  <span><strong>{b.group}</strong><small>{COURTS.find((c) => c.id === b.courtId)!.name} · {scheduleText(b)} hs · {fmtCode(b.code)}</small></span>
                   <ArrowRight size={18} />
                 </button>
               </li>
@@ -85,14 +85,14 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
     setDone(true)
   }
   const first = name.trim().split(' ')[0]
-  const msg = `¡Hola ${first}! Ya tenés tu lugar con ${b.group} el ${fmtDay(date)} a las ${b.time}. Pagá tu parte (${money(amount)}) acá: ${location.href.split('#')[0]}#pay-${b.code}`
+  const msg = `¡Hola ${first}! Ya tenés tu lugar con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Pagá tu lugar (${money(amount)}) acá: ${location.href.split('#')[0]}#pay-${b.code}`
 
   return (
     <Sheet open onClose={onClose} title={done ? '¡Estás adentro!' : 'Tomar el lugar'}>
       {!done ? (
         <form onSubmit={submit} noValidate>
           <div className="checkout-amount">
-            <small>{b.group} · {fmtDay(date)} · {b.time} hs</small>
+            <small>{b.group} · {fmtDay(date)} · {timeOn(b, date)} hs</small>
             <strong>{money(amount)}</strong>
             <span>{newSpot ? 'Te sumás al grupo' : `Tomás el lugar de ${left.name}`} · tu parte (1 de 4)</span>
           </div>

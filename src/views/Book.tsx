@@ -4,13 +4,17 @@ import { Check, Lock, Plus } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 
+const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
   const { bookings, settings, singles } = useStore()
   const [court, setCourt] = useState(COURTS[0].id)
   const [days, setDays] = useState<number[]>([1, 4])
-  const [time, setTime] = useState<string | null>(null)
+  // Horario por día: con "mismo horario" se elige uno para todos; si no, uno por día
+  const [times, setTimes] = useState<Record<number, string>>({})
+  const [same, setSame] = useState(true)
+  const [active, setActive] = useState(1)
   const [group, setGroup] = useState('')
   const [players, setPlayers] = useState<Player[]>(empty)
   const [tried, setTried] = useState(false)
@@ -35,34 +39,60 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     gsap.fromTo(grid.current.children, { opacity: 0.35 }, { opacity: 1, duration: 0.15, ease: 'power1.out', clearProps: 'opacity' })
   }, [court, days.join()])
 
-  const slots = useMemo(() => TIMES.map((t) => {
-    // Ocupado por otro turno fijo o por un turno suelto ya vendido en ese día y horario
+  const ordered = WEEK_ORDER.filter((d) => days.includes(d))
+  const day = ordered.includes(active) ? active : ordered[0]
+  // Ocupado por otro turno fijo o por un turno suelto ya vendido en ese día y horario
+  const takenOn = (d: number, t: string) => {
     const today = iso(new Date())
-    const taken = days.length > 0 && days.some((d) => slotOwner(bookings, court, d, t)
-      || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d))
-    return { t, taken }
-  }), [bookings, singles, court, days])
-
-  const toggleDay = (d: number) => {
-    setTime(null)
-    setDays((ds) => (ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d].sort()))
+    return !!slotOwner(bookings, court, d, t) || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d)
   }
+  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bookings, singles, court, days, same, day])
+  const current = same ? (ordered.length && ordered.every((d) => times[d] === times[ordered[0]]) ? times[ordered[0]] : undefined) : times[day]
+  const pick = (t: string) => {
+    if (same) setTimes(Object.fromEntries(days.map((d) => [d, t])))
+    else {
+      setTimes((x) => ({ ...x, [day]: t }))
+      // Pasa solo al próximo día sin horario
+      const next = ordered.find((d) => d !== day && !times[d])
+      if (next !== undefined) setActive(next)
+    }
+  }
+  const ready = ordered.length > 0 && ordered.every((d) => times[d])
+  const toggleDay = (d: number) => {
+    const on = days.includes(d)
+    setDays((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d].sort()))
+    setTimes((x) => {
+      const n = { ...x }
+      if (on) delete n[d]
+      else if (same) { const shared = x[ordered[0]]; if (shared && !takenOn(d, shared)) n[d] = shared; else for (const k of Object.keys(n)) delete n[+k] }
+      return n
+    })
+    if (!on && !same) setActive(d)
+  }
+  const setMode = (v: boolean) => {
+    setSame(v)
+    if (v) setTimes({})
+    else setActive(ordered[0] ?? 1)
+  }
+  const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
   const valid = group.trim() && players[0].name.trim() && normPhone(players[0].phone)
   const courtName = COURTS.find((c) => c.id === court)!.name
-  const daysText = WEEK_ORDER.filter((d) => days.includes(d)).map((d) => WEEKDAYS_LONG[d])
-  const daysLabel = daysText.length > 1 ? `${daysText.slice(0, -1).join(', ')} y ${daysText.at(-1)}` : daysText[0]
 
   const confirm = () => {
     setTried(true)
-    if (!valid || !time) {
+    if (!valid || !ready) {
       // Llevar el foco al primer campo con error
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus())
       return
     }
-    const b = actions.addBooking({ courtId: court, weekdays: days, time, group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) })
-    setOpen(false); setTime(null); setGroup(''); setPlayers(empty()); setTried(false)
+    const first = times[ordered[0]]
+    const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
+    const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) })
+    setOpen(false); setTimes({}); setGroup(''); setPlayers(empty()); setTried(false)
     onBooked(b.id, b.code)
   }
 
@@ -76,7 +106,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
         <div className="seg-pill" />
         {COURTS.map((c) => (
-          <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTime(null) }}>
+          <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}) }}>
             <strong>{c.name}</strong><small>{c.kind}</small>
           </button>
         ))}
@@ -95,6 +125,21 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
       <div className="block" data-anim>
         <h2 className="label">Horario <span className="muted">· 90 minutos</span></h2>
+        {days.length > 1 && (
+          <div className="time-mode" role="group" aria-label="Horario de cada día">
+            <button className="chip" aria-pressed={same} onClick={() => setMode(true)}>Mismo horario</button>
+            <button className="chip" aria-pressed={!same} onClick={() => setMode(false)}>Un horario por día</button>
+          </div>
+        )}
+        {!same && days.length > 1 && (
+          <div className="time-days" role="group" aria-label="Día que estás eligiendo">
+            {ordered.map((d) => (
+              <button key={d} className={`time-day ${times[d] ? 'set' : ''}`} aria-pressed={d === day} onClick={() => setActive(d)}>
+                <strong>{WEEKDAYS[d]}</strong><small>{times[d] ?? 'Elegí'}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {days.length === 0 ? (
           <p className="hint">Marcá al menos un día para ver los horarios libres.</p>
         ) : (
@@ -102,10 +147,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
             {slots.map(({ t, taken }) => (
               <button
                 key={t}
-                className={`slot ${taken ? 'taken' : ''} ${time === t ? 'on' : ''}`}
+                className={`slot ${taken ? 'taken' : ''} ${current === t ? 'on' : ''}`}
                 disabled={taken}
-                aria-pressed={time === t}
-                onClick={() => setTime(t)}
+                aria-pressed={current === t}
+                onClick={() => pick(t)}
                 aria-label={taken ? `${t} ocupado` : `${t} libre`}
               >
                 <span className="slot-t">{t}</span>
@@ -116,20 +161,20 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         )}
       </div>
 
-      <div className={`dock ${time ? 'show' : ''}`}>
+      <div className={`dock ${ready ? 'show' : ''}`}>
         <div>
-          <strong>{courtName} · {time}</strong>
-          <small>Todos los {daysLabel}</small>
+          <strong>{courtName}</strong>
+          <small>{schedule}</small>
         </div>
-        <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!time}>
+        <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ready}>
           Continuar
         </button>
       </div>
 
       <BookSheet
-        open={open && !!time}
+        open={open && ready}
         onClose={() => setOpen(false)}
-        summary={`${courtName} · todos los ${daysLabel} · ${time}`}
+        summary={`${courtName} · ${schedule}`}
         price={settings.pricePerSlot}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
@@ -177,7 +222,7 @@ function BookSheet(p: {
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
       <div className="book-foot">
-        <div><strong>{money(each)} <span>cada uno</span></strong><small>Turno {money(p.price)} ÷ 4 · se cobra semana a semana</small></div>
+        <div><strong>{money(each)} <span>cada uno</span></strong><small>Turno {money(p.price)} ÷ 4 · se paga el mes junto</small></div>
         <button className="btn btn-primary btn-lg" onClick={p.onConfirm}><Check size={20} /> Reservar</button>
       </div>
     }>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { COURTS, courtLabel, iso, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, monthOverdue, monthDue, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
 
@@ -45,13 +45,13 @@ export function Movements() {
   const all = useMemo<Move[]>(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
     const moves: Move[] = []
-    for (const [k, p] of Object.entries(payments)) {
-      const [bookingId, date, idx] = k.split('|')
-      const b = byId.get(bookingId)
+    for (const g of paymentGroups(payments, settings)) {
+      const b = byId.get(g.bookingId)
       if (!b) continue
-      const name = p.name || b.players[+idx]?.name || 'Jugador'
+      const name = g.p.name || b.players[g.idx]?.name || 'Jugador'
       moves.push({
-        id: k, at: new Date(p.paidAt), kind: p.method === 'efectivo' ? 'efectivo' : 'mp', amount: paidAmount(p, settings), bookingId, group: b.group, slot: `${fmtDay(date)} ${b.time}`,
+        id: g.id, at: new Date(g.p.paidAt), kind: g.p.method === 'efectivo' ? 'efectivo' : 'mp', amount: g.amount, bookingId: g.bookingId, group: b.group,
+        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}`,
         text: name,
       })
     }
@@ -65,7 +65,7 @@ export function Movements() {
     }
     for (const e of log) {
       const b = e.bookingId ? byId.get(e.bookingId) : undefined
-      moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${b.time}` : undefined })
+      moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${timeOn(b, e.date)}` : undefined })
     }
     return moves.sort((a, b) => +b.at - +a.at)
   }, [bookings, payments, settings, log, singles])
@@ -165,7 +165,7 @@ export function Movements() {
                   <span className="move-icon" aria-hidden><Icon size={18} /></span>
                   <div className="pname">
                     <strong>{m.text}</strong>
-                    <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}{m.group ? ` · ${m.group}` : ''}{m.slot ? ` · turno ${m.slot}` : ''}</small>
+                    <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}{m.group ? ` · ${m.group}` : ''}{m.slot ? ` · ${m.slot.startsWith('cuota') ? '' : 'turno '}${m.slot}` : ''}</small>
                   </div>
                   {m.amount > 0 && <strong className="move-amount">+{money(m.amount)}</strong>}
                 </li>
@@ -192,12 +192,11 @@ export function Groups() {
   const rows = useMemo(() => bookings.map((b) => {
     let debt = 0, collected = 0
     for (const [k, p] of Object.entries(payments)) if (k.startsWith(`${b.id}|`)) collected += paidAmount(p, settings)
-    // Deuda vencida de las últimas 4 semanas
-    for (let k = -3; k <= 0; k++) {
-      for (const ds of occurrencesInWeek(b, addDays(startOfWeek(), k * 7))) {
-        if (!isOverdue(ds, b.time, settings)) continue
-        b.players.forEach((_, i) => { if (!payments[payKey(b.id, ds, i)] && playerAt(store, b, ds, i)) debt += shareOn(settings, ds) })
-      }
+    // Cuotas vencidas de este mes y el anterior
+    const cur = ymOf(iso(new Date()))
+    for (const ym of [addMonths(cur, -1), cur]) {
+      if (!monthOverdue(b, ym, settings)) continue
+      b.players.forEach((_, i) => { debt += monthDue(store, b, ym, i).reduce((t, d) => t + shareOn(settings, d), 0) })
     }
     const free = openSpots(store, b).reduce((n, o) => n + o.spots.length, 0)
     return { b, debt, collected, free }
