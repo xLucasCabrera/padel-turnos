@@ -51,7 +51,7 @@ export function Movements() {
       const name = g.p.name || b.players[g.idx]?.name || 'Jugador'
       moves.push({
         id: g.id, at: new Date(g.p.paidAt), kind: g.p.method === 'efectivo' ? 'efectivo' : 'mp', amount: g.amount, bookingId: g.bookingId, group: b.group,
-        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}`,
+        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}${g.p.batch ? (g.amount >= 4 * (g.p.amount ?? 0) ? ' · turno entero' : ' · varias partes') : ''}`,
         text: name,
       })
     }

@@ -187,7 +187,7 @@ export default function Admin() {
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
             <PriceInput key={settings.pricePerSlot} value={settings.pricePerSlot} />
-            <em className="hint">Cada jugador paga {money(each)} por turno, todo el mes junto (ej. 8 turnos = {money(each * 8)}). Los pagos ya hechos mantienen su monto.</em>
+            <em className="hint">Se cobra turno por turno. El titular puede pagarlo entero o dividirlo: {money(each)} cada jugador. Los pagos ya hechos mantienen su monto.</em>
           </label>
 
           <fieldset className="policy">
@@ -205,7 +205,7 @@ export default function Admin() {
             <select value={settings.deadlineHours} onChange={(e) => actions.settings({ deadlineHours: Number(e.target.value) })}>
               {[2, 6, 12, 24, 48].map((h) => <option key={h} value={h}>Hasta {h} horas antes</option>)}
             </select>
-            <em className="hint">Se cuenta desde el primer turno del mes.</em>
+            <em className="hint">Se cuenta antes de cada turno. A esa hora, lo que falte queda a nombre del titular.</em>
           </label>
 
           <div className="note card">

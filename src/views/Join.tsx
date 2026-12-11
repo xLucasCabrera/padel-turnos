@@ -121,7 +121,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
           <div className="success-check"><Check size={40} strokeWidth={3} /></div>
           <h3>Listo, {first}</h3>
           <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
-          <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>{fixed ? 'Pagar mi cuota del mes' : `Pagar ahora ${money(amount)}`}</button>
+          <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
           <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
           <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
         </div>

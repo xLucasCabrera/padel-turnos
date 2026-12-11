@@ -1,23 +1,31 @@
 import logoDark from '../assets/logo-dark.webp'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, Check } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
 import { lazy, Suspense } from 'react'
 const Court3D = lazy(() => import('../Court3D'))
-import { useStore, share, money } from '../store'
+import { useStore, share, money, slotOwner, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking } from '../store'
 import { reduced } from '../ui'
 import type { View } from '../App'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const BOARD = [
-  ['LUNES', '20:00'],
-  ['JUEVES', '20:00'],
-  ['MARTES', '18:30'],
-  ['SÁBADO', '09:30'],
-].map(([d, t]) => [d.padEnd(7, ' '), t])
+/** Lo que muestra el marcador: un horario LIBRE para turno fijo por día (primero los de la tarde/noche, que son los más pedidos). */
+const WANTED = ['20:00', '18:30', '21:30', '17:00', '09:30', '11:00', '15:30', '08:00', '12:30', '14:00']
+function freeBoard(bookings: FixedBooking[]) {
+  const out: { day: string; time: string; court: string }[] = []
+  WEEK_ORDER.forEach((wd, n) => {
+    // Se va cambiando de horario de un día al otro para que el marcador no repita siempre el mismo
+    const order = [...WANTED.slice(n % 3), ...WANTED.slice(0, n % 3)]
+    for (const t of order) {
+      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t))
+      if (c) { out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time: t, court: c.name }); break }
+    }
+  })
+  return out.length ? out : [{ day: 'LUNES', time: '20:00', court: '' }]
+}
 
 const SQUAD = ['Martín', 'Juan', 'Nico', 'Fede']
 
@@ -25,7 +33,9 @@ const SQUAD = ['Martín', 'Juan', 'Nico', 'Fede']
 let heroSeen = false
 
 export default function Home({ go }: { go: (v: View) => void }) {
-  const { settings } = useStore()
+  const { settings, bookings } = useStore()
+  const board = useMemo(() => freeBoard(bookings), [bookings])
+  const boardLen = useRef(board.length); boardLen.current = board.length
   const root = useRef<HTMLDivElement>(null)
   const [k, setK] = useState(0)
   const [shot, setShot] = useState('Cámara 1 · General')
@@ -65,7 +75,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
     let id = 0
     const io = new IntersectionObserver(([e]) => {
       clearInterval(id)
-      if (e.isIntersecting) id = window.setInterval(() => setK((x) => (x + 1) % BOARD.length), 3200)
+      if (e.isIntersecting) id = window.setInterval(() => setK((x) => (x + 1) % boardLen.current), 3200)
     })
     io.observe(hero)
     return () => { io.disconnect(); clearInterval(id) }
@@ -137,7 +147,8 @@ export default function Home({ go }: { go: (v: View) => void }) {
     return () => mm.revert()
   }, [])
 
-  const [day, time] = BOARD[k]
+  const slot = board[k % board.length]
+  const day = slot.day.padEnd(9, ' '), time = slot.time
 
   return (
     <div ref={root} className="home">
@@ -154,9 +165,10 @@ export default function Home({ go }: { go: (v: View) => void }) {
               <span className="h-board-at">a las</span>
               <Flap text={time} />
             </div>
+            <p className="h-free" aria-live="off"><i aria-hidden /> Libre para turno fijo{slot.court ? ` · ${slot.court}` : ''}</p>
           </div>
           <p className="h-sub">
-            Reservás una vez y el turno es de tu grupo todas las semanas. Cada uno de los cuatro paga su cuota del mes desde el celular.
+            Reservás una vez y el turno es tuyo todas las semanas. Pagás el turno entero o lo dividen entre los cuatro desde el celular.
           </p>
           <div className="h-cta">
             <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
@@ -178,7 +190,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       <section className="story">
         <div className="story-text">
           <p className="story-line story-line-1">Un turno.<br />Una cancha.</p>
-          <p className="story-line story-line-2">Cuatro jugadores.<br />Cada uno paga su mes.</p>
+          <p className="story-line story-line-2">Cuatro jugadores.<br />Cada uno paga su parte.</p>
           <p className="story-line story-line-3">Pagaron los cuatro.<br /><em>Turno confirmado.</em></p>
         </div>
         <div className="story-stage">
@@ -214,13 +226,13 @@ export default function Home({ go }: { go: (v: View) => void }) {
           </li>
           <li className="step">
             <span className="step-n">3</span>
-            <h3>Cada uno paga lo suyo</h3>
-            <p>{money(share(settings))} por turno por persona, todo el mes en un pago con Mercado Pago. Con las cuatro cuotas, el mes queda confirmado.</p>
+            <h3>Se paga turno por turno</h3>
+            <p>{money(settings.pricePerSlot)} el turno de una hora y media. Lo paga entero el titular o {money(share(settings))} cada uno, con Mercado Pago.</p>
           </li>
           <li className="step">
             <span className="step-n">4</span>
             <h3>Se repite solo</h3>
-            <p>El turno es de ustedes todas las semanas. Cada mes, una sola cuota por jugador.</p>
+            <p>El turno queda a nombre del titular todas las semanas, mientras se vaya pagando antes de cada fecha.</p>
           </li>
         </ol>
       </section>

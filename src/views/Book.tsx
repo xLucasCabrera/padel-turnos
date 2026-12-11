@@ -225,7 +225,7 @@ function BookSheet(p: {
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
       <div className="book-foot">
-        <div><strong>{money(each)} <span>cada uno</span></strong><small>Turno {money(p.price)} ÷ 4 · se paga el mes junto</small></div>
+        <div><strong>{money(p.price)} <span>el turno</span></strong><small>Se paga antes de cada fecha · o {money(each)} cada uno</small></div>
         <button className="btn btn-primary btn-lg" onClick={p.onConfirm}><Check size={20} /> Reservar</button>
       </div>
     }>
@@ -237,7 +237,7 @@ function BookSheet(p: {
         {err(!!p.group.trim()) && <em className="field-err" id="err-group">Poné un nombre para reconocer el turno.</em>}
       </label>
       <fieldset className="player-row">
-        <legend>Tus datos</legend>
+        <legend>Tus datos <span className="muted">· sos el titular del turno</span></legend>
         <input value={me.name} onChange={(e) => upd(0, 'name', e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
           aria-label="Tu nombre" aria-invalid={err(!!me.name.trim())} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="name" />
         <input value={me.phone} onChange={(e) => upd(0, 'phone', e.target.value)} placeholder="Tu WhatsApp" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
@@ -245,6 +245,7 @@ function BookSheet(p: {
         {p.tried && (!me.name.trim() || !normPhone(me.phone)) && (
           <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>
         )}
+        <em className="hint">El turno queda a tu nombre. Podés pagarlo entero o pasar el código para que cada uno pague su parte; lo que falte antes de cada fecha lo cubrís vos.</em>
       </fieldset>
 
       <div className="team">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ban, Banknote, CalendarPlus, ChevronLeft, ChevronRight, CreditCard, Lock, Trash2, X } from 'lucide-react'
 import {
-  paymentGroups, monthName, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
+  paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, type FixedBooking, type Payment,
 } from '../store'
 import { MoneyInput, Sheet, initials } from '../ui'
@@ -69,8 +69,8 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
           ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), k: `f${o.b.id}`, el: (
             <div key={`f${o.b.id}`} className="agenda-item card">
               <span className="time">{timeOn(o.b, o.date)}</span>
-              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo</small></div>
-              <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />
+              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}</small></div>
+              {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge bad">Liberado</span> : <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />}
             </div>
           ) })),
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
