@@ -204,3 +204,23 @@ html:has(.dock.show) { scroll-padding-bottom: calc(190px + var(--safe-b, 0px)); 
   .heat-row { grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: 2px; }
   .heat-legend { margin-left: 42px; }
 }
+
+/* ───── Pasadas del Panel (11/12): arreglos aplicados ───── */
+/* Doble toque: mientras dura el escudo, lo de abajo no recibe toques */
+body.tap-shield #root { pointer-events: none; }
+/* Quién debe en escritorio: con el detalle abierto la fila se acomoda en dos renglones (V2-01) */
+@media (min-width: 700px) { .debtors > li:has(.debt-detail) { flex-wrap: wrap; } .debtors > li:has(.debt-detail) .debt-detail { flex-basis: 100%; } }
+.debt-detail li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+/* Números grandes que no se cortan (V1-03, V3-05) */
+.kpi strong, .cash-totals strong { font-size: clamp(22px, 6.4vw, 34px); white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 380px) { .cash-totals strong { font-size: clamp(18px, 5.6vw, 26px); } }
+.cash-fix { margin-top: 10px; }
+.agenda-item.card.due { border-left: 4px solid var(--due); }
+/* En celular la deuda va en su propio renglón a lo ancho: entra completa aunque pase el millón */
+@media (max-width: 899px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .kpis .kpi-main { grid-column: 1 / -1; }
+  .kpis .kpi-bad, .kpis .kpi:nth-child(2) { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; border-left: 0 !important; border-top: 1px solid var(--line); }
+  .kpis .kpi:nth-child(3) { border-left: 0 !important; }
+  .kpis .kpi:nth-child(3), .kpis .kpi:nth-child(4) { border-top: 1px solid var(--line); }
+}

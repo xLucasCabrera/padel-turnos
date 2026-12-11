@@ -1,12 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
-  iso, paidAmount, addMonths, ymOf, debtsOf, debtText, type Debt, type UnpaidPolicy,
+  iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, type Debt, type UnpaidPolicy,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
-import { CountUp, MoneyInput, initials, reduced, useReveal, waLink } from '../ui'
+import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 
@@ -21,6 +21,9 @@ export default function Admin() {
   const isOpen = (t: Tab) => openSet.includes(t)
   const toggle = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
+  // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos
+  const [tick, setTick] = useState(0)
+  useEffect(() => { const id = window.setInterval(() => setTick((t) => t + 1), 60_000); return () => clearInterval(id) }, [])
   const [open, setOpen] = useState<string | null>(null)
   const ref = useReveal<HTMLDivElement>([])
   const each = share(settings)
@@ -33,22 +36,25 @@ export default function Admin() {
     const wEnd = iso(addDays(ws, 6)), wStart = iso(ws)
     const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd)
     const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
-    const expected = occ.reduce((n, o) => n + 4 * shareOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
-    return { occ, collected: collected + singlesCollected, expected, weekSingles, complete: occ.filter((o) => o.n === 4).length }
+    // Un turno liberado no se espera cobrar (si se vende, entra como turno suelto)
+    const live = occ.filter((o) => turnStatus(store, o.b, o.date) !== 'released')
+    const expected = live.reduce((n, o) => n + 4 * shareOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
+    return { occ, live, collected: collected + singlesCollected, expected, weekSingles, complete: live.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks])
+  }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks, tick])
 
   // Quién debe: siempre al día de hoy (no cambia con la semana que se esté mirando)
   const debt = useMemo(() => {
     const map = new Map<string, Debtor>()
     for (const d of debtsOf(store)) {
-      const k = `${d.name}|${d.phone}`
+      // La misma persona aunque su WhatsApp esté escrito distinto
+      const k = normPhone(d.phone) ?? `${d.name}|${d.phone}`
       if (!map.has(k)) map.set(k, { name: d.name, phone: d.phone, i: d.i, debts: [] })
       map.get(k)!.debts.push(d)
     }
     const debtors = [...map.values()].sort((a, b) => b.debts.reduce((t, x) => t + x.amount, 0) - a.debts.reduce((t, x) => t + x.amount, 0))
     return { debtors, total: debtors.reduce((n, d) => n + d.debts.reduce((t, x) => t + x.amount, 0), 0) }
-  }, [store])
+  }, [store, tick])
   // Cobro en efectivo: la fila muestra "Cobrado" un momento y recién después sale (así no queda otro botón bajo el dedo)
   const [paidRow, setPaidRow] = useState<string | null>(null)
   const collect = (k: string, debts: Debt[]) => {
@@ -99,7 +105,7 @@ export default function Admin() {
           <small>Deuda vencida</small>
         </div>
         <div className="kpi">
-          <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.occ.length}</span></strong>
+          <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
           <small>Turnos fijos confirmados</small>
         </div>
         <div className="kpi">
@@ -144,7 +150,7 @@ export default function Admin() {
                         {d.debts.map((x) => (
                           <li key={x.id}>
                             <span>{x.group} · {debtText(x)}</span>
-                            <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.collect(x)}>Cobrar {money(x.amount)}</button>
+                            <button className="btn btn-sm btn-ghost-dark" onClick={() => { if (document.body.classList.contains('tap-shield')) return; actions.collect(x); shieldTaps() }}>Cobrar {money(x.amount)}</button>
                           </li>
                         ))}
                       </ul>
@@ -187,11 +193,11 @@ export default function Admin() {
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
             <PriceInput key={settings.pricePerSlot} value={settings.pricePerSlot} />
-            <em className="hint">Se cobra turno por turno. El titular puede pagarlo entero o dividirlo: {money(each)} cada jugador. Los pagos ya hechos mantienen su monto.</em>
+            <em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. Un precio nuevo rige desde dentro de 3 días; lo ya pagado y lo que está por jugarse no cambia.</em>
           </label>
 
           <fieldset className="policy">
-            <legend>Si alguno no paga a tiempo…</legend>
+            <legend>Si a la hora límite el turno no está pago…</legend>
             {(Object.keys(POLICIES) as UnpaidPolicy[]).map((k) => (
               <label key={k} className={`policy-opt ${settings.policy === k ? 'on' : ''}`}>
                 <input type="radio" name="policy" checked={settings.policy === k} onChange={() => actions.settings({ policy: k })} />
@@ -210,7 +216,7 @@ export default function Admin() {
 
           <div className="note card">
             <HelpCircle size={20} />
-            <p><strong>Para definir con el club:</strong> qué pasa cuando uno de los 4 no paga. Dejamos las tres opciones listas para que elija la que prefiera.</p>
+            <p><strong>Cuándo rigen los cambios:</strong> la regla y el plazo nuevos valen para los turnos que empiezan 48 horas después del cambio. Lo que ya venció o ya se liberó queda como estaba.</p>
           </div>
 
           <div className="settings-reset">

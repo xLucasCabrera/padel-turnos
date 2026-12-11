@@ -171,6 +171,14 @@ function stepSwap(panel: HTMLElement, oldH: number) {
 
 /** Hoja inferior (bottom sheet): se monta en <body>, atrapa el foco y lo devuelve al cerrar. */
 let sheetSeq = 0
+/** Después de cerrar una hoja o cobrar, un segundo toque rápido no cae en lo que quedó debajo. */
+let shieldTimer = 0
+export function shieldTaps(ms = 420) {
+  document.body.classList.add('tap-shield')
+  clearTimeout(shieldTimer)
+  shieldTimer = window.setTimeout(() => document.body.classList.remove('tap-shield'), ms)
+}
+
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null)
   const id = useRef(`sheet-${++sheetSeq}`)
@@ -264,6 +272,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      shieldTaps()
       root?.removeAttribute('inert')
       document.body.style.overflow = ''
       // Si el botón que abrió la hoja ya no existe (se cobró, se borró), el foco va al título de la vista
@@ -313,13 +322,35 @@ export const initials = (name: string) =>
 export const waLink = (phone: string, text: string) =>
   `https://wa.me/549${normPhone(phone) ?? phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
 
-/** Campo de plata: acepta "45.000" o "45000" y siempre muestra los miles. */
+/** Campo de plata: acepta "45.000" o "45000" y siempre muestra los miles. El cursor queda donde se estaba escribiendo. */
 export function MoneyInput({ value, onChange, ...rest }: { value: number | ''; onChange: (n: number | '') => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  const input = useRef<HTMLInputElement>(null)
+  const caret = useRef<number | null>(null) // cuántos dígitos quedan a la izquierda del cursor
+  const shown = value === '' ? '' : value.toLocaleString('es-AR')
+  useLayoutEffect(() => {
+    const el = input.current, n = caret.current
+    if (!el || n === null || document.activeElement !== el) return
+    caret.current = null
+    let pos = 0, seen = 0
+    while (pos < shown.length && seen < n) { if (/\d/.test(shown[pos])) seen++; pos++ }
+    el.setSelectionRange(pos, pos)
+  })
   return (
     <span className="money-input">
       <span aria-hidden>$</span>
-      <input {...rest} type="text" inputMode="numeric" autoComplete="off" value={value === '' ? '' : value.toLocaleString('es-AR')}
-        onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 9); onChange(d ? Number(d) : '') }} />
+      <input {...rest} ref={input} type="text" inputMode="numeric" autoComplete="off" value={shown}
+        onKeyDown={(e) => {
+          // Borrar justo después de un punto de miles borra el dígito de antes (el punto no se puede borrar solo)
+          const el = e.currentTarget, at = el.selectionStart ?? 0
+          if (e.key === 'Backspace' && at === el.selectionEnd && at > 0 && el.value[at - 1] === '.') el.setSelectionRange(at - 1, at - 1)
+          rest.onKeyDown?.(e)
+        }}
+        onChange={(e) => {
+          const el = e.target, at = el.selectionStart ?? el.value.length
+          caret.current = el.value.slice(0, at).replace(/\D/g, '').replace(/^0+(?=\d)/, '').length
+          const d = el.value.replace(/\D/g, '').slice(0, 9)
+          onChange(d ? Number(d) : '')
+        }} />
     </span>
   )
 }

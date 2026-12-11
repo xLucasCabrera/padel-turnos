@@ -29,6 +29,8 @@ export type Settings = {
   deadlineHours: number
   /** Desde qué fecha rige cada precio: las fechas ya pasadas conservan el precio que tenían. */
   priceHistory?: { since: string; price: number }[]
+  /** Cambios de regla (qué pasa si no pagan y plazo): rigen para los turnos que empiezan 48 h después del cambio. */
+  rulesHistory?: { at: string; policy: UnpaidPolicy; deadlineHours: number }[]
 }
 /** `month`: si se pagó junto con el resto del mes ("2026-12"), para mostrarlo como un solo pago. */
 export type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo'; amount?: number; name?: string; month?: string; batch?: string }
@@ -239,7 +241,18 @@ export const monthPaidCount = (s: Dues, b: FixedBooking, ym: string) =>
  * responde el titular (el que reservó, lugar 0): lo que falte a la hora límite queda a su nombre. */
 export const titular = (b: FixedBooking) => b.players[0]
 /** Hora límite para pagar una fecha (si se reservó con el plazo ya corrido, hasta que empieza el turno). */
-export const turnLimit = (b: FixedBooking, date: string, settings: Settings) => new Date(dueLimit(b, date, settings, b.createdAt ? +new Date(b.createdAt) : 0))
+/** Las reglas que valen para una fecha: las que estaban vigentes 48 h antes de que empiece el turno.
+ *  Así un cambio en Ajustes no mueve deudas ni turnos ya liberados, ni sorprende a un turno que ya estaba a tiempo. */
+export const RULES_LEAD_H = 48
+export function rulesFor(settings: Settings, b: FixedBooking, date: string): Settings {
+  const h = settings.rulesHistory
+  if (!h?.length) return settings
+  const cut = slotDate(date, timeOn(b, date)).getTime() - RULES_LEAD_H * 3600_000
+  let r = h[0]
+  for (const e of h) if (+new Date(e.at) <= cut) r = e
+  return { ...settings, policy: r.policy, deadlineHours: r.deadlineHours }
+}
+export const turnLimit = (b: FixedBooking, date: string, settings: Settings) => new Date(dueLimit(b, date, rulesFor(settings, b, date), b.createdAt ? +new Date(b.createdAt) : 0))
 export const missingParts = (payments: State['payments'], b: FixedBooking, date: string) => [0, 1, 2, 3].filter((i) => !payments[payKey(b.id, date, i)])
 export type TurnStatus = 'suspended' | 'confirmed' | 'released' | 'late' | 'open'
 type Turns = Pick<State, 'payments' | 'settings' | 'blocks'>
@@ -250,7 +263,7 @@ export function turnStatus(s: Turns, b: FixedBooking, date: string, now = new Da
   const miss = missingParts(s.payments, b, date).length
   if (!miss) return 'confirmed'
   if (turnLimit(b, date, s.settings) > now) return 'open'
-  return miss === 4 && s.settings.policy === 'release' ? 'released' : 'late'
+  return miss === 4 && rulesFor(s.settings, b, date).policy === 'release' ? 'released' : 'late'
 }
 /** Fechas del turno entre dos semanas (incluye suspendidas), en orden. */
 export function turnDates(b: FixedBooking, fromWeek: Date, weeks: number) {
@@ -402,12 +415,12 @@ function demoBlocks(): Block[] {
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'nexo46-demo-v8'
+const KEY = 'nexo46-demo-v9'
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 /** Los turnos sueltos de ejemplo que ya se jugaron quedan cobrados en recepción (los cargados a mano no se tocan). */
 function settle(s: State): State {
-  const now = new Date()
+  const now = startOfWeek() // solo semanas anteriores: lo de esta semana que no se cobró sigue siendo deuda
   return { ...s, singles: s.singles.map((x) => {
     const slot = slotDate(x.date, x.time)
     return x.id.startsWith('ds') && !x.payment && slot <= now ? { ...x, payment: { paidAt: new Date(slot.getTime() - 20 * 60_000).toISOString(), method: 'efectivo' as const, amount: x.price, name: x.name } } : x
@@ -432,7 +445,7 @@ function load(): State {
           const fresh = Object.fromEntries(Object.entries(demoPayments(s.bookings, s.settings)).filter(([k]) => k.split('|')[1] >= edge))
           return settle({ ...s, payments: { ...fresh, ...s.payments }, singles, seededWeek: wk, seededMonth: cur })
         }
-        return settle(s)
+        return s
       }
     }
   } catch {}
@@ -565,7 +578,7 @@ export const actions = {
   settings(patch: Partial<Settings>) {
     let log = state.log
     for (const [field, value] of Object.entries(patch) as [keyof Settings, never][]) {
-      if (field === 'priceHistory') continue
+      if (field === 'priceHistory' || field === 'rulesHistory') continue
       const before = state.settings[field]
       if (before === value) continue
       // Mientras se escribe el precio se actualiza el mismo registro (no uno por tecla)
@@ -573,13 +586,19 @@ export const actions = {
       const merge = last?.kind === 'ajuste' && last.field === field && Date.now() - +new Date(last.at) < 15_000
       const from = merge ? last!.text.split(': ')[1].split(' → ')[0] : settingText(field, before)
       const entry = { id: merge ? last!.id : `l${Date.now()}${field}`, at: new Date().toISOString(), kind: 'ajuste' as const, field, text: `${SETTING_NAMES[field]}: ${from} → ${settingText(field, value)}` }
-      log = merge ? [...log.slice(0, -1), entry] : [...log, entry]
+      // Si con los cambios seguidos se volvió al valor de antes, no queda un renglón "X → X"
+      log = merge ? (from === settingText(field, value) ? log.slice(0, -1) : [...log.slice(0, -1), entry]) : [...log, entry]
     }
     const next = { ...state.settings, ...patch }
     if (patch.pricePerSlot !== undefined && patch.pricePerSlot !== state.settings.pricePerSlot) {
-      const today = iso(new Date())
+      // El precio nuevo rige desde dentro de 3 días: lo que ya está en marcha (y lo ya jugado) no cambia
+      const since = iso(addDays(new Date(), 3))
       const hist = state.settings.priceHistory?.length ? state.settings.priceHistory : [{ since: '2000-01-01', price: state.settings.pricePerSlot }]
-      next.priceHistory = [...hist.filter((e) => e.since !== today), { since: today, price: patch.pricePerSlot }]
+      next.priceHistory = [...hist.filter((e) => e.since < since), { since, price: patch.pricePerSlot }]
+    }
+    if ((patch.policy && patch.policy !== state.settings.policy) || (patch.deadlineHours !== undefined && patch.deadlineHours !== state.settings.deadlineHours)) {
+      const hist = state.settings.rulesHistory?.length ? state.settings.rulesHistory : [{ at: '2000-01-01T00:00:00.000Z', policy: state.settings.policy, deadlineHours: state.settings.deadlineHours }]
+      next.rulesHistory = [...hist, { at: new Date().toISOString(), policy: next.policy, deadlineHours: next.deadlineHours }]
     }
     set({ ...state, settings: next, log })
   },

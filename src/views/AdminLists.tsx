@@ -72,7 +72,9 @@ export function Movements() {
 
   const list = useMemo(() => {
     const days = PERIODS.find((x) => x.id === period)!.days
-    const since = Date.now() - days * 86400_000
+    // Días enteros: "últimos 7 días" arranca a las 00:00 de hace 6 días (igual que la Caja de cada día)
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0)
+    const since = t0.getTime() - (days - 1) * 86400_000
     const nq = norm(q.trim())
     return all.filter((m) =>
       (kind === 'todo' || m.kind === kind) &&

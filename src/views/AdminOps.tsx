@@ -4,7 +4,7 @@ import {
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, type FixedBooking, type Payment,
 } from '../store'
-import { MoneyInput, Sheet, initials } from '../ui'
+import { MoneyInput, Sheet, initials, shieldTaps } from '../ui'
 import { CourtProgress } from '../fx'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
@@ -67,20 +67,20 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
         if (day !== 'all' && day !== date) return null
         const items = [
           ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), k: `f${o.b.id}`, el: (
-            <div key={`f${o.b.id}`} className="agenda-item card">
+            <div key={`f${o.b.id}`} className={`agenda-item card ${turnStatus(store, o.b, o.date) === 'late' ? 'due' : ''}`}>
               <span className="time">{timeOn(o.b, o.date)}</span>
-              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}</small></div>
-              {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge bad">Liberado</span> : <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />}
+              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}{turnStatus(store, o.b, o.date) === 'late' && <> · <span className="due-text">vencido, lo debe el titular</span></>}</small></div>
+              {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge">Liberado</span> : <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />}
             </div>
           ) })),
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
-            <div key={x.id} className={`agenda-item card single ${x.payment ? '' : 'due'}`}>
+            <div key={x.id} className={`agenda-item card single ${!x.payment && slotDate(x.date, x.time) <= new Date() ? 'due' : ''}`}>
               <span className="time">{x.time}</span>
-              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : <span className="due-text">Debe {money(x.price)}</span>}</small></div>
+              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</small></div>
               {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
                   <ConfirmButton label={`Cancelar el turno de ${x.name}`} yes="¿Cancelar? Sí" onConfirm={() => actions.cancelSingle(x.id)}><X size={18} /></ConfirmButton>
-                  <button className="btn btn-sm btn-primary" onClick={() => actions.paySingle(x.id, 'efectivo')}>Cobrar</button>
+                  <button className="btn btn-sm btn-primary" onClick={() => { if (document.body.classList.contains('tap-shield')) return; actions.paySingle(x.id, 'efectivo'); shieldTaps() }}>Cobrar</button>
                 </div>
               )}
             </div>
@@ -200,7 +200,8 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
 const REASONS = ['Torneo', 'Mantenimiento', 'Clase', 'Evento']
 function BlockSheet({ onClose }: { onClose: () => void }) {
   const store = useStore()
-  const [courts, setCourts] = useState<string[]>(COURTS.map((c) => c.id))
+  const [courts, setCourts] = useState<string[]>([]) // arranca sin canchas: bloquear es a propósito
+  const [sure, setSure] = useState(false)
   const [date, setDate] = useState(todayIso())
   const [from, setFrom] = useState(TIMES[0])
   const [to, setTo] = useState(TIMES.at(-1)!)
@@ -215,18 +216,20 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
   const paidFixed = [...new Map(conflicts.flatMap((x) => (x!.kind === 'fixed' ? [x!.booking] : [])).map((b) => [b.id, b])).values()]
     .reduce((n, b) => n + b.players.filter((_, i) => store.payments[payKey(b.id, date, i)]).length, 0)
   const why = reason === 'Otro' ? other.trim() : reason
-  const toggle = (id: string) => setCourts((cs) => (cs.includes(id) ? cs.filter((x) => x !== id) : [...cs, id]))
+  const toggle = (id: string) => { setSure(false); setCourts((cs) => (cs.includes(id) ? cs.filter((x) => x !== id) : [...cs, id])) }
 
   const save = () => {
     setTried(true)
     if (!courts.length || !times.length || !why) { focusFirstError(); return }
+    // Si afecta turnos, el primer toque muestra el aviso y pide confirmar
+    if ((fixed.length || single.length) && !sure) { setSure(true); requestAnimationFrame(() => document.querySelector('.sheet .warn-note')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); return }
     actions.addBlock({ courtIds: COURTS.map((c) => c.id).filter((id) => courts.includes(id)), date, times, reason: why })
     onClose()
   }
 
   return (
     <Sheet open onClose={onClose} title="Bloquear cancha" footer={
-      <button className="btn btn-primary btn-lg btn-block" onClick={save}><Lock size={20} /> Bloquear</button>
+      <button className={`btn btn-lg btn-block ${sure ? 'btn-due' : 'btn-primary'}`} onClick={save}><Lock size={20} /> {sure ? `Bloquear igual (${fixed.length + single.length} ${fixed.length + single.length === 1 ? 'turno afectado' : 'turnos afectados'})` : 'Bloquear'}</button>
     }>
       <div className="field">
         <span>Canchas</span>
@@ -388,8 +391,9 @@ export function CashDay() {
           <>
           <p className="cash-closed">
             <Lock size={18} /> Caja cerrada a las {hhmm(new Date(closed.closedAt))}: contaste {money(closed.counted)}
-            {closed.counted === closed.expected ? ', sin diferencia.' : ` (${closed.counted > closed.expected ? 'sobran' : 'faltan'} ${money(Math.abs(closed.counted - closed.expected))}).`}
+            {closed.counted === closed.expected ? ', sin diferencia.' : <> (<span className={closed.counted > closed.expected ? '' : 'due-text'}>{closed.counted > closed.expected ? 'sobran' : 'faltan'} {money(Math.abs(closed.counted - closed.expected))}</span>).</>}
           </p>
+          {cash === closed.expected && <button className="btn btn-sm btn-ghost-dark cash-fix" onClick={() => { setReopenDay(date); setCounted(closed.counted) }}>Corregir el conteo</button>}
           {cash !== closed.expected && (
             <p className="cash-diff bad" role="status">Después del cierre entraron cobros en efectivo: ahora hay {money(cash)} registrados.
               <button className="btn btn-sm btn-ghost-dark" onClick={() => { setReopenDay(date); setCounted('') }}>Volver a cerrar</button></p>
