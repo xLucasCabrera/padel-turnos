@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Check, CreditCard, Loader2, ShieldCheck, Store, UserMinus } from 'lucide-react'
 import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
@@ -17,6 +18,29 @@ const MINE = 'nexo46-mis-clases'
 const myClasses = (): string[] => { try { return JSON.parse(localStorage.getItem(MINE) || '[]') } catch { return [] } }
 const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...new Set([...myClasses(), id])].slice(-30))) } catch {} }
 
+/**
+ * PR5-03: fila de fichas que se desliza. Marca de qué lado sigue habiendo fichas (data-more = "l", "r", "lr" o ""),
+ * y la hoja premium-pagar.css pone un degradé en ese borde: nada queda cortado en seco.
+ */
+function useEdgeFade<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const mark = () => {
+      const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+      const v = `${l ? 'l' : ''}${r ? 'r' : ''}`
+      if (el.dataset.more !== v) el.dataset.more = v
+    }
+    mark()
+    el.addEventListener('scroll', mark, { passive: true })
+    const ro = new ResizeObserver(mark)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', mark); ro.disconnect() }
+  }, [])
+  return ref
+}
+
 export default function Classes() {
   const store = useStore()
   const [level, setLevel] = useState<Level | 'Todas'>('Todas')
@@ -33,6 +57,8 @@ export default function Classes() {
   // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
   const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
   const mine = myClasses()
+  const levelsRef = useEdgeFade<HTMLDivElement>()
+  const daysRef = useEdgeFade<HTMLDivElement>()
 
   return (
     <div ref={ref} className="view classes">
@@ -41,11 +67,11 @@ export default function Classes() {
         <p className="muted">Clases de 1 hora con profe, de a 4 por cancha. Elegí el día, anotate y pagá tu lugar: {money(price)} la clase.</p>
       </header>
 
-      <div className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>
+      <div ref={levelsRef} className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>
         {(['Todas', ...LEVELS] as const).map((x) => <button key={x} className="chip" aria-pressed={level === x} onClick={() => setLevel(x)}>{x}</button>)}
       </div>
 
-      <div className="class-days" role="group" aria-label="Día" data-anim>
+      <div ref={daysRef} className="class-days" role="group" aria-label="Día" data-anim>
         {days.map((d, i) => {
           const n = of(d).length
           return (
@@ -105,7 +131,10 @@ export default function Classes() {
 function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
   const store = useStore()
   const key = classKey(k.id, date)
-  const people = store.signups[key] ?? []
+  const live = store.signups[key] ?? []
+  // PR5-05: mientras dice "Procesando pago…" la lista de anotados queda quieta; tu nombre aparece recién en el marcador
+  const [frozen, setFrozen] = useState<typeof live | null>(null)
+  const people = frozen ?? live
   const price = classPrice(store.settings)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -121,14 +150,17 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     setTried(true)
     if (!okName || !okPhone) { requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus()); return }
     const go = () => {
-      setWas((store.signups[key] ?? []).length)
+      const before = store.signups[key] ?? []
+      setFrozen(before) // congela la lista en el mismo paso en que entra el anotado: no hay cuadro con tu nombre antes del marcador
+      setWas(before.length)
       const ok = actions.signUp(k.id, date, { name: name.trim(), phone: normPhone(phone)! }, pay ? 'mercadopago' : undefined)
-      if (!ok) return setStage('full')
+      if (!ok) { setFrozen(null); return setStage('full') }
       rememberClass(`${key}~${ok}`)
       setPaid(pay)
       setStage('done')
     }
-    if (pay) { setStage('paying'); window.setTimeout(go, 1100) } else go()
+    // flushSync: el anotado nuevo (del store) y el paso "Anotado" entran en el mismo cuadro, no en dos
+    if (pay) { setStage('paying'); window.setTimeout(() => flushSync(go), 1100) } else go()
   }
 
   const title = stage === 'done' ? 'Anotado' : stage === 'full' ? 'Se completó' : 'Anotarme a la clase'
@@ -180,7 +212,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
       {stage === 'done' && (
         <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
-          caption={`Clase · ${fmtDay(date)} · ${k.time} hs`} names={people.map((p) => initials(p.name))}>
+          caption={`Clase · ${fmtDay(date)} · ${k.time} hs`} names={live.map((p) => initials(p.name))}>
           <h3 className="mo-title">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
             <p className="muted">{paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde acá para liberar el lugar.</p>

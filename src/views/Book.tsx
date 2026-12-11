@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, ChevronRight, Lock, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
-import { Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, fmtCode, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
+import { CodeTiles, ScoreMoment, Sheet, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -10,6 +10,8 @@ const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x 
 // Paso completo: el cuadrito del número pasa a tilde lima (P4-01); el lector de pantalla oye "listo"
 const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
+/** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
+type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string }
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
   const { bookings, settings, singles } = useStore()
@@ -23,6 +25,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [players, setPlayers] = useState<Player[]>(empty)
   const [tried, setTried] = useState(false)
   const [open, setOpen] = useState(false)
+  const [booked, setBooked] = useState<Booked | null>(null)
   const ref = useReveal<HTMLDivElement>()
   const tabs = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
@@ -99,8 +102,26 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const first = times[ordered[0]]
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
     const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) })
-    setOpen(false); setTimes({}); setGroup(''); setPlayers(empty()); setTried(false)
-    onBooked(b.id, b.code)
+    // PR5: la reserva tiene su momento en la misma hoja (marcador + código). Recién con "Ver mi grupo" se pasa a Pagar
+    const filled = players.map((p, i) => (p.name.trim() ? i : -1)).filter((i) => i >= 0)
+    const link = `${location.href.split('#')[0]}#pay-${b.code}~${packGroup(b)}`
+    setBooked({
+      id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
+      caption: `${courtName} · ${dockTitle} hs`,
+      names: players.map((p) => initials(p.name)), filled,
+      wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${link}`)}`,
+    })
+    setTimes({}); setGroup(''); setPlayers(empty()); setTried(false)
+  }
+  // PR5: de la confirmación al grupo. Primero baja la hoja y recién después corre la cortina (no se enciman).
+  // Cualquier forma de cerrar (botón, X, fondo, Escape, atrás, arrastre) lleva al grupo: el turno ya está reservado.
+  const leaving = useRef(false)
+  const toGroup = async () => {
+    if (!booked || leaving.current) return
+    leaving.current = true
+    await releaseSheetHistory() // así "atrás" desde el grupo vuelve a Reservar en un toque
+    setOpen(false)
+    window.setTimeout(() => { leaving.current = false; onBooked(booked.id, booked.code) }, reduced() ? 0 : 250)
   }
 
   return (
@@ -180,8 +201,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       </div>
 
       <BookSheet
-        open={open && ready}
-        onClose={() => setOpen(false)}
+        open={open && (ready || !!booked)}
+        onClose={() => (booked ? toGroup() : setOpen(false))}
+        booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`}
         price={settings.pricePerSlot}
         group={group} setGroup={setGroup}
@@ -202,23 +224,16 @@ function BookSheet(p: {
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; onConfirm: () => void
+  booked: Booked | null; onGroup: () => void
 }) {
   const upd = (i: number, k: keyof Player, v: string) => p.setPlayers((ps) => ps.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const err = (ok: boolean) => p.tried && !ok
   const me = p.players[0]
   const each = share({ pricePerSlot: p.price, policy: 'keep', deadlineHours: 0 })
   const [edit, setEdit] = useState<number | null>(null)
-  // PR3: al reservar, vibración corta (Android) y se saca el paso de la hoja del historial antes de ir a Pagar,
-  // así "atrás" desde el grupo vuelve a Reservar en un solo toque. Con datos incompletos sigue igual (marca los errores).
-  const busy = useRef(false)
-  const reserve = async () => {
-    const ok = !!p.group.trim() && !!me.name.trim() && !!normPhone(me.phone)
-    if (!ok) { p.onConfirm(); return }
-    if (busy.current) return
-    busy.current = true
-    buzz(10)
-    try { await releaseSheetHistory(); p.onConfirm() } finally { busy.current = false }
-  }
+  // PR5: al reservar la hoja pasa a la confirmación (la vibración la hace el marcador). El paso de la hoja en el
+  // historial se saca al ir al grupo (Book.toGroup). Con datos incompletos sigue igual (marca los errores).
+  const reserve = () => { if (!p.booked) p.onConfirm() }
 
   // Invitar: con la agenda del celular si el navegador lo permite (Chrome en Android); si no, a mano
   const invite = async (i: number) => {
@@ -238,6 +253,20 @@ function BookSheet(p: {
     setEdit(i)
   }
 
+  const bk = p.booked
+  if (bk) return (
+    <Sheet open={p.open} onClose={p.onClose} title="Reserva">
+      <ScoreMoment lit={[false, false, false, false]} fresh={bk.filled} names={bk.names} unit="Juegan" celebrate={false} caption={bk.caption}
+        below={<CodeTiles code={fmtCode(bk.code)} />}>
+        <h3 className="mo-title">Turno fijo reservado</h3>
+        <div className="mo-rest">
+          <p className="muted">Queda a tu nombre, {bk.first}. Pasale el código a tu equipo: con él cada uno ve el turno y paga su parte.</p>
+          <a className="btn btn-primary btn-lg btn-block js-wa" href={bk.wa} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Pasar el código por WhatsApp</a>
+          <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={p.onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
+        </div>
+      </ScoreMoment>
+    </Sheet>
+  )
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
       <div className="book-foot">

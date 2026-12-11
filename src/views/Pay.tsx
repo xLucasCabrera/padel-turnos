@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
-import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
+import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot } from './Join'
-import { CourtProgress } from '../fx'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
 export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string }
+
+/** PR5: quién ocupa cada lugar esa fecha, igual que la lista ('' = lugar libre: "no va" o nunca se completó). */
+const spotName = (store: ReturnType<typeof useStore>, b: FixedBooking, d: string, i: number) => {
+  const who = playerAt(store, b, d, i)
+  return who || store.payments[payKey(b.id, d, i)] ? who?.name ?? b.players[i].name ?? '' : ''
+}
 
 const limitText = (d: Date, now: Date) => {
   const hhmm = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -22,10 +29,46 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const [target, setTarget] = useState<Target | null>(null)
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
   const [copied, setCopied] = useState(false)
+  // PR5-01: la fecha vencida que se está pagando no se va de la lista mientras está la hoja (pinned); la cancha de esa
+  // tarjeta queda como estaba (hold) para encenderse a la vista al cerrar; settled: la fecha recién pagada que se confirma
+  const [pinned, setPinned] = useState<string | null>(null)
+  const [hold, setHold] = useState<{ date: string; paid: boolean[] } | null>(null)
+  const [settled, setSettled] = useState<string | null>(null)
+  const grow = useRef<string | null>(null) // fecha que se abre sola después de retirar la pagada: se despliega animada
   const b = findBooking(bookings, bookingRef)
   const ref = useReveal<HTMLDivElement>([b?.id])
   useEffect(() => { if (b) rememberCode(b.code) }, [b?.code])
   useEffect(() => { setOpenDate(null) }, [b?.id])
+
+  // PR5-01: después de pagar, la fecha pagada se ve confirmada en su lugar y, si ya no debe nada y pasó, se retira plegándose.
+  // La siguiente fecha sube a ese lugar y se abre: quedás con su cabecera entera, debajo de la barra de arriba.
+  const retire = !!(b && settled && !lateTurns(store, b, new Date()).includes(settled) && slotDate(settled, timeOn(b, settled)) <= new Date())
+  useEffect(() => {
+    if (!settled) return
+    const card = ref.current?.querySelector<HTMLElement>(`.turn[data-date="${settled}"]`)
+    const rm = reduced()
+    const done = () => { if (retire) { grow.current = 'next'; setPinned(null); setOpenDate(null) } setSettled(null) }
+    if (!card) { done(); return }
+    const r = card.getBoundingClientRect()
+    const top = headBottom() + 12
+    if (r.top < top || r.top > innerHeight * 0.45) window.scrollTo({ top: Math.max(0, scrollY + r.top - top), behavior: rm ? 'auto' : 'smooth' })
+    let tw: gsap.core.Tween | undefined
+    const t = window.setTimeout(() => {
+      if (!retire || rm) return done()
+      tw = gsap.to(card, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, borderTopWidth: 0, borderBottomWidth: 0, duration: 0.44, ease: 'power3.inOut', onComplete: done })
+    }, rm ? 1400 : 1700)
+    return () => { clearTimeout(t); tw?.kill() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled])
+  // La fecha que se abre sola después de retirar la pagada se despliega (de su cabecera a entera), sin salto
+  useLayoutEffect(() => {
+    if (!grow.current) return
+    grow.current = null
+    const card = ref.current?.querySelector<HTMLElement>('.turn.is-open')
+    const head = card?.querySelector<HTMLElement>('.turn-head')
+    if (!card || !head || reduced() || matchMedia('(min-width: 900px)').matches) return
+    gsap.fromTo(card, { height: head.offsetHeight }, { height: card.offsetHeight, duration: 0.4, ease: 'power3.out', clearProps: 'height' })
+  })
 
   // Sin grupo elegido: Pagar arranca pidiendo el código
   if (!b) return (
@@ -72,7 +115,22 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
   const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
-  const turns = [...late, ...next]
+  const lateShown = pinned && !late.includes(pinned) && !next.includes(pinned) ? [...late, pinned].sort() : late
+  const turns = [...lateShown, ...next]
+  const startPay = (t: Target) => {
+    setOpenDate(t.date)
+    if (late.includes(t.date)) setPinned(t.date)
+    const m = missingParts(payments, t.b, t.date)
+    setHold({ date: t.date, paid: [0, 1, 2, 3].map((i) => !m.includes(i)) })
+    setTarget(t)
+  }
+  const endPay = (paidNow: boolean) => {
+    const d = target?.date
+    setTarget(null)
+    setHold(null)
+    if (paidNow && d) setSettled(d)
+    else setPinned(null)
+  }
   const firstOpen = next.find((d) => turnStatus(store, b, d, now) === 'open')
   const shown = openDate ?? late[0] ?? firstOpen ?? next[0]
   const lateTotal = late.reduce((n, d) => n + missingParts(payments, b, d).length * shareOn(settings, d), 0)
@@ -104,13 +162,13 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         const miss = missingParts(payments, b, d)
         const each = shareOn(settings, d)
         const paid = [0, 1, 2, 3].map((i) => !miss.includes(i))
-        const names = b.players.map((_, i) => (playerAt(store, b, d, i) ?? b.players[i]).name)
+        const cells = [0, 1, 2, 3].map((i) => ({ name: initials(spotName(store, b, d, i)), paid: hold?.date === d ? hold.paid[i] : paid[i] }))
         const open = shown === d
         const canPay = st === 'open' || st === 'late'
         const limit = turnLimit(b, d, settings)
         const off = blockAt(store.blocks, b.courtId, d, timeOn(b, d))
         return (
-          <section key={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''}`} data-anim>
+          <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
               <div>
                 <h3>{fmtDay(d)} <span>{timeOn(b, d)} hs</span></h3>
@@ -120,7 +178,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     : st === 'released' ? 'Venció sin ningún pago: el club liberó la cancha para esta fecha' : st === 'suspended' ? `Suspendido por el club: ${off?.reason ?? ''}` : `Pagado: ${money(4 * each)}`}
                 </small>
               </div>
-              <CourtProgress paid={paid} names={names.map((n) => initials(n))} size={open ? 64 : 48} />
+              <PayCourt cells={cells} late={st === 'late'} />
             </button>
             {open && st !== 'released' && st !== 'suspended' && (
               <>
@@ -158,7 +216,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                             {st === 'open' && i > 0 && who && (askFree === key
                               ? <button className="btn btn-sm btn-due" data-confirm autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, d, i); setAskFree(null) }}>¿No va? Sí</button>
                               : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAskFree(key)} aria-label={`${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> No va</button>)}
-                            <button className="btn btn-primary btn-sm" onClick={() => setTarget({ b, date: d, idxs: [i], name })}>Pagar parte</button>
+                            <button className="btn btn-primary btn-sm" onClick={() => startPay({ b, date: d, idxs: [i], name })}>Pagar parte</button>
                           </div>
                         )}
                       </li>
@@ -167,7 +225,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                 </ul>
                 {canPay && miss.length > 1 && (
                   <div className="turn-foot">
-                    <button className="btn btn-mp btn-lg btn-block" onClick={() => setTarget({ b, date: d, idxs: miss, name: owner.name })}>
+                    <button className="btn btn-mp btn-lg btn-block" onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name })}>
                       {miss.length === 4 ? 'Pagar el turno entero' : 'Pagar todo lo que falta'} · {money(miss.length * each)}
                     </button>
                     <p className="hint">{st === 'open' ? `Lo que falte ${limitText(limit, now)} queda a nombre de ${owner.name}, titular del turno.` : `Esta fecha ya venció: lo que falta está a nombre de ${owner.name}.`}</p>
@@ -180,13 +238,13 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
       })}
       {turns.length === 0 && <p className="card occ-empty" data-anim>Este grupo no tiene turnos en las próximas semanas.</p>}
 
-      {take && <TakeSpot b={b} date={take.date} idx={take.idx} amount={shareOn(settings, take.date)} onClose={() => setTake(null)} onPay={() => { setTarget({ b, date: take.date, idxs: [take.idx] }); setTake(null) }} />}
-      <Checkout key={target ? `${target.b.id}${target.date}${target.idxs.join('')}` : 'none'} target={target} onClose={() => setTarget(null)} />
+      {take && <TakeSpot b={b} date={take.date} idx={take.idx} amount={shareOn(settings, take.date)} onClose={() => setTake(null)} onPay={() => { startPay({ b, date: take.date, idxs: [take.idx] }); setTake(null) }} />}
+      <Checkout key={target ? `${target.b.id}${target.date}${target.idxs.join('')}` : 'none'} target={target} onClose={endPay} />
     </div>
   )
 }
 
-export function Checkout({ target, onClose }: { target: Target | null; onClose: () => void }) {
+export function Checkout({ target, onClose }: { target: Target | null; onClose: (paid: boolean) => void }) {
   const store = useStore()
   const [stage, setStage] = useState<'idle' | 'processing' | 'done'>('idle')
   // PR2: cómo estaba la cancha antes de pagar, para el marcador (qué cuartos ya estaban y cuáles se encienden)
@@ -201,16 +259,17 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
   const amount = idxs.length * each
   const whole = idxs.length === 4
   // Cerrar durante "Procesando" cancela el pago: no quedan pagos fantasma
-  const close = () => { clearTimeout(timer.current); setStage('idle'); onClose() }
+  const close = () => { clearTimeout(timer.current); const paidNow = stage === 'done'; setStage('idle'); onClose(paidNow) }
 
   const pay = () => {
     setStage('processing')
-    timer.current = window.setTimeout(() => {
+    // PR5: el pago (store) y el marcador entran en el mismo cuadro (flushSync), sin un paso intermedio
+    timer.current = window.setTimeout(() => flushSync(() => {
       const miss = missingParts(store.payments, b, date)
       setWas([0, 1, 2, 3].map((i) => !miss.includes(i)))
       actions.payParts(b.id, date, idxs, 'mercadopago', name)
       setStage('done')
-    }, 1300)
+    }), 1300)
   }
   const left = 4 - paidCount(store.payments, b, date)
 
@@ -230,7 +289,7 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
         </>
       ) : (
         <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
-          names={[0, 1, 2, 3].map((i) => initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
+          names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
           <h3 className="mo-title">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
           <div className="mo-rest">
             <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>
@@ -239,6 +298,43 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
         </ScoreMoment>
       )}
     </Sheet>
+  )
+}
+
+/** Borde de abajo de la barra fija de arriba (para dejar una tarjeta entera debajo). */
+const headBottom = () => Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0)
+
+/**
+ * PR5-02: la cancha chica de cada fecha. Acostada y con el mismo orden de lugares que el marcador del pago (ScoreMoment):
+ * 1 y 2 a la izquierda de la red, 3 y 4 a la derecha. Esquinas rectas, iniciales sobre casilleros lisos (nunca sobre las
+ * líneas) y lugar libre ("no va") punteado y sin iniciales. Un cuarto que se paga entra con un barrido de abajo.
+ */
+function PayCourt({ cells, late }: { cells: { name: string; paid: boolean }[]; late: boolean }) {
+  const el = useRef<HTMLSpanElement>(null)
+  const last = useRef(cells.map((c) => c.paid))
+  const sig = cells.map((c) => (c.paid ? 1 : 0)).join('')
+  useLayoutEffect(() => {
+    const prev = last.current
+    last.current = cells.map((c) => c.paid)
+    const root = el.current
+    if (!root) return
+    const fresh = cells.flatMap((c, i) => (c.paid && !prev[i] ? [root.querySelector<HTMLElement>(`[data-i="${i}"]`)!] : []))
+    if (!fresh.length) return
+    fresh.forEach((q) => q.classList.add('is-fresh'))
+    const off = window.setTimeout(() => fresh.forEach((q) => q.classList.remove('is-fresh')), 1500)
+    if (!reduced()) gsap.fromTo(fresh, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 0.3, ease: 'power2.out', stagger: 0.07, delay: 0.12, clearProps: 'clipPath' })
+    return () => clearTimeout(off)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig])
+  const n = cells.filter((c) => c.paid).length
+  const label = `${n} de 4 partes pagas` + (cells.some((c) => !c.name) ? `, ${cells.filter((c) => !c.name).length} lugar libre` : '')
+  return (
+    <span ref={el} className={`pcourt ${late ? 'is-late' : ''} ${n === 4 ? 'is-full' : ''}`} role="img" aria-label={label}>
+      {cells.map((c, i) => (
+        <span key={i} data-i={i} className={`pq ${c.paid ? 'is-paid' : c.name ? 'is-due' : 'is-free'}`}>{c.name}</span>
+      ))}
+      <i className="pnet" aria-hidden />
+    </span>
   )
 }
 

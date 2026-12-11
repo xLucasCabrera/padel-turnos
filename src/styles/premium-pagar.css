@@ -1,0 +1,72 @@
+/* Pasada premium 5: pagar (bloques PR5-xx) */
+
+/* PR5-02 Cancha chica de cada fecha en Pagar (PayCourt, Pay.tsx): acostada como el marcador del pago, mismo orden de lugares
+   (1-2 a la izquierda de la red, 3-4 a la derecha), esquinas rectas, iniciales sobre casilleros lisos y "no va" punteado vacío.
+   Pagó: verde marca. Debe (vencido): rojo de deuda. Debe (a tiempo): casillero con filete. Completo: los 4 en lima. */
+.v-pay .pcourt {
+  --w: 88px; flex: none; position: relative; width: var(--w); aspect-ratio: 2 / 1;
+  display: grid; grid-template: 1fr 1fr / 1fr 1fr; grid-auto-flow: column; column-gap: 6px; row-gap: 3px; padding: 3px;
+  background: var(--night); border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
+}
+.v-pay .turn.is-open .pcourt { --w: 108px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
+.v-pay .pq {
+  position: relative; z-index: 1; display: grid; place-items: center; min-width: 0; border-radius: 1px;
+  font-family: var(--display); font-weight: 800; font-size: 14px; line-height: 1; letter-spacing: .02em; color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.v-pay .turn.is-open .pq { font-size: 16px; }
+.v-pay .pq.is-paid { background: var(--brand); color: #fff; }
+.v-pay .pq.is-due { box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); color: #fff; }
+.v-pay .pcourt.is-late .pq.is-due { background: var(--due); box-shadow: none; color: #fff; }
+.v-pay .pq.is-free { box-shadow: none; outline: 1px dashed rgba(255,255,255,.45); outline-offset: -1px; }
+.v-pay .pcourt.is-full .pq.is-paid, .v-pay .pq.is-fresh { background: var(--accent) !important; color: var(--night) !important; }
+.v-pay .pq { transition: background-color .5s ease-out, color .5s ease-out; }
+/* La red: una línea blanca en el pasillo del medio, nunca debajo de las letras */
+.v-pay .pnet { position: absolute; top: 2px; bottom: 2px; left: calc(50% - 1px); width: 2px; background: #fff; pointer-events: none; }
+.v-pay .pcourt.is-full .pnet { background: var(--accent-hi); }
+@media (min-width: 900px) {
+  .app .v-pay .turn.is-open > .turn-head .pcourt { --w: 156px; column-gap: 8px; row-gap: 4px; padding: 4px; }
+  .app .v-pay .turn.is-open .pq { font-size: 22px; }
+}
+.v-pay .turn-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 359px) {
+  .v-pay .turn-head { gap: 10px; }
+  .v-pay .pcourt, .v-pay .turn.is-open .pcourt { --w: 76px; column-gap: 5px; }
+  .v-pay .pq, .v-pay .turn.is-open .pq { font-size: 13px; }
+}
+
+/* PR5-01 Después de pagar: la fecha pagada queda confirmada un momento antes de retirarse. Su cabecera se enciende:
+   un filete lima barre la base (como el zócalo del marcador) y la tarjeta lleva un marco lima. Después se pliega (Pay.tsx). */
+.v-pay .turn.is-settled { box-shadow: 0 0 0 2px var(--accent); border-left-color: var(--brand) !important; }
+.v-pay .turn.is-settled > .turn-head { position: relative; box-shadow: inset 0 -3px 0 var(--accent) !important; }
+.v-pay .turn.is-settled > .turn-head::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent-hi);
+  transform-origin: left; animation: pr5-settle .7s cubic-bezier(.2,.8,.2,1) .15s both;
+}
+@keyframes pr5-settle { from { transform: scaleX(0); } to { transform: scaleX(1); opacity: 0; } }
+.v-pay .turn.is-settled .badge.ok { background: var(--brand); border-color: var(--brand); color: #fff; }
+.v-pay .turn.is-open.is-settled .badge.ok { background: var(--accent); border-color: var(--accent); color: var(--night); }
+
+/* PR5-03 Filas de fichas que se deslizan (Clases: niveles y días): degradé en el borde del lado donde sigue habiendo más,
+   así "AVANZAD" no queda cortado en seco. Lo marca Classes.tsx (data-more="r", "l" o "lr"). */
+.classes .class-levels[data-more], .classes .class-days[data-more] { --fl: 0px; --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.classes [data-more*="l"] { --fl: 40px; }
+.classes [data-more*="r"] { --fr: 40px; }
+.classes .class-levels[data-more=""], .classes .class-days[data-more=""] { -webkit-mask-image: none; mask-image: none; }
+
+/* PR5-04 Error de campo: el campo con error se marca en rojo también con el foco puesto (antes el anillo era lima) */
+input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--due) !important; }
+input[aria-invalid='true']:focus, select[aria-invalid='true']:focus, textarea[aria-invalid='true']:focus,
+input[aria-invalid='true']:focus-visible {
+  border-color: var(--due) !important; outline-color: var(--due) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--due) 30%, transparent) !important;
+}
+.v-pay .code-form .code-input[aria-invalid='true']:focus { box-shadow: inset 0 -3px 0 var(--due) !important; }
+.money-input:has([aria-invalid='true']):focus-within { border-color: var(--due); box-shadow: 0 0 0 3px color-mix(in srgb, var(--due) 30%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-pay .pq { transition: none; }
+  .v-pay .turn.is-settled > .turn-head::after { animation: none; display: none; }
+}

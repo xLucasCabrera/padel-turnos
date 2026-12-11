@@ -186,7 +186,8 @@ export function Movements() {
                       {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.group === 'Turno suelto' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
                     </span>
                   </div>
-                  {m.amount > 0 && <strong className="move-amount">+{money(m.amount)}</strong>}
+                  {/* PR5-03 El mismo cobro se escribe igual que en la Caja del día: sin signo (acá todo monto es un cobro) */}
+                  {m.amount > 0 && <strong className="move-amount">{money(m.amount)}</strong>}
                 </li>
               )
             })}

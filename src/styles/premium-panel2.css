@@ -1,0 +1,87 @@
+/* Pasada premium 5: panel2 (bloques PR5-xx) */
+
+/* PR5-01 Panel en escritorio: las tarjetas viajan con GSAP Flip (Admin.tsx). Mientras viajan van sueltas dentro de la lista
+ * (absolute, sin área de grilla) y recortan su contenido para que el alto se anime sin desbordar. */
+@media (min-width: 900px) {
+  .app .admin .acc-list { position: relative; }
+  .app .admin .acc-list.flipping > .acc { overflow: hidden; }
+}
+html:has(.admin .acc-list.flipping) { overflow-anchor: none; } /* el navegador no corrige el scroll mientras viajan */
+
+/* PR5-04 Cobro en efectivo: mientras la fila dice "Cobrado", los totales ya muestran la cuenta nueva como pendiente
+ * (subrayado punteado que late y la aclaración "registrando cobro"). Al registrarse quedan firmes. */
+.admin .is-pending b, .admin .kpi.is-pending > strong {
+  text-decoration: underline dashed 2px; text-underline-offset: .22em; text-decoration-color: currentColor;
+  animation: pr5-pend .9s ease-in-out infinite alternate;
+}
+.admin .kpi .pend-tag { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .04em; opacity: .85; }
+@keyframes pr5-pend { from { opacity: 1; } to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .admin .is-pending b, .admin .kpi.is-pending > strong { animation: none; opacity: .7; } }
+
+/* PR5-05 Barra de pestañas (celular): rótulos en la condensada mayúscula del menú de escritorio y de los botones;
+ * íconos de lucide con trazo más grueso y puntas rectas. La pestaña activa, más gruesa y rellena (tinte lima). */
+@media (max-width: 899px) {
+  .app .tabbar button span { font-family: var(--display); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; line-height: 1; margin-top: 3px; }
+  .app .tabbar button svg { stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
+  .app .tabbar button[aria-current='page'] svg { stroke-width: 2.6; fill: currentColor; fill-opacity: .24; }
+  .app .tabbar button[aria-current='page'] span { font-weight: 800; }
+}
+
+/* PR5-06 Pantallas claras con carácter de transmisión (sin colores nuevos). En el celular, lo mismo que el escritorio
+ * (PR4-02) en versión fina: grano negro muy sutil y franjas de césped cortado en el fondo menta, grano lima en las
+ * cabeceras negras, y las tarjetas blancas con un filete fino y una sombra seca y corta (no flotan como plantilla). */
+@media (max-width: 899px) {
+  body:has(.app:not(.v-home)) {
+    background-color: var(--glass);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .04 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--brand) 4%, transparent) 0 64px, transparent 64px 128px);
+    background-repeat: repeat, repeat;
+  }
+  .app:not(.v-home) .view-head, .app:not(.v-home) .admin-bar {
+    background-color: var(--night);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .84 0 0 0 0 .12 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.1'/%3E%3C/svg%3E"),
+      radial-gradient(420px 180px at 92% 0, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 2px, transparent 2px 9px);
+  }
+  .app:not(.v-home) main .card, .app:not(.v-home) main :not(.admin) > .acc-list, .app:not(.v-home) main .admin .acc-list {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--night) 7%, transparent), 0 8px 18px -16px color-mix(in srgb, var(--night) 50%, transparent);
+  }
+  .app:not(.v-home) main .acc-list .card, .app:not(.v-home) main .card .card { box-shadow: none; }
+}
+
+/* PR5-07 Cabecera de la portada: al bajar, el fondo es negro sólido (antes 88 %: se leía "4/4 PAGARON" detrás del logo). */
+.app.v-home .topbar.scrolled::before { background: var(--night); }
+
+/* PR5-08 Cabecera compacta al hacer scroll (celular, pantallas internas). Arriba de todo queda como estaba (logo + zócalo
+ * negro con título). Al bajar, la barra del logo (44 px) queda pegada arriba y, cuando el zócalo ya se fue, muestra el
+ * nombre de la pantalla en condensada con un filete lima: de ~150 px de cabecera a una barra de 44 px, como el título
+ * grande de una app. Navegadores con animaciones por scroll: el nombre entra acompañando el scroll; los demás, al pasar
+ * media pantalla (la clase .scrolled que ya pone App). */
+@media (max-width: 899px) {
+  .app:not(.v-home) .topbar { position: sticky; top: 0; }
+  .app:not(.v-home) .topbar::after {
+    content: var(--pr5-ttl, ''); content: var(--pr5-ttl, '') / ''; font-family: var(--display); font-size: 21px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .03em; line-height: 1; color: #fff; padding-left: 10px; border-left: 3px solid var(--accent);
+    opacity: 0; transition: opacity .2s ease-out; pointer-events: none;
+  }
+  .app.v-book { --pr5-ttl: 'Reservar'; }
+  .app.v-clases { --pr5-ttl: 'Clases'; }
+  .app.v-pay { --pr5-ttl: 'Pagar'; }
+  .app.v-admin { --pr5-ttl: 'Panel'; }
+  .app:not(.v-home) .topbar.scrolled::after { opacity: 1; }
+  html:has(.app:not(.v-home)) { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
+  /* Lo que ya se pegaba arriba ahora se pega debajo de la barra */
+  .app .acc-body .agenda-day h3 { top: calc(44px + env(safe-area-inset-top, 0px)); }
+}
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  @media (max-width: 899px) {
+    /* El nombre sigue al zócalo de la pantalla: aparece mientras el zócalo pasa por debajo de la barra */
+    .app:not(.v-home) { timeline-scope: --pr5-head; }
+    .app:not(.v-home) main :is(.view-head, .admin-bar):first-of-type { view-timeline: --pr5-head block; view-timeline-inset: calc(44px + env(safe-area-inset-top, 0px)) 0; }
+    .app:not(.v-home) .topbar::after { transition: none; animation: pr5-ttl linear both; animation-timeline: --pr5-head; animation-range: exit 20% exit 70%; }
+  }
+}
+@keyframes pr5-ttl { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { @keyframes pr5-ttl { from { opacity: 0; } to { opacity: 1; } } }

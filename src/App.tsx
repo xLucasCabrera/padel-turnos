@@ -60,6 +60,9 @@ const swapView = (apply: () => void) => {
   }
   if (!startVT || document.hidden) { enter(); return }
   const n = ++vtSeq
+  // PR5-05 · La foto de la pantalla vieja se toma con la cortina invisible (si un toque rápido corta otra cortina a medias,
+  // vt-cut quedaba puesto y la franja salía quieta en la foto)
+  root.classList.remove('vt-cut')
   root.classList.add('vt-run')
   // La pantalla nueva se fotografía cuando ya volvió a su scroll (la portada termina de armar su alto un instante después)
   const t = startVT(() => { root.classList.add('vt-cut'); enter(); return new Promise<void>((r) => setTimeout(() => { fixScroll?.(); r() })) })

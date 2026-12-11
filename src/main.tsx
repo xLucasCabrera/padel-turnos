@@ -19,6 +19,10 @@ import './styles/premium-hojas.css'
 import './styles/premium-instalar.css'
 import './styles/premium-cancha.css'
 import './styles/premium-escritorio.css'
+import './styles/premium-reserva.css'
+import './styles/premium-cancha2.css'
+import './styles/premium-pagar.css'
+import './styles/premium-panel2.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

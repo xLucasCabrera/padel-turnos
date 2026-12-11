@@ -1,0 +1,29 @@
+/* Pasada premium 5: cancha2 (bloques PR5-xx) */
+
+/* PR5-04 El 3D de la portada termina en un degradé al negro de noche (antes cortaba en una línea dura contra la
+   sección de abajo al hacer scroll). Va sobre el lienzo y debajo de la viñeta; casi todo queda tras la barra de abajo. */
+.court3d::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
+  height: clamp(90px, 16%, 170px);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--night) 55%, transparent) 55%, var(--night) 100%);
+}
+.court3d::after { z-index: 1; }
+
+/* PR5-05 La cortina entre pantallas pasa POR DEBAJO de la cabecera (logo) y de la barra de pestañas, como el marcador
+   fijo de una transmisión. Cómo: durante la transición la cabecera y la barra van como capas propias (no se barren
+   con la pantalla) y la cortina queda un escalón más abajo (z-index 29 < 30 de las barras). La cortina ya existe,
+   invisible, desde la foto de la pantalla vieja: así el navegador la apila según ese orden y no encima de todo.
+   La raya de la pestaña activa sigue deslizándose (es otra capa, arriba de la barra). */
+html.vt-run .tr-cortina { display: block; position: fixed; inset: 0; z-index: 29; pointer-events: none; view-transition-name: tr-cortina; }
+html.vt-run:not(.vt-cut) .tr-cortina i { visibility: hidden; }
+html.vt-run::view-transition-old(tr-cortina) { display: none; }
+html.vt-run .topbar { view-transition-name: tr-topbar; }
+html.vt-run .tabbar { view-transition-name: tr-tabbar; }
+/* Las dos barras quedan quietas durante la cortina: la nueva se apoya sobre la vieja, sin fundido (un fundido dejaba
+   ver la página de atrás a través de la cabecera a mitad de camino). En la portada la cabecera es transparente: ahí la
+   vieja, negra, la sostiene hasta que termina la cortina. */
+html.vt-run::view-transition-group(tr-topbar), html.vt-run::view-transition-group(tr-tabbar) { animation: none; }
+html.vt-run::view-transition-old(tr-topbar), html.vt-run::view-transition-new(tr-topbar),
+html.vt-run::view-transition-old(tr-tabbar), html.vt-run::view-transition-new(tr-tabbar) { animation: none; mix-blend-mode: normal; }
+/* Al cambiar de pantalla la cabecera toma su fondo en el acto (su fundido de 0,3 s salía a medias en la foto nueva) */
+html.vt-run .topbar, html.vt-run .topbar::before { transition: none !important; }

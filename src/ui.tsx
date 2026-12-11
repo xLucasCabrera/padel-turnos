@@ -513,8 +513,10 @@ function FlipNum({ value }: { value: number }) {
  * y el título entra como un zócalo. Si se completa, un destello lima barre la cancha (se prenden las luces).
  * lit: lugares que ya estaban; fresh: los que se encienden ahora.
  */
-export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, children }: {
-  lit: boolean[]; fresh: number[]; names?: string[]; unit: string; caption: string; celebrate?: boolean; children: ReactNode
+export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, below, children }: {
+  lit: boolean[]; fresh: number[]; names?: string[]; unit: string; caption: string; celebrate?: boolean
+  /** PR5: algo pegado abajo del tablero, fuera de la imagen (ej.: el código del grupo en fichas) */
+  below?: ReactNode; children: ReactNode
 }) {
   const root = useRef<HTMLDivElement>(null)
   const cells = lit.length
@@ -566,7 +568,38 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
           </div>
         </div>
       </div>
+      {below}
       {children}
+    </div>
+  )
+}
+
+/**
+ * PR5 · El código del grupo en fichas del marcador, pegado abajo del tablero de ScoreMoment.
+ * Entra como zócalo y las fichas giran de a una (la paleta de la portada). Con "reducir movimiento" aparece quieto.
+ * El lector de pantalla lee el código entero, letra por letra.
+ */
+export function CodeTiles({ code, label = 'Código del grupo', delay = 0.18 }: { code: string; label?: string; delay?: number }) {
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el || reduced()) return
+    const tiles = el.querySelectorAll<HTMLElement>('.flap-tile:not(.gap)')
+    const tl = gsap.timeline({ delay })
+      .fromTo(el, { clipPath: 'inset(0 55% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.26, ease: 'power3.out', clearProps: 'clipPath' })
+      .fromTo(tiles, { rotateX: -90, opacity: 0.4 }, { rotateX: 0, opacity: 1, duration: 0.2, ease: 'power3.out', stagger: 0.045, clearProps: CLEAR }, 0.12)
+    return () => { tl.kill(); gsap.set([el, ...tiles], { clearProps: 'clipPath,transform,opacity' }) }
+  }, [code, delay])
+  const chars = code.split('')
+  return (
+    <div ref={root} className="mo-code">
+      <span className="mo-code-k" aria-hidden>{label}</span>
+      <span className="sr-only">{label}: {chars.filter((c) => c !== '-').join(' ')}</span>
+      <span className="mo-code-v" aria-hidden>
+        {chars.map((c, i) => (c === '-'
+          ? <span key={i} className="flap-tile gap" aria-hidden><b>–</b></span>
+          : <span key={i} className="flap-tile" aria-hidden><b>{c}</b></span>))}
+      </span>
     </div>
   )
 }

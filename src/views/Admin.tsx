@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { Flip } from 'gsap/Flip'
 import { AlertCircle, Banknote, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
@@ -10,6 +11,12 @@ import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink }
 import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 
+gsap.registerPlugin(Flip)
+/* PR5-01 En escritorio el Panel va en dos columnas (premium-escritorio.css PR4-04): al abrir o cerrar una tarjeta, todas
+ * viajan a su lugar nuevo con GSAP Flip en vez de saltar. En el celular (una columna) sigue el despliegue de alto. */
+const DESK = '(min-width: 900px)'
+const flipMode = () => matchMedia(DESK).matches && !reduced()
+
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
@@ -19,7 +26,32 @@ export default function Admin() {
   // Secciones abiertas: se recuerdan en este dispositivo
   const [openSet, setOpenSet] = useState<Tab[]>(() => { try { const v = JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]'); return Array.isArray(v) ? v.filter((x): x is Tab => typeof x === 'string') : ['deben'] } catch { return ['deben'] } })
   const isOpen = (t: Tab) => openSet.includes(t)
-  const toggle = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
+  const list = useRef<HTMLDivElement>(null)
+  const flip = useRef<{ state: ReturnType<typeof Flip.getState>; h: number } | null>(null)
+  const flipTl = useRef<gsap.core.Timeline | null>(null)
+  const toggle = (t: Tab) => {
+    const el = list.current
+    if (el && flipMode()) {
+      flipTl.current?.progress(1).kill() // un toque durante el viaje: termina el anterior y arranca desde ahí
+      flip.current = { state: Flip.getState(el.querySelectorAll(':scope > .acc')), h: el.offsetHeight }
+    }
+    setOpen2(t)
+  }
+  useLayoutEffect(() => {
+    const f = flip.current, el = list.current
+    flip.current = null
+    if (!f || !el) return
+    el.classList.add('flipping')
+    // Mientras viajan, las tarjetas van "sueltas" (absolute): la lista guarda el alto mayor para que la página no salte
+    gsap.set(el, { minHeight: Math.max(f.h, el.offsetHeight) })
+    const tl = Flip.from(f.state, {
+      targets: el.querySelectorAll(':scope > .acc'), absolute: true, scale: false, duration: 0.46, ease: 'power2.inOut',
+      onComplete: () => { gsap.set(el, { clearProps: 'minHeight' }); el.classList.remove('flipping') },
+    })
+    flipTl.current = tl
+  }, [openSet])
+  useEffect(() => () => { flipTl.current?.kill() }, [])
+  const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
   // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos
   const [tick, setTick] = useState(0)
@@ -57,11 +89,18 @@ export default function Admin() {
   }, [store, tick])
   // Cobro en efectivo: la fila muestra "Cobrado" un momento y recién después sale (así no queda otro botón bajo el dedo)
   const [paidRow, setPaidRow] = useState<string | null>(null)
+  /* PR5-04 Durante ese momento los totales ya muestran la cuenta nueva, marcados como pendientes (se registra al
+   * salir la fila). Antes quedaban ~1 s con el número viejo, como si el toque no hubiera hecho nada. */
+  const [pend, setPend] = useState<{ amount: number; people: number } | null>(null)
   const collect = (k: string, debts: Debt[]) => {
     if (paidRow) return
     setPaidRow(k)
-    window.setTimeout(() => { debts.forEach((x) => actions.collect(x)); setPaidRow(null) }, reduced() ? 500 : 1100)
+    setPend({ amount: debts.reduce((t, x) => t + x.amount, 0), people: 1 })
+    if (navigator.vibrate && !reduced()) try { navigator.vibrate(10) } catch {}
+    window.setTimeout(() => { debts.forEach((x) => actions.collect(x)); setPaidRow(null); setPend(null) }, reduced() ? 500 : 1100)
   }
+  const debtShown = debt.total - (pend?.amount ?? 0)
+  const debtorsShown = debt.debtors.length - (pend?.people ?? 0)
 
   const today = useMemo(() => {
     const t = iso(new Date())
@@ -103,9 +142,9 @@ export default function Admin() {
           <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
-        <div className={`kpi ${debt.total ? 'kpi-bad' : ''}`}>
-          <strong><CountUp value={debt.total} format={fmtMoney} /></strong>
-          <small>Deuda vencida</small>
+        <div className={`kpi ${debt.total ? 'kpi-bad' : ''} ${pend ? 'is-pending' : ''}`}>
+          <strong><CountUp value={debtShown} format={fmtMoney} /></strong>
+          <small>Deuda vencida{pend && <span className="pend-tag" role="status">Registrando cobro</span>}</small>
         </div>
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
@@ -122,9 +161,9 @@ export default function Admin() {
         </div>
       </div>
 
-      <div className="acc-list">
+      <div className="acc-list" ref={list}>
         <Section id="deben" icon={AlertCircle} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
-          summary={debt.debtors.length ? <><b>{debt.debtors.length}</b> {debt.debtors.length === 1 ? 'persona' : 'personas'} · <b>{money(debt.total)}</b> vencido</> : 'Nada vencido al día de hoy'}>
+          summary={debtorsShown > 0 ? <span className={pend ? 'is-pending' : undefined}><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
           {debt.debtors.length === 0 ? (
             <p className="empty">Nadie debe nada vencido al día de hoy.</p>
           ) : (
@@ -176,7 +215,7 @@ export default function Admin() {
         </Section>
 
         <Section id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
-          summary={<>Hoy <b>{money(today.cash + today.mp)}</b> · {money(today.cash)} efectivo</>}>
+          summary={<span className={pend ? 'is-pending' : undefined}>Hoy <b>{money(today.cash + today.mp + (pend?.amount ?? 0))}</b> · {money(today.cash + (pend?.amount ?? 0))} efectivo</span>}>
           <CashDay />
         </Section>
 
@@ -279,6 +318,8 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
   const [mounted, setMounted] = useState(open)
   const body = useRef<HTMLDivElement>(null)
   const first = useRef(true)
+  // PR5-01 En escritorio el viaje y el alto los hace el Flip del Panel: el contenido entra y sale de una
+  const desk = flipMode()
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return }
     if (open) setMounted(true)
@@ -286,13 +327,24 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
   useLayoutEffect(() => {
     const el = body.current
     if (!el || first.current) return
-    if (reduced()) { if (!open) setMounted(false); return }
+    if (reduced() || desk) { if (!open) setMounted(false); return }
     if (open && mounted) {
-      const t = gsap.fromTo(el, { height: 0, opacity: 0.4, overflow: 'hidden' }, { height: 'auto', opacity: 1, duration: 0.32, ease: 'power3.out', clearProps: 'height,opacity,overflow' })
-      return () => { t.kill() }
+      /* PR5-02 Las secciones largas (Movimientos mide ~4000 px en el celular) ya no saltan en el primer cuadro: el alto
+       * se anima solo hasta un poco más abajo del borde de la pantalla y el resto, que no se ve, aparece sin animar.
+       * El despliegue arranca en el cuadro siguiente al render, así el costo de armar la lista no se come la animación. */
+      const full = el.scrollHeight
+      const cap = Math.min(full, Math.max(240, window.innerHeight - el.getBoundingClientRect().top + 32))
+      const t = gsap.fromTo(el, { height: 0, opacity: 0.4, overflow: 'hidden' }, {
+        height: cap, opacity: 1, duration: cap < full ? 0.36 : 0.32, ease: 'power3.out', paused: true,
+        onComplete: () => { gsap.set(el, { clearProps: 'height,opacity,overflow' }) },
+      })
+      const raf = requestAnimationFrame(() => t.play())
+      return () => { cancelAnimationFrame(raf); t.progress(1).kill() }
     }
     if (!open && mounted) {
-      const t = gsap.to(el, { height: 0, opacity: 0, overflow: 'hidden', duration: 0.22, ease: 'power3.inOut', onComplete: () => { el.hidden = true; gsap.set(el, { clearProps: 'height,opacity,overflow' }); setMounted(false) } })
+      // PR5-02 Igual al cerrar: lo que queda fuera de la pantalla se corta de una y se pliega solo lo que se ve
+      const from = Math.min(el.offsetHeight, Math.max(160, window.innerHeight - el.getBoundingClientRect().top + 32))
+      const t = gsap.fromTo(el, { height: from, overflow: 'hidden' }, { height: 0, opacity: 0, duration: 0.22, ease: 'power3.inOut', onComplete: () => { el.hidden = true; gsap.set(el, { clearProps: 'height,opacity,overflow' }); setMounted(false) } })
       return () => { t.kill() }
     }
   }, [open, mounted])
@@ -305,8 +357,8 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
           <ChevronDown className="acc-chev" size={22} aria-hidden />
         </button>
       </h2>
-      <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && !mounted}>
-        {(open || mounted) && children}
+      <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && (!mounted || desk)}>
+        {(open || (mounted && !desk)) && children}
       </div>
     </section>
   )

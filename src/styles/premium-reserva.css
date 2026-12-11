@@ -1,0 +1,52 @@
+/* Pasada premium 5: reserva (bloques PR5-xx) */
+
+/* PR5-01 Confirmación de la reserva: el código del grupo en fichas del marcador, pegado abajo del tablero
+   (lo arma CodeTiles en src/ui.tsx; el tablero es el mismo ScoreMoment del pago). El filete lima del tablero
+   queda como divisoria y la banda cierra con su propio filete. */
+.moment .mo-code {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px 16px;
+  background: var(--night); color: #fff; border-radius: 0 0 2px 2px; box-shadow: inset 0 -3px 0 var(--accent);
+}
+.moment .mo-board:has(+ .mo-code) { border-radius: 2px 2px 0 0; }
+.moment .mo-code-k {
+  font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.1; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--on-night-2);
+}
+.moment .mo-code-v {
+  display: flex; align-items: center; gap: 4px; perspective: 320px;
+  font-size: clamp(34px, 11vw, 46px); line-height: 1;
+}
+.moment .mo-code-v .flap-tile { width: .7em; height: 1.1em; border-radius: 2px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.moment .mo-code-v .flap-tile b { font-size: .8em; color: var(--accent); text-shadow: none; }
+.moment .mo-code-v .flap-tile.gap { width: .42em; }
+.moment .mo-code-v .flap-tile.gap b { color: var(--on-night-3); font-size: .6em; }
+
+/* PR5-02 Título y botones del momento de la reserva: "TURNO FIJO RESERVADO" en condensada mayúscula como zócalo,
+   WhatsApp como acción principal y "Ver mi grupo" debajo, recto y con flecha. */
+.moment .mo-title { text-transform: uppercase; letter-spacing: .01em; }
+.moment .mo-rest :is(.js-wa, .js-go-group) { border-radius: 2px; gap: 8px; }
+.moment .mo-rest .js-go-group { justify-content: center; }
+.moment .mo-rest .js-go-group svg { transition: transform .16s var(--ease-out); }
+@media (hover: hover) { .moment .mo-rest .js-go-group:hover svg { transform: translateX(3px); } }
+.moment .mo-rest .js-go-group:active svg { transform: translateX(4px); }
+@media (max-width: 359px) {
+  .moment .mo-title { font-size: 30px; }
+}
+
+/* PR5-03 "Mismo horario / Un horario por día": la opción elegida vuelve a ser ficha negra con texto lima
+   (antes lima sobre blanco, 1,8:1). Lima sobre night da más de 10:1. El filete lima de abajo se queda. */
+:root:root .v-book .time-mode .chip[aria-pressed='true'] {
+  background: var(--night) !important; color: var(--accent) !important;
+  box-shadow: inset 0 -3px 0 var(--accent) !important;
+}
+:root:root .v-book .time-mode .chip[aria-pressed='false'] { color: var(--ink); }
+
+/* PR5-04 El aviso de abajo ya no tapa botones: el "¡Turno reservado!" lo dice ahora el marcador de la hoja,
+   así que el aviso queda solo para el lector de pantalla (sigue anunciándose). Es el único aviso de la app. */
+.app .toast, .app .toast.show {
+  position: fixed; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; box-shadow: none; opacity: 1; transform: none; transition: none;
+}
+
+/* PR5-05 "Pasar el código por WhatsApp" en un solo renglón de 320 px a escritorio (antes partía en dos) */
+.moment .mo-rest a.js-wa { white-space: nowrap; font-size: clamp(15px, 4.4vw, 18px); letter-spacing: .02em; padding-inline: 12px; }
