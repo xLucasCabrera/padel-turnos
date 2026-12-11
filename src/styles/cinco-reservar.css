@@ -6,21 +6,19 @@
   font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
 .v-book .label::before { content: counter(paso); flex: none; display: grid; place-items: center; width: 26px; height: 26px;
   border-radius: 2px; background: var(--night); color: var(--accent); font-size: 17px; font-variant-numeric: tabular-nums; }
-.v-book .label .muted { font-family: var(--body); font-weight: 500; font-size: 15px; text-transform: none; letter-spacing: 0; margin-left: -4px; }
 .v-book .label-court { margin-top: 4px; }
 .v-book .block { margin: 26px 0 0; }
 
 /* P1-02 Horario elegido: además del negro con lima, dice "Elegido" con tilde (no depende solo del color) */
 .v-book .slot.on .slot-s { display: flex; color: var(--accent) !important; font-family: var(--display); font-weight: 700; font-size: 14px;
   text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
-.v-book .slot.on .slot-t { font-size: 32px; }
 
 /* P1-03 Libre vs ocupado: el libre tiene un filete verde a la izquierda; el ocupado se apaga (sin caja blanca, borde punteado) */
 .v-book .slot:not(.taken):not(.on) { box-shadow: inset 4px 0 0 var(--brand), inset 0 0 0 1px var(--line-2) !important; padding-left: 18px; }
 .v-book .slot.taken { background: none !important; box-shadow: none !important; border: 1px dashed color-mix(in oklab, var(--ink) 22%, white) !important; padding-left: 18px; }
-.v-book .slot.taken .slot-t { font-size: 22px; color: color-mix(in oklab, var(--ink) 50%, white); }
+.v-book .slot.taken .slot-t { font-size: 22px; }
 .v-book .slot.taken .slot-s { font-family: var(--display); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: color-mix(in oklab, var(--ink) 62%, white); }
+  }
 .v-book .slot.on { padding-left: 18px; }
 
 /* P1-04 "Mismo horario / Un horario por día" como un solo control de dos mitades iguales (igual que el de canchas) */
@@ -45,12 +43,11 @@
 /* P2-02 Barra "Continuar" como zócalo de TV: fondo negro, filete lima arriba, botón lima con letra negra */
 .v-book .dock { background: var(--night); color: #fff; border-top: 3px solid var(--accent) !important; box-shadow: 0 -10px 28px color-mix(in srgb, var(--night) 28%, transparent) !important; }
 .v-book .dock strong { color: #fff; }
-.v-book .dock small { color: var(--on-night-2); }
 .v-book .dock .btn-primary:not(:disabled) { background: var(--accent); color: var(--night); box-shadow: inset 0 -3px 0 var(--brand) !important; }
 .v-book .dock .btn-primary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .v-book .dock .btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--accent), white 18%); } }
 @media (min-width: 900px) { .v-book .dock { border-radius: 2px !important; } }
-@media (max-width: 340px) { .v-book .dock small { white-space: normal; font-size: 13px; line-height: 1.2; } }
+@media (max-width: 340px) { .v-book .dock small { white-space: normal; } }
 
 /* P2-03 Pestañas de "Un horario por día": día en condensada a la izquierda y hora a la derecha;
    las que ya tienen hora llevan el filete verde de "libre", las pendientes quedan punteadas */
@@ -71,11 +68,8 @@
   .v-book .view-head .muted { font-size: 15px; line-height: 1.3; }
 }
 
-/* P2-05 Escritorio: chapas de horario más altas y números más grandes para que la grilla no quede chica */
+/* P2-05 Escritorio: días más altos y ocupados más grandes (alto de chapas y números: ver P3-02 y P4-04; limpiado en P5-06) */
 @media (min-width: 900px) {
-  .v-book .slot { height: 76px; }
-  .v-book .slot .slot-t { font-size: 34px; }
-  .v-book .slot.on .slot-t { font-size: 36px; }
   .v-book .slot.taken .slot-t { font-size: 26px; }
   .v-book .day { min-height: 52px; font-size: 20px; }
 }
@@ -110,8 +104,7 @@
 @media (max-width: 899px) { .v-book .dock { border-bottom: 1px solid color-mix(in oklab, var(--night), white 18%); } }
 @media (max-width: 340px) { .v-book .dock small { font-size: 12px; letter-spacing: .04em; } .v-book .dock strong { font-size: 21px; } }
 
-/* P3-04 Horario ocupado un poco más legible (la hora tenía poco contraste, sobre todo en escritorio) */
-.v-book .slot.taken .slot-t { color: color-mix(in oklab, var(--ink) 62%, white); }
+/* P3-04 Horario ocupado un poco más legible (el color de la hora quedó en P4-02; limpiado en P5-06) */
 .v-book .slot.taken .slot-s { color: color-mix(in oklab, var(--ink) 70%, white); }
 
 /* P3-05 Escritorio: aire abajo de la grilla para que la barra fija de Continuar no tape la última fila */
@@ -159,3 +152,41 @@
 /* P4-05 "90 minutos" como sello recto (condensada mayúscula con filete), no texto suelto de otra letra */
 .v-book .label .muted { margin-left: 2px; padding: 4px 7px 3px; border: 1px solid var(--line-2); border-radius: 2px; background: #fff;
   font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+
+/* P5-01 Mismo idioma que el Panel en todo lo "elegido": esquinas de 2 px en todos los controles y el filete lima
+   de abajo en 3 px (como la tarjeta abierta y el día de la Agenda del Panel). Antes convivían 3 px / 4 px y radios de 3 px */
+.v-book .seg, .v-book .seg-pill, .v-book .seg button, .v-book .day, .v-book .slot, .v-book .time-mode, .v-book .time-mode .chip,
+.v-book .time-day, .v-book .dock .btn { border-radius: 2px !important; }
+.v-book .slot.on, .v-book .day.on, .v-book .seg-pill, .v-book .time-day[aria-pressed='true'],
+.v-book .time-mode .chip[aria-pressed='true'] { box-shadow: inset 0 -3px 0 var(--accent) !important; }
+
+/* P5-02 El paso que falta como zócalo negro (igual que la tarjeta abierta del Panel): mientras no hay horario,
+   "3 HORARIO" es una franja negra con filete lima y el número en lima; al elegir, vuelve a título con tilde.
+   Mismo alto que antes (no baja la grilla) */
+.v-book .label:not(.is-done) { margin-inline: 0; padding: 0 10px 0 0; min-height: 36px; background: var(--night); color: #fff;
+  box-shadow: inset 0 -3px 0 var(--accent); border-radius: 2px; }
+.v-book .label:not(.is-done)::before { width: 36px; height: 36px; background: var(--accent); color: var(--night); box-shadow: inset 0 -3px 0 var(--brand); }
+.v-book .label:not(.is-done) .muted { margin-left: auto; background: transparent; border-color: rgba(255,255,255,.28); color: var(--on-night-2); }
+@media (max-width: 759px) { .v-book .block:has(> .label:not(.is-done)) { margin-top: 12px; } .v-book .label:not(.is-done) { margin-bottom: 6px; } }
+@media (min-width: 900px) { .v-book .block:has(> .label:not(.is-done)) { margin-top: 10px; } .v-book .label:not(.is-done) { margin-bottom: 4px; } }
+
+/* P5-03 Botón "Continuar" con flecha en casillero, como la flecha de las tarjetas del Panel; barra un poco más baja
+   en el celular (tapaba casi entera la 4ª fila) */
+.v-book .dock .btn { gap: 10px; padding-right: 6px; }
+.v-book .dock .dock-go { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 2px; background: var(--night); color: var(--accent); }
+@media (max-width: 899px) { .v-book .dock { padding-block: 8px; } .v-book .dock .btn { min-height: 46px; height: 46px; } }
+@media (max-width: 420px) { .v-book .dock strong { font-size: 22px; } .v-book .dock .btn { gap: 8px; padding-right: 5px; } .v-book .dock .dock-go { width: 26px; height: 26px; } } /* con la flecha, "LUN 09:30 · JUE 11:00" sigue en un renglón a 390 */
+@media (max-width: 340px) { .v-book .dock .btn { padding-left: 10px; gap: 6px; letter-spacing: .01em; } .v-book .dock .dock-go { width: 22px; height: 22px; } .v-book .dock strong { font-size: 21px; } }
+
+/* P5-04 Días de la semana alineados con el resto a 320/360 (salían 4 px por cada lado) y sin la base gris de "botón";
+   el no elegido queda como casillero de borde fino, igual que los del Panel */
+@media (max-width: 380px) { .v-book .days { margin-inline: 0; gap: 4px; } }
+.v-book .day:not(.on) { box-shadow: none; border-color: var(--line-2); }
+
+/* P5-05 Movimiento reducido: el cambio de "elegido" en días, horarios y canchas es instantáneo (sin la ola de la grilla:
+   ya se saltea en Book.tsx; acá se apaga también el fundido de color) */
+@media (prefers-reduced-motion: reduce) { .v-book .day, .v-book .slot, .v-book .time-day, .v-book .chip, .v-book .seg button, .v-book .dock .dock-go { transition: none !important; } }
+
+/* P5-06 Limpieza: se sacaron reglas que ya no hacían nada porque una pasada posterior las pisaba
+   (P1-01 .muted, P1-02 tamaño de la hora elegida, colores de ocupado de P1-03 y P3-04, color del antetítulo de P2-02,
+   alto y números de escritorio de P2-05). La pantalla se ve igual; es para que se lea qué bloque manda */

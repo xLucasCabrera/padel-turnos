@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, Lock, Plus } from 'lucide-react'
+import { Check, ChevronRight, Lock, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 
@@ -175,7 +175,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
           <small>{courtName} · todas las semanas</small>
         </div>
         <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ready}>
-          Continuar
+          Continuar<span className="dock-go" aria-hidden><ChevronRight size={20} strokeWidth={3} /></span>
         </button>
       </div>
 

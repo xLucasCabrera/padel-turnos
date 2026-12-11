@@ -79,9 +79,8 @@
 /* P3-04 Selector de semana de la cabecera: flechas en casilleros rectos separados por filete, como el resto del panel */
 .admin .admin-bar .week-nav { padding: 0; border-radius: 2px; gap: 0; }
 .admin .admin-bar .week-nav > .icon-btn { width: 48px; height: 48px; border-radius: 0 !important; flex: none; }
-.admin .admin-bar .week-nav > .icon-btn:first-child { border-right: 1px solid rgba(255,255,255,.18); }
+.admin .admin-bar .week-nav > .icon-btn:first-child { border-right: 1px solid rgba(255,255,255,.18); color: var(--accent); }
 .admin .admin-bar .week-nav > .icon-btn:last-child { border-left: 1px solid rgba(255,255,255,.18); color: var(--accent); }
-.admin .admin-bar .week-nav > .icon-btn:first-child { color: var(--accent); }
 .admin .admin-bar .week-pick { border-radius: 0; }
 .admin .admin-bar .week-pick strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 20px; }
 
@@ -107,7 +106,7 @@
 .admin .group-badges .badge.ok { border: 1.5px solid var(--brand); color: var(--brand); }
 .admin .group-badges .badge.free { border: 1.5px dashed var(--line-2); color: var(--ink-2); }
 
-/* P4-03 Agenda: "vencido, lo debe el titular" en su propio renglón como sello rojo (AdminOps.tsx); la fila baja de 4 a 3 renglones */
+/* P4-03 Agenda: "vencido, lo debe el titular" en su propio renglón como sello rojo (AdminOps.tsx); P5-02 lo pasa a todo el ancho */
 .admin .agenda-item .due-tag { display: inline-block; margin-top: 5px; padding: 3px 8px; border-radius: 2px; background: var(--due-bg); box-shadow: inset 4px 0 0 var(--due); padding-left: 11px; color: var(--due-ink); font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; line-height: 1.15; }
 .admin .agenda-item .pname { display: flex; flex-direction: column; align-items: flex-start; }
 
@@ -127,3 +126,38 @@
 .admin .kpis .kpi .kpi-ico { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--brand); border-radius: 2px; color: var(--brand); }
 @media (max-width: 359px) { .admin .kpis .kpi .kpi-ico { width: 26px; height: 26px; top: 10px; right: 10px; } }
 @media (min-width: 720px) { .admin .kpis .kpi .kpi-ico { display: none; } } /* en escritorio las celdas son una fila y el ícono pisaba la etiqueta */
+
+/* P5-01 Etiquetas de los números chicas como las de Reservar ("HASTA 09:30", "CANCHA"): mayúscula condensada
+   con aire entre letras, en vez de letra de cuerpo. Las dos pantallas leen igual sus rótulos */
+.admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) > small { font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.15;
+  text-transform: uppercase; letter-spacing: .02em; color: var(--ink-2); }
+.admin .kpis .kpi-main > small.muted { font-family: var(--display); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+
+/* P5-02 Agenda: el sello "VENCIDO, LO DEBE EL TITULAR" usa todo el ancho debajo del nombre (antes, columna angosta
+   entre la hora y los puntitos de pago y quedaba en 2 renglones). Hora y puntitos siguen arriba */
+.admin .agenda-item:has(.due-tag) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
+.admin .agenda-item:has(.due-tag) > .pname { display: contents; }
+.admin .agenda-item:has(.due-tag) > .time { grid-column: 1; grid-row: 1 / 3; }
+.admin .agenda-item:has(.due-tag) > .pname > strong { grid-column: 2; grid-row: 1; }
+.admin .agenda-item:has(.due-tag) > .pname > small { grid-column: 2; grid-row: 2; }
+.admin .agenda-item:has(.due-tag) > :last-child { grid-column: 3; grid-row: 1 / 3; }
+.admin .agenda-item:has(.due-tag) .due-tag { grid-column: 2 / 4; grid-row: 3; justify-self: start; margin-top: 7px; }
+@media (max-width: 359px) { /* a 320 la columna del nombre quedaba tan angosta que cortaba palabras: los puntitos bajan */
+  .admin .agenda-item:has(.due-tag) > .pname > strong, .admin .agenda-item:has(.due-tag) > .pname > small { grid-column: 2 / 4; }
+  .admin .agenda-item:has(.due-tag) > :last-child { grid-column: 2 / 4; grid-row: 3; justify-self: start; margin-top: 6px; }
+  .admin .agenda-item:has(.due-tag) .due-tag { grid-row: 4; } }
+
+/* P5-03 Rótulos de los cuerpos abiertos como los pasos de Reservar ("1 CANCHA"): mayúscula condensada en tinta
+   (Precio del turno, Plazo para pagar, Si a la hora límite…, Efectivo contado, Cobros del día, Grupo, Período) */
+.admin .acc-body .field > span, .admin .acc-body .policy legend, .admin .acc-body .cash-h {
+  font-family: var(--display); font-weight: 800; font-size: 16px; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
+.admin .acc-body .filter-row .field > span { font-size: 14px; color: var(--ink-2); }
+.admin .acc-body .cash-h { padding-bottom: 6px; border-bottom: 2px solid var(--night); }
+
+/* P5-04 Íconos de las tarjetas cerradas en verde marca, igual que los de los números de arriba (P4-06) y el
+   filete de "libre" de Reservar: un solo idioma de ícono en el panel. Quién debe sigue en rojo */
+.admin .acc:not(.bad):not(.open) .acc-icon { color: var(--brand); }
+
+/* P5-05 Movimientos: el resumen "Cobrado · Mercado Pago · Efectivo" en mayúscula condensada chica, como
+   los rótulos de Caja del día; ocupa menos y se lee como marcador */
+.admin .moves-sum small { font-family: var(--display); font-weight: 700; font-size: 14px; line-height: 1.3; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
