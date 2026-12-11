@@ -828,3 +828,44 @@ a.btn, a.icon-btn { -webkit-touch-callout: none; }
 @media (max-width: 559px) { .plist li:not(.paid) { flex-wrap: wrap; } .plist li:not(.paid) .row-actions { width: 100%; padding-left: 54px; } .plist li:not(.paid) .row-actions .btn { flex: 1; } }
 @media (max-width: 899px) { .kpi:not(.kpi-main) strong { font-size: clamp(20px, 6.2vw, 30px); } }
 .plist .row-actions .btn { white-space: nowrap; }
+
+/* ═════════ Tanda 1 del informe de las 3 pasadas ═════════ */
+/* Aviso: abajo, sobre la barra, en negro con filete lima (antes quedaba negro sobre la cabecera negra) */
+.toast { top: auto; bottom: calc(84px + var(--safe-b)); width: max-content; border-radius: var(--r-m); background: var(--night); border-left: 4px solid var(--accent); transform: translate(-50%, 24px); text-align: left; }
+.toast.show { transform: translate(-50%, 0); }
+@media (min-width: 900px) { .toast { bottom: 32px; } }
+/* Historia de la portada: la cancha sale del alto libre (antes se cortaba en notebooks y celulares bajos) */
+.story-text { height: 2.2em; }
+.story-stage { min-height: 0; }
+.story-court { height: min(100%, 600px); width: auto; max-width: 62vw; }
+@media (min-width: 900px) { .story { padding-bottom: 40px; } }
+.flap-tile { will-change: auto; }
+/* Celular: cabeceras más bajas, el logo se va con el scroll */
+@media (max-width: 899px) {
+  .app:not(.v-home) .topbar { position: static; padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+  .app:not(.v-home) .brand-logo { height: 32px; }
+  .view-head { padding: 10px 18px 14px 26px; }
+  .view-head .view-title { font-size: clamp(30px, 9.5vw, 40px); }
+  .view-head .code-strip { margin-top: 8px; }
+  .admin-bar { padding-top: 10px; padding-bottom: 12px; }
+  .acc-body .agenda-day h3 { top: 0; }
+}
+
+/* ───────────── Tanda 2: plata y deudas ───────────── */
+.money-input { display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); border-radius: 3px; background: #fff; padding-left: 12px; font-weight: 600; }
+.money-input:focus-within { border-color: var(--night); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent); }
+.money-input > span { color: var(--muted); }
+.money-input input, .field .money-input input { border: 0 !important; box-shadow: none !important; outline: none; background: none; padding-left: 0; flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.money-input:has([aria-invalid="true"]) { border-color: var(--due); }
+.debtors.busy { pointer-events: none; }
+.debtors > li.collected { background: color-mix(in oklab, var(--accent) 16%, white) !important; transition: background .2s; }
+.debtors > li.collected .owe { text-decoration: line-through; color: var(--muted); }
+.collected-msg { width: 100%; margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-weight: 700; color: var(--brand); min-height: 44px; }
+@media (min-width: 700px) { .collected-msg { width: auto; } }
+.week-nav .icon-btn:disabled { opacity: .3; }
+.code { white-space: nowrap; }
+@media (max-width: 340px) { .code-strip .code { font-size: 22px; letter-spacing: .08em; } }
+/* Pantallas bajas: el cartel "en vivo" no puede pisar el botón de la portada */
+@media (max-height: 600px) and (max-width: 899px) { .bug { display: none; } }
+.plist { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 380px) { .plist li:not(.paid) .row-actions { flex-wrap: wrap; padding-left: 0; } .plist .row-actions .btn { padding-inline: 10px; } }

@@ -156,12 +156,12 @@ export default function Home({ go }: { go: (v: View) => void }) {
           <li className="step">
             <span className="step-n">1</span>
             <h3>Elegí día y hora</h3>
-            <p>Uno o varios días por semana, siempre a la misma hora. Queda reservado para tu grupo.</p>
+            <p>Uno o varios días por semana, cada uno con su horario. Queda reservado para tu grupo.</p>
           </li>
           <li className="step">
             <span className="step-n">2</span>
-            <h3>Cargá a los cuatro</h3>
-            <p>Cada jugador recibe su propio link de pago por WhatsApp.</p>
+            <h3>Sumá a tu grupo</h3>
+            <p>Te damos un código. Lo pasás por WhatsApp y cada jugador entra con él.</p>
           </li>
           <li className="step">
             <span className="step-n">3</span>
@@ -171,7 +171,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
           <li className="step">
             <span className="step-n">4</span>
             <h3>Se repite solo</h3>
-            <p>Cada semana llegan los cobros nuevos. Ustedes solo se preocupan por jugar.</p>
+            <p>El turno es de ustedes todas las semanas. Cada mes, una sola cuota por jugador.</p>
           </li>
         </ol>
       </section>

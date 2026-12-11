@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, Check, MessageCircle } from 'lucide-react'
-import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, useStore, scheduleText, timeOn, type FixedBooking } from '../store'
+import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { Sheet } from '../ui'
 
 /** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
@@ -37,7 +37,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             aria-invalid={notFound || undefined} aria-describedby={notFound ? 'err-code' : 'hint-code'}
           />
           {notFound
-            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código. Revisalo con tu grupo: son 6 letras y números.</em>
+            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código en este celular. Abrí el link que te pasó tu grupo, o probá con K7P-2QM.</em>
             : <em className="hint" id="hint-code">Te lo pasa quien reservó el turno. Para probar: K7P-2QM.</em>}
         </label>
         <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={code.length < 6}>
@@ -65,7 +65,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
 }
 
 /** Tomar un lugar libre del grupo: nombre y WhatsApp, y queda listo para pagar. */
-export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: () => void }) {
+export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void }) {
   const left = b.players[idx]
   const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
   const [name, setName] = useState('')
@@ -85,7 +85,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
     setDone(true)
   }
   const first = name.trim().split(' ')[0]
-  const msg = `¡Hola ${first}! Ya tenés tu lugar con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Pagá tu lugar (${money(amount)}) acá: ${location.href.split('#')[0]}#pay-${b.code}`
+  const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
 
   return (
     <Sheet open onClose={onClose} title={done ? '¡Estás adentro!' : 'Tomar el lugar'}>
@@ -108,7 +108,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
               aria-invalid={(tried && !normPhone(phone)) || undefined} aria-describedby="hint-phone" />
             {tried && !normPhone(phone)
               ? <em className="field-err" id="hint-phone" role="alert">Poné el número con código de área (10 números).</em>
-              : <em className="hint" id="hint-phone">Ahí te llega el link de pago.</em>}
+              : <em className="hint" id="hint-phone">Para que el club y tu grupo te ubiquen.</em>}
           </label>
           <label className="check">
             <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
@@ -120,9 +120,9 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
         <div className="success">
           <div className="success-check"><Check size={40} strokeWidth={3} /></div>
           <h3>Listo, {first}</h3>
-          <p className="muted">Te mandamos el link de pago a tu WhatsApp. El lugar queda a tu nombre y se confirma cuando pagás.</p>
-          <button className="btn btn-mp btn-lg btn-block" onClick={onPay}>Pagar ahora {money(amount)}</button>
-          <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/549${normPhone(phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Ver el mensaje de WhatsApp</a>
+          <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
+          <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>{fixed ? 'Pagar mi cuota del mes' : `Pagar ahora ${money(amount)}`}</button>
+          <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
           <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
         </div>
       )}

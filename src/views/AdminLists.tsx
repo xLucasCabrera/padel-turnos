@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, monthOverdue, monthDue, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
 
@@ -189,18 +189,15 @@ export function Groups() {
   const [f, setF] = useState<GFilter>('todos')
   const [open, setOpen] = useState<string | null>(null)
 
+  const all = useMemo(() => debtsOf(store), [store])
   const rows = useMemo(() => bookings.map((b) => {
     let debt = 0, collected = 0
     for (const [k, p] of Object.entries(payments)) if (k.startsWith(`${b.id}|`)) collected += paidAmount(p, settings)
-    // Cuotas vencidas de este mes y el anterior
-    const cur = ymOf(iso(new Date()))
-    for (const ym of [addMonths(cur, -1), cur]) {
-      if (!monthOverdue(b, ym, settings)) continue
-      b.players.forEach((_, i) => { debt += monthDue(store, b, ym, i).reduce((t, d) => t + shareOn(settings, d), 0) })
-    }
+    // La misma cuenta que "Quién debe"
+    debt = all.filter((d) => d.bookingId === b.id).reduce((t, d) => t + d.amount, 0)
     const free = openSpots(store, b).reduce((n, o) => n + o.spots.length, 0)
     return { b, debt, collected, free }
-  }), [bookings, payments, settings, store])
+  }), [bookings, payments, settings, store, all])
 
   const nq = norm(q.trim())
   const list = rows.filter(({ b, debt, free }) =>

@@ -4,7 +4,7 @@ import {
   paymentGroups, monthName, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, type FixedBooking, type Payment,
 } from '../store'
-import { Sheet, initials } from '../ui'
+import { MoneyInput, Sheet, initials } from '../ui'
 import { CourtProgress } from '../fx'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
@@ -106,14 +106,14 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   const [time, setTime] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [price, setPrice] = useState(store.settings.pricePerSlot)
+  const [price, setPrice] = useState<number | ''>(store.settings.pricePerSlot)
   const [paid, setPaid] = useState<'no' | Payment['method']>('no')
   const [tried, setTried] = useState(false)
   const t = free.includes(time) ? time : ''
 
   const save = () => {
     setTried(true)
-    if (!t || !name.trim() || !(price > 0)) return
+    if (!t || !name.trim() || price === '' || !(price > 0)) return
     const payment = paid === 'no' ? undefined : { paidAt: new Date().toISOString(), method: paid, amount: price, name: name.trim() }
     actions.addSingle({ courtId: court, date, time: t, name: name.trim(), phone: phone.trim(), price, payment })
     onClose()
@@ -151,7 +151,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
         </label>
         <label className="field">
           <span>Precio</span>
-          <input type="number" inputMode="numeric" min={0} step={1000} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+          <MoneyInput value={price} onChange={setPrice} aria-invalid={(tried && !(Number(price) > 0)) || undefined} />
         </label>
       </div>
       <fieldset className="policy">
@@ -312,7 +312,7 @@ export function Occupancy() {
 export function CashDay() {
   const { bookings, payments, singles, closes, settings } = useStore()
   const [date, setDate] = useState(todayIso())
-  const [counted, setCounted] = useState('')
+  const [counted, setCounted] = useState<number | ''>('')
   const [reopenDay, setReopenDay] = useState('')
   const items = useMemo(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
@@ -368,7 +368,7 @@ export function CashDay() {
           <>
             <label className="field">
               <span>Efectivo contado en la caja</span>
-              <input type="number" inputMode="numeric" min={0} step={100} value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={`Ej: ${money(cash)}`} />
+              <MoneyInput value={counted} onChange={setCounted} placeholder={`Ej: ${cash.toLocaleString('es-AR')}`} />
             </label>
             {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
             <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => { actions.closeCash(date, cash, n); setReopenDay('') }}><Lock size={18} /> Cerrar caja</button>

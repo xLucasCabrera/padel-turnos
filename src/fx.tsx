@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { reduced } from './ui'
 
@@ -10,22 +10,24 @@ const GLYPHS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉ0123456789:'
  */
 export function Flap({ text, size = 'lg', className = '' }: { text: string; size?: 'lg' | 'md' | 'sm'; className?: string }) {
   const root = useRef<HTMLSpanElement>(null)
-  const prev = useRef<string>('')
+  const shown = useRef<string[]>([]) // lo que muestra cada ficha de verdad
   const chars = text.split('')
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = root.current
     if (!el) return
     const tiles = Array.from(el.querySelectorAll<HTMLSpanElement>('.flap-tile'))
-    const first = prev.current === ''
-    prev.current = text
+    const first = shown.current.length === 0
+    const old = first ? chars : shown.current
+    shown.current = chars
     if (reduced()) { tiles.forEach((t, i) => (t.querySelector('b')!.textContent = chars[i])); return }
     // Como un cartel de paletas real: cada ficha avanza en orden por el abecedario hasta la letra nueva
     const tweens = tiles.map((tile, i) => {
       const b = tile.querySelector('b')!
       const target = chars[i]
-      const from = b.textContent ?? ' '
+      const from = old[i] ?? ' '
       if (from === target && !first) return null
+      b.textContent = from // React ya escribió la letra nueva: vuelve la vieja antes de pintar, y gira hasta la nueva
       let k = GLYPHS.indexOf(from); if (k < 0) k = 0
       const steps = first ? 3 + (i % 3) : 3 + Math.floor(Math.random() * 3)
       let n = 0
@@ -42,7 +44,7 @@ export function Flap({ text, size = 'lg', className = '' }: { text: string; size
         onComplete() { b.textContent = target; gsap.set(tile, { rotateX: 0 }) },
       })
     })
-    return () => tweens.forEach((t) => t?.kill())
+    return () => tweens.forEach((t, i) => { if (!t) return; t.kill(); const b = tiles[i]?.querySelector('b'); if (b) b.textContent = chars[i]; gsap.set(tiles[i], { rotateX: 0 }) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text])
 

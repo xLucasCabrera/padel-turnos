@@ -143,3 +143,14 @@ export const initials = (name: string) =>
 
 export const waLink = (phone: string, text: string) =>
   `https://wa.me/549${normPhone(phone) ?? phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
+
+/** Campo de plata: acepta "45.000" o "45000" y siempre muestra los miles. */
+export function MoneyInput({ value, onChange, ...rest }: { value: number | ''; onChange: (n: number | '') => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  return (
+    <span className="money-input">
+      <span aria-hidden>$</span>
+      <input {...rest} type="text" inputMode="numeric" autoComplete="off" value={value === '' ? '' : value.toLocaleString('es-AR')}
+        onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 9); onChange(d ? Number(d) : '') }} />
+    </span>
+  )
+}

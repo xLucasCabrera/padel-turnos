@@ -5,7 +5,7 @@ import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
 import Admin from './views/Admin'
-import { fmtCode } from './store'
+import { actions, cleanCode, fmtCode, unpackGroup } from './store'
 
 export type View = 'home' | 'book' | 'pay' | 'admin'
 const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
@@ -21,7 +21,14 @@ const fromHash = (): { view: View; booking: string | null } => {
   const [raw, ...rest] = location.hash.replace('#', '').split('-')
   const v = raw === 'join' ? 'pay' : raw
   const view = (NAV.some((n) => n.id === v) ? v : 'home') as View
-  return { view, booking: view === 'pay' && rest.length ? rest.join('-') : null }
+  if (view !== 'pay' || !rest.length) return { view, booking: null }
+  // El link puede traer el grupo adentro (#pay-CODIGO~datos): si este celular no lo tiene, lo suma
+  const [ref, packed] = rest.join('-').split('~')
+  if (packed) {
+    const b = unpackGroup(cleanCode(ref), packed)
+    if (b) actions.importBooking(b)
+  }
+  return { view, booking: ref }
 }
 
 export default function App() {
@@ -71,9 +78,12 @@ export default function App() {
     return () => window.removeEventListener('scroll', on)
   }, [view])
 
+  // El aviso se va con su texto puesto (no vacío)
+  const lastToast = useRef<string | null>(null)
+  if (toast) lastToast.current = toast
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 3200)
+    const t = setTimeout(() => setToast(null), 4200)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -108,7 +118,7 @@ export default function App() {
         ))}
       </nav>
 
-      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
+      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast ?? lastToast.current}</div>
     </div>
   )
 }
