@@ -409,14 +409,22 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
     }
     let visible = true
     let cutTimer: number | undefined
+    let firstCut: number | undefined
+    const nextShot = () => {
+      // Sigue cortando aunque se haya bajado un poco; se frena solo cuando la cámara ya pasó a la vista de arriba
+      if (!visible || document.hidden || scrollCam.k > 0.35) return
+      shot = (shot + 1) % SHOTS.length
+      el.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[shot].name, bubbles: true }))
+      if (reduce) renderStill()
+    }
     const startCuts = reduce ? undefined : gsap.delayedCall(3.4, () => {
       introDone = true
-      cutTimer = window.setInterval(() => {
-        if (!visible || scrollCam.k > 0.05) return
-        shot = (shot + 1) % SHOTS.length
-        el.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[shot].name, bubbles: true }))
-      }, 5200)
+      firstCut = window.setTimeout(nextShot, 1400)
+      cutTimer = window.setInterval(nextShot, 4800)
     })
+    // Con "reducir animaciones" (o ahorro de batería en algunos Android) no hay movimiento,
+    // pero igual se cambia de cámara cada tanto con cuadros quietos.
+    if (reduce) cutTimer = window.setInterval(nextShot, 5000)
     el.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[0].name, bubbles: true }))
 
     const placeCamera = (time: number) => {
@@ -470,13 +478,16 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       render()
     }
     shoot()
+    function renderStill() {
+      placeCamera(performance.now())
+      render()
+    }
     if (reduce) {
       ball.position.set(1.2, BALL_R, 4)
+      pos.set(1.2, BALL_R, 4)
       shadow.position.set(1.2, 0.015, 4)
       trail.forEach((t) => (t.visible = false))
-      camera.position.set(12, 15, 16)
-      camera.lookAt(0, 0, 0)
-      render()
+      renderStill()
     } else {
       raf = requestAnimationFrame(loop)
     }
@@ -488,6 +499,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
       gsap.killTweensOf(cam)
       startCuts?.kill()
       clearInterval(cutTimer)
+      clearTimeout(firstCut)
       ctx.revert()
       scene.traverse((o) => {
         const m = o as THREE.Mesh

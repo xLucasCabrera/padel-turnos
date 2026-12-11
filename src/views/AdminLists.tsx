@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRightLeft, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
+import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { COURTS, courtLabel, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, share, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
@@ -16,10 +16,12 @@ const KINDS: { id: Kind | 'todo'; label: string }[] = [
   { id: 'baja', label: 'Bajas' },
   { id: 'reemplazo', label: 'Reemplazos' },
   { id: 'reserva', label: 'Reservas' },
+  { id: 'bloqueo', label: 'Bloqueos' },
+  { id: 'caja', label: 'Caja' },
   { id: 'ajuste', label: 'Ajustes' },
 ]
-const KIND_NAME: Record<Kind, string> = { mp: 'Pago Mercado Pago', efectivo: 'Cobro en efectivo', baja: 'Baja', reemplazo: 'Reemplazo', reserva: 'Reserva', ajuste: 'Ajuste' }
-const ICON: Record<Kind, typeof CreditCard> = { mp: CreditCard, efectivo: Banknote, baja: UserMinus, reemplazo: ArrowRightLeft, reserva: CalendarPlus, ajuste: Settings2 }
+const KIND_NAME: Record<Kind, string> = { mp: 'Pago Mercado Pago', efectivo: 'Cobro en efectivo', baja: 'Baja', reemplazo: 'Reemplazo', reserva: 'Reserva', ajuste: 'Ajuste', bloqueo: 'Bloqueo', caja: 'Cierre de caja' }
+const ICON: Record<Kind, typeof CreditCard> = { mp: CreditCard, efectivo: Banknote, baja: UserMinus, reemplazo: ArrowRightLeft, reserva: CalendarPlus, ajuste: Settings2, bloqueo: Ban, caja: Wallet }
 const PERIODS = [
   { id: '7', label: 'Últimos 7 días', days: 7 },
   { id: '30', label: 'Últimos 30 días', days: 30 },
@@ -32,7 +34,7 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function Movements() {
   const store = useStore()
-  const { bookings, payments, settings, log } = store
+  const { bookings, payments, settings, log, singles } = store
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind | 'todo'>('todo')
   const [group, setGroup] = useState('all')
@@ -53,12 +55,20 @@ export function Movements() {
         text: p.method === 'efectivo' ? `Cobraste en efectivo a ${name}` : `${name} pagó su parte`,
       })
     }
+    for (const x of singles) {
+      if (!x.payment) continue
+      const court = COURTS.find((c) => c.id === x.courtId)!.name
+      moves.push({
+        id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno suelto', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
+        text: x.payment.method === 'efectivo' ? `Cobraste en efectivo a ${x.name}` : `${x.name} pagó su turno`,
+      })
+    }
     for (const e of log) {
       const b = e.bookingId ? byId.get(e.bookingId) : undefined
       moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${b.time}` : undefined })
     }
     return moves.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, settings, log])
+  }, [bookings, payments, settings, log, singles])
 
   const list = useMemo(() => {
     const days = PERIODS.find((x) => x.id === period)!.days

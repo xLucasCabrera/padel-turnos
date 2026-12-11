@@ -1,0 +1,354 @@
+import { useMemo, useState } from 'react'
+import { Ban, Banknote, CalendarPlus, ChevronLeft, ChevronRight, CreditCard, Lock, Trash2, X } from 'lucide-react'
+import {
+  COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
+  slotDate, useStore, type FixedBooking, type Payment,
+} from '../store'
+import { Sheet, initials } from '../ui'
+import { CourtProgress } from '../fx'
+
+const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
+const todayIso = () => iso(new Date())
+
+/* ───────────── Agenda: turnos fijos, sueltos y bloqueos ───────────── */
+export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: string }[] }) {
+  const store = useStore()
+  const { payments, singles, blocks } = store
+  const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
+
+  return (
+    <section data-anim className="agenda" role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda">
+      <div className="agenda-actions">
+        <button className="btn btn-primary" onClick={() => setSheet('single')}><CalendarPlus size={18} /> Turno suelto</button>
+        <button className="btn btn-ghost-dark" onClick={() => setSheet('block')}><Ban size={18} /> Bloquear cancha</button>
+      </div>
+
+      {WEEK_ORDER.map((wd) => {
+        const date = iso(addDays(ws, (wd + 6) % 7))
+        const items = [
+          ...occ.filter((o) => o.date === date).map((o) => ({ t: o.b.time, k: `f${o.b.id}`, el: (
+            <div key={`f${o.b.id}`} className="agenda-item card">
+              <span className="time">{o.b.time}</span>
+              <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo</small></div>
+              <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((_, i) => { const p = playerAt(store, o.b, o.date, i); return p ? initials(p.name) : '?' })} size={40} />
+            </div>
+          ) })),
+          ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
+            <div key={x.id} className="agenda-item card single">
+              <span className="time">{x.time}</span>
+              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {money(x.price)}</small></div>
+              {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
+                <div className="row-actions">
+                  <button className="icon-btn" onClick={() => actions.cancelSingle(x.id)} aria-label={`Cancelar el turno de ${x.name}`}><X size={18} /></button>
+                  <button className="btn btn-sm btn-primary" onClick={() => actions.paySingle(x.id, 'efectivo')}>Cobrar</button>
+                </div>
+              )}
+            </div>
+          ) })),
+          ...blocks.filter((x) => x.date === date).map((x) => ({ t: x.times[0], k: x.id, el: (
+            <div key={x.id} className="agenda-item card blocked">
+              <span className="time"><Lock size={16} /></span>
+              <div className="pname"><strong>{x.reason}</strong><small>{blockText(x).split(' · ')[0].replace(`, ${fmtDay(x.date)}`, '')}</small></div>
+              <button className="icon-btn" onClick={() => actions.removeBlock(x.id)} aria-label={`Quitar el bloqueo: ${x.reason}`}><Trash2 size={18} /></button>
+            </div>
+          ) })),
+        ].sort((a, b) => a.t.localeCompare(b.t))
+        if (!items.length) return null
+        return (
+          <div key={wd} className="agenda-day">
+            <h3>{fmtDay(date)} <span className="muted">· {items.length} {items.length === 1 ? 'turno' : 'turnos'}</span></h3>
+            {items.map((x) => x.el)}
+          </div>
+        )
+      })}
+
+      {sheet === 'single' && <SingleSheet onClose={() => setSheet(null)} />}
+      {sheet === 'block' && <BlockSheet onClose={() => setSheet(null)} />}
+    </section>
+  )
+}
+
+function SingleSheet({ onClose }: { onClose: () => void }) {
+  const store = useStore()
+  const [court, setCourt] = useState(COURTS[0].id)
+  const [date, setDate] = useState(todayIso())
+  const now = new Date()
+  const free = TIMES.filter((t) => !slotAt(store, court, date, t) && slotDate(date, t) > now)
+  const [time, setTime] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [price, setPrice] = useState(store.settings.pricePerSlot)
+  const [paid, setPaid] = useState<'no' | Payment['method']>('no')
+  const [tried, setTried] = useState(false)
+  const t = free.includes(time) ? time : ''
+
+  const save = () => {
+    setTried(true)
+    if (!t || !name.trim() || !(price > 0)) return
+    const payment = paid === 'no' ? undefined : { paidAt: new Date().toISOString(), method: paid, amount: price, name: name.trim() }
+    actions.addSingle({ courtId: court, date, time: t, name: name.trim(), phone: phone.trim(), price, payment })
+    onClose()
+  }
+
+  return (
+    <Sheet open onClose={onClose} title="Turno suelto" footer={
+      <button className="btn btn-primary btn-lg btn-block" onClick={save}><CalendarPlus size={20} /> Guardar turno</button>
+    }>
+      <div className="seg-plain" role="group" aria-label="Cancha">
+        {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={court === c.id} onClick={() => setCourt(c.id)}>{c.name}</button>)}
+      </div>
+      <div className="filter-row">
+        <label className="field">
+          <span>Fecha</span>
+          <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Horario</span>
+          <select value={t} onChange={(e) => setTime(e.target.value)} aria-invalid={(tried && !t) || undefined}>
+            <option value="">{free.length ? 'Elegí' : 'No hay libres'}</option>
+            {free.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </label>
+      </div>
+      {tried && !t && <em className="field-err" role="alert">Elegí un horario libre.</em>}
+      <label className="field">
+        <span>Nombre</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Quién reserva" aria-invalid={(tried && !name.trim()) || undefined} autoComplete="off" />
+      </label>
+      <div className="filter-row">
+        <label className="field">
+          <span>WhatsApp <span className="muted">(opcional)</span></span>
+          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>Precio</span>
+          <input type="number" inputMode="numeric" min={0} step={1000} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+        </label>
+      </div>
+      <fieldset className="policy">
+        <legend>Pago</legend>
+        {([['no', 'A cobrar'], ['efectivo', 'Ya pagó en efectivo'], ['mercadopago', 'Ya pagó por Mercado Pago']] as const).map(([k, label]) => (
+          <label key={k} className={`policy-opt ${paid === k ? 'on' : ''}`}>
+            <input type="radio" name="single-pay" checked={paid === k} onChange={() => setPaid(k)} />
+            <div><strong>{label}</strong></div>
+          </label>
+        ))}
+      </fieldset>
+    </Sheet>
+  )
+}
+
+const REASONS = ['Torneo', 'Mantenimiento', 'Clase', 'Evento']
+function BlockSheet({ onClose }: { onClose: () => void }) {
+  const store = useStore()
+  const [courts, setCourts] = useState<string[]>(COURTS.map((c) => c.id))
+  const [date, setDate] = useState(todayIso())
+  const [from, setFrom] = useState(TIMES[0])
+  const [to, setTo] = useState(TIMES.at(-1)!)
+  const [reason, setReason] = useState(REASONS[0])
+  const [other, setOther] = useState('')
+  const [tried, setTried] = useState(false)
+  const times = TIMES.filter((t) => t >= from && t <= to)
+  const conflicts = courts.flatMap((c) => times.map((t) => slotAt(store, c, date, t)).filter(Boolean))
+  const fixed = [...new Set(conflicts.flatMap((x) => (x!.kind === 'fixed' ? [x!.booking.group] : [])))]
+  const single = conflicts.flatMap((x) => (x!.kind === 'single' ? [x!.single] : []))
+  const why = reason === 'Otro' ? other.trim() : reason
+  const toggle = (id: string) => setCourts((cs) => (cs.includes(id) ? cs.filter((x) => x !== id) : [...cs, id]))
+
+  const save = () => {
+    setTried(true)
+    if (!courts.length || !times.length || !why) return
+    actions.addBlock({ courtIds: COURTS.map((c) => c.id).filter((id) => courts.includes(id)), date, times, reason: why })
+    onClose()
+  }
+
+  return (
+    <Sheet open onClose={onClose} title="Bloquear cancha" footer={
+      <button className="btn btn-primary btn-lg btn-block" onClick={save}><Lock size={20} /> Bloquear</button>
+    }>
+      <div className="field">
+        <span>Canchas</span>
+        <div className="seg-plain" role="group" aria-label="Canchas a bloquear">
+          {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={courts.includes(c.id)} onClick={() => toggle(c.id)}>{c.name}</button>)}
+        </div>
+        {tried && !courts.length && <em className="field-err" role="alert">Elegí al menos una cancha.</em>}
+      </div>
+      <label className="field">
+        <span>Fecha</span>
+        <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      </label>
+      <div className="filter-row">
+        <label className="field">
+          <span>Desde</span>
+          <select value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value) }}>
+            {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>Hasta (último turno)</span>
+          <select value={to} onChange={(e) => setTo(e.target.value)}>
+            {TIMES.filter((t) => t >= from).map((t) => <option key={t} value={t}>{t} a {addMinutes(t, 90)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="field">
+        <span>Motivo</span>
+        <div className="seg-plain" role="group" aria-label="Motivo">
+          {[...REASONS, 'Otro'].map((x) => <button key={x} className="chip" aria-pressed={reason === x} onClick={() => setReason(x)}>{x}</button>)}
+        </div>
+        {reason === 'Otro' && <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={40} placeholder="Escribí el motivo" aria-label="Otro motivo" aria-invalid={(tried && !why) || undefined} />}
+      </div>
+      {(fixed.length > 0 || single.length > 0) && (
+        <div className="note card warn-note" role="status">
+          <div>
+            {fixed.length > 0 && <p><strong>Turnos fijos suspendidos esa fecha:</strong> {fixed.join(', ')}. No se les cobra.</p>}
+            {single.length > 0 && <p><strong>Turnos sueltos en ese horario:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. Avisales o cancelalos.</p>}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+/* ───────────── Ocupación: mapa de calor de las últimas 4 semanas ───────────── */
+export function Occupancy() {
+  const store = useStore()
+  const [court, setCourt] = useState<'all' | string>('all')
+  const data = useMemo(() => {
+    const courts = court === 'all' ? COURTS.map((c) => c.id) : [court]
+    const today = new Date()
+    const cells = new Map<string, { busy: number; total: number }>()
+    for (let d = -27; d <= 0; d++) {
+      const date = iso(addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), d))
+      const wd = fromIso(date).getDay()
+      for (const t of TIMES) for (const c of courts) {
+        const s = slotAt(store, c, date, t)
+        if (s?.kind === 'block') continue
+        const k = `${wd}|${t}`
+        const cell = cells.get(k) ?? { busy: 0, total: 0 }
+        cell.total++
+        if (s) cell.busy++
+        cells.set(k, cell)
+      }
+    }
+    const pct = (wd: number, t: string) => { const c = cells.get(`${wd}|${t}`); return c && c.total ? Math.round((c.busy / c.total) * 100) : 0 }
+    const all = WEEK_ORDER.flatMap((wd) => TIMES.map((t) => ({ wd, t, p: pct(wd, t) })))
+    const busy = [...cells.values()].reduce((n, c) => n + c.busy, 0), total = [...cells.values()].reduce((n, c) => n + c.total, 0)
+    const sorted = [...all].sort((a, b) => b.p - a.p)
+    return { pct, avg: total ? Math.round((busy / total) * 100) : 0, top: sorted[0], weak: sorted.slice(-3).reverse() }
+  }, [store, court])
+
+  return (
+    <section data-anim role="tabpanel" id="panel-ocupacion" aria-labelledby="tab-ocupacion" className="occupancy">
+      <div className="chips" role="group" aria-label="Cancha">
+        <button className="chip" aria-pressed={court === 'all'} onClick={() => setCourt('all')}>Todas</button>
+        {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={court === c.id} onClick={() => setCourt(c.id)}>{c.name}</button>)}
+      </div>
+      <div className="occ-sum">
+        <div className="card"><small>Ocupación promedio</small><strong>{data.avg}%</strong></div>
+        <div className="card"><small>Lo más pedido</small><strong>{WEEKDAYS[data.top.wd]} {data.top.t}</strong></div>
+      </div>
+      <div className="heat card" role="table" aria-label="Ocupación por día y horario, últimas 4 semanas">
+        <div className="heat-row heat-head" role="row">
+          <span role="columnheader" />
+          {WEEK_ORDER.map((wd) => <span key={wd} role="columnheader">{WEEKDAYS[wd]}</span>)}
+        </div>
+        {TIMES.map((t) => (
+          <div key={t} className="heat-row" role="row">
+            <span role="rowheader" className="heat-time">{t}</span>
+            {WEEK_ORDER.map((wd) => {
+              const p = data.pct(wd, t)
+              return (
+                <span key={wd} role="cell" className={`heat-cell ${p >= 55 ? 'hi' : ''}`} style={{ '--p': `${p}%` } as React.CSSProperties} aria-label={`${WEEKDAYS[wd]} ${t}: ${p}%`}>
+                  {p}
+                </span>
+              )
+            })}
+          </div>
+        ))}
+        <div className="heat-legend" aria-hidden><span>0%</span><i /><span>100%</span></div>
+      </div>
+      <p className="hint">
+        Últimas 4 semanas, turnos fijos y sueltos. Los horarios más flojos son <strong>{data.weak.map((x) => `${WEEKDAYS[x.wd]} ${x.t}`).join(', ')}</strong>: ideales para una promo o para clases.
+      </p>
+    </section>
+  )
+}
+
+/* ───────────── Caja del día ───────────── */
+export function CashDay() {
+  const { bookings, payments, singles, closes } = useStore()
+  const [date, setDate] = useState(todayIso())
+  const [counted, setCounted] = useState('')
+  const items = useMemo(() => {
+    const byId = new Map(bookings.map((b) => [b.id, b]))
+    const out: { id: string; at: Date; name: string; what: string; method: Payment['method']; amount: number }[] = []
+    for (const [k, p] of Object.entries(payments)) {
+      const at = new Date(p.paidAt)
+      if (iso(at) !== date) continue
+      const [bid, d] = k.split('|')
+      const b = byId.get(bid)
+      out.push({ id: k, at, name: p.name || 'Jugador', what: b ? `${b.group} · ${fmtDay(d)}` : 'Turno fijo', method: p.method, amount: p.amount ?? 0 })
+    }
+    for (const x of singles) {
+      if (!x.payment || iso(new Date(x.payment.paidAt)) !== date) continue
+      out.push({ id: x.id, at: new Date(x.payment.paidAt), name: x.name, what: `Turno suelto · ${courtName(x.courtId)} ${x.time}`, method: x.payment.method, amount: x.payment.amount ?? x.price })
+    }
+    return out.sort((a, b) => +b.at - +a.at)
+  }, [bookings, payments, singles, date])
+  const cash = items.reduce((n, x) => n + (x.method === 'efectivo' ? x.amount : 0), 0)
+  const mp = items.reduce((n, x) => n + (x.method === 'mercadopago' ? x.amount : 0), 0)
+  const closed = closes.find((c) => c.date === date)
+  const n = Number(counted)
+  const diff = counted === '' ? null : n - cash
+  const isToday = date === todayIso()
+  const move = (k: number) => { const d = iso(addDays(fromIso(date), k)); if (d <= todayIso()) { setDate(d); setCounted('') } }
+  const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+  return (
+    <section data-anim role="tabpanel" id="panel-caja" aria-labelledby="tab-caja" className="cash">
+      <div className="week-nav">
+        <button className="icon-btn" onClick={() => move(-1)} aria-label="Día anterior"><ChevronLeft /></button>
+        <strong aria-live="polite">{isToday ? `Hoy, ${fmtDay(date)}` : fmtDay(date)}</strong>
+        <button className="icon-btn" onClick={() => move(1)} disabled={isToday} aria-label="Día siguiente"><ChevronRight /></button>
+      </div>
+
+      <div className="cash-totals">
+        <div className="card cash-main"><small>Efectivo en caja</small><strong>{money(cash)}</strong></div>
+        <div className="card"><small>Mercado Pago</small><strong>{money(mp)}</strong></div>
+        <div className="card"><small>Total del día</small><strong>{money(cash + mp)}</strong></div>
+      </div>
+
+      <div className="card cash-close">
+        {closed ? (
+          <p className="cash-closed">
+            <Lock size={18} /> Caja cerrada a las {hhmm(new Date(closed.closedAt))}: contaste {money(closed.counted)}
+            {closed.counted === closed.expected ? ', sin diferencia.' : ` (${closed.counted > closed.expected ? 'sobran' : 'faltan'} ${money(Math.abs(closed.counted - closed.expected))}).`}
+          </p>
+        ) : (
+          <>
+            <label className="field">
+              <span>Efectivo contado en la caja</span>
+              <input type="number" inputMode="numeric" min={0} step={100} value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={String(cash)} />
+            </label>
+            {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
+            <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => actions.closeCash(date, cash, n)}><Lock size={18} /> Cerrar caja</button>
+          </>
+        )}
+      </div>
+
+      <h3 className="cash-h">Cobros del día ({items.length})</h3>
+      {items.length === 0 ? <p className="empty">No hubo cobros este día.</p> : (
+        <ul className="card cash-list">
+          {items.map((x) => (
+            <li key={x.id} className={`move k-${x.method === 'efectivo' ? 'efectivo' : 'mp'}`}>
+              <span className="move-icon" aria-hidden>{x.method === 'efectivo' ? <Banknote size={18} /> : <CreditCard size={18} />}</span>
+              <div className="pname"><strong>{x.name}</strong><small>{hhmm(x.at)} · {x.what}</small></div>
+              <strong className="move-amount">{money(x.amount)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

@@ -547,3 +547,48 @@ a.icon-btn.on-dark { color: #fff; }
 .group-stats dd { margin: 0; font-family: var(--display); font-size: 19px; font-weight: 800; }
 .group-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .group-actions .btn { flex: 1 1 auto; }
+
+/* ───────── Panel: agenda con sueltos y bloqueos, ocupación y caja ───────── */
+.agenda-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.agenda-day h3 .muted { font-family: var(--body); font-size: 14px; font-weight: 600; }
+.agenda-item.single { border-left: 4px solid var(--accent); }
+.agenda-item.blocked { background: repeating-linear-gradient(-45deg, #fff 0 10px, var(--tint) 10px 20px); }
+.agenda-item.blocked .time { display: grid; place-items: center; color: var(--ink-2); }
+.agenda-item .paid-chip, .agenda-item .row-actions { margin-left: auto; flex: none; }
+.seg-plain { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.field .seg-plain { margin: 0; }
+.field .seg-plain + input { margin-top: 8px; }
+.warn-note { background: var(--warn-bg); border-color: color-mix(in oklab, var(--warn) 30%, white); color: var(--ink); }
+.warn-note p { margin: 0 0 6px; font-size: 14px; }
+.warn-note p:last-child { margin: 0; }
+.occupancy .chips { margin: 0 0 12px; padding: 0; }
+.occ-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.occ-sum .card { padding: 12px 14px; display: flex; flex-direction: column; }
+.occ-sum small { color: var(--ink-2); font-size: 13px; }
+.occ-sum strong { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.heat { padding: 10px; overflow-x: auto; }
+.heat-row { display: grid; grid-template-columns: 46px repeat(7, minmax(34px, 1fr)); gap: 3px; margin-bottom: 3px; }
+.heat-head span { text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; }
+.heat-time { font-family: var(--display); font-size: 14px; font-weight: 700; display: flex; align-items: center; color: var(--ink-2); }
+.heat-cell { display: grid; place-items: center; height: 32px; border-radius: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--court) var(--p), var(--glass)); color: var(--ink); }
+.heat-cell.hi { color: #fff; }
+.heat-legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px 49px; font-size: 12px; color: var(--ink-2); }
+.heat-legend i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--glass), var(--court)); border: 1px solid var(--line); }
+.cash-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.cash-totals .card { padding: 12px 14px; display: flex; flex-direction: column; }
+.cash-totals small { color: var(--ink-2); font-size: 13px; }
+.cash-totals strong { font-family: var(--display); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cash-main { grid-column: 1 / -1; background: var(--court-deep) !important; color: #fff; border: 0 !important; box-shadow: inset 6px 0 0 var(--accent); }
+.cash-main small { color: var(--on-night-2) !important; }
+.cash-main strong { font-size: 40px !important; }
+.cash-close { padding: 14px; margin-bottom: 16px; }
+.cash-close .field { margin-bottom: 8px; }
+.cash-diff { margin: 0 0 10px; font-weight: 700; }
+.cash-diff.ok { color: var(--ok); } .cash-diff.bad { color: #b3261e; }
+.cash-closed { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; color: var(--court-deep); }
+.cash-closed svg { flex: none; margin-top: 3px; }
+.cash-h { font-family: var(--display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); margin: 0 2px 6px; }
+.cash-list { list-style: none; margin: 0; padding: 4px 14px; }
+.cash-list .move-amount { color: var(--ink); }
+.week-nav .icon-btn:disabled { opacity: .3; cursor: default; }

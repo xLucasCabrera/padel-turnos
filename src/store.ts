@@ -27,7 +27,7 @@ export type Settings = {
 export type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo'; amount?: number; name?: string }
 
 /** Registro de todo lo que pasa (los pagos se registran en `payments`, con fecha, medio, monto y quién pagó). */
-export type LogKind = 'reserva' | 'baja' | 'reemplazo' | 'ajuste'
+export type LogKind = 'reserva' | 'baja' | 'reemplazo' | 'ajuste' | 'bloqueo' | 'caja'
 export type LogEntry = { id: string; at: string; kind: LogKind; text: string; bookingId?: string; date?: string; field?: string }
 type State = {
   bookings: FixedBooking[]
@@ -39,7 +39,16 @@ type State = {
   /** Lugares que el titular liberó para una fecha ("me bajo") y todavía nadie tomó */
   freed: Record<string, true>
   log: LogEntry[]
+  singles: Single[]
+  blocks: Block[]
+  closes: CashClose[]
 }
+/** Turno suelto: una sola fecha, lo paga una persona entera (lo carga recepción). */
+export type Single = { id: string; courtId: string; date: string; time: string; name: string; phone: string; price: number; payment?: Payment; createdAt: string }
+/** Bloqueo: canchas que no se pueden usar una fecha en un rango de horarios (torneo, mantenimiento…). */
+export type Block = { id: string; courtIds: string[]; date: string; times: string[]; reason: string; createdAt: string }
+/** Cierre de caja de un día. */
+export type CashClose = { date: string; expected: number; counted: number; closedAt: string }
 
 export const COURTS = [
   { id: 'c1', name: 'Cancha 1', kind: 'Panorámica' },
@@ -108,7 +117,8 @@ function seed(): State {
   const settings: Settings = { pricePerSlot: 48000, policy: 'keep', deadlineHours: 24 }
   const payments = demoPayments(bookings, settings)
   const freed = demoFreed(bookings[0], payments)
-  return { bookings, payments, settings, seededWeek: iso(startOfWeek()), subs: {}, freed, log: demoLog(bookings, freed) }
+  const blocks = demoBlocks()
+  return { bookings, payments, settings, seededWeek: iso(startOfWeek()), subs: {}, freed, log: demoLog(bookings, freed), singles: demoSingles(bookings, blocks, settings), blocks, closes: [] }
 }
 
 const SEED_IDS = new Set(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
@@ -167,12 +177,73 @@ function demoFreed(b: FixedBooking, payments: State['payments']): State['freed']
 
 /** Fechas del turno en una semana. Un turno nuevo empieza el día que se reservó: no hay deudas de antes. */
 export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
+  return allOccurrencesInWeek(b, weekStart).filter((d) => !blockAt(state?.blocks ?? [], b.courtId, d, b.time))
+}
+/** Incluye las fechas suspendidas por un bloqueo (para avisar en Pagar). */
+export function allOccurrencesInWeek(b: FixedBooking, weekStart: Date) {
   const from = b.createdAt ? iso(new Date(b.createdAt)) : ''
   return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => d >= from)
 }
+export const blockAt = (blocks: Block[], courtId: string, date: string, time: string) =>
+  blocks.find((x) => x.date === date && x.courtIds.includes(courtId) && x.times.includes(time))
+export const singleAt = (singles: Single[], courtId: string, date: string, time: string) =>
+  singles.find((x) => x.date === date && x.courtId === courtId && x.time === time)
+/** Turno fijo que juega esa fecha (respeta desde cuándo existe el turno). */
+export const fixedAt = (bookings: FixedBooking[], courtId: string, date: string, time: string) =>
+  bookings.find((b) => b.courtId === courtId && b.time === time && b.weekdays.includes(fromIso(date).getDay()) && (!b.createdAt || date >= iso(new Date(b.createdAt))))
+/** Qué hay en una cancha, una fecha y un horario. */
+export function slotAt(s: Pick<State, 'bookings' | 'singles' | 'blocks'>, courtId: string, date: string, time: string) {
+  const bl = blockAt(s.blocks, courtId, date, time)
+  if (bl) return { kind: 'block' as const, block: bl }
+  const b = fixedAt(s.bookings, courtId, date, time)
+  if (b) return { kind: 'fixed' as const, booking: b }
+  const x = singleAt(s.singles, courtId, date, time)
+  if (x) return { kind: 'single' as const, single: x }
+  return null
+}
+
+/* ───────────── Ejemplos: turnos sueltos y un bloqueo ───────────── */
+const NAMES = ['Lucía F.', 'Mateo B.', 'Valen R.', 'Joaquín P.', 'Cami S.', 'Facu M.', 'Flor G.', 'Nacho D.', 'Pili A.', 'Tincho L.', 'Juli V.', 'Ramiro T.', 'Belu C.', 'Seba K.', 'Mica O.']
+const WEIGHT: Record<string, number> = { '08:00': .12, '09:30': .16, '11:00': .16, '12:30': .1, '14:00': .07, '15:30': .12, '17:00': .32, '18:30': .55, '20:00': .66, '21:30': .48 }
+const hash = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295 }
+function demoSingles(bookings: FixedBooking[], blocks: Block[], settings: Settings): Single[] {
+  const out: Single[] = []
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  for (let d = -27; d <= 6; d++) {
+    const date = iso(addDays(today, d))
+    const weekend = [0, 6].includes(fromIso(date).getDay())
+    for (const c of COURTS) for (const t of TIMES) {
+      if (fixedAt(bookings, c.id, date, t) || blockAt(blocks, c.id, date, t)) continue
+      const w = WEIGHT[t] + (weekend && t < '17:00' ? 0.18 : 0) - (d > 0 ? 0.12 : 0)
+      const r = hash(`${date}${c.id}${t}`)
+      if (r > w) continue
+      const name = NAMES[Math.floor(hash(`n${date}${c.id}${t}`) * NAMES.length)]
+      const slot = slotDate(date, t)
+      const played = slot <= now
+      const cash = hash(`m${date}${c.id}${t}`) < 0.45
+      // Lo pagado: todo lo ya jugado (en recepción o por Mercado Pago) y parte de lo que viene
+      const paid = played || hash(`p${date}${c.id}${t}`) < 0.5
+      // Cuándo pagó: en recepción un rato antes de jugar, o por Mercado Pago unas horas/días antes (repartido, nunca en el futuro)
+      const wanted = played && cash ? slot.getTime() - 20 * 60_000 : slot.getTime() - (3 + Math.floor(r * 40)) * 3600_000
+      const at = new Date(wanted < now.getTime() ? wanted : now.getTime() - (1 + hash(`t${date}${c.id}${t}`) * 70) * 3600_000)
+      out.push({
+        id: `ds${date}${c.id}${t}`, courtId: c.id, date, time: t, name, phone: '', price: settings.pricePerSlot,
+        payment: paid ? { paidAt: at.toISOString(), method: cash ? 'efectivo' : 'mercadopago', amount: settings.pricePerSlot, name } : undefined,
+        createdAt: new Date(slot.getTime() - 3 * 86400_000).toISOString(),
+      })
+    }
+  }
+  return out
+}
+/** El sábado que viene hay torneo a la tarde en las 3 canchas. */
+function demoBlocks(): Block[] {
+  const sat = iso(addDays(startOfWeek(), 12))
+  return [{ id: 'db1', courtIds: COURTS.map((c) => c.id), date: sat, times: ['17:00', '18:30', '20:00', '21:30'], reason: 'Torneo de verano', createdAt: new Date().toISOString() }]
+}
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'nexo46-demo-v4'
+const KEY = 'nexo46-demo-v5'
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 function load(): State {
@@ -181,10 +252,14 @@ function load(): State {
     if (raw) {
       const s = JSON.parse(raw) as State
       const ok = s && Array.isArray(s.bookings) && s.payments && typeof s.payments === 'object' && s.settings && typeof s.settings.pricePerSlot === 'number'
-      if (ok && s.subs && s.freed && Array.isArray(s.log) && s.bookings.every((b) => b.code)) {
+      if (ok && s.subs && s.freed && Array.isArray(s.log) && Array.isArray(s.singles) && Array.isArray(s.blocks) && Array.isArray(s.closes) && s.bookings.every((b) => b.code)) {
         // Si cambió la semana, se regeneran los pagos de ejemplo (los pagos reales de la demo se conservan)
         const wk = iso(startOfWeek())
-        if (s.seededWeek !== wk) return { ...s, payments: { ...demoPayments(s.bookings, s.settings), ...s.payments }, seededWeek: wk }
+        if (s.seededWeek !== wk) {
+          // Turnos sueltos de ejemplo nuevos para la semana; los cargados en la demo se conservan
+          const singles = [...demoSingles(s.bookings, s.blocks, s.settings), ...s.singles.filter((x) => !x.id.startsWith('ds'))]
+          return { ...s, payments: { ...demoPayments(s.bookings, s.settings), ...s.payments }, singles, seededWeek: wk }
+        }
         return s
       }
     }
@@ -240,6 +315,36 @@ export const actions = {
       set({ ...state, subs: { ...state.subs, [k]: player }, freed, log })
     }
   },
+  addSingle(x: Omit<Single, 'id' | 'createdAt'>) {
+    const ns: Single = { ...x, id: `s${Date.now()}`, createdAt: new Date().toISOString() }
+    const court = COURTS.find((c) => c.id === x.courtId)!.name
+    set({ ...state, singles: [...state.singles, ns], log: addLog({ kind: 'reserva', date: x.date, text: `Turno suelto para ${x.name}: ${court}, ${fmtDay(x.date)} ${x.time}` }) })
+    return ns
+  },
+  paySingle(id: string, method: Payment['method']) {
+    set({ ...state, singles: state.singles.map((x) => (x.id === id ? { ...x, payment: { paidAt: new Date().toISOString(), method, amount: x.price, name: x.name } } : x)) })
+  },
+  cancelSingle(id: string) {
+    const x = state.singles.find((y) => y.id === id)
+    if (!x) return
+    const court = COURTS.find((c) => c.id === x.courtId)!.name
+    set({ ...state, singles: state.singles.filter((y) => y.id !== id), log: addLog({ kind: 'reserva', date: x.date, text: `Se canceló el turno suelto de ${x.name}: ${court}, ${fmtDay(x.date)} ${x.time}` }) })
+  },
+  addBlock(x: Omit<Block, 'id' | 'createdAt'>) {
+    const nb: Block = { ...x, id: `bl${Date.now()}`, createdAt: new Date().toISOString() }
+    set({ ...state, blocks: [...state.blocks, nb], log: addLog({ kind: 'bloqueo', date: x.date, text: `Bloqueo: ${blockText(nb)}` }) })
+  },
+  removeBlock(id: string) {
+    const x = state.blocks.find((y) => y.id === id)
+    if (!x) return
+    set({ ...state, blocks: state.blocks.filter((y) => y.id !== id), log: addLog({ kind: 'bloqueo', date: x.date, text: `Se quitó el bloqueo: ${blockText(x)}` }) })
+  },
+  closeCash(date: string, expected: number, counted: number) {
+    const c: CashClose = { date, expected, counted, closedAt: new Date().toISOString() }
+    const diff = counted - expected
+    set({ ...state, closes: [...state.closes.filter((x) => x.date !== date), c],
+      log: addLog({ kind: 'caja', date, text: `Cierre de caja del ${fmtDay(date)}: efectivo ${money(counted)}${diff ? ` (${diff > 0 ? 'sobran' : 'faltan'} ${money(Math.abs(diff))})` : ', sin diferencia'}` }) })
+  },
   settings(patch: Partial<Settings>) {
     let log = state.log
     for (const [field, value] of Object.entries(patch) as [keyof Settings, never][]) {
@@ -257,6 +362,17 @@ export const actions = {
   reset() {
     set(seed())
   },
+}
+
+export const blockText = (x: Block) => {
+  const courts = x.courtIds.length === COURTS.length ? 'Todas las canchas' : x.courtIds.map((id) => COURTS.find((c) => c.id === id)!.name).join(' y ')
+  const first = x.times[0], last = x.times.at(-1)!
+  return `${courts}, ${fmtDay(x.date)} ${x.times.length > 1 ? `de ${first} a ${addMinutes(last, 90)}` : `a las ${first}`} · ${x.reason}`
+}
+export const addMinutes = (t: string, m: number) => {
+  const [h, mm] = t.split(':').map(Number)
+  const tot = h * 60 + mm + m
+  return `${`${Math.floor(tot / 60) % 24}`.padStart(2, '0')}:${`${tot % 60}`.padStart(2, '0')}`
 }
 
 const SETTING_NAMES: Record<keyof Settings, string> = { pricePerSlot: 'Precio del turno', policy: 'Si no pagan', deadlineHours: 'Plazo para pagar' }

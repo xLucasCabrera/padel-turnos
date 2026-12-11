@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Banknote, ChevronLeft, ChevronRight, MessageCircle, RotateCcw, HelpCircle } from 'lucide-react'
 import {
-  COURTS, POLICIES, WEEK_ORDER, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
+  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
   iso, isOverdue, paidAmount, type UnpaidPolicy,
   playerAt,
 } from '../store'
 import { CountUp, initials, useReveal, waLink } from '../ui'
-import { CourtProgress } from '../fx'
 import { Groups, Movements } from './AdminLists'
+import { Agenda, CashDay, Occupancy } from './AdminOps'
 
-type Tab = 'deben' | 'movimientos' | 'grupos' | 'agenda' | 'ajustes'
-const TABS: Tab[] = ['deben', 'movimientos', 'grupos', 'agenda', 'ajustes']
+type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
+const TABS: Tab[] = ['deben', 'agenda', 'caja', 'movimientos', 'grupos', 'ocupacion', 'ajustes']
+const TAB_LABEL: Record<Tab, string> = { deben: 'Quién debe', agenda: 'Agenda', caja: 'Caja del día', movimientos: 'Movimientos', grupos: 'Grupos', ocupacion: 'Ocupación', ajustes: 'Ajustes' }
 type Debt = { bookingId: string; group: string; date: string; time: string; i: number }
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
@@ -27,7 +28,11 @@ export default function Admin() {
   const data = useMemo(() => {
     const occ = bookings.flatMap((b) => occurrencesInWeek(b, ws).map((date) => ({ b, date, n: paidCount(payments, b, date) })))
     const collected = occ.reduce((s, o) => s + o.b.players.reduce((t, _, i) => t + paidAmount(payments[payKey(o.b.id, o.date, i)], settings), 0), 0)
-    const expected = occ.length * 4 * each
+    // Turnos sueltos de la semana
+    const wEnd = iso(addDays(ws, 6)), wStart = iso(ws)
+    const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd)
+    const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
+    const expected = occ.length * 4 * each + weekSingles.reduce((n, x) => n + x.price, 0)
     // Deuda vencida: fechas cuyo plazo de pago ya pasó, agrupada por jugador
     const map = new Map<string, Debtor>()
     for (const o of occ) {
@@ -42,9 +47,9 @@ export default function Admin() {
     }
     const debtors = [...map.values()].sort((a, b) => b.debts.length - a.debts.length)
     const debtCount = debtors.reduce((n, d) => n + d.debts.length, 0)
-    return { occ, collected, expected, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
+    return { occ, collected: collected + singlesCollected, expected, weekSingles, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings, payments, settings, week, store.subs, store.freed])
+  }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -98,7 +103,7 @@ export default function Admin() {
         {TABS.map((t) => (
           <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1}
             onClick={(e) => { setTab(t); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }) }}>
-            {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'movimientos' ? 'Movimientos' : t === 'grupos' ? `Grupos (${bookings.length})` : t === 'agenda' ? 'Agenda' : 'Ajustes'}
+            {t === 'deben' ? `Quién debe (${data.debtors.length})` : t === 'grupos' ? `Grupos (${bookings.length})` : TAB_LABEL[t]}
           </button>
         ))}
       </div>
@@ -151,30 +156,9 @@ export default function Admin() {
       {tab === 'movimientos' && <Movements />}
       {tab === 'grupos' && <Groups />}
 
-      {tab === 'agenda' && (
-        <section data-anim className="agenda" role="tabpanel" id="panel-agenda" aria-labelledby="tab-agenda">
-          {WEEK_ORDER.map((wd) => {
-            const date = iso(addDays(ws, (wd + 6) % 7))
-            const items = data.occ.filter((o) => o.date === date).sort((a, b) => a.b.time.localeCompare(b.b.time))
-            if (!items.length) return null
-            return (
-              <div key={wd} className="agenda-day">
-                <h3>{fmtDay(date)}</h3>
-                {items.map((o) => (
-                  <div key={o.b.id} className="agenda-item card">
-                    <span className="time">{o.b.time}</span>
-                    <div className="pname">
-                      <strong>{o.b.group}</strong>
-                      <small>{COURTS.find((c) => c.id === o.b.courtId)!.name}</small>
-                    </div>
-                    <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((_, i) => { const p = playerAt(store, o.b, o.date, i); return p ? initials(p.name) : '?' })} size={40} />
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </section>
-      )}
+      {tab === 'agenda' && <Agenda ws={ws} occ={data.occ} />}
+      {tab === 'caja' && <CashDay />}
+      {tab === 'ocupacion' && <Occupancy />}
 
       {tab === 'ajustes' && (
         <section data-anim className="settings" role="tabpanel" id="panel-ajustes" aria-labelledby="tab-ajustes">
