@@ -15,6 +15,11 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   const store = useStore()
   const { payments, singles, blocks } = store
   const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
+  // Día elegido: hoy si cae en la semana mostrada; si no, toda la semana
+  const days = WEEK_ORDER.map((wd) => iso(addDays(ws, (wd + 6) % 7)))
+  const [pick, setPick] = useState<string>('')
+  const day = pick === 'all' || days.includes(pick) ? pick : days.includes(todayIso()) ? todayIso() : 'all'
+  const countOn = (d: string) => occ.filter((o) => o.date === d).length + singles.filter((x) => x.date === d).length + blocks.filter((x) => x.date === d).length
 
   return (
     <section className="agenda">
@@ -23,14 +28,24 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
         <button className="btn btn-ghost-dark" onClick={() => setSheet('block')}><Ban size={18} /> Bloquear cancha</button>
       </div>
 
+      <div className="agenda-days" role="group" aria-label="Día">
+        <button className="chip" aria-pressed={day === 'all'} onClick={() => setPick('all')}>Semana</button>
+        {days.map((d, i) => (
+          <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => setPick(d)} aria-label={`${fmtDay(d)}, ${countOn(d)} turnos`}>
+            {WEEKDAYS[WEEK_ORDER[i]]} <small>{fromIso(d).getDate()}</small>
+          </button>
+        ))}
+      </div>
+
       {WEEK_ORDER.map((wd) => {
         const date = iso(addDays(ws, (wd + 6) % 7))
+        if (day !== 'all' && day !== date) return null
         const items = [
           ...occ.filter((o) => o.date === date).map((o) => ({ t: o.b.time, k: `f${o.b.id}`, el: (
             <div key={`f${o.b.id}`} className="agenda-item card">
               <span className="time">{o.b.time}</span>
               <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo</small></div>
-              <CourtProgress paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} names={o.b.players.map((_, i) => { const p = playerAt(store, o.b, o.date, i); return p ? initials(p.name) : '?' })} size={40} />
+              <PayDots paid={o.b.players.map((_, i) => !!payments[payKey(o.b.id, o.date, i)])} />
             </div>
           ) })),
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
@@ -53,7 +68,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
             </div>
           ) })),
         ].sort((a, b) => a.t.localeCompare(b.t))
-        if (!items.length) return null
+        if (!items.length) return day === date ? <p key={wd} className="empty">No hay turnos este día.</p> : null
         return (
           <div key={wd} className="agenda-day">
             <h3>{fmtDay(date)} <span className="muted">· {items.length} {items.length === 1 ? 'turno' : 'turnos'}</span></h3>
@@ -65,6 +80,17 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
       {sheet === 'single' && <SingleSheet onClose={() => setSheet(null)} />}
       {sheet === 'block' && <BlockSheet onClose={() => setSheet(null)} />}
     </section>
+  )
+}
+
+/** Cuatro puntos (verde pagó, rojo debe) y el conteo: más liviano que la mini cancha en una lista. */
+function PayDots({ paid }: { paid: boolean[] }) {
+  const n = paid.filter(Boolean).length
+  return (
+    <span className={`pay-dots ${n === 4 ? 'full' : ''}`} aria-label={`${n} de 4 pagaron`}>
+      <span aria-hidden>{paid.map((p, i) => <i key={i} className={p ? 'on' : 'due'} />)}</span>
+      <b>{n}/4</b>
+    </span>
   )
 }
 
@@ -100,7 +126,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
       <div className="filter-row">
         <label className="field">
           <span>Fecha</span>
-          <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && e.target.value >= todayIso() && setDate(e.target.value)} />
         </label>
         <label className="field">
           <span>Horario</span>
@@ -152,6 +178,9 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
   const conflicts = courts.flatMap((c) => times.map((t) => slotAt(store, c, date, t)).filter(Boolean))
   const fixed = [...new Set(conflicts.flatMap((x) => (x!.kind === 'fixed' ? [x!.booking.group] : [])))]
   const single = conflicts.flatMap((x) => (x!.kind === 'single' ? [x!.single] : []))
+  // Pagos ya hechos de esa fecha: quedan a favor y hay que devolverlos o pasarlos a otra fecha
+  const paidFixed = [...new Map(conflicts.flatMap((x) => (x!.kind === 'fixed' ? [x!.booking] : [])).map((b) => [b.id, b])).values()]
+    .reduce((n, b) => n + b.players.filter((_, i) => store.payments[payKey(b.id, date, i)]).length, 0)
   const why = reason === 'Otro' ? other.trim() : reason
   const toggle = (id: string) => setCourts((cs) => (cs.includes(id) ? cs.filter((x) => x !== id) : [...cs, id]))
 
@@ -175,7 +204,7 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
       </div>
       <label className="field">
         <span>Fecha</span>
-        <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <input type="date" value={date} min={todayIso()} onChange={(e) => e.target.value && e.target.value >= todayIso() && setDate(e.target.value)} />
       </label>
       <div className="filter-row">
         <label className="field">
@@ -202,6 +231,7 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
         <div className="note card warn-note" role="status">
           <div>
             {fixed.length > 0 && <p><strong>Turnos fijos suspendidos esa fecha:</strong> {fixed.join(', ')}. No se les cobra.</p>}
+            {paidFixed > 0 && <p><strong>{paidFixed} {paidFixed === 1 ? 'jugador ya pagó' : 'jugadores ya pagaron'} esa fecha.</strong> El pago queda registrado: devolvelo o pasalo a otra fecha.</p>}
             {single.length > 0 && <p><strong>Turnos sueltos en ese horario:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. Avisales o cancelalos.</p>}
           </div>
         </div>
@@ -280,6 +310,7 @@ export function CashDay() {
   const { bookings, payments, singles, closes } = useStore()
   const [date, setDate] = useState(todayIso())
   const [counted, setCounted] = useState('')
+  const [reopenDay, setReopenDay] = useState('')
   const items = useMemo(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
     const out: { id: string; at: Date; name: string; what: string; method: Payment['method']; amount: number }[] = []
@@ -320,11 +351,17 @@ export function CashDay() {
       </div>
 
       <div className="card cash-close">
-        {closed ? (
+        {closed && reopenDay !== date ? (
+          <>
           <p className="cash-closed">
             <Lock size={18} /> Caja cerrada a las {hhmm(new Date(closed.closedAt))}: contaste {money(closed.counted)}
             {closed.counted === closed.expected ? ', sin diferencia.' : ` (${closed.counted > closed.expected ? 'sobran' : 'faltan'} ${money(Math.abs(closed.counted - closed.expected))}).`}
           </p>
+          {cash !== closed.expected && (
+            <p className="cash-diff bad" role="status">Después del cierre entraron cobros en efectivo: ahora hay {money(cash)} registrados.
+              <button className="btn btn-sm btn-ghost-dark" onClick={() => { setReopenDay(date); setCounted('') }}>Volver a cerrar</button></p>
+          )}
+          </>
         ) : (
           <>
             <label className="field">
@@ -332,7 +369,7 @@ export function CashDay() {
               <input type="number" inputMode="numeric" min={0} step={100} value={counted} onChange={(e) => setCounted(e.target.value)} placeholder={String(cash)} />
             </label>
             {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
-            <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => actions.closeCash(date, cash, n)}><Lock size={18} /> Cerrar caja</button>
+            <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => { actions.closeCash(date, cash, n); setReopenDay('') }}><Lock size={18} /> Cerrar caja</button>
           </>
         )}
       </div>

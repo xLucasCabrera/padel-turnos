@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import confetti from 'canvas-confetti'
 import { Check, ChevronLeft, ChevronRight, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
-import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore, isOverdue, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, type FixedBooking, type Settings } from '../store'
+import { COURTS, actions, addDays, iso, fmtDay, money, occurrencesInWeek, allOccurrencesInWeek, blockAt, paidCount, payKey, share, shareOn, startOfWeek, useStore, isOverdue, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, type FixedBooking, type Settings } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot } from './Join'
 import { CourtProgress } from '../fx'
@@ -36,6 +36,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
   const ws = addDays(startOfWeek(), week * 7)
   const dates = occurrencesInWeek(b, ws)
+  const [askFree, setAskFree] = useState<string | null>(null)
+  // Fechas suspendidas por el club (torneo, mantenimiento): se avisan y no se cobran
+  const suspended = allOccurrencesInWeek(b, ws).flatMap((d) => { const x = blockAt(store.blocks, b.courtId, d, b.time); return x ? [{ date: d, reason: x.reason }] : [] })
   const court = COURTS.find((c) => c.id === b.courtId)!
   const copy = () => navigator.clipboard?.writeText(fmtCode(b.code)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) }, () => {})
   const now = new Date()
@@ -61,7 +64,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
       </div>
 
-      {dates.length === 0 && <p className="card occ-empty" data-anim>No hay fechas de este turno en esta semana. Mirá la semana que viene.</p>}
+      {suspended.map((x) => (
+        <p key={x.date} className="card occ-suspended" data-anim role="status"><strong>{fmtDay(x.date)}: suspendido</strong> · {x.reason}. Esa fecha no se juega ni se cobra.</p>
+      ))}
+      {dates.length === 0 && suspended.length === 0 && <p className="card occ-empty" data-anim>No hay fechas de este turno en esta semana. Mirá la semana que viene.</p>}
 
       {dates.map((date) => {
         const n = paidCount(payments, b, date)
@@ -71,7 +77,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
             <div className="occ-head">
               <div>
                 <h2>{fmtDay(date)}</h2>
-                <StatusBadge n={n} overdue={isOverdue(date, b.time, settings)} settings={settings} />
+                <StatusBadge n={n} overdue={isOverdue(date, b.time, settings)} settings={settings} date={date} />
               </div>
               <CourtProgress paid={b.players.map((_, i) => !!payments[payKey(b.id, date, i)])} names={b.players.map((_, i) => { const x = playerAt(store, b, date, i); return x ? initials(x.name) : '' })} size={64} />
             </div>
@@ -99,13 +105,15 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     <span className="avatar" data-i={i}>{initials(who.name) || '?'}</span>
                     <div className="pname">
                       <strong>{who.name || 'Jugador'}{sub && <span className="tag">Reemplazo</span>}</strong>
-                      <small className={paid ? '' : 'due-text'}>{paid ? 'Pagó su parte' : `Debe ${money(share(settings))}`}</small>
+                      <small className={paid ? '' : 'due-text'}>{paid ? 'Pagó su parte' : `Debe ${money(shareOn(settings, date))}`}</small>
                     </div>
                     {paid ? (
                       <span className="paid-chip"><Check size={16} /> Pagó</span>
                     ) : (
                       <div className="row-actions">
-                        {upcoming && <button className="icon-btn" onClick={() => actions.free(b.id, date, i)} aria-label={`${who.name} se baja del ${fmtDay(date)}`} title="Se baja de esta fecha"><UserMinus size={18} /></button>}
+                        {upcoming && (askFree === `${date}|${i}`
+                          ? <button className="btn btn-sm btn-due" autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, date, i); setAskFree(null) }}>¿Se baja? Sí</button>
+                          : <button className="icon-btn" onClick={() => setAskFree(`${date}|${i}`)} aria-label={`${who.name} se baja del ${fmtDay(date)}`} title="Se baja de esta fecha"><UserMinus size={18} /></button>)}
                         <button className="btn btn-primary btn-sm" onClick={() => setTarget({ b, date, idx: i })}>Pagar</button>
                       </div>
                     )}
@@ -117,8 +125,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         )
       })}
 
-      {take && <TakeSpot b={take.b} date={take.date} idx={take.idx} amount={share(settings)} onClose={() => setTake(null)} onPay={() => { setTarget(take); setTake(null) }} />}
-      <Checkout key={target ? payKey(target.b.id, target.date, target.idx) : 'none'} target={target} amount={share(settings)} onClose={() => setTarget(null)} />
+      {take && <TakeSpot b={take.b} date={take.date} idx={take.idx} amount={shareOn(settings, take.date)} onClose={() => setTake(null)} onPay={() => { setTarget(take); setTake(null) }} />}
+      <Checkout key={target ? payKey(target.b.id, target.date, target.idx) : 'none'} target={target} amount={target ? shareOn(settings, target.date) : share(settings)} onClose={() => setTarget(null)} />
     </div>
   )
 }
@@ -185,13 +193,13 @@ export function Checkout({ target, amount, onClose }: { target: Target | null; a
 }
 
 /** Estado de una fecha según los pagos, el plazo y la política del club. */
-function StatusBadge({ n, overdue, settings }: { n: number; overdue: boolean; settings: Settings }) {
+function StatusBadge({ n, overdue, settings, date }: { n: number; overdue: boolean; settings: Settings; date: string }) {
   if (n === 4) return <span className="badge ok">Confirmado</span>
   const falta = 4 - n === 1 ? 'Falta 1' : `Faltan ${4 - n}`
   if (!overdue) return <span className="badge warn">{falta}</span>
   if (settings.policy === 'release') return <span className="badge bad">Liberado: no pagaron a tiempo</span>
   if (settings.policy === 'cover' && n > 0)
-    return <span className="badge warn">Cubren los que pagaron: {money(Math.ceil(((4 - n) * share(settings)) / n))} c/u</span>
+    return <span className="badge warn">Cubren los que pagaron: {money(Math.ceil(((4 - n) * shareOn(settings, date)) / n))} c/u</span>
   return <span className="badge bad">Vencido · {falta.toLowerCase()}</span>
 }
 

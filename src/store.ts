@@ -7,7 +7,8 @@ import { useSyncExternalStore } from 'react'
  * precio del turno / 4. La ocurrencia queda "pagada" cuando pagan los 4.
  */
 
-export type Player = { name: string; phone: string }
+/** `since` y `before`: un reemplazo fijo juega desde esa fecha; antes sigue contando el titular anterior. */
+export type Player = { name: string; phone: string; since?: string; before?: Player }
 export type FixedBooking = {
   id: string
   courtId: string
@@ -23,6 +24,8 @@ export type Settings = {
   pricePerSlot: number
   policy: UnpaidPolicy
   deadlineHours: number
+  /** Desde qué fecha rige cada precio: las fechas ya pasadas conservan el precio que tenían. */
+  priceHistory?: { since: string; price: number }[]
 }
 export type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo'; amount?: number; name?: string }
 
@@ -181,8 +184,8 @@ export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
 }
 /** Incluye las fechas suspendidas por un bloqueo (para avisar en Pagar). */
 export function allOccurrencesInWeek(b: FixedBooking, weekStart: Date) {
-  const from = b.createdAt ? iso(new Date(b.createdAt)) : ''
-  return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => d >= from)
+  const from = b.createdAt ? new Date(b.createdAt).getTime() : 0
+  return WEEK_ORDER.filter((wd) => b.weekdays.includes(wd)).map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => slotDate(d, b.time).getTime() >= from)
 }
 export const blockAt = (blocks: Block[], courtId: string, date: string, time: string) =>
   blocks.find((x) => x.date === date && x.courtIds.includes(courtId) && x.times.includes(time))
@@ -190,7 +193,7 @@ export const singleAt = (singles: Single[], courtId: string, date: string, time:
   singles.find((x) => x.date === date && x.courtId === courtId && x.time === time)
 /** Turno fijo que juega esa fecha (respeta desde cuándo existe el turno). */
 export const fixedAt = (bookings: FixedBooking[], courtId: string, date: string, time: string) =>
-  bookings.find((b) => b.courtId === courtId && b.time === time && b.weekdays.includes(fromIso(date).getDay()) && (!b.createdAt || date >= iso(new Date(b.createdAt))))
+  bookings.find((b) => b.courtId === courtId && b.time === time && b.weekdays.includes(fromIso(date).getDay()) && (!b.createdAt || slotDate(date, time) >= new Date(b.createdAt)))
 /** Qué hay en una cancha, una fecha y un horario. */
 export function slotAt(s: Pick<State, 'bookings' | 'singles' | 'blocks'>, courtId: string, date: string, time: string) {
   const bl = blockAt(s.blocks, courtId, date, time)
@@ -252,13 +255,16 @@ function load(): State {
     if (raw) {
       const s = JSON.parse(raw) as State
       const ok = s && Array.isArray(s.bookings) && s.payments && typeof s.payments === 'object' && s.settings && typeof s.settings.pricePerSlot === 'number'
-      if (ok && s.subs && s.freed && Array.isArray(s.log) && Array.isArray(s.singles) && Array.isArray(s.blocks) && Array.isArray(s.closes) && s.bookings.every((b) => b.code)) {
+      const sane = ok && s.settings.policy in POLICIES && Number.isFinite(s.settings.deadlineHours) && s.bookings.every((b) => Array.isArray(b.players) && b.players.length === 4 && Array.isArray(b.weekdays))
+      if (sane && s.subs && s.freed && Array.isArray(s.log) && Array.isArray(s.singles) && Array.isArray(s.blocks) && Array.isArray(s.closes) && s.bookings.every((b) => b.code)) {
         // Si cambió la semana, se regeneran los pagos de ejemplo (los pagos reales de la demo se conservan)
         const wk = iso(startOfWeek())
         if (s.seededWeek !== wk) {
           // Turnos sueltos de ejemplo nuevos para la semana; los cargados en la demo se conservan
           const singles = [...demoSingles(s.bookings, s.blocks, s.settings), ...s.singles.filter((x) => !x.id.startsWith('ds'))]
-          return { ...s, payments: { ...demoPayments(s.bookings, s.settings), ...s.payments }, singles, seededWeek: wk }
+          // Solo se agregan pagos de ejemplo de semanas nuevas: las que ya pasaron conservan sus deudas reales
+          const fresh = Object.fromEntries(Object.entries(demoPayments(s.bookings, s.settings)).filter(([k]) => !s.seededWeek || k.split('|')[1] >= iso(addDays(fromIso(s.seededWeek), 7))))
+          return { ...s, payments: { ...fresh, ...s.payments }, singles, seededWeek: wk }
         }
         return s
       }
@@ -271,15 +277,28 @@ function set(next: State) {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch {}
   subs.forEach((f) => f())
 }
+const subscribe = (f: () => void) => (subs.add(f), () => { subs.delete(f) })
 export function useStore() {
-  return useSyncExternalStore(
-    (f) => (subs.add(f), () => subs.delete(f)),
-    () => state,
-  )
+  return useSyncExternalStore(subscribe, () => state)
 }
+// Si la demo está abierta en dos pestañas, la otra se actualiza sola
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  state = load()
+  subs.forEach((f) => f())
+})
 
 export const payKey = (bookingId: string, date: string, idx: number) => `${bookingId}|${date}|${idx}`
 export const share = (s: Settings) => Math.round(s.pricePerSlot / 4)
+/** Precio del turno en una fecha concreta (según el historial de precios). */
+export const priceOn = (s: Settings, date: string) => {
+  const h = s.priceHistory
+  if (!h?.length) return s.pricePerSlot
+  let price = h[0].price
+  for (const e of h) if (e.since <= date) price = e.price
+  return price
+}
+export const shareOn = (s: Settings, date: string) => Math.round(priceOn(s, date) / 4)
 
 export const actions = {
   addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>) {
@@ -291,7 +310,7 @@ export const actions = {
   pay(bookingId: string, date: string, idx: number, method: Payment['method'] = 'mercadopago') {
     const b = state.bookings.find((x) => x.id === bookingId)
     const name = b ? playerAt(state, b, date, idx)?.name || b.players[idx].name : ''
-    set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method, amount: share(state.settings), name } } })
+    set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method, amount: shareOn(state.settings, date), name } } })
   },
   /** El titular se baja de una fecha: su lugar queda libre para que lo tome otro con el código. */
   free(bookingId: string, date: string, idx: number) {
@@ -308,7 +327,8 @@ export const actions = {
     const prev = state.bookings.find((x) => x.id === bookingId)?.players[idx].name
     const log = addLog({ kind: 'reemplazo', bookingId, date, text: `${player.name} tomó ${prev ? `el lugar de ${prev}` : 'un lugar libre'} ${fixed ? 'de forma fija' : `el ${fmtDay(date)}`}` })
     if (fixed) {
-      const bookings = state.bookings.map((b) => (b.id === bookingId ? { ...b, players: b.players.map((p, i) => (i === idx ? player : p)) } : b))
+      // Rige desde esta fecha: lo anterior (pagos y deudas) sigue siendo del titular
+      const bookings = state.bookings.map((b) => (b.id === bookingId ? { ...b, players: b.players.map((p, i) => (i === idx ? { ...player, since: date, before: p.name ? p : undefined } : p)) } : b))
       const subs = { ...state.subs }; delete subs[k]
       set({ ...state, bookings, subs, freed, log })
     } else {
@@ -348,6 +368,7 @@ export const actions = {
   settings(patch: Partial<Settings>) {
     let log = state.log
     for (const [field, value] of Object.entries(patch) as [keyof Settings, never][]) {
+      if (field === 'priceHistory') continue
       const before = state.settings[field]
       if (before === value) continue
       // Mientras se escribe el precio se actualiza el mismo registro (no uno por tecla)
@@ -357,7 +378,13 @@ export const actions = {
       const entry = { id: merge ? last!.id : `l${Date.now()}${field}`, at: new Date().toISOString(), kind: 'ajuste' as const, field, text: `${SETTING_NAMES[field]}: ${from} → ${settingText(field, value)}` }
       log = merge ? [...log.slice(0, -1), entry] : [...log, entry]
     }
-    set({ ...state, settings: { ...state.settings, ...patch }, log })
+    const next = { ...state.settings, ...patch }
+    if (patch.pricePerSlot !== undefined && patch.pricePerSlot !== state.settings.pricePerSlot) {
+      const today = iso(new Date())
+      const hist = state.settings.priceHistory?.length ? state.settings.priceHistory : [{ since: '2000-01-01', price: state.settings.pricePerSlot }]
+      next.priceHistory = [...hist.filter((e) => e.since !== today), { since: today, price: patch.pricePerSlot }]
+    }
+    set({ ...state, settings: next, log })
   },
   reset() {
     set(seed())
@@ -375,7 +402,7 @@ export const addMinutes = (t: string, m: number) => {
   return `${`${Math.floor(tot / 60) % 24}`.padStart(2, '0')}:${`${tot % 60}`.padStart(2, '0')}`
 }
 
-const SETTING_NAMES: Record<keyof Settings, string> = { pricePerSlot: 'Precio del turno', policy: 'Si no pagan', deadlineHours: 'Plazo para pagar' }
+const SETTING_NAMES: Record<'pricePerSlot' | 'policy' | 'deadlineHours', string> = { pricePerSlot: 'Precio del turno', policy: 'Si no pagan', deadlineHours: 'Plazo para pagar' }
 const settingText = (f: keyof Settings, v: unknown) =>
   f === 'pricePerSlot' ? money(v as number) : f === 'policy' ? POLICIES[v as UnpaidPolicy].title.toLowerCase() : `${v} h antes`
 function addLog(e: Omit<LogEntry, 'id' | 'at'>): LogEntry[] {
@@ -447,7 +474,9 @@ export const rememberCode = (code: string) => {
 /** Quién ocupa un lugar en una fecha: el reemplazo, nadie (lo liberó el titular) o el titular. */
 export function playerAt(s: Pick<State, 'subs' | 'freed'>, b: FixedBooking, date: string, idx: number): Player | null {
   const k = payKey(b.id, date, idx)
-  return s.subs[k] ?? (s.freed[k] || !b.players[idx].name ? null : b.players[idx])
+  let p: Player | undefined = b.players[idx]
+  while (p?.since && date < p.since && p.before) p = p.before
+  return s.subs[k] ?? (s.freed[k] || !p?.name ? null : p)
 }
 export const isSub = (s: Pick<State, 'subs'>, b: FixedBooking, date: string, idx: number) => !!s.subs[payKey(b.id, date, idx)]
 

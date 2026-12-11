@@ -69,13 +69,19 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     const panel = wrap.current?.querySelector<HTMLElement>('.sheet')
     const first = panel?.querySelector<HTMLElement>('input, select, button:not(.sheet-close)') ?? panel?.querySelector<HTMLElement>('button')
     first?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    const onKey = (e: KeyboardEvent) => {
+      // Un Escape que ya usó otro control (editor interno, select abierto) no cierra la hoja
+      if (e.key !== 'Escape' || e.defaultPrevented || (e.target as HTMLElement)?.tagName === 'SELECT') return
+      close.current()
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
       root?.removeAttribute('inert')
       document.body.style.overflow = ''
-      prev?.focus?.({ preventScroll: true })
+      // Si el botón que abrió la hoja ya no existe (se cobró, se borró), el foco va al título de la vista
+      if (prev?.isConnected) prev.focus({ preventScroll: true })
+      else document.querySelector<HTMLElement>('.view h1, .view h2, main')?.focus?.({ preventScroll: true })
     }
   }, [open])
   if (!open) return null

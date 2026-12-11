@@ -1,13 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, Lock, Plus } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, iso, money, normPhone, share, slotOwner, useStore, type Player } from '../store'
 import { Sheet, initials, reduced, useReveal } from '../ui'
 
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
-  const { bookings, settings } = useStore()
+  const { bookings, settings, singles } = useStore()
   const [court, setCourt] = useState(COURTS[0].id)
   const [days, setDays] = useState<number[]>([1, 4])
   const [time, setTime] = useState<string | null>(null)
@@ -36,9 +36,12 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   }, [court, days.join()])
 
   const slots = useMemo(() => TIMES.map((t) => {
-    const taken = days.length > 0 && days.some((d) => slotOwner(bookings, court, d, t))
+    // Ocupado por otro turno fijo o por un turno suelto ya vendido en ese día y horario
+    const today = iso(new Date())
+    const taken = days.length > 0 && days.some((d) => slotOwner(bookings, court, d, t)
+      || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d))
     return { t, taken }
-  }), [bookings, court, days])
+  }), [bookings, singles, court, days])
 
   const toggleDay = (d: number) => {
     setTime(null)
@@ -205,7 +208,7 @@ function BookSheet(p: {
               <button key={i} type="button" className={`team-spot ${filled ? 'on' : ''} ${edit === i ? 'editing' : ''}`}
                 disabled={i === 0} onClick={() => (pl.name ? setEdit(i) : invite(i))}
                 aria-label={i === 0 ? 'Vos' : pl.name ? `Editar a ${pl.name}` : `Invitar al jugador ${i + 1}`}>
-                <span className="team-dot">{i === 0 ? (initials(me.name) || 'VOS') : pl.name ? initials(pl.name) : <Plus size={18} />}</span>
+                <span className="team-dot">{i === 0 ? (initials(me.name) || <Check size={18} />) : pl.name ? initials(pl.name) : <Plus size={18} />}</span>
                 <span className="team-name">{i === 0 ? 'Vos' : pl.name ? pl.name.split(' ')[0] : 'Invitar'}</span>
               </button>
             )
@@ -232,7 +235,8 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
   const ok = !!name.trim() && !!normPhone(phone)
   const save = () => { setTried(true); if (ok) onSave({ name: name.trim(), phone: normPhone(phone)! }) }
   return (
-    <div className="invite-editor" role="group" aria-label={`Jugador ${n}`}>
+    <div className="invite-editor" role="group" aria-label={`Jugador ${n}`}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
       <div className="player-row">
         <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`} aria-invalid={(tried && !name.trim()) || undefined} autoComplete="off" enterKeyHint="next" />
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" type="tel" inputMode="tel" maxLength={20} aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} autoComplete="off" enterKeyHint="done"

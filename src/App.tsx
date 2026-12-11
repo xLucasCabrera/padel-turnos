@@ -1,5 +1,5 @@
 import logoDark from './assets/logo-dark.webp'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
@@ -33,6 +33,9 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
   const [toast, setToast] = useState<string | null>(null)
+  // Cada pantalla arranca arriba (si no, la portada se abría a mitad de página)
+  const firstView = useRef(true)
+  useLayoutEffect(() => { if (firstView.current) { firstView.current = false; return } window.scrollTo(0, 0) }, [view])
 
   useEffect(() => {
     const on = () => {

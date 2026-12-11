@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { COURTS, courtLabel, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, share, type FixedBooking, type LogKind } from '../store'
+import { COURTS, courtLabel, iso, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
 
@@ -52,7 +52,7 @@ export function Movements() {
       const name = p.name || b.players[+idx]?.name || 'Jugador'
       moves.push({
         id: k, at: new Date(p.paidAt), kind: p.method === 'efectivo' ? 'efectivo' : 'mp', amount: paidAmount(p, settings), bookingId, group: b.group, slot: `${fmtDay(date)} ${b.time}`,
-        text: p.method === 'efectivo' ? `Cobraste en efectivo a ${name}` : `${name} pagó su parte`,
+        text: name,
       })
     }
     for (const x of singles) {
@@ -60,7 +60,7 @@ export function Movements() {
       const court = COURTS.find((c) => c.id === x.courtId)!.name
       moves.push({
         id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno suelto', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
-        text: x.payment.method === 'efectivo' ? `Cobraste en efectivo a ${x.name}` : `${x.name} pagó su turno`,
+        text: x.name,
       })
     }
     for (const e of log) {
@@ -94,8 +94,8 @@ export function Movements() {
   const download = async () => {
     const rows = [['Fecha', 'Hora', 'Tipo', 'Detalle', 'Grupo', 'Turno', 'Monto']]
     for (const m of list) rows.push([m.at.toLocaleDateString('es-AR'), hhmm(m.at), KIND_NAME[m.kind], m.text, m.group, m.slot ?? '', m.amount ? String(m.amount) : ''])
-    const csv = '﻿' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
-    const filename = `nexo46-movimientos-${new Date().toISOString().slice(0, 10)}.csv`
+    const csv = '﻿' + rows.map((r) => r.map((c) => `"${(/^[=+\-@\t\r]/.test(c) ? `'${c}` : c).replace(/"/g, '""')}"`).join(';')).join('\r\n')
+    const filename = `nexo46-movimientos-${iso(new Date())}.csv`
     setNote('')
     // Dentro del visor de Claude, las descargas pasan por su permiso; fuera, un link común
     const claude = (window as unknown as { claude?: { use?: (n: string) => Promise<DownloadsApi | null> } }).claude
@@ -196,7 +196,7 @@ export function Groups() {
     for (let k = -3; k <= 0; k++) {
       for (const ds of occurrencesInWeek(b, addDays(startOfWeek(), k * 7))) {
         if (!isOverdue(ds, b.time, settings)) continue
-        b.players.forEach((_, i) => { if (!payments[payKey(b.id, ds, i)] && playerAt(store, b, ds, i)) debt += share(settings) })
+        b.players.forEach((_, i) => { if (!payments[payKey(b.id, ds, i)] && playerAt(store, b, ds, i)) debt += shareOn(settings, ds) })
       }
     }
     const free = openSpots(store, b).reduce((n, o) => n + o.spots.length, 0)
@@ -233,7 +233,7 @@ export function Groups() {
                 <small>{courtLabel(b)} · {fmtCode(b.code)}</small>
                 <span className="group-badges">
                   {debt > 0 ? <span className="badge bad">Debe {money(debt)}</span> : <span className="badge ok">Al día</span>}
-                  {free > 0 && <span className="badge warn">{free === 1 ? '1 lugar libre' : `${free} lugares libres`}</span>}
+                  {free > 0 && <span className="badge free">{free === 1 ? '1 lugar libre' : `${free} lugares libres`}</span>}
                 </span>
               </div>
               <ChevronDown size={20} className="chev" aria-hidden />
@@ -247,13 +247,13 @@ export function Groups() {
 }
 
 function GroupDetail({ b, collected }: { b: FixedBooking; collected: number }) {
-  const since = b.createdAt ? fromIso(b.createdAt.slice(0, 10)) : null
+  const since = b.createdAt ? fromIso(iso(new Date(b.createdAt))) : null
   return (
     <div className="group-detail">
       <dl className="group-stats">
         <div><dt>Cobrado en total</dt><dd>{money(collected)}</dd></div>
         <div><dt>Cancha</dt><dd>{COURTS.find((c) => c.id === b.courtId)!.name}</dd></div>
-        <div><dt>Desde</dt><dd>{since ? fmtDay(b.createdAt.slice(0, 10)) : 'Grupo de ejemplo'}</dd></div>
+        <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
       </dl>
       <ul className="plist">
         {b.players.map((p, i) => (

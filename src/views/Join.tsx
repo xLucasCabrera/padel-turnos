@@ -99,7 +99,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
           <label className="field">
             <span>Tu nombre</span>
             <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" enterKeyHint="next"
-              aria-invalid={(tried && !name.trim()) || undefined} />
+              aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !name.trim() ? 'err-name' : undefined} />
+            {tried && !name.trim() && <em className="field-err" id="err-name" role="alert">Escribí tu nombre.</em>}
           </label>
           <label className="field">
             <span>Tu WhatsApp</span>

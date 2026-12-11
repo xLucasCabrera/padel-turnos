@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Banknote, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
 import {
-  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, startOfWeek, useStore,
+  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, isOverdue, paidAmount, type UnpaidPolicy,
   playerAt,
 } from '../store'
@@ -17,7 +17,7 @@ export default function Admin() {
   const store = useStore()
   const { bookings, payments, settings } = store
   // Secciones abiertas: se recuerdan en este dispositivo
-  const [openSet, setOpenSet] = useState<Tab[]>(() => { try { return JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]') } catch { return ['deben'] } })
+  const [openSet, setOpenSet] = useState<Tab[]>(() => { try { const v = JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]'); return Array.isArray(v) ? v.filter((x): x is Tab => typeof x === 'string') : ['deben'] } catch { return ['deben'] } })
   const isOpen = (t: Tab) => openSet.includes(t)
   const toggle = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
@@ -33,7 +33,7 @@ export default function Admin() {
     const wEnd = iso(addDays(ws, 6)), wStart = iso(ws)
     const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd)
     const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
-    const expected = occ.length * 4 * each + weekSingles.reduce((n, x) => n + x.price, 0)
+    const expected = occ.reduce((n, o) => n + 4 * shareOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
     // Deuda vencida: fechas cuyo plazo de pago ya pasó, agrupada por jugador
     const map = new Map<string, Debtor>()
     for (const o of occ) {
@@ -48,7 +48,8 @@ export default function Admin() {
     }
     const debtors = [...map.values()].sort((a, b) => b.debts.length - a.debts.length)
     const debtCount = debtors.reduce((n, d) => n + d.debts.length, 0)
-    return { occ, collected: collected + singlesCollected, expected, weekSingles, debtors, debtCount, complete: occ.filter((o) => o.n === 4).length }
+    const debtTotal = debtors.reduce((n, d) => n + d.debts.reduce((t, x) => t + shareOn(settings, x.date), 0), 0)
+    return { occ, collected: collected + singlesCollected, expected, weekSingles, debtors, debtCount, debtTotal, complete: occ.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks])
 
@@ -70,16 +71,17 @@ export default function Admin() {
 
   return (
     <div ref={ref} className="view admin">
-      <header className="view-head" data-anim>
-        <h1 className="view-title">Panel de Nexo 46</h1>
-        <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
+      <header className="admin-bar" data-anim>
+        <div>
+          <h1 className="view-title" tabIndex={-1}>Panel</h1>
+          <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
+        </div>
+        <div className="week-nav compact">
+          <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
+          <strong aria-live="polite">{weekLabel}</strong>
+          <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
+        </div>
       </header>
-
-      <div className="week-nav" data-anim>
-        <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
-        <strong aria-live="polite">{weekLabel}</strong>
-        <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
-      </div>
 
       <div className="kpis" data-anim>
         <div className="kpi kpi-main">
@@ -88,13 +90,13 @@ export default function Admin() {
           <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
-        <div className="kpi">
-          <strong><CountUp value={data.debtCount * each} format={fmtMoney} /></strong>
+        <div className={`kpi ${data.debtTotal ? 'kpi-bad' : ''}`}>
+          <strong><CountUp value={data.debtTotal} format={fmtMoney} /></strong>
           <small>Deuda vencida</small>
         </div>
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.occ.length}</span></strong>
-          <small>Turnos confirmados</small>
+          <small>Turnos fijos confirmados</small>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
@@ -104,14 +106,14 @@ export default function Admin() {
 
       <div className="acc-list">
         <Section id="deben" icon={AlertCircle} title="Quién debe" tone={data.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
-          summary={data.debtors.length ? `${data.debtors.length} ${data.debtors.length === 1 ? 'persona' : 'personas'} · ${money(data.debtCount * each)} vencido` : 'Nadie debe esta semana'}>
+          summary={data.debtors.length ? `${data.debtors.length} ${data.debtors.length === 1 ? 'persona' : 'personas'} · ${money(data.debtTotal)} vencido` : 'Nadie debe esta semana'}>
           {data.debtors.length === 0 ? (
             <p className="empty">Nadie debe nada esta semana.</p>
           ) : (
             <ul className="debtors">
               {data.debtors.map((d) => {
                 const k = `${d.name}|${d.phone}`
-                const total = d.debts.length * each
+                const total = d.debts.reduce((t, x) => t + shareOn(settings, x.date), 0)
                 const fechas = d.debts.map((x) => fmtDay(x.date)).join(', ')
                 return (
                   <li key={k} className="card">
@@ -135,7 +137,7 @@ export default function Admin() {
                         {d.debts.map((x) => (
                           <li key={x.bookingId + x.date}>
                             <span>{x.group} · {fmtDay(x.date)} {x.time}</span>
-                            <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.pay(x.bookingId, x.date, x.i, 'efectivo')}>Cobrar {money(each)}</button>
+                            <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.pay(x.bookingId, x.date, x.i, 'efectivo')}>Cobrar {money(shareOn(settings, x.date))}</button>
                           </li>
                         ))}
                       </ul>
@@ -177,7 +179,7 @@ export default function Admin() {
           <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
-            <PriceInput value={settings.pricePerSlot} />
+            <PriceInput key={settings.pricePerSlot} value={settings.pricePerSlot} />
             <em className="hint">Cada jugador paga {money(each)}. Los pagos ya hechos mantienen su monto.</em>
           </label>
 
@@ -220,11 +222,9 @@ function PriceInput({ value }: { value: number }) {
   return (
     <>
       <input type="number" inputMode="numeric" min={1000} step={1000} value={draft} aria-invalid={!!err} aria-describedby={err ? 'err-price' : undefined}
-        onChange={(e) => {
-          setDraft(e.target.value)
-          const v = Number(e.target.value)
-          if (Number.isFinite(v) && v >= 1000 && v % 4 === 0) actions.settings({ pricePerSlot: v })
-        }} />
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => { if (!err && n !== value) actions.settings({ pricePerSlot: n }) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
       {err && <em className="field-err" id="err-price">{err}</em>}
     </>
   )
