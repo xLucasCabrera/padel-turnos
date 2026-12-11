@@ -113,7 +113,16 @@ export default function Home({ go }: { go: (v: View) => void }) {
             <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
               Reservar turno fijo <ArrowRight size={20} />
             </button>
-            <button className="btn btn-ghost btn-lg" onClick={() => go('pay')}>Ya tengo turno</button>
+            <button
+              className="btn btn-ghost btn-lg"
+              onClick={() => {
+                const el = root.current?.querySelector('.story')
+                const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+                if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: reduce ? 'auto' : 'smooth' })
+              }}
+            >
+              Cómo funciona
+            </button>
           </div>
         </div>
 
