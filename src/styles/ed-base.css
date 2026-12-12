@@ -52,3 +52,15 @@ h1, h2, h3, .view-title, .section-title, .sheet-head h3 { font-weight: 400 !impo
 .topnav button { font-weight: 400; letter-spacing: .04em; }
 
 :focus-visible { outline-color: var(--ed-lime); }
+
+/* ED-B5 · Foto de sección en la cabecera (Clases, Pagar): b/n a la derecha, fundida en el negro; el texto queda arriba */
+:root:root:root:root:root:root .view-head:has(.ed-head-foto) { position: relative; overflow: hidden; min-height: 190px; isolation: isolate; }
+.ed-head-foto { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 62%; pointer-events: none; }
+.ed-head-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: .85;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(transparent, #000 25%, #000 70%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(transparent, #000 25%, #000 70%, transparent); mask-composite: intersect;
+  animation: edHeadFoto .6s cubic-bezier(.2,.8,.2,1) backwards; }
+.view-head:has(.ed-head-foto) > :not(.ed-head-foto) { position: relative; max-width: 30ch; }
+@keyframes edHeadFoto { from { opacity: 0; transform: scale(1.04); } }
+@media (min-width: 900px) { .ed-head-foto { width: 46%; } }
+@media (prefers-reduced-motion: reduce) { .ed-head-foto img { animation: none; } }
