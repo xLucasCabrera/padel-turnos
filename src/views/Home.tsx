@@ -53,6 +53,19 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
     const b = document.getElementById('boot')
     return !heroSeen && b && getComputedStyle(b).visibility !== 'hidden' ? 'hold' : ''
   })
+  /* PR10-01 · Primera ida a Inicio desde otra pestaña. La portada se arma en ese toque y la cancha 3D, que se armaba
+   * ~0,4 s después, trababa la página ~1,1 s justo cuando entraban el texto y el botón (la entrada larga, con demoras de
+   * hasta 0,5 s): el botón y el texto de abajo aparecían ~1,2 s tarde. Ahora en ese caso el texto entra con la cortina
+   * (la entrada corta de .hero-again, la misma de cada vuelta: todo a la vista en ~0,45 s) y la cancha se empieza a armar
+   * recién cuando el texto ya está quieto; mientras tanto se baja su código. La traba queda sobre la portada ya armada. */
+  const [late] = useState(() => !heroSeen && boot === '')
+  const [courtOn, setCourtOn] = useState(() => !late || reduced())
+  useEffect(() => {
+    if (courtOn) return
+    void import('../Court3D') // el código de la cancha llega mientras pasa la cortina
+    const t = window.setTimeout(() => setCourtOn(true), 520)
+    return () => clearTimeout(t)
+  }, [courtOn])
   useEffect(() => {
     const el = root.current
     if (boot !== 'hold' || !el) return
@@ -159,7 +172,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
   const toBook = () => (slot.courtId ? go('book', `${slot.courtId}-${slot.wd}-${slot.time.replace(':', '')}`) : go('book'))
 
   return (
-    <div ref={root} className={`home${again ? ' hero-again' : ''}${boot ? ` p9-${boot}` : ''}`}>
+    <div ref={root} className={`home${again || late ? ' hero-again' : ''}${late ? ' p10-late' : ''}${boot ? ` p9-${boot}` : ''}`}>
       {/* ───────── PORTADA ───────── */}
       <section className="hero pr1-hero">
         <div className="hero-veil" aria-hidden />
@@ -185,7 +198,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
           </div>
         </div>
 
-        <Suspense fallback={<div className="court3d" />}><Court3D scrollTrigger=".hero" /></Suspense>
+        {courtOn ? <Suspense fallback={<div className="court3d" />}><Court3D scrollTrigger=".hero" /></Suspense> : <div className="court3d" />}
         <div className="cut-wipe" aria-hidden />
         <div className="bug" aria-hidden>
           <span className="bug-live"><i /> En vivo</span>

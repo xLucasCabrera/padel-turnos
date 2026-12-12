@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
-import { CodeEntry, TakeSpot, WhoAmI, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
+import { CodeEntry, TakeSpot, WhoAmI, WhoLine, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
 export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string; /** PR9-03 la parte es tuya */ mine?: boolean }
@@ -30,6 +30,14 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
   const [copied, setCopied] = useState(false)
   const [whoTick, setWhoTick] = useState(0) // PR9-03 vuelve a leer quién sos después de elegir
+  const [picking, setPicking] = useState(false) // PR10-03 "No soy Juan": se vuelve a abrir la pregunta
+  const pickedOnce = useRef(false)
+  useEffect(() => { setPicking(false) }, [bookingRef])
+  // PR10-03 · Foco: al abrir la pregunta va a su título; al elegir o cancelar vuelve al acceso "No soy…"
+  useEffect(() => {
+    if (picking) { pickedOnce.current = true; document.getElementById('p9-who-t')?.focus({ preventScroll: true }); return }
+    if (pickedOnce.current) document.querySelector<HTMLElement>('.p10-who-btn')?.focus({ preventScroll: true })
+  }, [picking])
   // PR5-01: la fecha vencida que se está pagando no se va de la lista mientras está la hoja (pinned); la cancha de esa
   // tarjeta queda como estaba (hold) para encenderse a la vista al cerrar; settled: la fecha recién pagada que se confirma
   const [pinned, setPinned] = useState<string | null>(null)
@@ -165,13 +173,19 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const me = loadMe(bookings)
   const iOwn = ownsGroup(b, me)
   // PR9-03 · Quién sos dentro del grupo (por fecha: un reemplazo juega solo algunas). Sin datos guardados, se pregunta una vez.
-  const seat = (d: string) => seatOf(me, (i) => playerAt(store, b, d, i), iOwn)
-  const askWho = !knowsMe(me) && !iOwn && !saidNotIn(b.code)
+  // PR10-03 · "No estoy en la lista" vale aunque tus datos coincidan con alguien del grupo (lo podés deshacer eligiendo tu nombre)
+  const notIn = saidNotIn(b.code)
+  const seat = (d: string) => notIn ? -1 : seatOf(me, (i) => playerAt(store, b, d, i), iOwn)
+  const askWho = !knowsMe(me) && !iOwn && !notIn
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
   const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
   const lateShown = pinned && !late.includes(pinned) && !next.includes(pinned) ? [...late, pinned].sort() : late
   const turns = [...lateShown, ...next]
+  // PR10-03 · Con qué nombre te ve el grupo (el de la primera fecha en que jugás)
+  const myDate = turns.find((d) => seat(d) >= 0)
+  const mySeat = myDate ? seat(myDate) : -1
+  const myName = myDate ? (playerAt(store, b, myDate, mySeat)?.name ?? b.players[mySeat].name ?? null) : null
   const startPay = (t: Target) => {
     setOpenDate(t.date)
     if (late.includes(t.date)) setPinned(t.date)
@@ -211,6 +225,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         </p>
       )}
       {askWho && <WhoAmI b={b} onPick={() => setWhoTick(whoTick + 1)} />}
+      {!askWho && (picking
+        ? <WhoAmI b={b} current={mySeat} onPick={() => { setPicking(false); setWhoTick(whoTick + 1) }} onCancel={() => setPicking(false)} />
+        : <WhoLine name={myName} onChange={() => setPicking(true)} />)}
       <h2 className="turn-title" data-anim>{late.length ? 'Vencidos y próximos turnos' : 'Próximos turnos'}</h2>
 
       {turns.map((d) => {

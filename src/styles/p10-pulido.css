@@ -1,0 +1,33 @@
+/* Pasada 10: pulido (bloques PR10-xx) */
+
+/* PR10-01 Primera ida a Inicio desde otra pestaña (con Home.tsx): el texto entra con la cortina (entrada corta de
+ * .hero-again) y el cartel EN VIVO también termina su barrido antes de que la cancha 3D empiece a armarse (0,52 s): su
+ * barrido no lo hace la tarjeta gráfica, así que si lo agarraba la traba quedaba cortado a medias ~1 s. */
+@media (prefers-reduced-motion: no-preference) {
+  .home.p10-late .pr1-hero .bug { animation-delay: .1s; animation-duration: .36s; }
+}
+
+/* PR10-02 Agenda a 320 px: el turno suelto sin cobrar medía 134 px porque × y COBRAR no entraban al lado del nombre y
+ * bajaban a un renglón propio. Ahora, igual que a 360-390 (PR9-05): hora, nombre y botones en la primera línea; cancha y
+ * monto debajo. Para que entren, en todas las filas de la Agenda la hora va a 19 px con su columna de 42 px (así los
+ * nombres siguen alineados en la misma vertical), los huecos pasan de 12 a 8 px y COBRAR lleva 9 px a los costados.
+ * Los botones siguen midiendo 44 px de alto (× también de ancho). Si se toca × y aparece "¿Cancelar? Sí", que es más
+ * ancho, los botones vuelven a bajar a su renglón mientras dura la pregunta. Un nombre largo se parte entre palabras. */
+@media (max-width: 339px) {
+  .app .admin .agenda-item { gap: 8px; }
+  .app .admin .agenda-item > .time { min-width: 42px; font-size: 19px; }
+  .app .admin .agenda-item.single:has(> .row-actions) {
+    display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "time name act" "time meta meta";
+    column-gap: 8px; row-gap: 2px; align-items: center; padding-block: 8px;
+  }
+  .app .admin .agenda-item.single:has(> .row-actions) > .time { grid-area: time; align-self: start; padding-top: 8px; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname { display: contents; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname > strong { grid-area: name; overflow-wrap: break-word; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname > small { grid-area: meta; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .row-actions { grid-area: act; padding: 0; margin: 0; gap: 6px; }
+  .app .admin .agenda-item.single > .row-actions .btn { padding-inline: 9px; }
+  .app .admin .agenda-item.single.due:has(> .row-actions) { padding-left: 10px; }
+  /* mientras pregunta "¿Cancelar? Sí" */
+  .app .admin .agenda-item.single:has(> .row-actions .confirm-yes) { grid-template-areas: "time name name" "time meta meta" "act act act"; }
+  .app .admin .agenda-item.single:has(> .row-actions .confirm-yes) > .row-actions { justify-content: flex-end; margin-top: 6px; }
+}

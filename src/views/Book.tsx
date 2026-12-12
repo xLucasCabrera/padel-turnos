@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, fmtCode, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
 import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { HouseInput, MeFields, fmtPhone, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -327,17 +328,9 @@ function BookSheet(p: {
           aria-invalid={err(!!p.group.trim())} aria-describedby={err(!!p.group.trim()) ? 'err-group' : undefined} />
         {err(!!p.group.trim()) && <em className="field-err" id="err-group">Poné un nombre para reconocer el turno.</em>}
       </label>
-      <fieldset className="player-row me-row">
-        <legend>Tus datos <span className="muted">· sos el titular del turno</span></legend>
-        <input value={me.name} onChange={(e) => upd(0, 'name', e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
-          aria-label="Tu nombre" aria-invalid={err(!!me.name.trim())} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="name" />
-        <input value={me.phone} onChange={(e) => upd(0, 'phone', e.target.value)} placeholder="Tu WhatsApp" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
-          aria-label="Tu WhatsApp" aria-invalid={err(!!normPhone(me.phone))} aria-describedby={p.tried ? 'err-me' : undefined} autoComplete="tel" />
-        {p.tried && (!me.name.trim() || !normPhone(me.phone)) && (
-          <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>
-        )}
-        <em className="hint">El turno queda a tu nombre. Podés pagarlo entero o pasar el código para que cada uno pague su parte; lo que falte antes de cada fecha lo cubrís vos.</em>
-      </fieldset>
+      {/* PR10-01 · El mismo bloque "Tus datos" que Clases y Tomar el lugar: campos de la casa y el WhatsApp siempre como 11 5555 6666 */}
+      <MeFields name={me.name} phone={me.phone} setName={(v) => upd(0, 'name', v)} setPhone={(v) => upd(0, 'phone', v)} tried={p.tried} sub="sos el titular del turno"
+        hint="El turno queda a tu nombre. Podés pagarlo entero o pasar el código para que cada uno pague su parte; lo que falte antes de cada fecha lo cubrís vos." />
 
       <div className="team">
         <h4 className="label">Tu equipo <span className="muted">· opcional</span></h4>
@@ -368,7 +361,7 @@ function BookSheet(p: {
 
 function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Player; n: number; onSave: (p: Player) => void; onRemove: () => void; onCancel: () => void }) {
   const [name, setName] = useState(player.name)
-  const [phone, setPhone] = useState(player.phone)
+  const [phone, setPhone] = useState(() => fmtPhone(player.phone)) // PR10-02
   const [tried, setTried] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => { nameRef.current?.focus({ preventScroll: false }) }, [])
@@ -377,12 +370,16 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
   return (
     <div className="invite-editor" role="group" aria-label={`Jugador ${n}`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
-      <div className="player-row">
-        <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`} aria-invalid={(tried && !name.trim()) || undefined} autoComplete="off" enterKeyHint="next" />
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" type="tel" inputMode="tel" maxLength={20} aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} autoComplete="off" enterKeyHint="done"
+      {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se ve como 11 5555 6666 */}
+      <span className="p10-inv-t">Jugador {n}</span>
+      <div className="player-row p10-pair">
+        <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`}
+          aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
+        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20}
+          aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="done"
           onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>
-      {tried && !ok && <em className="field-err" role="alert">Nombre y WhatsApp con código de área (10 números).</em>}
+      {tried && !ok && <em className="field-err" id={`err-inv-${n}`} role="alert">Nombre y WhatsApp con código de área (10 números).</em>}
       <div className="invite-actions">
         {player.name ? <button type="button" className="btn btn-link" onClick={onRemove}>Quitar</button> : <button type="button" className="btn btn-link" onClick={onCancel}>Cancelar</button>}
         <button type="button" className="btn btn-primary btn-sm" onClick={save}>Listo</button>

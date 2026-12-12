@@ -10,12 +10,30 @@ const ME = 'nexo46-yo'
 export type Me = { name: string; phone: string }
 /** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
 export const madeHere = (b: FixedBooking) => /^b\d{10,}$/.test(b.id)
-/** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba. */
-const showPhone = (raw: string) => {
+/** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba.
+    PR10-02: es el único formato con que se MUESTRA un WhatsApp en los formularios (se guarda igual que siempre, con normPhone). */
+export const fmtPhone = (raw: string) => {
   const d = normPhone(raw)
   if (!d) return raw
   const a = d.startsWith('11') ? 2 : 3 // código de área: 11 (AMBA) o de 3 cifras (351, 221…)
   return `${d.slice(0, a)} ${d.slice(a, 6)} ${d.slice(6)}`
+}
+const showPhone = fmtPhone
+/** PR10-02 · Mientras escribís: cuando el número ya está completo y escribís al final, se acomoda a "11 5555 6666".
+    Si estás corrigiendo en el medio, no te mueve el cursor. */
+export const typedPhone = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const v = e.target.value
+  return e.target.selectionStart === v.length && normPhone(v) && /^[\d\s+()-]*$/.test(v) ? fmtPhone(v) : v
+}
+
+/** PR10-01 · Campo de la casa: rótulo condensado arriba, campo recto con base marcada (foco lima, error rojo). */
+export function HouseInput({ label, inputRef, ...input }: { label: string; inputRef?: RefObject<HTMLInputElement> } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="p10-f">
+      <span className="p10-l" aria-hidden>{label}</span>
+      <input ref={inputRef} {...input} />
+    </label>
+  )
 }
 export function loadMe(bookings: FixedBooking[] = []): Me {
   try {
@@ -49,29 +67,48 @@ export function seatOf(me: Me, who: (i: number) => { name?: string; phone?: stri
 const notInList = (): string[] => { try { const v = JSON.parse(localStorage.getItem(NOT_IN) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
 export const saidNotIn = (code: string) => notInList().includes(code)
 export const sayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN, JSON.stringify([...new Set([...notInList(), code])].slice(-30))) } catch {} }
+/** PR10-03 · Elegiste tu nombre en ese grupo: deja de valer el "No estoy en la lista". */
+export const unsayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN, JSON.stringify(notInList().filter((c) => c !== code))) } catch {} }
 
-/** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista". */
-export function WhoAmI({ b, onPick }: { b: FixedBooking; onPick: () => void }) {
+/** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista".
+    PR10-03 · También se abre a pedido desde "No soy Juan" (current = tu lugar de ahora, marcado; onCancel = dejarlo como estaba). */
+export function WhoAmI({ b, onPick, current = -1, onCancel }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void }) {
   const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
+  const again = !!onCancel
   return (
-    <section className="p9-who" data-anim aria-labelledby="p9-who-t">
-      <h2 className="p9-who-t" id="p9-who-t">¿Quién sos en {b.group}?</h2>
+    <section className={`p9-who${again ? ' p10-who-again' : ''}`} data-anim={again ? undefined : true} aria-labelledby="p9-who-t">
+      <h2 className="p9-who-t" id="p9-who-t" tabIndex={again ? -1 : undefined}>¿Quién sos en {b.group}?</h2>
       <p className="p9-who-p">Así marcamos tu parte. Queda guardado en este celular.</p>
       <div className="p9-who-chips" role="group" aria-label="Elegí tu nombre">
         {named.map((p) => (
-          <button key={p.i} type="button" className="p9-who-chip" onClick={() => { saveMe({ name: p.name, phone: p.phone ?? '' }); onPick() }}>
+          <button key={p.i} type="button" className="p9-who-chip" aria-pressed={again ? p.i === current : undefined}
+            onClick={() => { saveMe({ name: p.name, phone: p.phone ?? '' }); unsayNotIn(b.code); onPick() }}>
             <span className="p9-who-ini" aria-hidden>{initials(p.name)}</span>{p.name}
           </button>
         ))}
       </div>
-      <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
+      <div className="p10-who-foot">
+        <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
+        {onCancel && <button type="button" className="btn btn-link p10-who-cancel" onClick={onCancel}>Cancelar</button>}
+      </div>
     </section>
+  )
+}
+
+/** PR10-03 · Acceso discreto para cambiar quién sos en Pagar: "Estás como Juan P. · No soy Juan". */
+export function WhoLine({ name, onChange }: { name: string | null; onChange: () => void }) {
+  return (
+    <p className="p10-who-line" data-anim>
+      {name
+        ? <><span>Estás como <strong>{name}</strong></span><button type="button" className="p10-who-btn" onClick={onChange}>No soy {name.split(' ')[0]}</button></>
+        : <><span>No figurás en este grupo</span><button type="button" className="p10-who-btn" onClick={onChange}>Soy del grupo</button></>}
+    </p>
   )
 }
 
 /**
  * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
- * aviso de error). Lo usan Clases y Tomar el lugar.
+ * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
  */
 export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nameRef, phoneRef }: {
   name: string; phone: string; setName: (v: string) => void; setPhone: (v: string) => void; tried: boolean
@@ -79,11 +116,12 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
 }) {
   const badName = tried && !name.trim(), badPhone = tried && !normPhone(phone)
   return (
-    <fieldset className="player-row me-row me-fields">
+    <fieldset className="player-row me-row me-fields p10-pair">
       <legend>Tus datos {sub && <span className="muted">· {sub}</span>}</legend>
-      <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
+      <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía P." maxLength={30} enterKeyHint="next"
         aria-label="Tu nombre" aria-invalid={badName || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="name" />
-      <input ref={phoneRef} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Tu WhatsApp" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+      <HouseInput label="WhatsApp" inputRef={phoneRef} value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))}
+        placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
         aria-label="Tu WhatsApp" aria-invalid={badPhone || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="tel" />
       {(badName || badPhone) && <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>}
       <em className="hint">{hint ?? 'Quedan guardados en este celular para la próxima vez.'}</em>

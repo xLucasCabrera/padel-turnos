@@ -1,0 +1,81 @@
+/* Pasada 10: formularios (bloques PR10-xx) */
+
+/* PR10-01 Campo de la casa, igual en Reservar, Clases, Tomar el lugar y el editor de jugadores.
+   Rótulo condensado arriba (con ficha que se enciende), campo recto blanco con base negra marcada, foco lima,
+   error rojo y la ayuda debajo. Antes: cajas blancas de borde gris fino, sin rótulo (solo el texto de ejemplo). */
+.sheet .p10-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; row-gap: 8px; }
+.sheet .p10-f { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.sheet .p10-l { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 13px;
+  line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; transition: color .16s; }
+.sheet .p10-l::before { content: ''; flex: none; width: 6px; height: 6px; background: var(--line-2); transition: background-color .16s; }
+
+.sheet :is(.field, .p10-f) > input {
+  min-height: 50px; padding: 12px 12px 10px; font-size: 16px; font-weight: 600; color: var(--ink); background: #fff;
+  border: 1px solid var(--line-2); border-bottom-color: var(--night); border-radius: 2px !important;
+  box-shadow: inset 0 -1px 0 var(--night); /* base de 2 px */
+  transition: box-shadow .16s var(--ease-out), border-color .16s;
+}
+.sheet :is(.field, .p10-f) > input::placeholder { color: color-mix(in oklab, var(--ink) 42%, white); font-weight: 500; opacity: 1; }
+@media (hover: hover) { .sheet :is(.field, .p10-f) > input:hover:not(:focus) { border-color: color-mix(in oklab, var(--brand) 45%, white); border-bottom-color: var(--night); } }
+/* Foco: marco negro y base lima de 4 px (el lima solo no contrasta contra el papel; el marco negro sí) */
+.sheet :is(.field, .p10-f) > input:focus, .sheet :is(.field, .p10-f) > input:focus-visible {
+  outline: none; border-color: var(--night) !important; box-shadow: inset 0 -4px 0 var(--accent), 0 0 0 1px var(--night);
+}
+.sheet .p10-f:focus-within .p10-l { color: var(--ink); }
+.sheet .p10-f:focus-within .p10-l::before { background: var(--accent); box-shadow: 0 0 0 1px var(--night); }
+.sheet .field:focus-within > span { color: var(--ink); }
+/* Error: base y marco rojos, rótulo rojo; con foco, la base sigue roja (sabés cuál corregir) */
+.sheet :is(.field, .p10-f) > input[aria-invalid='true'] { border-color: var(--due) !important; box-shadow: inset 0 -3px 0 var(--due);
+  background: color-mix(in oklab, var(--due) 4%, white); }
+.sheet :is(.field, .p10-f) > input[aria-invalid='true']:is(:focus, :focus-visible) { outline: none; box-shadow: inset 0 -4px 0 var(--due), 0 0 0 1px var(--due) !important; }
+.sheet .p10-f:has(> input[aria-invalid='true']) .p10-l { color: var(--due-ink); }
+.sheet .p10-f:has(> input[aria-invalid='true']) .p10-l::before { background: var(--due); box-shadow: none; }
+
+/* PR10-04 Aviso de error y ayuda, debajo y en el mismo orden en todas las hojas: el error en rojo con una regla roja
+   a la izquierda (no depende solo del color), la ayuda en gris, más chica. */
+.sheet .field-err, .v-pay .code-form .field-err {
+  display: flex; gap: 8px; align-items: baseline; margin: 2px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--due-ink);
+}
+.sheet .field-err::before, .v-pay .code-form .field-err::before { content: ''; flex: none; width: 3px; align-self: stretch; background: var(--due); }
+.sheet .field .field-err { margin-top: 2px; }
+.sheet .me-row > .hint, .sheet .invite-editor ~ .hint, .sheet .team > .hint { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.sheet .me-row > .hint { margin-top: 2px; }
+
+/* PR10-05 Editor de un jugador (Tu equipo): recto como el resto, con regla negra arriba y su rótulo "JUGADOR 2". */
+.sheet .invite-editor { border-radius: 2px; border: 1px solid var(--line-2); box-shadow: inset 0 3px 0 var(--night); padding: 14px 12px 10px; }
+.sheet .p10-inv-t { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 3px 8px 2px; background: var(--night); color: var(--accent);
+  font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; line-height: 1.1; }
+.sheet .invite-editor .player-row { margin-bottom: 0; }
+.sheet .invite-editor .field-err { margin-top: 8px; }
+
+/* Lugar justo: a 320 px los dos campos lado a lado siguen entrando (columna de ~136 px) */
+@media (max-width: 340px) {
+  .sheet .p10-pair { column-gap: 8px; }
+  .sheet :is(.field, .p10-f) > input { padding-left: 10px; padding-right: 8px; }
+  .sheet .invite-editor { padding-left: 10px; padding-right: 10px; }
+}
+
+/* PR10-03 Pagar: acceso discreto para cambiar "quién sos". Una línea con regla lima y un botón de texto
+   ("No soy Juan" / "Soy del grupo"); abre la misma pregunta de la pasada 9, con tu nombre marcado y "Cancelar". */
+.v-pay .p10-who-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px;
+  margin: 12px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--accent); font-size: 14px; line-height: 1.3; color: var(--ink-2); }
+.v-pay .p10-who-line strong { color: var(--ink); font-weight: 700; }
+.v-pay .p10-who-btn { min-height: 44px; padding: 0 2px; border: 0; background: none; cursor: pointer; font-family: var(--display); font-weight: 700;
+  font-size: 15px; letter-spacing: .05em; text-transform: uppercase; color: var(--brand-deep); text-decoration: underline; text-decoration-thickness: 2px;
+  text-underline-offset: 4px; text-decoration-color: var(--accent); }
+@media (hover: hover) { .v-pay .p10-who-btn:hover { color: var(--ink); text-decoration-color: var(--ink); } }
+.v-pay .p10-who-btn:focus-visible { outline: 2px solid var(--night); outline-offset: 2px; border-radius: 2px; }
+.v-pay .p10-who-btn:active { transform: translateY(1px); }
+.v-pay .p10-who-foot { display: flex; justify-content: flex-end; gap: 18px; }
+.v-pay .p9-who .p10-who-foot .p9-who-no { display: inline-flex; align-items: center; margin: 4px 0 0; }
+.v-pay .p9-who .p10-who-cancel { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 0; padding: 0 2px; font-size: 14px;
+  color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.v-pay .p9-who .p10-who-cancel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.v-pay .p9-who-t:focus { outline: none; }
+.v-pay .p9-who-t:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.v-pay .p9-who-chip[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in oklab, var(--accent) 18%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .v-pay .p10-who-again { animation: p10-who-in .22s var(--ease-out) both; }
+}
+@keyframes p10-who-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (min-width: 900px) { .v-pay .p10-who-line { justify-content: flex-start; column-gap: 20px; } }
