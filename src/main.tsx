@@ -45,6 +45,8 @@ import './styles/p12-nav.css'
 import './styles/p12-tracking.css'
 import './styles/p13-portada.css'
 import './styles/p13-cancha.css'
+import './styles/p14-reservar.css'
+import './styles/p14-hoja.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

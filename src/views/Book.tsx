@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, fmtCode, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
@@ -52,6 +52,26 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   })
+  // PR14-04 · Llegada desde la portada con horario ya elegido: en celulares bajos (360x780, 390x700) el horario "Elegido"
+  // quedaba tapado por la barra Continuar. Cuando termina de entrar la pantalla, se desliza lo justo para que se vea
+  // arriba de la barra. Si la persona ya tocó o bajó la pantalla, no se mueve nada.
+  useEffect(() => {
+    if (!link?.time) return
+    let touched = false
+    const stop = () => { touched = true }
+    const opts = { passive: true, once: true } as const
+    window.addEventListener('touchstart', stop, opts); window.addEventListener('wheel', stop, opts); window.addEventListener('keydown', stop, { once: true })
+    const y0 = window.scrollY
+    const id = window.setTimeout(() => {
+      if (touched || Math.abs(window.scrollY - y0) > 4) return
+      const slot = document.querySelector<HTMLElement>('.v-book .slot.on')
+      const dock = document.querySelector<HTMLElement>('.v-book .dock.show')
+      if (!slot || !dock) return
+      const gap = slot.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + 16
+      if (gap > 0) window.scrollTo({ top: window.scrollY + gap, behavior: reduced() ? 'auto' : 'smooth' })
+    }, reduced() ? 450 : 650)
+    return () => { window.clearTimeout(id); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); window.removeEventListener('keydown', stop) }
+  }, [link])
   const [same, setSame] = useState(true)
   const [active, setActive] = useState(1)
   const [group, setGroup] = useState('')

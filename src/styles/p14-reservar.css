@@ -1,0 +1,37 @@
+/* Pasada 14: reservar (bloques PR14-xx). Solo celular (hasta 759 px): la compu queda como estaba. */
+
+@media (max-width: 759px) {
+
+  /* PR14-01 Rótulos de paso hechos: de "casilla de formulario" a rótulo de transmisión.
+     La tilde pasa a una ficha chica y recta, el texto baja a condensada espaciada y un filete corre hasta el borde.
+     "90 minutos" deja de ser una cajita blanca y queda como dato al final del filete. El paso pendiente (barra negra
+     con número) no cambia: sigue guiando la vista. */
+  .app .v-book .label.is-done { gap: 10px; align-items: center; font-size: 17px; letter-spacing: .1em; line-height: 1; height: 22px; }
+  .app .v-book .label.is-done::after { content: ''; order: 5; flex: 1 1 auto; min-width: 12px; height: 1px; background: currentColor; opacity: .22; }
+  .app .v-book .label.is-done .step-ok { width: 22px; height: 22px; grid-template-columns: 22px; border-radius: 2px; box-shadow: none; }
+  .app .v-book .label.is-done .step-ok svg { width: 14px; height: 14px; }
+  .app .v-book .label.is-done .muted { order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c); }
+
+  /* PR14-02 Días: una sola tira de programación (siete casillas pegadas, con junta de 1 px) en vez de siete cajitas sueltas.
+     El día elegido es un bloque negro con letra lima y su barra lima abajo; dos días seguidos se leen como un tramo. */
+  .app .v-book .days { gap: 0 !important; margin-inline: 0 !important; border: 1px solid var(--night); border-radius: 2px; background: #fff; overflow: hidden; }
+  .app .v-book .day { border: 0 !important; border-radius: 0 !important; min-height: 50px; box-shadow: inset 1px 0 0 var(--line-2) !important; }
+  .app .v-book .day:first-child { box-shadow: none !important; }
+  .app .v-book .day.on { box-shadow: inset 1px 0 0 rgba(255,255,255,.14), inset 0 -4px 0 var(--accent) !important; }
+  .app .v-book .day.on:first-child { box-shadow: inset 0 -4px 0 var(--accent) !important; }
+  .app .v-book .day:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+
+  /* PR14-03 Grilla de horarios como planilla de cancha: sin la franja verde repetida en las nueve casillas (era lo que
+     más la hacía formulario), filete fino, la hora manda y "hasta 09:30" queda como dato chico.
+     El libre se marca con un punto lima a la derecha (disponible); el elegido sigue negro con lima y el ocupado
+     queda rayado y apagado, sin borde de guiones. */
+  .app .v-book .slots { gap: 6px; }
+  .app .v-book .slot:not(.taken):not(.on) { box-shadow: inset 0 0 0 1px var(--line-2) !important; padding-left: 16px; position: relative; }
+  .app .v-book .slot:not(.taken):not(.on)::after { content: ''; position: absolute; top: 14px; right: 14px; width: 7px; height: 7px; background: var(--brand); border-radius: 1px; }
+  .app .v-book .slot.on { padding-left: 16px; }
+  .app .v-book .slot:not(.taken):not(.on) .slot-s { font-size: 12px; letter-spacing: .1em; color: color-mix(in oklab, var(--ink) 66%, white); }
+  .app .v-book .slot .slot-t { font-variant-numeric: tabular-nums; }
+  .app .v-book .slot.taken { border: 1px solid color-mix(in oklab, var(--ink) 12%, white) !important; padding-left: 16px; }
+  .app .v-book .slot.taken .slot-t { font-size: 24px; }
+  .app .v-book .slot:not(.taken):not(.on):active { box-shadow: inset 0 0 0 2px var(--brand) !important; }
+}

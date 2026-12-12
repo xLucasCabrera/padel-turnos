@@ -1,0 +1,73 @@
+/* Pasada 14: hoja (bloques PR14-xx) */
+
+/* PR14-01 Mini cancha de "Tu equipo" como gráfico de transmisión. Era una plancha verde saturada con bordes blancos
+   gruesos, la red con halo borroso y círculos punteados: se veía de plantilla, distinta al marcador del festejo.
+   Ahora es la misma pieza que el marcador: cancha negra vista desde arriba, regla lima de 3 px arriba, líneas
+   finas, red blanca neta. El lugar vacío es un casillero recto de línea fina con el "+" en lima; el ocupado, la ficha
+   lima con las iniciales y el cuarto apenas encendido. Mismos botones, mismos 44 px de toque. La cancha ya no
+   tiene alto fijo por proporción: a 320 cortaba el nombre de abajo. */
+.sheet .team .team-court {
+  aspect-ratio: auto; background: var(--night); border: 0; outline: 0; border-radius: 2px;
+  box-shadow: inset 0 3px 0 var(--accent), inset 0 0 0 1px rgba(255, 255, 255, .1); padding: 3px 0 0;
+}
+.sheet .team .team-court::before { top: 14px; bottom: 10px; width: 2px; margin-left: -1px; box-shadow: none; background: rgba(255, 255, 255, .9); }
+.sheet .team .team-court::after {
+  left: 12px; right: 12px; height: 1px; margin-top: 1px;
+  background: linear-gradient(90deg, transparent 0 16%, rgba(255, 255, 255, .28) 16% 84%, transparent 84%);
+}
+.sheet .team .team-spot {
+  gap: 7px; margin: 14px 12px 10px; min-height: 72px; padding: 6px 4px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 0;
+  background: var(--night); /* tapa la línea de saque: a 320 cruzaba el nombre */
+  transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+.sheet .team .team-spot:nth-child(-n + 2) { margin-bottom: 6px; }
+.sheet .team .team-spot:nth-child(n + 3) { margin-top: 6px; }
+.sheet .team .team-spot.on { background: color-mix(in srgb, var(--accent) 12%, var(--night)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.sheet .team .team-spot:active:not(:disabled) { background: color-mix(in srgb, #fff 8%, var(--night)); }
+.sheet .team .team-spot.editing { background: color-mix(in srgb, #fff 8%, var(--night)); border-color: var(--accent); }
+.sheet .team .team-dot {
+  width: 40px; height: 40px; border-radius: 2px !important; border: 1px solid rgba(255, 255, 255, .34);
+  color: var(--accent); font-size: 18px;
+}
+.sheet .team .team-spot.on .team-dot { border: 0; background: var(--accent); color: var(--night); }
+.sheet .team .team-name { font-family: var(--display); font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.sheet .team .team-spot:not(.on) .team-name { opacity: 1; color: rgba(255, 255, 255, .74); }
+.sheet .team .team-spot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .sheet .team .team-spot:not(:disabled):hover { border-color: rgba(255, 255, 255, .42); }
+}
+
+/* PR14-02 El pie de la hoja es el zócalo de la transmisión y "Reservar" es EL botón. El pie era blanco con un botón verde
+   oscuro: la acción más importante de la demo parecía un "guardar" de formulario. Ahora el pie es negro con la regla lima,
+   el precio en blanco condensado y "Reservar" lima plano, recto, como "Continuar" de la barra de abajo (misma
+   pieza: lima con el filo verde de la marca).
+   El precio y sus textos son los mismos. Solo en celular/tablet (en la compu el pie ya tiene su diseño). */
+@media (max-width: 899px) {
+  .sheet:has(.book-foot) .sheet-foot { background: var(--night); border-top: 0; box-shadow: inset 0 3px 0 var(--accent), 0 -10px 24px rgba(7, 10, 6, .14); padding-top: 15px; }
+  .sheet .book-foot strong { color: #fff; }
+  .sheet .book-foot strong span { color: var(--accent); font-size: 15px; letter-spacing: .08em; }
+  .sheet .book-foot small { color: rgba(255, 255, 255, .72); }
+  .sheet .book-foot .btn-primary { background: var(--accent); color: var(--night); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--brand) !important; border-radius: 2px; letter-spacing: .06em; }
+  .sheet .book-foot .btn-primary:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+}
+
+/* PR14-03 Festejo "Turno fijo reservado": el código manda y la acción es WhatsApp.
+   - El código en fichas ocupaba la mitad izquierda del zócalo con fichas chicas; ahora las fichas se reparten a todo
+     el ancho y son más altas: se lee como el resultado del partido, no como un dato suelto.
+   - "Pasar el código por WhatsApp" pasa a lima plano y recto (la única acción fuerte, como en la portada).
+   - "Ver mi grupo" deja la caja blanca con borde gris (lo más "formulario" de la pantalla): ahora es un rótulo recto
+     de línea fina negra, condensado, con la flecha en verde de la marca. Sigue midiendo lo mismo. */
+.sheet .moment > .mo-code .mo-code-v { display: flex; width: 100%; gap: 6px; }
+.sheet .moment > .mo-code .mo-code-v .flap-tile { flex: 1 1 0; width: auto; height: 1.18em; }
+.sheet .moment > .mo-code .mo-code-v .flap-tile.gap { flex: 0 0 .36em; }
+@media (max-width: 899px) {
+  .sheet .moment > .mo-code .mo-code-v { font-size: clamp(36px, 12.5vw, 52px); }
+  .sheet .moment > .mo-code .mo-code-v .flap-tile b { font-size: .78em; }
+  .sheet .moment .mo-rest .js-wa { background: var(--accent); color: var(--night); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--brand) !important; border-radius: 2px; letter-spacing: .05em; }
+  .sheet .moment .mo-rest .js-wa:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+  .sheet .moment .mo-rest .js-go-group { background: transparent; border: 1px solid var(--night); border-radius: 2px; letter-spacing: .06em; }
+  .sheet .moment .mo-rest .js-go-group svg { color: var(--brand); }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .sheet .moment > .mo-code .mo-code-v { font-size: clamp(30px, 10vw, 40px); }
+}
