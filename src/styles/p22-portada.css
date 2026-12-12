@@ -1,0 +1,52 @@
+/* Pasada 22: portada (bloques PR22-xx) */
+
+/* PR22-01 Historia en el celular: la cancha de "Cuatro jugadores, cada uno paga su parte" seguía siendo una plancha
+ * verde lisa con borde blanco grueso (en la compu ya era la cancha negra de marcador, PR21-02, aprobada). Ahora el
+ * celular usa la misma: fondo noche con trama fina, filo lima, líneas de cancha en lima tenue, red blanca, casilleros
+ * que se encienden en verde apagado y la ficha de cada jugador en línea fina. Misma animación (la mueve GSAP).
+ * El contador "0/4 pagaron" era una raya lima suelta sobre un número: pasa a zócalo con filete fino, como en la compu. */
+@media (max-width: 759px) {
+  .app.v-home .home .story .story-court {
+    background-color: var(--night) !important;
+    background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .025) 0 1px, transparent 1px 4px);
+    border: 2px solid color-mix(in oklab, var(--accent) 75%, transparent) !important;
+  }
+  .app.v-home .home .story .sq-fill { background-color: color-mix(in oklab, var(--accent) 24%, var(--night)) !important; }
+  .app.v-home .home .story .sc-line { background-color: color-mix(in oklab, var(--accent) 55%, transparent) !important; }
+  .app.v-home .home .story .sq-av {
+    background-color: var(--night) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  .app.v-home .home .story .story-counter {
+    background-color: color-mix(in oklab, var(--accent) 6%, var(--night));
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .10), inset -1px 0 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(255, 255, 255, .10);
+  }
+}
+
+/* PR22-02 Portada: el lima solo en la acción. En el primer pantallazo había tres planchas lima peleando con el botón:
+ * la frase "Libre para turno fijo · Cancha 2" toda en lima y el sello "Cancha 2" del zócalo EN VIVO como bloque lima.
+ * (a) "Libre para turno fijo" pasa a rótulo de línea fina: letra blanca apagada, la luz lima cuadrada como LED y un
+ *     filete fino que la separa del marcador. Lo lima del marcador (LUNES 20:00) y el botón quedan solos.
+ * (b) En el zócalo, "Cancha 2" es una ficha de marcador: negro, letra lima y barra lima abajo (EN VIVO sigue rojo). */
+.app.v-home .pr1-hero .h-free {
+  color: rgba(255, 255, 255, .82);
+  margin-top: 8px !important; /* misma altura total que antes (18 px de margen = 8 + filete + 10) */
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+.app.v-home .pr1-hero .h-free i {
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.app.v-home .pr1-hero .bug-court {
+  background: color-mix(in oklab, var(--accent) 8%, var(--night));
+  color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent), inset 1px 0 0 rgba(255, 255, 255, .08);
+}
+@media (prefers-contrast: more) {
+  .app.v-home .pr1-hero .h-free { color: #fff; }
+}
+/* en la compu el filete termina donde termina el marcador (antes cruzaba hasta la cancha) */
+@media (min-width: 900px) {
+  .app.v-home .pr1-hero .h-free { max-width: 310px; }
+}

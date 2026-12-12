@@ -61,6 +61,8 @@ import './styles/p20-celular.css'
 import './styles/p20-panel.css'
 import './styles/p21-celular.css'
 import './styles/p21-compu.css'
+import './styles/p22-portada.css'
+import './styles/p22-clases.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

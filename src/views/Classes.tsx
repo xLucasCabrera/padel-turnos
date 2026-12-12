@@ -127,14 +127,15 @@ export default function Classes() {
           const isMine = people.some((p) => mine.includes(`${key}~${p.at}`)) // PR6-02: si te bajaste, deja de decir "Anotado"
           const st = off ? 'off' : started ? 'past' : left === 0 ? 'full' : left === 1 ? 'few' : 'ok'
           return (
-            <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''} ${isMine ? 'mine' : ''}`} data-anim>
+            <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''} ${isMine ? 'mine' : ''}`} data-lv={k.level} data-anim>
               <div className="class-time">
                 <strong>{k.time}</strong>
                 <small>Hasta {classEnd(k)}</small>
               </div>
               <div className="class-info">
                 <span className="class-level">{k.level}</span>
-                <h3>Profe {k.coach}</h3>
+                {/* PR22-01 · El profe con su ficha de marcador (inicial); el nombre lo lee el h3 */}
+                <h3><b className="p22-coach" aria-hidden>{k.coach.charAt(0)}</b>Profe {k.coach}</h3>
                 <p>{LEVEL_TEXT[k.level]}</p>
                 <small>{COURTS.find((c) => c.id === k.courtId)!.name}</small>
               </div>

@@ -1,0 +1,78 @@
+/* Pasada 22: clases (bloques PR22-xx) */
+
+@media (max-width: 899px) {
+  /* PR22-01 Profes y niveles con identidad. Cada profe lleva su ficha de marcador (inicial
+     lima sobre negro, barra lima abajo) pegada al nombre, y cada nivel su medidor de tres
+     barras como un indicador de TV: Iniciación 1, Intermedio 2, Avanzado 3, Menores 1.
+     El rótulo del nivel pasa a línea fina (sin plancha negra): la ficha del profe es la pieza oscura. */
+  :root:root .app .classes .class-card .class-info h3 {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px;
+  }
+  .app .classes .class-card .p22-coach {
+    flex: none; display: grid; place-items: center; width: 30px; height: 30px;
+    background: #070a06; color: #8bd61f; border-radius: 2px;
+    font: inherit; font-size: 17px; line-height: 1; letter-spacing: 0;
+    box-shadow: inset 0 -3px 0 #8bd61f, inset 0 0 0 1px color-mix(in srgb, #8bd61f 30%, transparent);
+    padding-bottom: 2px;
+  }
+  :root:root .app .classes .class-card .class-level {
+    --lv: 1;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent !important; color: #070a06 !important;
+    padding: 0 0 4px !important; border-radius: 0 !important;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, #070a06 22%, transparent);
+  }
+  :root:root .app .classes .class-card .class-level::after {
+    content: ''; flex: none; width: 22px; height: 10px;
+    background:
+      linear-gradient(90deg, #2f7d12 0 6px, transparent 6px 8px, var(--b2) 8px 14px, transparent 14px 16px, var(--b3) 16px 22px);
+    --b2: color-mix(in srgb, #070a06 24%, transparent);
+    --b3: color-mix(in srgb, #070a06 24%, transparent);
+  }
+  .app .classes .class-card[data-lv='Intermedio'] .class-level::after { --b2: #2f7d12 !important; }
+  .app .classes .class-card[data-lv='Avanzado'] .class-level::after { --b2: #2f7d12 !important; --b3: #2f7d12 !important; }
+
+  /* PR22-02 Cupo de marcador sin planchas lima. Los lugares tomados eran cuadrados lima
+     llenos que peleaban con "Anotarme" en la misma fila. Ahora son casilleros encendidos
+     (velo verde, filo y barra lima), como lo elegido en Reservar; los libres, casillero de
+     línea fina. "Queda 1 lugar" pierde el cuadradito lima: una rayita lima lo anticipa.
+     Así el único bloque lima lleno de cada tarjeta es la acción. */
+  :root:root .app .classes .class-spots { gap: 3px; box-shadow: inset 0 -2px 0 color-mix(in srgb, #8bd61f 55%, transparent); }
+  :root:root .app .classes .class-spots i {
+    border: 0 !important; border-radius: 1px;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+  }
+  :root:root .app .classes .class-spots i.on {
+    background: color-mix(in srgb, #2f7d12 40%, #070a06) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 70%, transparent), inset 0 -3px 0 #8bd61f;
+  }
+  :root:root .app .classes .class-spots .p15-of { color: #fff; }
+  :root:root .app .classes .class-left.st-few::before {
+    width: 12px; height: 3px; background: #8bd61f; box-shadow: none;
+  }
+  /* Completa / ya empezó: el cupo se apaga entero */
+  :root:root .app .classes .class-card:is(.full:not(.mine), .past) .class-spots i.on {
+    background: color-mix(in srgb, #fff 10%, #070a06) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+  }
+
+  /* PR22-03 Festejo de clase con un solo foco. La cancha "4/4 Anotados" tenía cuatro
+     planchas lima encima de "Listo". Los que ya estaban son casilleros encendidos; tu
+     lugar (el nuevo) se distingue con el filo lima completo y un halo muy bajo. El lima
+     lleno queda para "Listo". El destello del encendido sigue en la animación. */
+  :root:root:root .sheet .moment:has(.p15-clase) .mo-q.is-on,
+  :root:root:root .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on {
+    background: color-mix(in srgb, #2f7d12 30%, #070a06);
+    color: #8bd61f;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 50%, transparent), inset 0 -3px 0 #8bd61f;
+    transition: background-color .6s ease-out, color .6s ease-out;
+  }
+  :root:root:root .sheet .moment:has(.p15-clase) .mo-q.is-fresh,
+  :root:root:root .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on.is-fresh {
+    background: color-mix(in srgb, #2f7d12 55%, #070a06);
+    color: #fff;
+    box-shadow: inset 0 0 0 2px #8bd61f, inset 0 -4px 0 #8bd61f, 0 0 18px color-mix(in srgb, #8bd61f 35%, transparent);
+  }
+}
+@media (min-width: 900px) { .classes .class-card .p22-coach { display: none; } }
