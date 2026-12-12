@@ -1,0 +1,123 @@
+/* Pasada 15: clases (bloques PR15-xx) */
+/* Todo va dentro de max-width 899px (celular y tablet): la compu queda como estaba.
+   La hoja de la clase se monta fuera de la vista; se la alcanza con body:has(.classes), que solo existe en Clases. */
+
+@media (max-width: 899px) {
+
+  /* PR15-01 Cabina: niveles y días en tiras pegadas, como la tira de días de Reservar (pasada 14).
+     Eran fichas sueltas con borde, y los días sin clase una caja de guiones (se leía "sin terminar").
+     Ahora cada renglón es una sola tira con juntas de 1 px; el elegido es la ficha lima con su filo verde.
+     El día sin clases o terminado queda rayado y apagado, como un horario ocupado. Mismo alto y mismos toques. */
+  :root:root .app .classes > :is(.class-levels, .class-days) { gap: 0 !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day) {
+    border-radius: 0 !important; margin: 0 !important; position: relative;
+  }
+  :root:root .app .classes :is(.class-levels .chip, .class-day) + :is(.chip, .class-day) { margin-left: -1px !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):first-child { border-radius: 2px 0 0 2px !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):last-child { border-radius: 0 2px 2px 0 !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):not([aria-pressed='true']) {
+    border: 1px solid rgba(255, 255, 255, .22) !important; background-color: rgba(255, 255, 255, .03) !important;
+  }
+  :root:root .app .classes :is(.class-levels .chip, .class-day)[aria-pressed='true'] { z-index: 1; }
+  :root:root .app .classes .class-day:is(.is-over, .p9-none):not([aria-pressed='true']) {
+    border-style: solid !important; border-color: rgba(255, 255, 255, .22) !important;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .06) 0 5px, transparent 5px 11px) !important;
+  }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):focus-visible { outline: 2px solid #fff; outline-offset: -4px; z-index: 2; }
+
+  /* PR15-02 Tarjeta de clase: el cupo es un marcador y "Anotarme" es EL botón.
+     - Sale la escuadra de la esquina de abajo (adorno de plantilla que no decía nada). Quedan la regla negra, la pestaña lima y el número.
+     - Los cuatro cuadraditos con borde y el sello "Quedan 4 lugares" en caja verde eran dos piezas de formulario: ahora el
+       cupo es una tira negra de marcador (fichas lima = ocupados, casilleros de línea fina = libres) con la cuenta "3/4",
+       y debajo el estado como rótulo condensado, sin caja. "Queda 1 lugar" va en negro con la ficha lima adelante: es el aviso.
+     - "Anotarme" pasa a lima plano y recto, como "Reservar" y "Continuar". "Anotado" es un rótulo de línea fina. */
+  .app:not(.v-home) main .classes .class-card { background-size: 37px 3px, 100% 3px, 0 0, 0 0; }
+  .app .classes .class-spots {
+    display: inline-flex; align-items: center; gap: 3px; justify-self: start; width: max-content;
+    padding: 5px 8px 5px 5px; background: var(--night); border-radius: 2px; box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .app .classes .class-spots i {
+    width: 18px; height: 18px; border: 1px solid rgba(255, 255, 255, .3) !important; border-radius: 1px; background: transparent;
+  }
+  .app .classes .class-spots i.on { background: var(--accent) !important; border-color: var(--accent) !important; }
+  .app .classes .class-spots .p15-of {
+    margin-left: 6px; font-family: var(--display); font-weight: 800; font-size: 17px; line-height: 1; letter-spacing: .04em;
+    color: #fff; font-variant-numeric: tabular-nums;
+  }
+  :root:root .app .classes .class-left {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 0 !important; border: 0 !important; background: none !important;
+    font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2);
+  }
+  :root:root .app .classes .class-left.st-few { color: var(--night); font-weight: 800; }
+  :root:root .app .classes .class-left.st-few::before { content: ''; width: 8px; height: 8px; background: var(--accent); box-shadow: 0 0 0 1px var(--brand); }
+  :root:root .app .classes .class-left.st-ok { color: var(--brand); }
+  .app .classes .class-card .btn-primary:not(:disabled) {
+    background: var(--accent); color: var(--night); border-color: var(--accent); border-radius: 2px;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; letter-spacing: .06em;
+  }
+  .app .classes .class-card .btn-primary:not(:disabled):active { box-shadow: inset 0 -1px 0 var(--brand) !important; transform: translateY(1px); }
+  .app .classes .class-card .btn-primary:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+  .app .classes .class-card .btn-ghost-dark { background: transparent; border: 1px solid var(--night); border-radius: 2px; box-shadow: none; letter-spacing: .06em; }
+  .app .classes .class-card .btn-ghost-dark svg { color: var(--brand); }
+
+  /* PR15-03 La hoja de la clase (anotarme, "Tu lugar") y su marcador.
+     - Botones: "Anotarme y pagar" y "Listo" lima plano (la acción); "pagar en el club" y "Bajarme" rótulos de línea fina negra.
+     - "Ya anotados": cada nombre lleva su ficha de iniciales (negra con letra lima; la tuya, lima) y "Pagó" deja la cajita
+       con borde (se repetía tres veces como sello de formulario): queda como dato condensado con su tilde de color.
+     - Marcador "4/4 Anotados": la cancha era una plancha lima de borde a borde. Ahora es la cancha negra de la pasada 14:
+       cada anotado es una ficha lima dentro de su cuarto, la red blanca neta y las líneas finas. Al completarse, el marco
+       se enciende en lima (la luz queda en el borde, no en todo el tablero). */
+  body:has(.classes) .sheet .btn-primary:not(:disabled),
+  body:has(.classes) .sheet .btn-mp:not(:disabled) {
+    background: var(--accent); color: var(--night); border-color: var(--accent); border-radius: 2px;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; letter-spacing: .06em;
+  }
+  body:has(.classes) .sheet :is(.btn-primary, .btn-mp):not(:disabled):active { box-shadow: inset 0 -1px 0 var(--brand) !important; transform: translateY(1px); }
+  body:has(.classes) .sheet .btn-mp:disabled { background: var(--night); color: var(--accent); border-color: var(--night); opacity: 1; box-shadow: inset 0 -3px 0 var(--accent) !important; }
+  body:has(.classes) .sheet :is(.btn-primary, .btn-mp):focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+  body:has(.classes) .sheet .btn-ghost-dark {
+    background: transparent; border: 1px solid var(--night); border-radius: 2px; box-shadow: none; color: var(--night); letter-spacing: .06em;
+  }
+  body:has(.classes) .sheet .btn-ghost-dark:disabled { opacity: .5; }
+  body:has(.classes) .sheet .btn-ghost-dark svg { color: var(--brand); }
+  body:has(.classes) .sheet .btn-ghost-dark:active:not(:disabled) { background: color-mix(in srgb, var(--night) 7%, transparent); }
+
+  .sheet .class-people li { gap: 12px; }
+  .sheet .class-people .p15-ini {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 2px;
+    background: var(--night); color: var(--accent); font-family: var(--display); font-weight: 800; font-size: 14px; letter-spacing: .04em;
+  }
+  .sheet .class-people li.is-me { box-shadow: none; padding-left: 0; }
+  .sheet .class-people li.is-me .p15-ini { background: var(--accent); color: var(--night); box-shadow: inset 0 -2px 0 var(--brand); }
+  :root:root .sheet .class-people small {
+    padding: 0; border: 0; background: none; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--ink-2);
+  }
+  :root:root .sheet .class-people small.ok-text { display: inline-flex; align-items: center; gap: 6px; color: var(--brand); }
+  :root:root .sheet .class-people small.ok-text::before {
+    content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  }
+
+  .sheet .moment:has(.p15-clase) .mo-court {
+    background: var(--night); gap: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+  }
+  .sheet .moment:has(.p15-clase) .mo-q {
+    position: relative; z-index: 1; place-self: center; width: min(50px, 58%); height: min(36px, 70%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); border-radius: 2px; font-size: 16px;
+  }
+  .sheet .moment:has(.p15-clase) .mo-q.is-on,
+  .sheet .moment:has(.p15-clase) .mo-q.is-fresh,
+  .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on { background: var(--accent); color: var(--night); box-shadow: inset 0 -2px 0 var(--brand); }
+  .sheet .moment:has(.p15-clase) .mo-court > i:not(.mo-sweep):not(.mo-net) { background: rgba(255, 255, 255, .26); }
+  .sheet .moment:has(.p15-clase) .mo-net { width: 2px; left: calc(50% - 1px); background: rgba(255, 255, 255, .9) !important; }
+  .sheet .moment.is-lit:has(.p15-clase) .mo-court { box-shadow: inset 0 0 0 2px var(--accent); }
+  .sheet .moment.is-lit:has(.p15-clase) .mo-court > i:not(.mo-sweep):not(.mo-net) { background: rgba(255, 255, 255, .3); }
+  .sheet .moment.is-lit:has(.p15-clase) .mo-net { background: #fff !important; }
+}
+
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .app .classes .class-card .btn-primary:active, body:has(.classes) .sheet :is(.btn-primary, .btn-mp):active { transform: none; }
+}
+
+/* PR15-04 En la compu (≥ 900 px) queda como estaba: la cuenta del cupo y las fichas de iniciales no se muestran. */
+@media (min-width: 900px) { .classes .class-spots .p15-of, .sheet .class-people .p15-ini { display: none; } }

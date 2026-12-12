@@ -1,0 +1,88 @@
+/* Pasada 15: pagar (bloques PR15-xx) */
+/* Todo va dentro de max-width 899px (celular y tablet): la compu queda como estaba.
+   Las hojas (Pagar, Tomar el lugar) se montan fuera de la vista; se las alcanza con body:has(.v-pay), que solo existe en Pagar. */
+
+@media (max-width: 899px) {
+
+  /* PR15-01 Botones: una sola acción fuerte, lima plana y recta; las demás, rótulos de línea fina.
+     Antes "Pagar mi parte", "Pagar con Mercado Pago", "Volver", "Tomar lugar" y "Entrar al grupo" eran verde oscuro
+     con base (el "guardar" de un formulario) y los secundarios cajas blancas con borde gris; "Entrar al grupo"
+     apagado era una caja de guiones, como sin terminar. Ahora es la misma pieza que "Reservar" y "Continuar"
+     (pasada 14): lima plano, 2 px de radio, filo verde de la marca abajo. Mismo texto, mismo alto (44 px o más). */
+  .app .v-pay .btn-primary:not(:disabled),
+  .app .v-pay .btn-mp:not(:disabled),
+  body:has(.v-pay) .sheet .btn-primary:not(:disabled),
+  body:has(.v-pay) .sheet .btn-mp:not(:disabled) {
+    background: var(--accent); color: var(--night); border-color: var(--accent); border-radius: 2px;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; letter-spacing: .06em;
+  }
+  .app .v-pay .btn-primary:not(:disabled):active,
+  .app .v-pay .btn-mp:not(:disabled):active,
+  body:has(.v-pay) .sheet .btn-primary:not(:disabled):active,
+  body:has(.v-pay) .sheet .btn-mp:not(:disabled):active { box-shadow: inset 0 -1px 0 var(--brand) !important; transform: translateY(1px); }
+  body:has(.v-pay) .sheet .btn-mp:disabled { background: var(--night); color: var(--accent); border-color: var(--night); opacity: 1; box-shadow: inset 0 -3px 0 var(--accent) !important; }
+  .app .v-pay .code-form .btn-primary:disabled {
+    background: transparent; color: color-mix(in srgb, var(--night) 55%, transparent); opacity: 1;
+    border: 1px solid color-mix(in srgb, var(--night) 22%, transparent); border-radius: 2px; box-shadow: none !important;
+  }
+  .app .v-pay .btn-primary:focus-visible, .app .v-pay .btn-mp:focus-visible,
+  body:has(.v-pay) .sheet .btn-primary:focus-visible, body:has(.v-pay) .sheet .btn-mp:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+  /* Secundarios ("Pagar parte", "No va", "Pagar el turno entero" cuando no es lo tuyo, "Avisar al grupo"): rótulo recto de línea fina negra */
+  .app .v-pay .btn-ghost-dark, body:has(.v-pay) .sheet .btn-ghost-dark {
+    background: transparent; border: 1px solid var(--night); border-radius: 2px; box-shadow: none; color: var(--night); letter-spacing: .06em;
+  }
+  .app .v-pay .btn-ghost-dark svg { color: var(--brand); }
+  .app .v-pay .btn-ghost-dark:active:not(:disabled) { background: color-mix(in srgb, var(--night) 7%, transparent); }
+
+  /* PR15-02 La cancha chica de cada fecha es la cancha negra del marcador, con fichas lima.
+     Pagó era un casillero verde oscuro con letra blanca: junto al rojo y al lima de "completo" se veían tres verdes
+     y rojo en 108 px (lo "colorido" que no quiere Lucas). Ahora: pagó = ficha lima con letra negra (la del festejo),
+     debe a tiempo = casillero de línea fina, vencido = rojo, completo = las 4 lima con la red lima. Marco negro con la
+     regla lima arriba, como el marcador de la hoja. El lugar libre de la lista deja el cuadro de guiones verdes:
+     casillero negro recto con el "+" en lima, como el lugar vacío de "Tu equipo". */
+  .app .v-pay .pcourt { background: var(--night); box-shadow: inset 0 2px 0 var(--accent), inset 0 0 0 1px rgba(255, 255, 255, .14); border-radius: 2px; padding-top: 5px; }
+  .app .v-pay .turn.is-open .pcourt { box-shadow: inset 0 2px 0 var(--accent), inset 0 0 0 1px rgba(255, 255, 255, .22); }
+  .app .v-pay .pq { border-radius: 1px; }
+  .app .v-pay .pq.is-paid { background: var(--accent); color: var(--night); }
+  .app .v-pay .pq.is-due { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42); color: #fff; }
+  .app .v-pay .pcourt.is-late .pq.is-due { background: var(--due); box-shadow: none; color: #fff; }
+  .app .v-pay .pnet { background: rgba(255, 255, 255, .9); }
+  .app .v-pay .plist li.free .avatar {
+    background: var(--night) !important; color: var(--accent); border: 0; outline: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); font-size: 22px; font-weight: 700;
+  }
+  .app .v-pay .plist li.free strong { color: var(--night); }
+  /* "Cómo se paga" (sin código): sus cuatro partes se encendían en verde oscuro sobre gris; ahora son fichas lima
+     sobre la cancha negra, separadas por una junta negra, con líneas finas. Mismo orden y misma animación. */
+  .app .v-pay .parts-court .pc-bg { fill: var(--night); }
+  .app .v-pay .parts-court .pc-q { fill: var(--accent); stroke: var(--night); stroke-width: 3; }
+  .app .v-pay .parts-court .pc-l { stroke: rgba(7, 10, 6, .55); stroke-width: 1; }
+  .app .v-pay .parts-court .pc-net { stroke: #fff; stroke-width: 2; }
+
+  /* PR15-03 Avisos y momentos como zócalos de transmisión.
+     - "$ 15.000 vencidos" era una caja rosa (un rojo lavado, fuera de la paleta) con texto rojo: se leía como un error
+       de formulario. Ahora es un zócalo negro con la regla roja arriba y una ficha roja: el monto en blanco condensado,
+       el resto en blanco suave. El rojo sigue diciendo "deuda", sin manchar.
+     - "Invitar al equipo" (la titular, con lugares libres): de franja blanca a pie negro con regla lima, y el botón
+       lima plano (es lo que tiene que hacer la titular).
+     - El marcador 4/4 de la hoja de pago tenía un halo lima que lo hacía ver como una plancha: va neto, como en Reservar. */
+  .app .v-pay .turn-alert {
+    position: relative; background: var(--night); color: rgba(255, 255, 255, .8);
+    box-shadow: inset 0 3px 0 var(--due); border-radius: 2px; padding: 16px 16px 15px 18px;
+  }
+  .app .v-pay .turn-alert strong { color: #fff; display: flex; align-items: center; gap: 10px; }
+  .app .v-pay .turn-alert strong::before { content: ''; flex: none; width: 12px; height: 12px; background: var(--due); }
+
+  .app .v-pay .turn-invite { background: var(--night); border-top: 0; box-shadow: inset 0 3px 0 var(--accent); padding: 17px 16px 16px; }
+  .app .v-pay .turn-invite strong, .app .v-pay .turn-invite b { color: #fff; }
+  .app .v-pay .turn-invite b { color: var(--accent); }
+  .app .v-pay .turn-invite small { color: rgba(255, 255, 255, .76); }
+  .app .v-pay .turn-invite .btn {
+    background: var(--accent); color: var(--night); border: 0; border-radius: 2px; box-shadow: inset 0 -3px 0 var(--brand) !important;
+  }
+  .app .v-pay .turn-invite .btn svg { color: var(--night); }
+  .app .v-pay .turn-invite .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .app .v-pay .turn-invite + .turn-foot { padding-top: 14px; }
+
+  body:has(.v-pay) .sheet .mo-board { box-shadow: inset 0 -3px 0 var(--accent) !important; }
+}

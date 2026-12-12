@@ -141,6 +141,8 @@ export default function Classes() {
               <div className="class-side">
                 <div className="class-spots" aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
                   {Array.from({ length: k.capacity }, (_, i) => <i key={i} className={i < people.length ? 'on' : ''} />)}
+                  {/* PR15-02 · El cupo como marcador: la cuenta al lado de los casilleros (el lector ya la tiene en el aria-label) */}
+                  <b className="p15-of" aria-hidden>{people.length}/{k.capacity}</b>
                 </div>
                 <small className={`class-left st-${st}`}>{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
                 {!started && !off && (isMine
@@ -269,7 +271,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       {stage === 'done' && (
         <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
           caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p) => initials(p.name))}>
-          <h3 className="mo-title p6-mo">Te esperamos, {name.trim().split(' ')[0]}</h3>
+          <h3 className="mo-title p6-mo p15-clase">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
             <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, tocá «Anotado» en la clase para bajarte.</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
@@ -288,6 +290,8 @@ function ClassPeople({ people, cap, me }: { people: { name: string; payment?: un
       <ul>
         {people.map((p, i) => (
           <li key={i} className={i === me ? 'is-me' : ''}>
+            {/* PR15-03 · Cada anotado con su ficha de iniciales, como en el marcador */}
+            <b className="p15-ini" aria-hidden>{initials(p.name)}</b>
             <span>{p.name}{i === me && <span className="tag">Vos</span>}</span>
             {p.payment ? <small className="ok-text">Pagó</small> : <small>Paga en el club</small>}
           </li>
