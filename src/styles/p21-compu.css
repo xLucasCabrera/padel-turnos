@@ -1,0 +1,92 @@
+/* Pasada 21: compu (bloques PR21-xx) */
+
+/* PR21-01 Índice del Panel como tablero de la casa. Con todo cerrado, las siete tarjetas eran filas blancas sobre gris
+ * claro: lo más "plantilla de administración" de la compu. Ahora el índice es un tablero negro, como el marcador de
+ * arriba y el zócalo de la tarjeta abierta: rayado vertical muy bajo (el mismo del encabezado del Panel), juntas finas
+ * claras, título blanco condensado, números en lima, ícono lima suelto y la flecha en una ficha de línea fina. Al pasar
+ * el mouse (o con foco) la fila se enciende apenas y sale una regla lima a la izquierda. "Quién debe" conserva la ficha
+ * roja y suma una regla roja fija a la izquierda. Mismo alto, mismo toque, mismos textos. */
+@media (min-width: 760px) {
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) {
+    --p21-board: var(--night);
+    background-color: var(--p21-board) !important;
+    border-color: rgba(255, 255, 255, .12) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button {
+    color: #fff !important;
+    background-color: transparent !important;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 7px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--accent) 7%, transparent), transparent 70%) !important;
+    background-size: auto !important; background-position: 0 0 !important; background-repeat: repeat !important;
+    transition: background-color .18s ease, box-shadow .18s ease;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--accent) 9%, var(--night)) !important;
+    box-shadow: inset 3px 0 0 var(--accent) !important;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button:focus-visible {
+    outline: 2px solid var(--accent) !important; outline-offset: -2px !important;
+  }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title strong { color: #fff !important; letter-spacing: .02em; }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small,
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small * { color: rgba(255, 255, 255, .72) !important; }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small b,
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small strong { color: var(--accent) !important; }
+  :root:root:root .app main .admin .acc:not(.open):not(.bad) .acc-icon { color: var(--accent) !important; }
+  :root:root:root .app main .admin .acc:not(.open) .acc-chev {
+    color: var(--accent) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+    border-radius: 2px !important;
+    transition: box-shadow .18s ease, background-color .18s ease, color .18s ease;
+  }
+  :root:root:root .app main .admin .acc:not(.open) > .acc-h button:hover .acc-chev {
+    background-color: var(--accent) !important; color: var(--night) !important; box-shadow: none;
+  }
+  /* Quién debe: regla roja fija; el texto chico va en blanco sobre el tablero (el rojo sobre negro no llega a 4.5:1) */
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc.bad:not(.open) > .acc-h button { box-shadow: inset 4px 0 0 #d93025 !important; }
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small,
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small * { color: rgba(255, 255, 255, .86) !important; }
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small b { color: #fff !important; }
+}
+@media (min-width: 760px) and (prefers-reduced-motion: reduce) {
+  :root:root:root .app main .admin .acc:not(.open) > .acc-h button,
+  :root:root:root .app main .admin .acc:not(.open) .acc-chev { transition: none !important; }
+}
+
+/* PR21-02 Portada en la compu, la cancha de "Cuatro jugadores, cada uno paga su parte": era una plancha verde lisa con
+ * borde blanco grueso (se veía de maqueta al lado del 3D). Ahora es la cancha negra de marcador, igual que "Cómo se paga"
+ * (PR19-02): fondo noche con trama fina, filo lima, líneas de cancha en lima tenue, red blanca, casilleros que se encienden
+ * en verde apagado con su filo lima y la ficha de cada jugador en línea fina. Misma animación (la mueve GSAP). */
+@media (min-width: 760px) {
+  .app.v-home .home .story .story-court {
+    background-color: var(--night) !important;
+    background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .025) 0 1px, transparent 1px 4px);
+    border: 2px solid color-mix(in oklab, var(--accent) 75%, transparent) !important;
+  }
+  .app.v-home .home .story .sq-fill { background-color: color-mix(in oklab, var(--accent) 24%, var(--night)) !important; }
+  .app.v-home .home .story .sc-line { background-color: color-mix(in oklab, var(--accent) 55%, transparent) !important; }
+  .app.v-home .home .story .sq-av {
+    background-color: var(--night) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+}
+
+/* PR21-03 Textura de transmisión en la portada de la compu (la del celular es PR19-03). El césped se veía "limpio de
+ * render" y algo fluo en el plano General. Trama de líneas muy baja (7 % de negro), viñeta suave en los bordes y pie
+ * más oscuro donde apoya el zócalo EN VIVO, como el tercio inferior de la TV. Va debajo del texto, el botón y el zócalo. */
+@media (min-width: 900px) {
+  .app.v-home .hero.pr1-hero { isolation: isolate; }
+  .app.v-home .hero.pr1-hero::after {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, rgba(7, 10, 6, 0) 0 2px, rgba(7, 10, 6, .07) 2px 3px),
+      radial-gradient(120% 95% at 68% 42%, rgba(7, 10, 6, 0) 55%, rgba(7, 10, 6, .38) 100%),
+      linear-gradient(to bottom, rgba(7, 10, 6, 0) calc(100% - 180px), rgba(7, 10, 6, .5) calc(100% - 30px), rgba(7, 10, 6, .7) 100%);
+  }
+}
+@media (min-width: 900px) and (prefers-contrast: more) {
+  .app.v-home .hero.pr1-hero::after { display: none; }
+}

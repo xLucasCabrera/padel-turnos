@@ -1,0 +1,63 @@
+/* Pasada 21: celular (bloques PR21-xx) */
+@media (max-width: 759px) {
+
+  /* PR21-01 Pagar, "¿Quién sos?": las cuatro iniciales dejan de ser cuadrados lima llenos.
+     Son fichas de marcador (negro, filo lima fino, letra lima) y cada nombre es una fila de
+     línea fina blanca, con la barra lima abajo solo al tocar o elegir. Así el lima lleno queda
+     solo para "Pagar mi parte" y la tarjeta se lee como un tablero, no como un menú de colores. */
+  :root .app .v-pay .p9-who-chip {
+    border: 0; border-radius: 2px;
+    background: color-mix(in srgb, #fff 3%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 -2px 0 rgba(255, 255, 255, .06);
+  }
+  :root .app .v-pay .p9-who-ini {
+    background: color-mix(in srgb, #2f7d12 22%, #070a06);
+    color: #8bd61f;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 55%, transparent), inset 0 -2px 0 #8bd61f;
+  }
+  :root .app .v-pay .p9-who-chip:active,
+  :root .app .v-pay .p9-who-chip[aria-pressed='true'] {
+    background: color-mix(in srgb, #8bd61f 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 60%, transparent), inset 0 -2px 0 #8bd61f;
+  }
+
+  /* PR21-02 Pagar, cancha chica de cada fecha: lo pagado deja de ser plancha lima y pasa a
+     casillero encendido (negro con velo verde, letra lima, barra lima abajo). El rojo de
+     "no pagó" queda como única pieza llena de la cabecera: se ve primero lo que falta.
+     El encendido al pagar (is-fresh) y el turno completo 4/4 siguen en lima: es el festejo. */
+  :root:root .app .v-pay .pq.is-paid {
+    background: color-mix(in srgb, #2f7d12 30%, #070a06);
+    color: #8bd61f;
+    box-shadow: inset 0 -2px 0 #8bd61f;
+  }
+  :root:root .app .v-pay .pcourt.is-full .pq.is-paid,
+  :root:root .app .v-pay .pq.is-fresh { background: #8bd61f; color: #070a06; box-shadow: none; }
+
+  /* PR21-03 Festejo de Reservar: el lugar tomado en la cancha del marcador era un bloque lima
+     lleno que peleaba con "Pasar el código por WhatsApp" justo debajo. Ahora es casillero
+     encendido (velo verde, filo lima, letra lima): el botón vuelve a ser lo único lima lleno.
+     La cancha de Clases (p15) no cambia: allí no hay segundo bloque lima. */
+  :root:root .sheet .moment:not(:has(.p15-clase)) .mo-q.is-on,
+  :root:root .sheet .moment:not(:has(.p15-clase)) .mo-q.is-fresh,
+  :root:root .sheet .moment.is-lit:not(:has(.p15-clase)) .mo-q.is-on {
+    background: color-mix(in srgb, #2f7d12 32%, #070a06);
+    color: #8bd61f;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 60%, transparent), inset 0 -3px 0 #8bd61f;
+    transition: background-color .6s ease-out, color .6s ease-out;
+  }
+
+  /* PR21-04 Menos efecto: en las cabeceras negras se va la rayita vertical (se leía como
+     pana en pantallas de 3x). Quedan el grano y la luz de estadio. Y la franja de la hoja
+     de Reservar ("Cancha 2 · todos los lunes · 20:00") deja el verde barro: negro de
+     marcador con filete fino, mismo idioma que la cabecera de la hoja. */
+  :root .app:not(.v-home) .view-head {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .84 0 0 0 0 .12 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.1'/%3E%3C/svg%3E"),
+      radial-gradient(420px 180px at 92% 0, color-mix(in srgb, #2f7d12 30%, transparent), transparent 70%) !important;
+  }
+  :root .sheet .sheet-body > .sheet-summary {
+    background: #070a06 !important;
+    color: rgba(255, 255, 255, .86) !important;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .12);
+  }
+}
