@@ -1,0 +1,68 @@
+/* Pasada 17: letras (bloques PR17-xx) */
+/* Coherencia de letra y detalle entre pantallas. Solo CSS; no cambia textos, flujo ni precios. */
+
+/* PR17-01 Panel en el celular con el mismo lenguaje que la compu (pasada 16).
+ * - "Deuda vencida" deja la caja rosa (pieza de error de formulario) y pasa a celda negra del tablero con filo rojo,
+ *   ficha roja junto al rótulo y el monto en rojo. Rótulo en blanco con el mismo espaciado que "COBRADO".
+ * - Título PANEL a la misma escala que los otros títulos de pantalla (Reservar, Clases, Pagar: 37 px a 390).
+ * - Ícono de Mercado Pago en Movimientos: sin la plancha verde clarito; casillero de línea fina con el ícono en verde marca,
+ *   como en la compu. Efectivo y Baja ya iban de línea. */
+@media (max-width: 899px) {
+  :root:root .app .admin .kpis .kpi.kpi-bad {
+    background: var(--night) !important; color: #fff;
+    box-shadow: inset 6px 0 0 var(--due), inset 0 -1px 0 rgba(255, 255, 255, .16) !important;
+  }
+  :root:root .app .admin .kpis .kpi.kpi-bad strong { color: var(--due); font-variant-numeric: tabular-nums; }
+  :root:root .app .admin .kpis .kpi.kpi-bad small {
+    color: #fff; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 700; letter-spacing: .08em;
+  }
+  :root:root .app .admin .kpis .kpi.kpi-bad small::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--due); }
+  :root:root .app:not(.v-home) .admin .admin-bar .view-title { font-size: clamp(32px, 9.5vw, 40px); }
+  :root:root .admin .move.k-mp .move-icon {
+    background: transparent !important; color: var(--brand) !important; box-shadow: inset 0 0 0 1px var(--line-2) !important;
+  }
+}
+
+/* PR17-02 Pagar (lista de fechas del grupo): fuera las cajitas con borde que quedaban de otro estilo.
+ * - "PAGÓ" es dato condensado con tilde (como en Clases y en la Agenda del Panel), sin caja.
+ * - "SIN PAGAR" y "VENCIDO · FALTA 1 PARTE" son rótulos con ficha cuadrada adelante (casillero negro de línea / ficha roja),
+ *   igual que los estados de Grupos en el Panel.
+ * - Sale la escuadra de la esquina de abajo de cada fecha (ya salió en Clases y en el Panel): queda la regla negra y la pestaña lima. */
+:root:root .app .v-pay .plist .paid-chip {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; min-height: 0;
+  color: var(--brand) !important; font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+:root:root .app .v-pay .turn-head .badge:is(.warn, .bad, .ok) {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important;
+  font-family: var(--display); font-weight: 800; font-size: 14px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 0;
+}
+:root:root .app .v-pay .turn-head .badge:is(.warn, .bad, .ok)::before { content: ''; flex: none; width: 10px; height: 10px; }
+:root:root .app .v-pay .turn-head .badge.warn { color: var(--ink) !important; }
+:root:root .app .v-pay .turn-head .badge.warn::before { box-shadow: inset 0 0 0 1.5px var(--ink); }
+:root:root .app .v-pay .turn-head .badge.bad::before { background: var(--due); }
+/* En la cabecera negra del vencido el rojo de 14 px no llega a 4.5:1: texto blanco, la ficha roja marca el estado */
+:root:root .app .v-pay .turn-late .turn-head .badge.bad { color: #fff !important; }
+:root:root .app .v-pay .turn-head .badge.ok { color: var(--brand) !important; }
+:root:root .app .v-pay .turn-head .badge.ok::before { background: var(--accent); box-shadow: inset 0 0 0 1px var(--brand); }
+:root:root .app:not(.v-home) main :is(.v-pay .turn, .v-pay .code-form) { background-size: 37px 3px, 100% 3px, 0 0, 0 0, auto; }
+
+/* PR17-03 Números y rótulos parejos.
+ * - Reservar: "90 MINUTOS" deja la cajita y queda como dato al final de la barra (lo que la pasada 14 quería).
+ *   El aviso "Marcá al menos un día…" deja la caja de guiones (pieza a medio hacer) y pasa a nota de filete fino con regla lima.
+ * - Cifras con números parejos (tabulares) en horas, montos, fechas y contadores de todas las pantallas: no "bailan"
+ *   al contar ni al alinearse en columnas. */
+:root:root .app .v-book h2.label > .muted {
+  border: 0 !important; background: transparent !important; padding: 0 !important;
+  letter-spacing: .08em; font-variant-numeric: tabular-nums;
+}
+:root:root .app .v-book .block > p.hint {
+  border: 0 !important; border-left: 3px solid var(--accent) !important; border-radius: 0 !important;
+  background: #fff; box-shadow: inset 0 0 0 1px var(--p10-hair, rgba(7, 10, 6, .16));
+  text-align: left; padding: 16px 18px !important; letter-spacing: .06em;
+}
+:root:root .app :is(.view-title, .label, strong, .kpi-pct, .badge, .paid-chip, .tag, small, time, h3, .code-strip, button) {
+  font-variant-numeric: tabular-nums;
+}

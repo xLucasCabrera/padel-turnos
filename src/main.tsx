@@ -51,6 +51,8 @@ import './styles/p15-clases.css'
 import './styles/p15-pagar.css'
 import './styles/p16-panel.css'
 import './styles/p16-listas.css'
+import './styles/p17-letras.css'
+import './styles/p17-movimiento.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

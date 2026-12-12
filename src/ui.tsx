@@ -337,12 +337,13 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       // Se reabrió a mitad del cierre: sigue desde donde estaba
       exiting.current = false
       gsap.to(bg, { opacity: 1, duration: 0.2, ease: 'power1.out', overwrite: true })
-      gsap.to(panel, isDesk() ? { opacity: 1, scale: 1, duration: 0.2, ease: 'power3.out', overwrite: true } : { yPercent: 0, y: 0, duration: 0.32, ease: 'expo.out', overwrite: true })
+      gsap.to(panel, isDesk() ? { opacity: 1, scale: 1, duration: 0.2, ease: 'power3.out', overwrite: true } : { yPercent: 0, y: 0, duration: 0.26, ease: 'expo.out', overwrite: true })
       return
     }
     gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power1.out' })
     if (isDesk()) gsap.fromTo(panel, { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.24, ease: 'power3.out' })
-    else gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'expo.out' })
+    // PR17-03 · Sube en 0,3 s (era 0,4): la misma arrancada seca, sin la cola larga que la hacía sentir lenta al final
+    else gsap.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.3, ease: 'expo.out' })
   }, [open])
   // Cambio de paso con la hoja abierta (cambia el título): fundido del contenido y alto sin salto
   useLayoutEffect(() => {
@@ -504,7 +505,8 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const settle = (panel: HTMLElement) => {
     const bg = wrap.current?.querySelector('.sheet-bg')
     if (reduced()) { gsap.set(panel, { y: 0 }); if (bg) gsap.set(bg, { opacity: 1 }); return }
-    gsap.to(panel, { y: 0, duration: 0.34, ease: 'back.out(1.1)', overwrite: true })
+    // PR17-03 · Vuelve a su lugar sin rebote (era back.out: un resorte, fuera del tono de transmisión)
+    gsap.to(panel, { y: 0, duration: 0.22, ease: 'power3.out', overwrite: true })
     if (bg) gsap.to(bg, { opacity: 1, duration: 0.24, ease: 'power1.out', overwrite: true })
   }
   if (!open && !shown) return null

@@ -201,6 +201,14 @@ export default function App() {
     return () => document.removeEventListener('click', on, true)
   }, [])
 
+  // PR17-01 · En iPhone (y en el navegador de Instagram) :active no se enciende con el dedo si nadie escucha touchstart:
+  // sin esto, ningún botón, día ni horario respondía al apoyar el dedo. Un oyente vacío y pasivo alcanza.
+  useEffect(() => {
+    const noop = () => {}
+    document.addEventListener('touchstart', noop, { passive: true })
+    return () => document.removeEventListener('touchstart', noop)
+  }, [])
+
   // Teclado en pantalla: en iPhone la página no se achica, así que las hojas se ajustan al alto que queda a la vista
   useEffect(() => {
     const vv = window.visualViewport
