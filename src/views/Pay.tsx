@@ -312,6 +312,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     )
                   })}
                 </ul>
+                {/* Decisión de Lucas: un lugar ya pagado no lo maneja el club; si ese jugador no puede ir, manda a otro y lo arreglan entre ellos */}
+                {b.players.some((_, i) => payments[payKey(b.id, d, i)]) && (
+                  <p className="hint mj-paid-swap">{b.players.every((_, i) => payments[payKey(b.id, d, i)]) ? 'Turno pago.' : 'Los lugares pagos ya son de quien pagó.'} Si alguien no puede ir, puede mandar a otra persona en su lugar: lo arreglan entre ustedes, sin pasar por el club.</p>
+                )}
                 {inside && st === 'open' && free > 0 && (
                   <div className="turn-invite">
                     <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Mandá el link por WhatsApp: entran, toman el lugar y pagan su parte. Si nadie lo toma, esa parte la paga {owner.name}, titular.</small></p>

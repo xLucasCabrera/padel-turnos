@@ -210,3 +210,6 @@ body:has(.v-pay) { background: #000 !important; background-image: none !importan
 /* MJ2-accesibilidad-1 · Con letra agrandada los nombres del grupo bajan de línea en vez de cortarse con "…" */
 :root:root:root:root:root:root body .pname strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
 :root:root:root:root:root:root body .pname { min-width: 0; }
+
+/* MJ-paid-swap · Aviso de lugar pago reemplazable entre ellos */
+:root:root:root .app .v-pay .mj-paid-swap { color: #b4b7af !important; font-size: 14px; line-height: 1.45; margin: 10px 0 0; }
