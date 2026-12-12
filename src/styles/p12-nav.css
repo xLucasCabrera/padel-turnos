@@ -1,0 +1,70 @@
+/* Pasada 12: nav (bloques PR12-xx) */
+
+/* PR12-01 Sin barra de pestañas abajo. Era solo para probar: la web se abre desde el link del perfil de Instagram, en el
+ * celular, y ahí no va. (App.tsx ya no la dibuja; esto la apaga por si quedó en alguna copia vieja.) Se recupera el lugar
+ * que ocupaba (65 px + la zona del gesto del iPhone): el aire de abajo de cada pantalla, la barra de Continuar de Reservar,
+ * el zócalo EN VIVO de la portada, el colchón de la historia y el del scroll de los campos. */
+.tabbar { display: none !important; }
+@media (max-width: 899px) {
+  .app main { padding-bottom: calc(28px + var(--safe-b, 0px)); }
+  .app.v-home main { padding-bottom: 0; }
+  .app main:has(.dock.show) { padding-bottom: calc(var(--p12-dock, 68px) + 20px + var(--safe-b, 0px)); }
+  html { scroll-padding-bottom: calc(16px + var(--safe-b, 0px)); }
+  html:has(.dock.show) { scroll-padding-bottom: calc(var(--p12-dock, 68px) + 16px + var(--safe-b, 0px)); }
+  /* Continuar de Reservar: apoyada en el borde de abajo, con la zona del gesto adentro (fondo blanco hasta el borde) */
+  .app .dock { bottom: 0; padding-bottom: calc(10px + var(--safe-b, 0px)); }
+  .app .v-book .dock { border-bottom: 0; }
+  /* Portada: el zócalo EN VIVO baja a su lugar de transmisión (abajo a la izquierda) y la historia suelta el colchón */
+  .app .pr1-hero .bug { bottom: calc(24px + var(--safe-b, 0px)); }
+  .home .story { padding-bottom: calc(16px + var(--safe-b, 0px)); }
+}
+
+/* PR12-02 Cabecera del celular: "← Volver" en Reservar, Clases, Pagar y Panel (atrás del historial si venías de la app,
+ * si no a Inicio), separado del logo por un filete. El logo lleva a Inicio. En la compu no aparece: queda el menú de arriba. */
+.p12-back { display: none; }
+@media (max-width: 899px) {
+  .app .topbar .p12-back {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; min-width: 44px; margin-left: -10px;
+    padding: 0 14px 0 10px; color: #fff; font-family: var(--display); font-size: 18px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; line-height: 1; border-radius: 2px; position: relative; transition: opacity .2s, background .2s;
+  }
+  .app .topbar .p12-back svg { color: var(--accent); stroke-width: 2.6; transition: transform .16s var(--ease-out, ease-out); }
+  .app .topbar .p12-back::after { content: ''; position: absolute; right: 0; top: 10px; bottom: 10px; width: 1px; background: rgba(255,255,255,.28); }
+  .app .topbar .p12-back:active { opacity: .6; transition-duration: .06s; }
+  .app .topbar .p12-back:active svg { transform: translateX(-3px); transition-duration: .06s; }
+  .app .topbar .p12-back + .brand { margin-left: 12px; }
+  .app .topbar .brand { margin-right: auto; }
+  /* El nombre de la pantalla que aparece al bajar (PR5-08) no empuja al logo */
+  .app:not(.v-home) .topbar::after { flex: none; white-space: nowrap; }
+}
+@media (max-width: 899px) and (hover: hover) and (pointer: fine) { .app .topbar .p12-back:hover { background: rgba(255,255,255,.1); } }
+/* Teléfonos angostos: logo y título más chicos para que Volver, el logo y el nombre entren en una línea */
+@media (max-width: 359px) {
+  .app:not(.v-home) .topbar { padding-left: 14px; padding-right: 14px; }
+  .app .topbar .p12-back { margin-left: -6px; padding-right: 10px; font-size: 17px; letter-spacing: .03em; }
+  .app .topbar .p12-back + .brand { margin-left: 8px; }
+  .app:not(.v-home) .topbar .brand-logo { height: 38px; }
+  .app:not(.v-home) .topbar::after { font-size: 19px; padding-left: 8px; }
+}
+/* Entrada: Volver llega con la cabecera nueva, corrido apenas desde la izquierda (como los rótulos) */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  html.vt-in .app .topbar .p12-back { animation: p12-volver .2s cubic-bezier(.2, .8, .2, 1) .06s both; }
+  @keyframes p12-volver { from { translate: -10px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+}
+
+/* PR12-03 Clases desde la portada: acción secundaria debajo de "Reservar turno fijo" (al lado en la compu). Sin caja ni
+ * relleno, para que el botón lima siga siendo el único botón: texto blanco en condensada con un filete lima debajo y el
+ * ícono de birrete. 44 px de alto para el dedo; entra con el botón (misma animación de .h-cta). */
+.pr1-hero .h-cta { align-items: center; row-gap: 4px; column-gap: 22px; }
+.pr1-hero .p12-clases {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; color: #fff; text-decoration: none;
+  font-family: var(--display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; line-height: 1;
+  border-radius: 2px; transition: opacity .2s; text-shadow: 0 1px 10px rgba(7,10,6,.85);
+}
+.pr1-hero .p12-clases span { padding: 4px 0 5px; border-bottom: 2px solid var(--accent); }
+.pr1-hero .p12-clases svg { color: var(--accent); flex: none; }
+.pr1-hero .p12-clases svg:last-child { transition: transform .18s var(--ease-out, ease-out); }
+.pr1-hero .p12-clases:active { opacity: .6; transition-duration: .06s; }
+.pr1-hero .p12-clases:active svg:last-child { transform: translateX(4px); transition-duration: .06s; }
+@media (hover: hover) and (pointer: fine) { .pr1-hero .p12-clases:hover svg:last-child { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .pr1-hero .p12-clases svg:last-child { transition: none; transform: none !important; } }

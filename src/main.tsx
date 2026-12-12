@@ -41,6 +41,8 @@ import './styles/p10-formularios.css'
 import './styles/p10-pulido.css'
 import './styles/p11-escritorio.css'
 import './styles/p11-salida.css'
+import './styles/p12-nav.css'
+import './styles/p12-tracking.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

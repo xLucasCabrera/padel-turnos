@@ -26,7 +26,11 @@ gsap.registerPlugin(ScrollTrigger)
  * PR8 · "De transmisión": luz de estadio con más contraste (PR8-01/03), arena y desgaste en el césped (PR8-01), piso de
  * losetas afuera (PR8-02), líneas con brillo bajo los focos, metal con la luz pintada y vidrio con canto verde y reflejo
  * del foco (PR8-04), tribunas con público en penumbra, publicidad en negro y verde y el logo en el vidrio (PR8-05),
- * estela continua de la pelota (PR8-06) y jugadores con preparación, golpe completo, pasos laterales y split-step (PR8-07). */
+ * estela continua de la pelota (PR8-06) y jugadores con preparación, golpe completo, pasos laterales y split-step (PR8-07).
+ *
+ * PR12 · Sin siluetas: cada jugador es un marcador de tracking de transmisión (anillo lima con aura en el piso, estela del
+ * recorrido, puntero hacia donde mira, filete fino y la chapa con la inicial). Pesa menos que los muñecos: 4 llamadas de
+ * dibujo para los 4 jugadores (antes ~45), sin luces en tiempo real y sin las sombras cruzadas. */
 const HALF_W = 5
 const HALF_L = 10
 const SVC = 6.95
@@ -367,17 +371,20 @@ function beamTexture() {
   return new THREE.CanvasTexture(c)
 }
 
-/** Chapa del jugador, como los rótulos de tracking de la tele: casillero negro, inicial blanca y filete lima. */
-function tagTexture(letter: string, accent: string, night: string) {
-  const [c, x] = canvas(96, 64)
-  x.fillStyle = night
-  x.fillRect(0, 0, 96, 64)
-  x.fillStyle = accent
-  x.fillRect(0, 54, 96, 10)
-  x.fillStyle = '#ffffff'
+/** Chapa del jugador, como los rótulos de tracking de la tele: casillero negro, inicial blanca y filete lima.
+ *  PR12-02 · Las 4 chapas en una sola textura (una al lado de la otra), así se dibujan juntas. */
+function tagAtlas(accent: string, night: string) {
+  const [c, x] = canvas(96 * SQUAD.length, 64)
   x.font = '700 44px "Barlow Condensed", system-ui, sans-serif'
   x.textAlign = 'center'; x.textBaseline = 'middle'
-  x.fillText(letter, 48, 30)
+  SQUAD.forEach((letter, i) => {
+    const ox = i * 96
+    x.fillStyle = night; x.fillRect(ox, 0, 96, 64)
+    // filete lima alrededor: sobre la publicidad oscura del fondo la chapa negra se perdía
+    x.strokeStyle = accent; x.lineWidth = 3; x.strokeRect(ox + 1.5, 1.5, 93, 61)
+    x.fillStyle = accent; x.fillRect(ox, 54, 96, 10)
+    x.fillStyle = '#ffffff'; x.fillText(letter, ox + 48, 30)
+  })
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   return t
@@ -431,15 +438,8 @@ function createEngine(): Engine | null {
   const beamTex = beamTexture()
   const mt = meshTexture()
 
-  /* PR8-03 · Luz de estadio para los jugadores (son lo único que usa luces en tiempo real: el piso, el metal y el vidrio
-   * llevan la luz pintada). Hemisferio bajo (cielo de noche, suelo negro) + un foco puntual en cada torre con caída
-   * física (1/d²): el jugador se ilumina más del lado de la torre que tiene cerca y queda en sombra del otro, así gana
-   * volumen. Sin sombras proyectadas (caras); las sombras cruzadas siguen pintadas en el piso. */
-  const hemi = new THREE.HemisphereLight(0xdfead6, 0x050705, 0.5)
-  // PR5 · contraluz desde el fondo: marca el borde de hombros y cabeza (silueta con volumen, no un recorte plano)
-  const rim = new THREE.DirectionalLight(0xe8f5dc, 1.15)
-  rim.position.set(4, 9, -14)
-  scene.add(hemi, rim)
+  /* PR12-01 · Sin luces en tiempo real: eran solo para los cuerpos de los jugadores (hemisferio, contraluz y un foco por
+   * torre). Los marcadores de tracking no las necesitan; todo lo demás ya llevaba la luz pintada. */
 
   /* ── Materiales (los colores de marca salen de la paleta) ── */
   const mGround = new THREE.MeshBasicMaterial({ map: turfTex, vertexColors: true })
@@ -455,16 +455,10 @@ function createEngine(): Engine | null {
   const mBall = new THREE.MeshBasicMaterial()
   const mGlow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })
   const mShadow = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false })
-  const mBlob = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false })
   const mRing = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
-  // PR5 · Jugadores: un solo material; remera, short, zapatillas y piel con tonos de negro distintos (en los vértices)
-  const mPlayer = new THREE.MeshLambertMaterial({ vertexColors: true })
-  const mChapa = new THREE.MeshBasicMaterial()
   const mLampFace = new THREE.MeshBasicMaterial({ color: 0xf6fbef, side: THREE.DoubleSide })
   const mBeam = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xeef7e4 })
   const mHalo = new THREE.SpriteMaterial({ map: glowTex, color: 0xf2f9e8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
-  // PR5 · Sombras cruzadas de estadio: una por torre, largas y suaves, todas en una sola llamada de dibujo
-  const mCross = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })
 
   /* ── Piso: césped con la luz pintada; un solo plano para cancha y entorno ── */
   // Solo la cancha (y 1 m alrededor) lleva la textura del césped; el entorno, que está en penumbra, va liso (más barato)
@@ -703,7 +697,7 @@ function createEngine(): Engine | null {
     const p = getPalette()
     logoTex.image = logoCanvas(p.accent); logoTex.needsUpdate = true
     boardsTex.image = boardsCanvas(p.accent, p.brand, p.night); boardsTex.needsUpdate = true
-    if (reduce && host) render()
+    recolor() // PR12-02 · también las chapas, con la letra condensada
   }).catch(() => {})
 
   /* ── Focos: cara encendida, halo y cono de luz (se apagan si la cámara pasa muy cerca) ── */
@@ -726,10 +720,6 @@ function createEngine(): Engine | null {
     beam.position.set(L.hx, 6.34, L.hz)
     beam.rotation.set(0, L.yaw, 0.5) // primero se inclina hacia +x y después gira hacia el centro
     towers[li].add(beam)
-    // PR8-03 · el foco ilumina a los jugadores con caída física (1/d²), apuntando a la cancha
-    const pl = new THREE.PointLight(0xf4faee, 150, 0, 2)
-    pl.position.set(L.hx, 6.2, L.hz)
-    scene.add(pl)
   })
 
   /* ── Pelota: esfera brillante + halo + sombra falsa + estela ── */
@@ -775,6 +765,7 @@ function createEngine(): Engine | null {
   }
   const rings = Array.from({ length: 4 }, () => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.21, 36), mRing.clone())
+    r.visible = false // PR12-01 · apagados no se dibujan (antes eran 4 llamadas de dibujo en cada cuadro)
     scene.add(r)
     return r
   })
@@ -786,158 +777,172 @@ function createEngine(): Engine | null {
     const m = r.material as THREE.MeshBasicMaterial
     m.color.set(getPalette().accent)
     gsap.killTweensOf([r.scale, m])
+    r.visible = true
     ctx.add(() => {
       gsap.fromTo(r.scale, { x: 0.6, y: 0.6 }, { x: 3.2, y: 3.2, duration: 0.6, ease: 'expo.out' })
-      gsap.fromTo(m, { opacity: 0.85 }, { opacity: 0, duration: 0.6, ease: 'power2.out' })
+      gsap.fromTo(m, { opacity: 0.85 }, { opacity: 0, duration: 0.6, ease: 'power2.out', onComplete: () => { r.visible = false } })
     })
   }
 
-  /* ── Jugadores ──
-   * PR5-02 · Siluetas con volumen (antes eran capsulitas finas, "muñecos de palitos" de lejos): hombros anchos,
-   * remera que se angosta a la cintura, short, muslo y pantorrilla, zapatillas, cuello y cabeza con visera.
-   * Formas simples (cápsulas y cajas) pero con proporciones de persona; 12 % más grandes que la escala real para
-   * que se lean en el celular. Dorsal lima y chapa de tracking arriba, como antes. */
-  // Cada parte lleva su tono en los vértices y las que se mueven juntas van fusionadas: un jugador son 6 mallas
-  // (tronco, dorsales, 2 muslos, 2 piernas con zapatilla, 2 brazos), casi lo mismo que antes con mucho más cuerpo.
-  // PR8-03 · un punto más claros (siguen negros) para que la luz de los focos les marque el volumen
-  const SHIRT = 0x20271e, SHORTS = 0x0d100c, SKIN = 0x2c3229
-  const tint = (g: THREE.BufferGeometry, hex: number) => {
-    const c = new THREE.Color(hex), n = g.attributes.position.count, col = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  /* ── PR12-02 · Jugadores como marcadores de tracking de transmisión ──
+   * Lucas: "se nota demasiado que son siluetas básicas 3D". En vez de muñecos, cada jugador es un gráfico de datos de la
+   * tele: en el piso, un anillo lima fino con un puntero hacia donde mira y un aura suave (mezcla aditiva); detrás, la
+   * estela de su recorrido; arriba, la chapa recta con la inicial, unida al anillo por un filete fino.
+   * Costo: 4 llamadas de dibujo para los 4 jugadores (aura y anillo instanciados; estelas, filetes y pulsos en una malla
+   * que se reescribe cada cuadro; las 4 chapas en otra). Antes eran ~45 mallas con luces en tiempo real y 16 sombras. */
+  const MARK_R = 0.46 // radio del anillo (m)
+  const TAG_W = 0.48, TAG_H = 0.32, TAG_Y = 1.9 // chapa: tamaño y altura de su centro
+  const TRAIL_N = 16 // puntos de la estela de cada jugador (uno cada 60 ms: ~0,9 s de recorrido)
+  const TRAIL_DT = 0.06
+  const PULSE_SEG = 40 // segmentos del anillo del pulso
+  const accentC = new THREE.Color()
+
+  // Aura: un halo que se apoya en el anillo (más luz justo en el borde, casi nada en el centro y afuera)
+  const auraTex = (() => {
+    const [c, x] = canvas(64, 64)
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(0.36, 'rgba(255,255,255,.42)'); g.addColorStop(0.46, 'rgba(255,255,255,.55)')
+    g.addColorStop(0.62, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64)
+    return new THREE.CanvasTexture(c)
+  })()
+  const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide } as const
+  const aura = new THREE.InstancedMesh(new THREE.PlaneGeometry(MARK_R * 4.2, MARK_R * 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: auraTex, ...additive }), 4)
+  // Anillo + puntero (triángulo afuera del anillo, del lado del frente = -z local): una sola geometría, gira con el rumbo
+  const ringGeo = (() => {
+    const r = new THREE.RingGeometry(MARK_R - 0.05, MARK_R, 56).rotateX(-Math.PI / 2)
+    const tri = new THREE.BufferGeometry()
+    tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -(MARK_R + 0.2), -0.11, 0, -(MARK_R + 0.05), 0.11, 0, -(MARK_R + 0.05)], 3))
+    tri.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))
+    tri.setAttribute('uv', new THREE.Float32BufferAttribute([0.5, 1, 0, 0, 1, 0], 2))
+    tri.setIndex([0, 1, 2])
+    const g = mergeGeometries([r, tri]); r.dispose(); tri.dispose()
     return g
+  })()
+  const ring = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ ...additive }), 4)
+  aura.position.y = 0.02; ring.position.y = 0.03
+  aura.frustumCulled = ring.frustumCulled = false
+  for (let i = 0; i < 4; i++) { aura.setColorAt(i, accentC); ring.setColorAt(i, accentC) }
+
+  // Estelas en el piso, filetes y anillos del pulso: tiras de triángulos con color y transparencia por vértice
+  const FX_V = 4 * (TRAIL_N * 2 + 4 + (PULSE_SEG + 1) * 2)
+  const fxPos = new Float32Array(FX_V * 3), fxCol = new Float32Array(FX_V * 4), fxIdx: number[] = []
+  const strip = (v0: number, n: number) => { for (let k = 0; k < n - 1; k++) { const a = v0 + k * 2; fxIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } }
+  for (let pi = 0; pi < 4; pi++) {
+    const v0 = pi * (FX_V / 4)
+    strip(v0, TRAIL_N) // estela
+    strip(v0 + TRAIL_N * 2, 2) // filete
+    strip(v0 + TRAIL_N * 2 + 4, PULSE_SEG + 1) // pulso
   }
-  const fuse = (parts: THREE.BufferGeometry[]) => { const g = mergeGeometries(parts); parts.forEach((x) => x.dispose()); return g }
-  // PR6-02 · Cuerpos torneados en vez de cilindros y cajas (a 1366 se leían como maniquíes de bloques): remera, short,
-  // muslos y pantorrillas son perfiles girados (LatheGeometry) con cintura, pecho, gemelo y tobillo; hombros redondos,
-  // codo flexionado con mano, gorra con visera curva y zapatilla redondeada. Siguen siendo las mismas 6 mallas por jugador.
-  const lathe = (pts: number[][], seg = 14) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg)
-  const forearm = (paddle: boolean) => {
-    const parts = [
-      tint(new THREE.CapsuleGeometry(0.047, 0.2, 3, 8).translate(0, -0.12, 0), SKIN), // antebrazo
-      tint(new THREE.SphereGeometry(0.05, 8, 6).scale(0.9, 1.1, 0.8).translate(0, -0.27, 0), SKIN), // mano
-    ]
-    if (paddle) parts.push(
-      tint(new THREE.CylinderGeometry(0.02, 0.024, 0.15, 6).translate(0, -0.36, 0), SHORTS), // mango
-      tint(new THREE.CylinderGeometry(0.135, 0.135, 0.035, 20).rotateX(Math.PI / 2).scale(1, 1.2, 1).translate(0, -0.58, 0), SHORTS), // paleta
-    )
-    // el codo dobla el antebrazo hacia adelante (el frente del cuerpo es -z)
-    return fuse(parts).rotateX(0.5).translate(0, -0.27, 0)
+  const fxGeo = new THREE.BufferGeometry()
+  fxGeo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3))
+  fxGeo.setAttribute('color', new THREE.BufferAttribute(fxCol, 4))
+  fxGeo.setIndex(fxIdx)
+  const mFx = new THREE.MeshBasicMaterial({ vertexColors: true, ...additive })
+  const fx = new THREE.Mesh(fxGeo, mFx)
+  fx.frustumCulled = false
+
+  // Chapas: 4 rectángulos de frente a la cámara con las 4 iniciales en una sola textura
+  const tagPos = new Float32Array(16 * 3), tagCol = new Float32Array(16 * 4).fill(1), tagUv = new Float32Array(16 * 2), tagIdx: number[] = []
+  for (let i = 0; i < 4; i++) {
+    const v = i * 4
+    tagUv.set([i / 4, 0, (i + 1) / 4, 0, (i + 1) / 4, 1, i / 4, 1], v * 2)
+    tagIdx.push(v, v + 1, v + 2, v, v + 2, v + 3)
   }
-  const arm = (paddle: boolean) => fuse([
-    tint(new THREE.SphereGeometry(0.068, 10, 8).scale(1, 1.1, 0.95).translate(0, -0.015, 0), SHIRT), // hombro (manga), medio metido en el torso
-    tint(lathe([[0, 0.02], [0.06, 0], [0.062, -0.08], [0.052, -0.2], [0.045, -0.28], [0, -0.3]], 10), SKIN), // brazo
-    forearm(paddle),
-  ])
-  const geo = {
-    trunk: fuse([
-      // short: cadera redonda que se abre apenas hacia abajo
-      tint(lathe([[0, 0.76], [0.17, 0.765], [0.205, 0.8], [0.212, 0.88], [0.2, 0.97], [0.188, 1.0], [0, 1.0]]).scale(1, 1, 0.66), SHORTS),
-      // remera: cintura, pecho y la caída de los hombros hasta el cuello
-      tint(lathe([[0, 0.97], [0.19, 0.97], [0.186, 1.06], [0.2, 1.18], [0.226, 1.32], [0.238, 1.42], [0.226, 1.5], [0.17, 1.56], [0.08, 1.6], [0, 1.6]]).scale(1, 1, 0.6), SHIRT),
-      tint(new THREE.CylinderGeometry(0.05, 0.058, 0.1, 8).translate(0, 1.62, 0.005), SKIN), // cuello
-      tint(new THREE.SphereGeometry(0.112, 14, 10).scale(0.93, 1.08, 1).translate(0, 1.73, 0.005), SKIN), // cabeza
-      tint(new THREE.SphereGeometry(0.12, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(0.95, 0.95, 1).translate(0, 1.745, 0.01), SHORTS), // gorra
-      tint(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 12, 1, false, Math.PI / 2, Math.PI).scale(0.95, 1, 0.9).translate(0, 1.79, -0.06), SHORTS), // visera
-    ]),
-    thigh: tint(lathe([[0, 0.04], [0.08, 0.03], [0.1, -0.04], [0.096, -0.18], [0.078, -0.36], [0.066, -0.45], [0.05, -0.48], [0, -0.49]], 10), SKIN),
-    shin: fuse([
-      tint(lathe([[0, 0.06], [0.05, 0.05], [0.064, 0.02], [0.074, -0.1], [0.064, -0.2], [0.046, -0.34], [0.04, -0.4], [0, -0.42]], 10), SKIN), // rodilla, gemelo y tobillo
-      tint(new THREE.CapsuleGeometry(0.052, 0.17, 3, 8).rotateX(Math.PI / 2).scale(1.15, 0.78, 1).translate(0, -0.45, -0.055), SHORTS), // zapatilla
-    ]),
-    armR: arm(true),
-    armL: arm(false),
-    chapas: mergeGeometries([
-      new THREE.PlaneGeometry(0.2, 0.16).rotateY(Math.PI).translate(0, 1.3, -0.142),
-      new THREE.PlaneGeometry(0.2, 0.16).translate(0, 1.3, 0.142),
-    ]),
-    blob: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-  }
-  type Pose = [number, number, number, number]
-  const REST: Pose = [0.55, 0.2, 0, 0.35]
-  const WIND: Pose = [-0.65, 1.15, -0.6, 0.95] // derecha atrás, hombros cerrados, brazo libre señalando la pelota
-  const SWIND: Pose = [3.0, 0.35, -0.45, 2.3] // remate: paleta atrás de la cabeza, el otro brazo arriba
-  const DRIVE: [number, Pose][] = [[0.09, [1.25, 0.4, -0.05, 0.6]], [0.24, [2.25, -0.65, 0.55, 0.05]], [0.75, REST]]
-  const SMASH: [number, Pose][] = [[0.08, [2.55, 0.1, 0, 1.1]], [0.24, [0.7, -0.6, 0.5, 0.2]], [0.75, REST]]
-  const mix = (a: Pose, b: Pose, u: number): Pose => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]
+  const tagGeo = new THREE.BufferGeometry()
+  tagGeo.setAttribute('position', new THREE.BufferAttribute(tagPos, 3))
+  tagGeo.setAttribute('color', new THREE.BufferAttribute(tagCol, 4))
+  tagGeo.setAttribute('uv', new THREE.BufferAttribute(tagUv, 2))
+  tagGeo.setIndex(tagIdx)
+  const mTag = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })
+  const tags = new THREE.Mesh(tagGeo, mTag)
+  tags.frustumCulled = false
+  tags.renderOrder = 10 // después de los efectos aditivos que quedan detrás
+  scene.add(aura, ring, fx, tags)
+
   type P = {
-    g: THREE.Group; body: THREE.Group; legs: THREE.Group[]; knees: THREE.Group[]; arm: THREE.Group; off: THREE.Group; tag: THREE.Sprite
-    home: THREE.Vector3; side: number; i: number; phase: number; prev: THREE.Vector3
-    // PR8-07 · estado del cuerpo: rumbo, preparación del golpe, golpe en curso y split-step
-    yaw: number; prep: number; swingT: number; smash: boolean; from: Pose; splitT: number
+    at: THREE.Vector3; home: THREE.Vector3; side: number; i: number; prev: THREE.Vector3
+    // rumbo (hacia dónde apunta el puntero), preparación del golpe, pulso del golpe, split-step y fundido de la chapa
+    yaw: number; prep: number; swingT: number; splitT: number; fade: number; speed: number
+    trail: THREE.Vector3[]; trailT: number
   }
   const players: P[] = [[-2.4, -1], [2.4, -1], [-2.4, 1], [2.4, 1]].map(([x, sd], i) => {
-    const g = new THREE.Group()
-    const body = new THREE.Group()
-    body.scale.setScalar(1.12)
-    body.rotation.order = 'YXZ' // gira (rumbo) y después se inclina en su propio eje
-    g.add(body)
-    const knees: THREE.Group[] = []
-    const legs = [-0.1, 0.1].map((lx) => {
-      const hip = new THREE.Group()
-      hip.position.set(lx, 0.9, 0)
-      hip.add(new THREE.Mesh(geo.thigh, mPlayer))
-      const knee = new THREE.Group()
-      knee.position.y = -0.44
-      knee.add(new THREE.Mesh(geo.shin, mPlayer))
-      hip.add(knee)
-      knees.push(knee)
-      body.add(hip)
-      return hip
-    })
-    body.add(new THREE.Mesh(geo.trunk, mPlayer), new THREE.Mesh(geo.chapas, mChapa))
-    const arm = new THREE.Group()
-    arm.position.set(0.235, 1.48, 0)
-    arm.add(new THREE.Mesh(geo.armR, mPlayer))
-    arm.rotation.set(0.55, 0, 0.2)
-    const off = new THREE.Group()
-    off.position.set(-0.235, 1.48, 0)
-    off.add(new THREE.Mesh(geo.armL, mPlayer))
-    off.rotation.set(0.35, 0, -0.18)
-    body.add(arm, off)
-    const blob = new THREE.Mesh(geo.blob, mBlob)
-    blob.position.y = 0.012
-    blob.scale.set(1.15, 1, 0.85)
-    g.add(blob)
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }))
-    tag.position.y = 2.4
-    tag.scale.set(0.42, 0.28, 1)
-    g.add(tag)
     const home = new THREE.Vector3(x, 0, sd * 7.4)
-    g.position.copy(home)
-    scene.add(g)
-    const yaw = sd > 0 ? 0 : Math.PI
-    body.rotation.y = yaw
-    return { g, body, legs, knees, arm, off, tag, home, side: sd, i, phase: Math.random() * 6, prev: home.clone(), yaw, prep: 0, swingT: -1, smash: false, from: [...REST] as Pose, splitT: -1 }
+    return {
+      at: home.clone(), home, side: sd, i, prev: home.clone(), yaw: sd > 0 ? 0 : Math.PI, prep: 0, swingT: -1, splitT: -1, fade: 1, speed: 0,
+      trail: Array.from({ length: TRAIL_N }, () => home.clone()), trailT: 0,
+    }
   })
-  // Sombras cruzadas: cada jugador tira una sombra larga en sentido contrario a cada torre (16 en una InstancedMesh)
-  const cross = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), mCross, players.length * LAMPS.length)
-  cross.position.y = 0.008
-  scene.add(cross)
-  const crossM = new THREE.Matrix4(), crossQ = new THREE.Quaternion(), crossS = new THREE.Vector3(), crossP = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0)
-  const updateCross = () => {
-    let n = 0
+  // el que le pega: pulso del anillo
+  const swing = (pl: P) => { pl.swingT = 0 }
+
+  const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(), mkSc = new THREE.Vector3(), mkY = new THREE.Vector3(0, 1, 0), mkC = new THREE.Color()
+  const camR = new THREE.Vector3(), camU = new THREE.Vector3(), mkSide = new THREE.Vector3(), mkDir = new THREE.Vector3(), mkView = new THREE.Vector3()
+  /** Escribe aura, anillo, estela, filete, pulso y chapa de cada jugador según su estado y la cámara actual */
+  const drawMarkers = () => {
+    camR.setFromMatrixColumn(camera.matrixWorld, 0)
+    camU.setFromMatrixColumn(camera.matrixWorld, 1)
     for (const pl of players) {
-      for (const [sx, sz] of LAMPS) {
-        const lx = TOWER_X * sx, lz = TOWER_Z * sz
-        const dx = pl.g.position.x - lx, dz = pl.g.position.z - lz
-        const d = Math.hypot(dx, dz)
-        crossQ.setFromAxisAngle(yAxis, Math.atan2(dx, dz))
-        crossS.set(0.5, 1, 1.2 + 14 / d) // más larga cuanto más cerca de la torre
-        crossP.set(pl.g.position.x, 0, pl.g.position.z)
-        cross.setMatrixAt(n++, crossM.compose(crossP, crossQ, crossS))
+      const { x, z } = pl.at
+      const v0 = pl.i * (FX_V / 4)
+      // escala del anillo: se cierra al preparar, split-step (se achica en el salto y se abre al caer), pulso del golpe
+      let sc = 1 - pl.prep * 0.08, glow = 0.8 + pl.prep * 0.35 + Math.min(1, pl.speed / 3) * 0.15
+      if (pl.splitT >= 0) {
+        sc *= pl.splitT < 0.2 ? 1 - Math.sin(Math.PI * pl.splitT / 0.2) * 0.2 : 1 + Math.sin(Math.PI * Math.min(1, (pl.splitT - 0.2) / 0.25)) * 0.16
+      }
+      let pulse = 0
+      if (pl.swingT >= 0) {
+        pulse = pl.swingT / 0.6
+        const hit = Math.exp(-pl.swingT * 7)
+        sc *= 1 + Math.sin(Math.PI * Math.min(1, pl.swingT / 0.22)) * 0.2
+        glow += hit * 1.6
+      }
+      mkQ.setFromAxisAngle(mkY, pl.yaw)
+      ring.setMatrixAt(pl.i, mkM.compose(mkS.set(x, 0, z), mkQ, mkSc.set(sc, 1, sc)))
+      ring.setColorAt(pl.i, mkC.copy(accentC).multiplyScalar(glow))
+      aura.setMatrixAt(pl.i, mkM.compose(mkS.set(x, 0, z), mkQ, mkSc.set(sc, 1, sc)))
+      aura.setColorAt(pl.i, mkC.copy(accentC).multiplyScalar(0.42 + (glow - 0.8) * 0.35))
+      // estela del recorrido: se afina y se apaga hacia atrás; no se dibuja adentro del anillo
+      for (let k = 0; k < TRAIL_N; k++) {
+        const p = pl.trail[k]
+        mkDir.subVectors(pl.trail[Math.max(0, k - 1)], pl.trail[Math.min(TRAIL_N - 1, k + 1)])
+        mkSide.set(-mkDir.z, 0, mkDir.x)
+        const len = mkSide.length(), u = 1 - k / (TRAIL_N - 1)
+        mkSide.multiplyScalar(len > 1e-5 ? (0.012 + 0.03 * u) / len : 0)
+        fxPos.set([p.x + mkSide.x, 0.035, p.z + mkSide.z, p.x - mkSide.x, 0.035, p.z - mkSide.z], (v0 + k * 2) * 3)
+        const out = THREE.MathUtils.smoothstep(Math.hypot(p.x - x, p.z - z), MARK_R * sc + 0.02, MARK_R * sc + 0.35)
+        const a = 0.75 * u * out
+        fxCol.set([accentC.r, accentC.g, accentC.b, a, accentC.r, accentC.g, accentC.b, a], (v0 + k * 2) * 4)
+      }
+      // filete: del anillo a la chapa, de ancho fijo en pantalla (~1,5 px)
+      const vs = v0 + TRAIL_N * 2
+      mkView.set(x - camPos.x, 0, z - camPos.z)
+      const w = Math.max(0.012, pl.at.distanceTo(camPos) * 0.0011)
+      mkSide.set(-mkView.z, 0, mkView.x).normalize().multiplyScalar(w)
+      const top = TAG_Y - TAG_H / 2
+      fxPos.set([x + mkSide.x, 0.04, z + mkSide.z, x - mkSide.x, 0.04, z - mkSide.z, x + mkSide.x, top, z + mkSide.z, x - mkSide.x, top, z - mkSide.z], vs * 3)
+      const sa = (0.5 + Math.min(1, glow - 0.8) * 0.4) * pl.fade, sb = 0.85 * pl.fade
+      fxCol.set([accentC.r, accentC.g, accentC.b, sa, accentC.r, accentC.g, accentC.b, sa, accentC.r, accentC.g, accentC.b, sb, accentC.r, accentC.g, accentC.b, sb], vs * 4)
+      // pulso: un anillo que se abre desde el jugador y se apaga (solo en el golpe)
+      const vp = vs + 4
+      const pr = MARK_R * (1 + 1.9 * easeOut(Math.min(1, pulse))), pa = pl.swingT >= 0 && pulse < 1 ? 0.9 * (1 - pulse) ** 2 : 0
+      for (let k = 0; k <= PULSE_SEG; k++) {
+        const t = (k / PULSE_SEG) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t)
+        fxPos.set([x + c * pr, 0.03, z + s * pr, x + c * (pr - 0.05), 0.03, z + s * (pr - 0.05)], (vp + k * 2) * 3)
+        fxCol.set([accentC.r, accentC.g, accentC.b, pa, accentC.r, accentC.g, accentC.b, pa], (vp + k * 2) * 4)
+      }
+      // chapa de frente a la cámara
+      const cx = x, cy = TAG_Y, cz = z, hw = TAG_W / 2, hh = TAG_H / 2, tv = pl.i * 4
+      for (const [k, sx, sy] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]] as const) {
+        tagPos.set([cx + camR.x * hw * sx + camU.x * hh * sy, cy + camR.y * hw * sx + camU.y * hh * sy, cz + camR.z * hw * sx + camU.z * hh * sy], (tv + k) * 3)
+        tagCol[(tv + k) * 4 + 3] = pl.fade
       }
     }
-    cross.instanceMatrix.needsUpdate = true
-  }
-  /* PR8-07 · Golpe completo, en tres tiempos como en la tele: preparación (la paleta va atrás y los hombros giran
-   * mientras la pelota viene, con las rodillas flexionadas y el brazo libre adelante), impacto, y terminación cruzada
-   * con los hombros girados para el otro lado; después vuelve a la espera. Si la pelota llega alta, remate por arriba.
-   * Pose = [brazo de la paleta adelante/atrás, brazo afuera/adentro, giro de hombros, brazo libre]. */
-  const swing = (pl: P) => {
-    pl.from = curPose(pl)
-    pl.smash = pos.y > 1.7
-    pl.swingT = 0
+    ring.instanceMatrix.needsUpdate = true; aura.instanceMatrix.needsUpdate = true
+    if (ring.instanceColor) ring.instanceColor.needsUpdate = true
+    if (aura.instanceColor) aura.instanceColor.needsUpdate = true
+    fxGeo.attributes.position.needsUpdate = true; fxGeo.attributes.color.needsUpdate = true
+    tagGeo.attributes.position.needsUpdate = true; tagGeo.attributes.color.needsUpdate = true
   }
 
   /* ── Colores desde la paleta ── */
@@ -949,15 +954,13 @@ function createEngine(): Engine | null {
     mApron.color.copy(brand).multiplyScalar(small ? 0.12 : 0.55)
     mBall.color.set(p.accent)
     mGlow.color.set(p.accent)
-    mChapa.color.set(p.accent)
+    accentC.set(p.accent) // PR12-02 · marcadores de tracking
     mTrail.color.set(p.accent)
     ;(scene.fog as THREE.Fog).color.set(p.night)
-    players.forEach((pl) => {
-      pl.tag.material.map?.dispose()
-      pl.tag.material.map = tagTexture(SQUAD[pl.i], p.accent, p.night)
-      pl.tag.material.needsUpdate = true
-    })
-    if (reduce && host) render()
+    mTag.map?.dispose()
+    mTag.map = tagAtlas(p.accent, p.night)
+    mTag.needsUpdate = true
+    if (reduce && host) renderStill()
   }
   /* ── Física de la pelota ── */
   const pos = new THREE.Vector3(0, 1.2, 8.3)
@@ -968,7 +971,7 @@ function createEngine(): Engine | null {
   let playMoment = 0 // momento del último golpe o pique (para cortar la cámara ahí)
   const shoot = () => {
     side = pos.z > 0 ? 1 : -1
-    const hitter = players.filter((p) => p.side === side).sort((a, b) => a.g.position.distanceTo(pos) - b.g.position.distanceTo(pos))[0]
+    const hitter = players.filter((p) => p.side === side).sort((a, b) => a.at.distanceTo(pos) - b.at.distanceTo(pos))[0]
     if (hitter && !reduce) swing(hitter)
     // la pareja de enfrente hace el split-step cuando el rival le pega
     if (!reduce) for (const p of players) if (p.side !== side) p.splitT = 0
@@ -1087,7 +1090,7 @@ function createEngine(): Engine | null {
   let cenSide = 1
   const cenGoal = () => {
     const pair = players.filter((p) => p.side === cenSide)
-    const mx = (pair[0].g.position.x + pair[1].g.position.x) / 2, mz = (pair[0].g.position.z + pair[1].g.position.z) / 2
+    const mx = (pair[0].at.x + pair[1].at.x) / 2, mz = (pair[0].at.z + pair[1].at.z) / 2
     // entre los dos jugadores (corrido medio metro hacia la cámara: la pareja queda arriba del cartel EN VIVO)
     return tmpL.set(mx + 0.5, 0.5, mz + cenSide * 0.45)
   }
@@ -1166,85 +1169,43 @@ function createEngine(): Engine | null {
     }
     // igual las chapas de los jugadores: pegadas a la cámara se verían gigantes
     for (const pl of players) {
-      pl.tag.material.opacity = THREE.MathUtils.clamp((pl.g.position.distanceTo(camPos) - 9) / 5, 0, 1)
+      pl.fade = THREE.MathUtils.clamp((pl.at.distanceTo(camPos) - 9) / 5, 0, 1)
     }
   }
 
-  /* Jugadores: corren a la pelota, miran hacia ella y mueven las piernas según la velocidad.
-   * PR8-07 · Se mueven como jugadores: de costado hacen pasos laterales (piernas que se abren y se cierran, cadera
-   * baja, el cuerpo de frente a la red) y de frente corren con zancada; se inclinan hacia donde van; preparan el golpe
-   * mientras la pelota viene; y cuando el rival le pega, la pareja que recibe hace el split-step (saltito y flexión). */
+  /* Jugadores: corren a la pelota y miran hacia ella.
+   * PR12-03 · Mismo recorrido que antes (desplazamientos, preparación y split-step), pero ahora mueve el marcador:
+   * el puntero sigue hacia dónde mira, la estela guarda el recorrido y el anillo se cierra al preparar el golpe,
+   * hace el split-step como cambio de escala y late en el golpe. */
   const tmpV = new THREE.Vector3()
-  const curPose = (pl: P): Pose => {
-    if (pl.swingT >= 0) {
-      const keys = pl.smash ? SMASH : DRIVE
-      let t0 = 0, a = pl.from
-      for (const [t1, b] of keys) {
-        if (pl.swingT <= t1) {
-          const u = (pl.swingT - t0) / (t1 - t0)
-          return mix(a, b, t0 === 0 ? u * u * (3 - 2 * u) : 1 - (1 - u) * (1 - u))
-        }
-        t0 = t1; a = b
-      }
-      return REST
-    }
-    return mix(REST, pos.y > 2.1 && pl.prep > 0.3 ? SWIND : WIND, pl.prep)
-  }
   const movePlayers = (dt: number) => {
     for (const pl of players) {
       const receiving = Math.sign(pos.z) === pl.side || Math.sign(vel.z) === pl.side
       const mine = (pl.home.x < 0) === (pos.x < 0)
       const tx = receiving && mine ? THREE.MathUtils.clamp(pos.x + 0.45 * pl.side, -4.4, 4.4) : pl.home.x
       const tz = receiving && mine ? THREE.MathUtils.clamp(pos.z + pl.side * 0.8, pl.side > 0 ? 3 : -9.3, pl.side > 0 ? 9.3 : -3) : pl.home.z
-      pl.prev.copy(pl.g.position)
-      pl.g.position.x += (tx - pl.g.position.x) * Math.min(1, dt * 3.2)
-      pl.g.position.z += (tz - pl.g.position.z) * Math.min(1, dt * 2.4)
-      // velocidad en los ejes del cuerpo: hacia adelante (el frente es -z) y de costado
-      const vx = dt > 0 ? (pl.g.position.x - pl.prev.x) / dt : 0, vz = dt > 0 ? (pl.g.position.z - pl.prev.z) / dt : 0
-      const speed = Math.hypot(vx, vz)
-      const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw)
-      const lat = vx * c - vz * s, fwd = -(vx * s + vz * c)
-      const fAmt = Math.min(1, Math.abs(fwd) / 2.6), sAmt = Math.min(1, Math.abs(lat) / 2.0)
-      pl.phase += dt * (4 + speed * 3.4)
+      pl.prev.copy(pl.at)
+      pl.at.x += (tx - pl.at.x) * Math.min(1, dt * 3.2)
+      pl.at.z += (tz - pl.at.z) * Math.min(1, dt * 2.4)
+      const sp = dt > 0 ? tmpV.subVectors(pl.at, pl.prev).length() / dt : 0
+      pl.speed += (sp - pl.speed) * Math.min(1, dt * 8)
+      // estela: el primer punto es la posición actual; cada 60 ms se corre un lugar
+      pl.trailT += dt
+      if (pl.trailT >= TRAIL_DT) { pl.trailT = 0; const last = pl.trail.pop()!; last.copy(pl.at); pl.trail.unshift(last) } else pl.trail[0].copy(pl.at)
       // preparación: la pelota viene hacia mí, de mi lado, y ya está cerca
-      const incoming = Math.sign(vel.z) === pl.side && mine && Math.abs(pos.z - pl.g.position.z) < 6.5 && pl.swingT < 0
+      const incoming = Math.sign(vel.z) === pl.side && mine && Math.abs(pos.z - pl.at.z) < 6.5 && pl.swingT < 0
       pl.prep += ((incoming ? 1 : 0) - pl.prep) * Math.min(1, dt * (incoming ? 3.5 : 6))
       if (pl.swingT >= 0) { pl.swingT += dt; if (pl.swingT > 0.75) pl.swingT = -1 }
-      let hop = 0, land = 0
-      if (pl.splitT >= 0) {
-        pl.splitT += dt
-        hop = pl.splitT < 0.2 ? Math.sin(Math.PI * pl.splitT / 0.2) * 0.06 : 0
-        land = pl.splitT >= 0.2 && pl.splitT < 0.45 ? Math.sin(Math.PI * (pl.splitT - 0.2) / 0.25) : 0
-        if (pl.splitT > 0.45) pl.splitT = -1
-      }
-      const swingDip = pl.swingT >= 0 ? Math.sin(Math.PI * Math.min(1, pl.swingT / 0.35)) : 0
-      // flexión de piernas (0 = espera, 1 = bien abajo)
-      const cr = Math.min(1, Math.max(pl.prep * 0.75, swingDip * 0.8, land * 0.7, sAmt * 0.65) + fAmt * 0.15)
-      const stride = Math.sin(pl.phase) * 0.75 * fAmt
-      const spread = (0.5 - 0.5 * Math.cos(pl.phase * 1.4)) * 0.3 * sAmt
-      pl.legs[0].rotation.set(stride - 0.12 + cr * 0.42, 0, -0.03 - spread)
-      pl.legs[1].rotation.set(-stride - 0.12 + cr * 0.42, 0, 0.03 + spread)
-      pl.knees[0].rotation.x = -0.28 - cr * 0.75 - Math.max(0, -Math.cos(pl.phase)) * 0.9 * fAmt
-      pl.knees[1].rotation.x = -0.28 - cr * 0.75 - Math.max(0, Math.cos(pl.phase)) * 0.9 * fAmt
-      pl.body.position.y = Math.abs(Math.cos(pl.phase)) * 0.05 * fAmt + Math.abs(Math.sin(pl.phase * 1.4)) * 0.025 * sAmt + hop - 0.04 - cr * 0.06
-      // brazos y hombros según el golpe
-      const [ax, az, tw, ox] = curPose(pl)
-      pl.arm.rotation.set(ax, 0, az)
-      pl.off.rotation.set(ox - stride * 0.6, 0, -0.18 - spread * 0.5)
-      // de frente a la red, girando un poco hacia la pelota (el frente del cuerpo es -z)
+      if (pl.splitT >= 0) { pl.splitT += dt; if (pl.splitT > 0.45) pl.splitT = -1 }
+      // de frente a la red, girando un poco hacia la pelota (el frente es -z)
       const base = pl.side > 0 ? 0 : Math.PI
-      const dx = pos.x - pl.g.position.x
-      const dz = -pl.side * Math.max(1.5, Math.abs(pos.z - pl.g.position.z))
+      const dx = pos.x - pl.at.x
+      const dz = -pl.side * Math.max(1.5, Math.abs(pos.z - pl.at.z))
       const want = Math.atan2(-dx, -dz)
       const target = base + THREE.MathUtils.clamp(Math.atan2(Math.sin(want - base), Math.cos(want - base)), -0.9, 0.9)
       const diff = Math.atan2(Math.sin(target - pl.yaw), Math.cos(target - pl.yaw))
       pl.yaw += dt > 0 ? diff * Math.min(1, dt * 5) : diff
-      pl.body.rotation.y = pl.yaw + tw
-      // se inclina hacia donde va y, flexionado, un poco hacia adelante
-      pl.body.rotation.z = -THREE.MathUtils.clamp(lat / 2.2, -1, 1) * 0.1
-      pl.body.rotation.x = -0.1 * fAmt * Math.sign(fwd) - 0.09 * cr
     }
-    updateCross()
   }
 
   recolor()
@@ -1291,12 +1252,14 @@ function createEngine(): Engine | null {
     maybeCut(now)
     placeCamera(now)
     updateTrail()
+    drawMarkers()
     render()
     if (!ready) { ready = true; cv.classList.remove('waiting'); host?.dispatchEvent(new CustomEvent('court-ready', { bubbles: true })) }
   }
   const loop = (now: number) => { raf = requestAnimationFrame(loop); tick(now) }
   function renderStill() {
     placeCamera(performance.now())
+    drawMarkers()
     render()
   }
   shoot()
@@ -1306,12 +1269,14 @@ function createEngine(): Engine | null {
     ball.position.copy(pos)
     shadow.position.set(pos.x, 0.015, pos.z)
     ribbon.visible = false
-    players[3].g.position.set(2.1, 0, 7.6)
-    players[1].g.position.set(1.8, 0, -6.8)
-    // el de adelante en plena terminación del golpe
-    players[3].from = [...WIND] as Pose; players[3].swingT = 0.16
+    players[3].at.set(2.1, 0, 7.6)
+    players[1].at.set(1.8, 0, -6.8)
     movePlayers(0)
-    players[3].swingT = -1
+    // PR12-03 · el de adelante justo después de pegarle (pulso a medio abrir) y los dos que se movieron, con su estela
+    players[3].swingT = 0.18
+    const path = (pl: P, fx: number, fz: number) => pl.trail.forEach((v, k) => v.lerpVectors(pl.at, tmpV.set(fx, 0, fz), k / (TRAIL_N - 1)))
+    path(players[3], 3.3, 8.6)
+    path(players[1], 0.6, -7.4)
   }
 
   let lost = false

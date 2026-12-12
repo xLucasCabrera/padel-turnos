@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard, GraduationCap } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
@@ -13,13 +13,20 @@ import { actions, cleanCode, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
 
 export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
-const NAV: { id: View; label: string; Icon: typeof HomeIcon }[] = [
-  { id: 'home', label: 'Inicio', Icon: HomeIcon },
-  { id: 'book', label: 'Reservar', Icon: CalendarPlus },
-  { id: 'clases', label: 'Clases', Icon: GraduationCap },
-  { id: 'pay', label: 'Pagar', Icon: Wallet },
-  { id: 'admin', label: 'Panel', Icon: LayoutDashboard },
+// PR12-01 · La barra de pestañas de abajo era solo para probar: se fue. En el celular se navega con el logo (Inicio) y con
+// "Volver" en la cabecera; en la compu queda el menú de arriba (estas mismas secciones).
+const NAV: { id: View; label: string }[] = [
+  { id: 'home', label: 'Inicio' },
+  { id: 'book', label: 'Reservar' },
+  { id: 'clases', label: 'Clases' },
+  { id: 'pay', label: 'Pagar' },
+  { id: 'admin', label: 'Panel' },
 ]
+/* PR12-02 · Cada paso del historial que abre la app misma (un botón, el logo, el menú, un grupo en Pagar) queda marcado.
+ * "Volver" de la cabecera hace atrás del historial solo si el paso es de la app; si la pantalla se abrió directo (el link
+ * del grupo #pay-CODIGO por WhatsApp, #admin, un favorito), va a Inicio: nunca saca a nadie de la web. */
+const APP_STEP = 'n46'
+const isAppStep = () => !!(history.state as Record<string, unknown> | null)?.[APP_STEP]
 
 // El hash guarda la vista y, en Pagar, el grupo abierto: #pay-K7P2QM (código) o #pay-b123 (id).
 // Los links viejos #join-CODIGO también abren Pagar.
@@ -85,7 +92,7 @@ export default function App() {
   const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
   const setBookingId = (ref: string | null) => {
     setBookingIdState(ref)
-    history.pushState(null, '', ref ? `#pay-${ref}` : '#pay')
+    history.pushState({ [APP_STEP]: 1 }, '', ref ? `#pay-${ref}` : '#pay') // PR12-02
     window.scrollTo({ top: 0 })
   }
   const [toast, setToast] = useState<string | null>(null)
@@ -133,16 +140,21 @@ export default function App() {
     const same = v === viewRef.current
     if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
     if (!same && viewRef.current === 'home' && location.hash.replace('#', '') !== h) holdCourt(true) // PR11-01 · en el mismo toque, antes de la cortina
-    if (location.hash.replace('#', '') !== h) location.hash = h
+    if (location.hash.replace('#', '') !== h) {
+      location.hash = h
+      history.replaceState({ [APP_STEP]: 1 }, '') // PR12-02 · el paso nuevo es de la app (el cambio de hash es inmediato)
+    }
     // Tocar la pestaña en la que ya estás sube arriba
     if (same) window.scrollTo({ top: 0, behavior: reduced() || booking ? 'auto' : 'smooth' })
   }
 
-  // PR2 · La raya de la pestaña activa se desliza (barra de abajo y menú de arriba)
-  const tabInd = useRef<HTMLSpanElement>(null)
+  // PR12-02 · "Volver" de la cabecera (celular, pantallas internas)
+  const back = () => { if (isAppStep()) history.back(); else go('home') }
+
+  // PR2 · La raya de la pestaña activa se desliza (menú de arriba)
   const topInd = useRef<HTMLSpanElement>(null)
   const placeInd = () => {
-    for (const ind of [tabInd.current, topInd.current]) {
+    for (const ind of [topInd.current]) {
       const btn = ind?.parentElement?.querySelector<HTMLElement>('button[aria-current="page"]')
       if (!ind || !btn || !btn.offsetWidth) continue
       ind.style.setProperty('--ind-x', `${btn.offsetLeft}px`)
@@ -217,10 +229,15 @@ export default function App() {
   return (
     <div className={`app v-${view}`}>
       <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-        <button className="brand" onClick={() => go('home')} aria-label="Nexo 46, inicio">
+        {view !== 'home' && (
+          <button className="p12-back" onClick={back} aria-label={isAppStep() ? 'Volver' : 'Volver al inicio'}>
+            <ArrowLeft size={20} aria-hidden /><span>Volver</span>
+          </button>
+        )}
+        <button className="brand" onClick={() => go('home')} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
         </button>
-        <nav className="topnav" aria-label="Secciones (barra superior)">
+        <nav className="topnav" aria-label="Secciones">
           {NAV.map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
           ))}
@@ -241,16 +258,6 @@ export default function App() {
         {view === 'clases' && <Classes />}
         {view === 'admin' && <Admin />}
       </main>
-
-      <nav className="tabbar" aria-label="Secciones (barra inferior)">
-        {NAV.map(({ id, label, Icon }) => (
-          <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
-            <Icon size={22} />{/* PR7-01 el trazo lo fija p7-iconos.css (igual en toda la app) */}
-            <span>{label}</span>
-          </button>
-        ))}
-        <span ref={tabInd} className="nav-ind tab-ind" aria-hidden />
-      </nav>
 
       <div className="tr-cortina" aria-hidden><i /></div>
 

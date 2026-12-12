@@ -1,0 +1,4 @@
+/* Pasada 12: tracking (bloques PR12-xx) */
+
+/* PR12-01..03 sin reglas en esta hoja: los marcadores de tracking (anillo con aura, estela, puntero, filete, chapa y
+   pulso del golpe) se dibujan dentro de la cancha 3D, en src/Court3D.tsx. */

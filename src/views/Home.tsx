@@ -2,7 +2,7 @@ import logoDark from '../assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, GraduationCap } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
 import { lazy, Suspense } from 'react'
 const Court3D = lazy(() => import('../Court3D'))
@@ -195,6 +195,10 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
             <button className="btn btn-ball btn-lg" onClick={toBook}>
               Reservar turno fijo <ArrowRight size={20} />
             </button>
+            {/* PR12-03 · Clases desde la portada: acción secundaria, subordinada al botón (enlace con filete, sin caja) */}
+            <a className="p12-clases" href="#clases" onClick={(e) => { e.preventDefault(); go('clases') }}>
+              <GraduationCap size={20} aria-hidden /><span>Clases con profe</span><ArrowRight size={18} aria-hidden />
+            </a>
           </div>
         </div>
 
