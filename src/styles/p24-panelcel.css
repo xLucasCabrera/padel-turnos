@@ -1,0 +1,120 @@
+/* Pasada 24: panelcel (bloques PR24-xx) */
+
+/* PR24-01 Índice del Panel en el celular como tablero de la casa (lo mismo que PR21-01 hizo en la compu). Las tarjetas
+ * cerradas eran filas blancas con la flecha en una caja de borde gris, pegadas abajo del marcador negro: se leía como
+ * plantilla de administración. Ahora son un tablero negro: rayado vertical muy bajo, juntas finas claras, título blanco
+ * condensado, números en lima, ícono lima suelto y la flecha en una ficha de línea fina. Al tocar, la fila se enciende y
+ * sale una regla lima. "Quién debe" conserva la ficha roja y una regla roja fija; su texto chico va en blanco porque el
+ * rojo sobre negro no llega a 4.5:1. Mismo alto, mismo toque, mismos textos. */
+@media (max-width: 759px) {
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) {
+    background-color: var(--night) !important;
+    border-color: rgba(255, 255, 255, .12) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button {
+    color: #fff !important;
+    background-color: transparent !important;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 7px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--accent) 7%, transparent), transparent 70%) !important;
+    background-size: auto !important; background-position: 0 0 !important; background-repeat: repeat !important;
+    transition: background-color .14s ease, box-shadow .14s ease;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button:is(:active, :focus-visible) {
+    background-color: color-mix(in oklab, var(--accent) 10%, var(--night)) !important;
+    box-shadow: inset 3px 0 0 var(--accent) !important;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) > .acc-h button:focus-visible {
+    outline: 2px solid var(--accent) !important; outline-offset: -2px !important;
+  }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title strong { color: #fff !important; letter-spacing: .02em; }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small,
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small * { color: rgba(255, 255, 255, .72) !important; }
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small b,
+  :root:root:root .app main .admin .acc:not(.open) .acc-title small strong { color: var(--accent) !important; }
+  :root:root:root .app main .admin .acc:not(.open):not(.bad) .acc-icon {
+    color: var(--accent) !important; background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14) !important;
+  }
+  :root:root:root .app main .admin .acc:not(.open) .acc-chev {
+    color: var(--accent) !important; background: transparent !important; border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18) !important; border-radius: 2px !important;
+  }
+  :root:root:root .app main .admin .acc:not(.open) > .acc-h button:active .acc-chev {
+    background-color: var(--accent) !important; color: var(--night) !important; box-shadow: none !important;
+  }
+  :root:root:root .app:not(.v-home) main .admin .acc-list > .acc.bad:not(.open) > .acc-h button { box-shadow: inset 4px 0 0 #d93025 !important; }
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small,
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small * { color: rgba(255, 255, 255, .86) !important; }
+  :root:root:root .app main .admin .acc.bad:not(.open) .acc-title small b { color: #fff !important; }
+}
+
+/* PR24-02 "Caja del día" abierta en el celular (lo que PR20-01 hizo en la compu). Era la parte más de formulario: día en
+ * caja blanca, "Efectivo en caja" como plancha verde oscura, dos cajas blancas de borde gris, la carga de efectivo en otra
+ * caja y cada cobro con el ícono metido en una cajita. Ahora el día y los tres totales son un solo marcador negro pegado
+ * al tablero (juntas finas, rótulos en blanco suave, el efectivo con regla lima y número lima), la carga de efectivo es un
+ * rótulo con regla lima sin caja, "Cerrar caja" apagado es el botón plano apagado de la casa y los cobros son una planilla
+ * fina con el ícono suelto (verde marca = Mercado Pago, negro = efectivo). */
+@media (max-width: 759px) {
+  :root:root .app .acc.open .cash .week-nav {
+    background: var(--night) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    min-height: 52px; margin-bottom: 0 !important;
+  }
+  :root:root .app .acc.open .cash .week-nav strong { color: #fff !important; letter-spacing: .08em; }
+  :root:root .app .acc.open .cash .week-nav .icon-btn { color: var(--accent) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  :root:root .app .acc.open .cash .week-nav .icon-btn:disabled { color: rgba(255, 255, 255, .28) !important; }
+  :root:root .app .acc.open .cash .week-nav .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  :root:root .app .acc.open .cash .cash-totals {
+    margin-top: 0 !important; gap: 1px !important; background: rgba(255, 255, 255, .1) !important;
+    border-top: 1px solid rgba(255, 255, 255, .1); box-shadow: inset 0 -3px 0 var(--accent);
+    padding-bottom: 3px;
+  }
+  :root:root .app .acc.open .cash .cash-totals > .card {
+    background: var(--night) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important;
+  }
+  :root:root .app .acc.open .cash .cash-totals > .card small { color: rgba(255, 255, 255, .7) !important; }
+  :root:root .app .acc.open .cash .cash-totals > .card strong { color: #fff !important; font-variant-numeric: tabular-nums; }
+  :root:root .app .acc.open .cash .cash-totals > .card.cash-main {
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 7px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--accent) 9%, transparent), transparent 80%) !important;
+    box-shadow: inset 3px 0 0 var(--accent) !important;
+  }
+  :root:root .app .acc.open .cash .cash-totals > .card.cash-main small { color: var(--accent) !important; }
+  :root:root .app .acc.open .cash .cash-totals > .card.cash-main strong { color: var(--accent) !important; }
+
+  :root:root .app .acc.open .cash .cash-close.card {
+    background: transparent !important; border: 0 !important; border-left: 3px solid var(--accent) !important;
+    border-radius: 0 !important; box-shadow: none !important; padding: 4px 0 4px 16px !important; margin-top: 22px !important;
+  }
+  :root:root .app .acc.open .cash .cash-close .btn-primary:disabled {
+    background: color-mix(in oklab, var(--night) 9%, white) !important; color: color-mix(in oklab, var(--night) 55%, white) !important;
+    border: 0 !important; box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--night) 18%, white) !important; opacity: 1 !important;
+  }
+  :root:root .app .acc.open .cash .cash-h { margin-top: 28px !important; padding-bottom: 8px; border-bottom: 2px solid var(--night); letter-spacing: .1em; }
+  :root:root .app .acc.open .cash .cash-list.card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  :root:root .app .acc.open .cash .cash-list .move { border-color: color-mix(in oklab, var(--night) 10%, white) !important; }
+  :root:root .app .acc.open .cash .cash-list .move-icon {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--brand) !important;
+  }
+  :root:root .app .acc.open .cash .cash-list .move.k-efectivo .move-icon { color: var(--night) !important; }
+  :root:root .app .acc.open .cash .cash-list .move-amount { font-variant-numeric: tabular-nums; }
+}
+
+/* PR24-03 Agenda abierta: "Turno suelto" era una plancha verde oscura (otro botón que el de la casa) al lado de una caja
+ * blanca de borde gris. Ahora la acción es el lima plano con barra verde marca, como en el resto de la app, y "Bloquear
+ * cancha" es un rótulo de línea fina negra. Lima lleno solo en la acción. */
+@media (max-width: 759px) {
+  :root:root:root .app main .admin .acc.open .agenda-actions .btn-primary,
+  :root:root:root .app main .admin #acc-agenda > * > .btn-primary:first-child {
+    background: var(--accent) !important; color: var(--night) !important; border: 0 !important; border-radius: 2px !important;
+    box-shadow: inset 0 -3px 0 var(--brand) !important;
+  }
+  :root:root:root .app main .admin .acc.open .agenda-actions .btn-primary svg,
+  :root:root:root .app main .admin #acc-agenda > * > .btn-primary:first-child svg { color: var(--night) !important; }
+  :root:root:root .app main .admin .acc.open .agenda-actions .btn-ghost-dark,
+  :root:root:root .app main .admin #acc-agenda > * > .btn-ghost-dark {
+    background: transparent !important; border: 1px solid var(--night) !important; border-radius: 2px !important; box-shadow: none !important;
+  }
+}

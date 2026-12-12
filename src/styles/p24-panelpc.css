@@ -1,0 +1,67 @@
+/* Pasada 24: panelpc (bloques PR24-xx) */
+
+/* PR24-01 El Panel en la compu es la sala de control del club. Debajo del tablero quedaba un gris claro vacío (a 1920
+ * con todo cerrado, más de la mitad de la pantalla): un marcador de TV pegado sobre una hoja de oficina. Ahora el fondo
+ * de la página del Panel sigue al encabezado: noche con el mismo rayado vertical muy bajo, una luz de estadio lima muy
+ * tenue que baja desde el encabezado y un piso que se oscurece hacia abajo. Las tarjetas negras ganan un filo claro
+ * para despegarse del fondo. Las tarjetas abiertas conservan su cuerpo claro (se leen como planillas sobre la mesa). */
+@media (min-width: 760px) {
+  body:has(.app.v-admin) {
+    background-color: var(--night) !important;
+    background-image:
+      radial-gradient(70% 520px at 50% 0, color-mix(in oklab, var(--accent) 9%, transparent), transparent 72%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 7px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--brand) 14%, var(--night)) 0, var(--night) 640px) !important;
+    background-attachment: fixed, scroll, fixed !important;
+    background-size: auto !important;
+    background-repeat: no-repeat, repeat, no-repeat !important;
+  }
+  :root:root:root .app.v-admin main .admin .kpis,
+  :root:root:root .app.v-admin main .admin .acc-list > .acc {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -18px rgba(0, 0, 0, .9) !important;
+  }
+  /* Línea de piso: una regla fina lima al pie del índice, como el filo de un zócalo */
+  :root:root:root .app.v-admin main .admin .acc-list { position: relative; }
+  :root:root:root .app.v-admin main .admin .acc-list::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -24px; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 55%, transparent), rgba(255, 255, 255, .08) 38%, transparent);
+  }
+}
+@media (min-width: 760px) and (prefers-contrast: more) {
+  body:has(.app.v-admin) { background-image: none !important; }
+}
+
+/* PR24-02 Flechas del índice más livianas. Cada fila cerrada llevaba una ficha cuadrada de 44 px con marco: siete
+ * cajitas repetidas que pesaban más que los títulos. Ahora la flecha va suelta en lima (mismo lugar, mismo toque de
+ * 44 px). El marco aparece recién al pasar el mouse o con el foco, y la ficha se llena de lima como antes. */
+@media (min-width: 760px) {
+  :root:root:root .app main .admin .acc:not(.open) .acc-chev {
+    box-shadow: none !important; border: 0 !important;
+    background-color: transparent !important;
+    opacity: .78;
+    transition: box-shadow .18s ease, background-color .18s ease, color .18s ease, opacity .18s ease;
+  }
+  :root:root:root .app main .admin .acc:not(.open) > .acc-h button:is(:hover, :focus-visible) .acc-chev {
+    opacity: 1;
+    background-color: var(--accent) !important; color: var(--night) !important;
+  }
+}
+@media (min-width: 760px) and (prefers-reduced-motion: reduce) {
+  :root:root:root .app main .admin .acc:not(.open) .acc-chev { transition: none !important; }
+}
+
+/* PR24-03 Fondo detrás de las hojas. Al abrir "Turno suelto" o "Bloquear cancha" el Panel quedaba en un gris medio
+ * lavado (55 % de negro) y la hoja no se despegaba. Ahora el fondo baja a noche profunda con una viñeta y un desenfoque
+ * un poco mayor, como el corte a negro de la transmisión: la hoja es lo único encendido. */
+@media (min-width: 760px) {
+  body:has(.app.v-admin) .sheet-wrap .sheet-bg {
+    background:
+      radial-gradient(60% 70% at 50% 45%, transparent, rgba(7, 10, 6, .35)),
+      color-mix(in oklab, var(--night) 80%, transparent) !important;
+    backdrop-filter: blur(4px) saturate(.7) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(.7) !important;
+  }
+  body:has(.app.v-admin) .sheet-wrap .sheet {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 30px 80px -20px rgba(0, 0, 0, .9) !important;
+  }
+}
