@@ -327,3 +327,6 @@ html:root #root .view.admin .group-detail .plist li .pname, html:root #root .vie
   html:root #root .view.admin .mj3-classes .plist li > .btn-sm { order: 5; flex-basis: 100%; justify-content: center; }
   html:root #root .view.admin .mj3-hist { font-size: .82rem; }
 }
+
+/* MJ3-inicio-4 · Hoy sin pendientes: lo dice en vez de quedar vacío */
+.mj3-empty { margin: 0; padding: 14px 16px; color: #b4b7af; font-size: 15px; border-top: 1px solid #2a2d29; }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
-import { initials, waLink } from '../ui'
+import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 
 /**
@@ -262,6 +262,7 @@ export function Groups() {
   const [q, setQ] = useState('')
   const [f, setF] = useState<GFilter>('todos')
   const [open, setOpen] = useState<string | null>(null)
+  const gMob = useMob()
   const [tab, setTab] = useState<'fijos' | 'clases'>('fijos')
   const [gone, setGone] = useState('')
 
@@ -328,10 +329,15 @@ export function Groups() {
               </div>
               <ChevronDown size={20} className="chev" aria-hidden />
             </button>
-            {open === b.id && <GroupDetail b={b} collected={collected} debts={all.filter((d) => d.bookingId === b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} />}
+            {open === b.id && !gMob && <GroupDetail b={b} collected={collected} debts={all.filter((d) => d.bookingId === b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} />}
           </li>
         ))}
       </ul>
+      {/* PM3-1 En el celular el grupo se abre en una hoja (como la ficha del turno); en la compu sigue desplegándose en la lista */}
+      {gMob && (() => { const g = list.find((x) => x.b.id === open); return (
+        <Sheet open={!!g} onClose={() => setOpen(null)} title={g ? g.b.group : 'Grupo'}>
+          {g && <div className="pm3-gsheet" id="pm3g"><p className="pm3-gsub">{courtLabel(g.b)} · {fmtCode(g.b.code)}</p><GroupDetail b={g.b} collected={g.collected} debts={all.filter((d) => d.bookingId === g.b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} /></div>}
+        </Sheet>) })()}
       </>}
     </section>
   )
