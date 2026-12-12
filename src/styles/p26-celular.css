@@ -1,0 +1,59 @@
+/* Pasada 26: celular (bloques PR26-xx) */
+@media (max-width: 759px) {
+  /* PR26-01 Un solo campo de planilla en todo el celular. Había tres estilos para la misma cosa: en Turno suelto, Fecha,
+     Nombre y WhatsApp tenían caja blanca con regla negra abajo, y Horario y Precio caja de borde gris claro; en Ajustes,
+     relleno gris "de sistema" con regla negra. Ahora todos son blancos, con filo de tinta muy fino y la regla de tinta
+     de 2 px abajo, que se vuelve lima al tocarlos. Sin relleno gris. */
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > :is(input, select),
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > .money-input {
+    background-color: #fff !important;
+    border: 1px solid color-mix(in srgb, var(--night) 14%, transparent) !important;
+    border-bottom-color: transparent !important;
+    border-radius: 2px 2px 0 0 !important;
+    box-shadow: inset 0 -2px 0 var(--night) !important;
+    min-height: 50px;
+  }
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > :is(input, select):focus,
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > .money-input:focus-within {
+    border-color: var(--night) !important; border-bottom-color: transparent !important;
+    box-shadow: inset 0 -3px 0 var(--accent) !important;
+  }
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > :is(input, select)[aria-invalid='true'],
+  :root:root:root :is(.sheet-body, .app .admin .acc) .field > .money-input:has([aria-invalid='true']) {
+    box-shadow: inset 0 -3px 0 var(--due) !important;
+  }
+
+  /* PR26-02 Opciones de radio (Pago en Turno suelto y la regla de Ajustes) de la misma familia. La elegida ya era la
+     ficha negra con regla lima; la otra era caja blanca de borde gris (hoja) o relleno gris (Ajustes). Ahora la no
+     elegida es blanca con filo fino y la misma regla izquierda apagada, y "Pago" va en el rótulo condensado de
+     mayúsculas como los demás títulos de campo. */
+  :root:root:root :is(.sheet-body, .app .admin .acc) .policy-opt:not(.on) {
+    background-color: #fff !important;
+    border-color: color-mix(in srgb, var(--night) 12%, transparent) !important;
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--night) 18%, transparent) !important;
+  }
+  :root:root:root .sheet-body fieldset.policy > legend {
+    font-family: 'Barlow Condensed', system-ui, sans-serif; font-weight: 700;
+    font-size: 16px; text-transform: uppercase; letter-spacing: .05em; color: var(--night);
+    margin-bottom: 6px;
+  }
+
+  /* PR26-03 Final de Ajustes. "Cuándo rigen los cambios" era una caja menta con borde gris (la única de la app) y
+     "Reiniciar datos de la demo" un botón de borde gris claro. Ahora la nota es un rótulo sin caja, con regla verde
+     marca a la izquierda, como "PAGÓ" de la Agenda; y Reiniciar es el rótulo de línea fina negra de "Bloquear cancha". */
+  :root:root:root .app .admin .settings .note.card {
+    background: transparent !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: inset 2px 0 0 var(--brand) !important;
+    padding: 2px 0 2px 14px !important;
+  }
+  :root:root:root .app .admin .settings .note.card > svg { color: var(--brand) !important; }
+  :root:root:root .app .admin .settings-reset .btn-ghost-dark {
+    background: transparent !important; border: 1px solid var(--night) !important;
+    border-radius: 2px !important; box-shadow: none !important; color: var(--night) !important;
+  }
+  :root:root:root .app .admin .settings-reset .btn-ghost-dark:active { background: color-mix(in srgb, var(--night) 6%, transparent) !important; }
+  /* PR26-03b A 320 px "Reiniciar datos de la demo" se partía en dos renglones: entra en uno con letra apenas más chica. */
+  @media (max-width: 359px) {
+    :root:root:root .app .admin .settings-reset .btn-ghost-dark { font-size: 16px !important; letter-spacing: .03em !important; padding-inline: 14px !important; gap: 8px !important; white-space: nowrap; }
+  }
+}
