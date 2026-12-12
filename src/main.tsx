@@ -49,6 +49,8 @@ import './styles/p14-reservar.css'
 import './styles/p14-hoja.css'
 import './styles/p15-clases.css'
 import './styles/p15-pagar.css'
+import './styles/p16-panel.css'
+import './styles/p16-listas.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

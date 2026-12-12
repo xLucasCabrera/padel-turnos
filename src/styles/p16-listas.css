@@ -1,0 +1,168 @@
+/* Pasada 16: listas (bloques PR16-xx) — contenido de las tarjetas abiertas del Panel, SOLO compu (≥ 900 px).
+ * Las 3 cosas que más abarataban: (1) filtros y días como cajitas sueltas y botones verde oscuro de formulario;
+ * (2) filas sin columnas: estado en cajitas ("PAGÓ", "DEBE", "AL DÍA"), 20 cuadrados negros iguales en Movimientos,
+ * cifras sin alinear; (3) planchas de color: la caja verde de "Efectivo en caja" y el mapa de ocupación en 6 verdes. */
+@media (min-width: 900px) {
+
+  /* PR16-01 Tiras pegadas: días de la Agenda, tipos de Movimientos, filtros de Grupos y canchas de Ocupación.
+   * Marco negro, juntas finas (si no entra en un renglón, sigue en otro con la misma junta), el elegido es bloque negro con letra lima y barra lima abajo (igual que Reservar y Clases). */
+  :root:root .admin .agenda-days,
+  :root:root .admin .moves .chips,
+  :root:root .admin .groups .chips,
+  :root:root .admin .occupancy .chips {
+    display: flex; flex-wrap: wrap; gap: 1px !important; padding: 0 !important; margin: 0 0 14px !important;
+    border: 1px solid var(--night); border-radius: 2px; overflow: hidden; background: var(--line-2);
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip {
+    flex: 1 1 auto; margin: 0 !important; min-height: 44px; padding: 6px 10px; border: 0 !important; border-radius: 0 !important;
+    background: #fff !important; color: var(--ink) !important;
+    box-shadow: none !important; font-size: 13px; letter-spacing: .04em; justify-content: center; text-align: center;
+  }
+    :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip :is(small, span) { color: var(--ink-2) !important; font-variant-numeric: tabular-nums; }
+  :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip[aria-pressed="true"] {
+    background: var(--night) !important; color: var(--accent) !important; box-shadow: inset 0 -3px 0 var(--accent) !important;
+  }
+  :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip[aria-pressed="true"] :is(small, span) { color: #fff !important; }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip[aria-pressed="false"]:hover { background: var(--glass) !important; }
+  }
+  :root:root .admin :is(.agenda-days, .moves .chips, .groups .chips, .occupancy .chips) > .chip:focus-visible { outline-offset: -3px; }
+  /* Los filtros de Movimientos y Grupos ya no van en una caja con borde: el buscador y la tira alcanzan */
+  :root:root .admin :is(.moves, .groups) > .filters.card { border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important; }
+
+  /* PR16-02 Botones de trabajo: la acción fuerte es lima plana con filo verde (la misma pieza que "Reservar" y "Continuar");
+   * las secundarias son rótulos de línea fina negra. */
+  :root:root .admin .acc-body :is(.agenda-actions .btn-primary, .agenda-item .btn-primary, .cash-close .btn-primary:not(:disabled)) {
+    background: var(--accent) !important; color: var(--night) !important; border: 1px solid var(--accent) !important; border-radius: 2px !important;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; background-image: none !important;
+  }
+  :root:root .admin .acc-body :is(.agenda-actions .btn-ghost-dark, .moves .btn-ghost-dark, .group-actions .btn-ghost-dark, .cash .btn-ghost-dark) {
+    background: #fff !important; color: var(--night) !important; border: 1px solid var(--night) !important; border-radius: 2px !important; box-shadow: none !important;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .admin .acc-body :is(.agenda-actions .btn-ghost-dark, .moves .btn-ghost-dark, .group-actions .btn-ghost-dark, .cash .btn-ghost-dark):hover { background: var(--glass) !important; }
+  }
+
+  /* PR16-03 Agenda como planilla: tres columnas fijas (hora · turno · estado), hora en números parejos, filas de 52 px.
+   * "Pagó" deja de ser cajita: es dato condensado con el ícono del medio. Los 4 pagos son fichas cuadradas:
+   * lima = pagó, casillero = falta; en rojo solo si el turno ya está vencido (el rojo vuelve a querer decir "debe"). */
+  :root:root .admin .agenda-item.card {
+    display: grid !important; grid-template-columns: 64px minmax(0, 1fr) 132px; align-items: center; column-gap: 16px;
+    min-height: 52px; padding: 8px 12px 8px 14px !important; border-radius: 0 !important;
+  }
+  :root:root .admin .agenda-item .time { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 20px; letter-spacing: .01em; }
+  :root:root .admin .agenda-item > :last-child { justify-self: end; margin-left: 0 !important; }
+  :root:root .admin .agenda-item .pname strong { font-size: 15px; }
+  :root:root .admin .agenda-item .pname small { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  :root:root .admin .agenda-item.due { box-shadow: inset 3px 0 0 var(--due) !important; }
+  :root:root .admin .agenda-item .paid-chip {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+    color: var(--brand) !important; font-family: var(--display); font-weight: 800; font-size: 14px; letter-spacing: .06em; text-transform: uppercase;
+  }
+  :root:root .admin .pay-dots > span { gap: 3px; }
+  :root:root .admin .pay-dots i { width: 12px; height: 12px; border-radius: 0 !important; }
+  :root:root .admin .pay-dots i.on { background: var(--accent) !important; box-shadow: inset 0 -2px 0 var(--brand) !important; }
+  :root:root .admin .pay-dots i.due { background: #fff !important; box-shadow: inset 0 0 0 1px var(--ink-2) !important; }
+  :root:root .admin .agenda-item.due .pay-dots i.due { background: var(--due) !important; box-shadow: none !important; }
+  :root:root .admin .pay-dots b { font-family: var(--display); font-size: 15px; color: var(--ink) !important; min-width: 28px; text-align: right; }
+  :root:root .admin .pay-dots.full b { color: var(--brand) !important; }
+  :root:root .admin .agenda-item.due .pay-dots b { color: var(--due-ink) !important; }
+  :root:root .admin .agenda-item .badge { background: transparent !important; border: 1px solid var(--line-2) !important; color: var(--ink-2) !important; }
+  :root:root .admin .agenda-day > h3 { font-variant-numeric: tabular-nums; }
+
+  /* PR16-04 Caja del día: las tres cifras en un solo marcador negro con la regla lima (sale la plancha verde oscuro).
+   * Efectivo en caja manda: cifra lima más grande. Las otras dos en blanco. */
+  :root:root .admin .cash-totals {
+    display: grid !important; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 !important;
+    background: var(--night); border-radius: 2px; box-shadow: inset 0 3px 0 var(--accent); overflow: hidden;
+  }
+  :root:root .admin .cash-totals > .card {
+    grid-column: auto !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    padding: 18px 20px 16px !important; border-left: 1px solid rgba(255,255,255,.14) !important;
+  }
+  :root:root .admin .cash-totals > .card:first-child { border-left: 0 !important; }
+  :root:root .admin .cash-totals small { color: var(--on-night-2) !important; }
+  :root:root .admin .cash-totals strong { color: #fff !important; font-variant-numeric: tabular-nums; font-size: 32px !important; }
+  :root:root .admin .cash-totals .cash-main strong { color: var(--accent) !important; font-size: 40px !important; }
+
+  /* PR16-05 Movimientos y cobros como tabla: ícono chico de línea fina (ya no 20 cuadrados negros iguales),
+   * columnas fijas, filas de 48 px y montos en números parejos alineados a la derecha. El resumen es un zócalo negro. */
+  :root:root .admin :is(.moves-day, .cash-list) .move, :root:root .admin .cash-list > .move {
+    display: grid !important; grid-template-columns: 28px minmax(0, 1fr) 120px; align-items: center; column-gap: 14px;
+    min-height: 48px; padding: 7px 14px !important;
+  }
+  :root:root .admin .move .move-icon {
+    grid-row: auto !important; margin: 0 !important; width: 28px; height: 28px;
+    background: transparent !important; color: var(--ink-2) !important; box-shadow: inset 0 0 0 1px var(--line-2) !important; border: 0 !important;
+  }
+  :root:root .admin .move .move-icon svg { width: 15px; height: 15px; }
+  :root:root .admin .move.k-mp .move-icon { color: var(--brand) !important; }
+  :root:root .admin .move.k-efectivo .move-icon { color: var(--night) !important; box-shadow: inset 0 0 0 1px var(--night) !important; }
+  :root:root .admin .move.k-baja .move-icon { color: var(--due-ink) !important; box-shadow: inset 0 0 0 1px var(--due) !important; }
+  :root:root .admin .move .pname strong { font-size: 14.5px; }
+  :root:root .admin .move .pname small { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  :root:root .admin .move .move-amount {
+    grid-column: 3; justify-self: end; text-align: right; font-family: var(--display); font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+  }
+  :root:root .admin .moves-sum {
+    background: var(--night); color: #fff; padding: 12px 14px 12px 16px !important; border-radius: 2px; box-shadow: inset 0 3px 0 var(--accent);
+    align-items: center; border: 0 !important;
+  }
+  :root:root .admin .moves-sum strong { color: #fff !important; }
+  :root:root .admin .moves-sum small { color: var(--on-night-2) !important; font-variant-numeric: tabular-nums; }
+  :root:root .admin .acc-body .moves-sum .btn-ghost-dark { background: var(--accent) !important; color: var(--night) !important; border-color: var(--accent) !important; box-shadow: inset 0 -3px 0 var(--brand) !important; }
+  :root:root .admin .acc-body .moves-sum .btn-ghost-dark:disabled { background: transparent !important; color: var(--on-night-2) !important; border-color: rgba(255,255,255,.3) !important; box-shadow: none !important; }
+
+  /* PR16-06 Grupos: el estado deja de ser cajita. Rótulo condensado con ficha cuadrada adelante:
+   * rojo = debe, lima = al día, casillero = lugar libre. Jugadores con ficha negra y letra lima; WhatsApp de línea fina. */
+  :root:root .admin .groups .group-badges .badge {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important;
+    display: inline-flex; align-items: center; gap: 7px; font-family: var(--display); font-weight: 800; font-size: 14px; letter-spacing: .05em;
+    font-variant-numeric: tabular-nums;
+  }
+  :root:root .admin .groups .group-badges .badge::before { content: ''; width: 10px; height: 10px; flex: none; }
+  :root:root .admin .groups .group-badges .badge.bad { color: var(--due-ink) !important; }
+  :root:root .admin .groups .group-badges .badge.bad::before { background: var(--due); }
+  :root:root .admin .groups .group-badges .badge.ok { color: var(--brand) !important; }
+  :root:root .admin .groups .group-badges .badge.ok::before { background: var(--accent); box-shadow: inset 0 -2px 0 var(--brand); }
+  :root:root .admin .groups .group-badges .badge.free { color: var(--ink) !important; }
+  :root:root .admin .groups .group-badges .badge.free::before { box-shadow: inset 0 0 0 1px var(--ink-2); }
+  :root:root .admin .groups .group-badges { gap: 18px !important; }
+  :root:root .admin .group-detail .avatar { background: var(--night) !important; color: var(--accent) !important; }
+  :root:root .admin .group-detail .avatar.free { background: #fff !important; color: var(--brand) !important; box-shadow: inset 0 0 0 1px var(--line-2); }
+  :root:root .admin .group-detail .icon-btn.wa { background: #fff !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1px var(--line-2); border-radius: 2px !important; }
+  @media (hover: hover) and (pointer: fine) { :root:root .admin .group-detail .icon-btn.wa:hover { box-shadow: inset 0 0 0 1px var(--ink); } }
+  :root:root .admin .group-stats dd { font-variant-numeric: tabular-nums; }
+
+  /* PR16-07 Ocupación en una sola tinta: escala de negro (sale la gama de seis verdes). Lo que se llena (≥ 55 %)
+   * va en negro casi pleno con la cifra en lima; el resto, grises claros con cifra negra. Los dos datos de arriba,
+   * en el mismo marcador negro de la Caja. */
+  :root:root .admin .heat-cell {
+    border-radius: 0 !important; font-family: var(--display); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+    background: color-mix(in oklab, var(--night) calc(var(--p) * 0.42), white) !important; color: var(--ink) !important;
+  }
+  :root:root .admin .heat-cell.hi { background: color-mix(in oklab, var(--night) calc(35% + var(--p) * 0.65), white) !important; color: var(--accent) !important; }
+  :root:root .admin .heat-row { gap: 2px !important; }
+  :root:root .admin .heat-time { font-family: var(--display); font-variant-numeric: tabular-nums; }
+  :root:root .admin .heat-legend i { background: linear-gradient(90deg, #fff, color-mix(in oklab, var(--night) 23%, white) 54%, color-mix(in oklab, var(--night) 71%, white) 55%, var(--night)) !important; border: 1px solid var(--line-2); border-radius: 0 !important; }
+  :root:root .admin .heat.card { border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+  :root:root .admin .occ-sum {
+    gap: 0 !important; background: var(--night); border-radius: 2px; box-shadow: inset 0 3px 0 var(--accent); overflow: hidden;
+  }
+  :root:root .admin .occ-sum > .card {
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    border-left: 1px solid rgba(255,255,255,.14) !important; padding: 16px 20px 14px !important;
+  }
+  :root:root .admin .occ-sum > .card:first-child { border-left: 0 !important; }
+  :root:root .admin .occ-sum small { color: var(--on-night-2) !important; }
+  :root:root .admin .occ-sum strong { color: #fff !important; font-variant-numeric: tabular-nums; }
+  :root:root .admin .occ-sum > .card:first-child strong { color: var(--accent) !important; }
+
+  /* PR16-08 Ajustes: el aviso "Cuándo rigen los cambios" deja la plancha verde y pasa a nota de línea fina con la regla lima;
+   * los precios en números parejos. */
+  :root:root .admin .settings .note, :root:root .admin .settings .card.note {
+    background: #fff !important; border: 1px solid var(--line-2) !important; box-shadow: inset 3px 0 0 var(--accent) !important; border-radius: 2px !important;
+  }
+  :root:root .admin .settings input { font-variant-numeric: tabular-nums; }
+}

@@ -1,0 +1,130 @@
+/* Pasada 16: panel (bloques PR16-xx)
+ * El Panel en la compu (1280-1920) como herramienta de todos los días. Todo vive dentro de @media (min-width: 900px),
+ * salvo una línea de PR16-02 que esconde en el celular los rótulos de columna nuevos (ahí no existían). */
+
+/* PR16-01 Cabecera de trabajo y marcador. La franja de PANEL medía 144 px + 32 de aire y el marcador 208: a 1366x768
+ * "Quién debe" arrancaba a 480 px y se veían 2 deudores y medio. Ahora la cabecera es un zócalo bajo (PANEL y la semana
+ * en un renglón, como rótulo de transmisión) y el marcador es más compacto. La deuda vencida deja la caja rosa
+ * (pieza de formulario de error) y pasa a celda negra del mismo tablero con filo y ficha rojos; el monto sigue en rojo. */
+@media (min-width: 900px) {
+  :root:root .app:not(.v-home) .admin .admin-bar { padding-top: 16px; padding-bottom: 14px; margin-bottom: 20px; align-items: center; }
+  :root:root .app .admin .admin-bar > div:first-child { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  :root:root .app:not(.v-home) .admin .admin-bar .view-title { font-size: clamp(40px, 3vw, 52px); }
+  :root:root .app:not(.v-home) .admin .admin-bar .muted {
+    margin: 0; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, .22);
+    font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--on-night-2); font-variant-numeric: tabular-nums;
+  }
+  :root:root .app .admin .admin-bar .week-nav > .icon-btn { width: 44px; height: 44px; }
+
+  /* Marcador más bajo: menos aire, mismo número protagonista */
+  :root:root .app .admin .kpis { margin-bottom: 20px; }
+  :root:root .app .admin .kpis .kpi-main { padding-top: 16px; padding-bottom: 16px; gap: 6px; }
+  :root:root .app .admin .kpis .kpi-main strong { font-size: clamp(52px, 4vw, 72px); line-height: .95; }
+  :root:root .app .admin .kpis .kpi-pct { top: 14px; }
+  :root:root .app .admin .kpis .kpi:not(.kpi-main) { padding-top: 12px; padding-bottom: 12px; }
+
+  /* Deuda vencida: celda negra del tablero, filo rojo, ficha roja junto al rótulo y el monto en rojo (grande: > 3:1) */
+  :root:root .app .admin .kpis .kpi.kpi-bad {
+    background: var(--night) !important; color: #fff;
+    box-shadow: inset 6px 0 0 var(--due), inset 0 -1px 0 rgba(255, 255, 255, .16) !important;
+  }
+  :root:root .app .admin .kpis .kpi.kpi-bad strong { color: var(--due); }
+  :root:root .app .admin .kpis .kpi.kpi-bad small { color: #fff; display: inline-flex; align-items: center; gap: 8px; }
+  :root:root .app .admin .kpis .kpi.kpi-bad small::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--due); }
+}
+
+/* PR16-02 "Quién debe" como planilla. Antes cada fila eran dos cajas blancas con borde gris (WhatsApp y "Cobré en
+ * efectivo") que pesaban más que el nombre y el monto, y las filas tenían 80 px de alto con mucho aire. Ahora: rótulos de
+ * columna de línea fina, filas de 60 px con juntas finas y una franja al pasar el mouse para seguir el renglón,
+ * montos alineados a la derecha en números parejos y los dos botones como rótulos de línea fina negra (al pasar el
+ * mouse "Cobré en efectivo" se enciende lima plano, la acción de la fila). WhatsApp lleva el ícono en verde marca. */
+@media (max-width: 899px) { .admin .p16-cols { display: none; } }
+@media (min-width: 900px) {
+  :root:root .app .admin .p16-cols {
+    display: grid; grid-template-columns: minmax(0, 1fr) 112px 214px; column-gap: 14px; align-items: end;
+    padding: 12px 0 7px 52px; border-bottom: 1px solid var(--night);
+    font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--ink-2, #4a5446);
+  }
+  :root:root .app .admin .p16-cols > span:nth-child(2) { text-align: right; }
+  :root:root .app .admin .p16-cols > span:nth-child(3) { text-align: right; }
+
+  :root:root .app .admin .acc-body .debtors > li {
+    padding: 8px 0; min-height: 60px; align-items: center; column-gap: 14px;
+    border-style: solid; border-color: var(--p10-hair, rgba(7, 10, 6, .16)); border-width: 0 0 1px;
+    transition: background-color .12s linear;
+  }
+  :root:root .app .admin .acc-body .debtors > li:last-child { border-bottom-width: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .app .admin .acc-body .debtors:not(.busy) > li:not(.collected):hover {
+      background-color: color-mix(in srgb, var(--accent) 9%, #fff) !important;
+      box-shadow: -12px 0 0 color-mix(in srgb, var(--accent) 9%, #fff), 12px 0 0 color-mix(in srgb, var(--accent) 9%, #fff) !important;
+    }
+  }
+  :root:root .app .admin .debtors .avatar { width: 36px; height: 36px; font-size: 15px; }
+  :root:root .app .admin .debtors .pname strong { font-size: 17px; }
+  :root:root .app .admin .debtors .owe { min-width: 112px; font-size: 26px; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+  :root:root .app .admin .debtors .row-actions { gap: 6px; flex: none; }
+
+  /* Los dos botones: rótulos rectos de línea fina negra */
+  :root:root .app .admin .debtors :is(.icon-btn.wa, .row-actions .btn) {
+    height: 40px; min-height: 40px; background: transparent !important; border: 1px solid var(--night) !important; border-radius: 2px !important;
+    box-shadow: none !important; transition: background-color .12s linear, color .12s linear, box-shadow .12s linear;
+  }
+  :root:root .app .admin .debtors .icon-btn.wa { width: 40px; color: var(--brand) !important; }
+  :root:root .app .admin .debtors .row-actions:not(:has(.wa))::before { width: 40px; }
+  :root:root .app .admin .debtors .row-actions .btn {
+    width: 168px; justify-content: center; padding-inline: 10px; gap: 6px; color: var(--night) !important;
+    font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .05em; text-transform: uppercase;
+  }
+  :root:root .app .admin .debtors .row-actions .btn svg { color: var(--brand); }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .app .admin .debtors .row-actions .btn:hover {
+      background: var(--accent) !important; border-color: var(--accent) !important; box-shadow: inset 0 -3px 0 var(--brand) !important;
+    }
+    :root:root .app .admin .debtors .row-actions .btn:hover svg { color: var(--night); }
+    :root:root .app .admin .debtors .icon-btn.wa:hover { background: var(--night) !important; color: var(--accent) !important; }
+  }
+  :root:root .app .admin .debtors :is(.icon-btn.wa, .row-actions .btn):focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  /* Detalle de varias deudas: mismas juntas finas, botón de línea fina */
+  :root:root .app .admin .debt-detail .btn { background: transparent !important; border: 1px solid var(--night) !important; border-radius: 2px !important; box-shadow: none !important; }
+}
+
+/* PR16-03 Índice de tarjetas como tira pegada. Cada tarjeta cerrada llevaba su pestaña lima, su regla negra, una
+ * escuadra en la esquina, un ícono en caja negra y la flecha en otra caja: seis tarjetas = seis veces el mismo adorno.
+ * Ahora es una sola tira: tarjetas pegadas con juntas finas (Admin.tsx encima 1 px), la regla negra y la pestaña lima
+ * solo en la primera, sin escuadras, el ícono suelto en verde marca y la flecha sin caja. Cada fila mide 58 px (toque
+ * de 44 px o más). "Quién debe" conserva su ficha roja y la tarjeta abierta su zócalo negro, igual que antes. */
+@media (min-width: 900px) {
+  :root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open) {
+    border-top: 1px solid var(--p10-hair) !important; background-image: none;
+  }
+  /* La primera de la tira (la primera cerrada en el orden de la lista): regla negra con pestaña lima */
+  :root:root .app:not(.v-home) main .admin .acc-list > .acc:not(.open):not(.acc:not(.open) ~ .acc) {
+    border-top: 3px solid transparent !important;
+    background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--night), var(--night));
+    background-position: -1px 0, 0 0; background-size: 37px 3px, 100% 3px; background-repeat: no-repeat;
+  }
+  /* Juntas: sin aire entre tarjetas, el borde se comparte (con alguna abierta y con todo cerrado) */
+  :root:root .app .admin .acc-list:not(.pr8-pin):has(> .acc.open) > .acc:not(.open) { margin-bottom: -1px !important; }
+  :root:root .app .admin .acc-list:not(:has(> .acc.open)) { gap: 0 !important; }
+  :root:root .app .admin .acc-list:not(:has(> .acc.open)) > .acc { margin: 0 -1px -1px 0 !important; }
+  :root:root .app .admin .acc-list:not(:has(> .acc.open)) > .acc:first-child { margin-bottom: 12px !important; }
+  /* Por encima de la vecina al pasar el mouse o con foco: la junta no tapa el subrayado */
+  :root:root .app .admin .acc-list > .acc:not(.open):is(:hover, :focus-within) { z-index: 1; }
+
+  /* La tarjeta abierta también pierde la escuadra de la esquina (queda la regla negra con la pestaña lima) */
+  :root:root .app:not(.v-home) main .admin .acc-list > .acc.open {
+    background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--night), var(--night));
+    background-position: -1px 0, 0 0; background-size: 37px 3px, 100% 3px; background-repeat: no-repeat;
+  }
+  :root:root .app .admin .acc:not(.open) > .acc-h button { min-height: 56px; padding-block: 7px; }
+  :root:root .app .admin .acc:not(.open):not(.bad) .acc-icon {
+    width: 28px !important; height: 28px; background: transparent !important; border: 0 !important; color: var(--brand) !important;
+  }
+  :root:root .app .admin .acc:not(.open) .acc-title strong { font-size: 22px; }
+  :root:root .app .admin .acc:not(.open) .acc-chev {
+    border: 0 !important; background: transparent !important; padding: 12px !important; color: var(--night);
+  }
+}

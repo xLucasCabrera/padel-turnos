@@ -73,7 +73,8 @@ export default function Admin() {
     const closed = cards.filter((c) => !c.classList.contains('open'))
     const unpin = () => { el.classList.remove('pr8-pin'); cards.forEach((c) => { c.style.removeProperty('--pin-y'); c.style.removeProperty('--pin-b') }) }
     if (!matchMedia(DESK).matches || closed.length === cards.length || !closed.length) return unpin()
-    const GAP = 10
+    // PR16-03 Índice en tira pegada: las tarjetas se enciman 1 px (junta fina compartida) en vez de separarse 10 px
+    const GAP = -1
     const hs = closed.map((c) => c.offsetHeight)
     const total = hs.reduce((n, h) => n + h, 0) + GAP * (hs.length - 1)
     const top = topGap()
@@ -274,6 +275,9 @@ export default function Admin() {
           {rows.length === 0 ? (
             <p className="empty">Nadie debe nada vencido al día de hoy.</p>
           ) : (
+            <>
+            {/* PR16-02 Rótulos de columna de la planilla (solo compu; p16-panel.css los esconde en el celular) */}
+            <div className="p16-cols" aria-hidden><span>Jugador · qué debe</span><span>Vencido</span><span>Recordar · cobrar</span></div>
             <ul className={`debtors ${paidRow ? 'busy' : ''}`}>
               {rows.map((d, at) => {
                 const k = `${d.name}|${d.phone}`
@@ -313,6 +317,7 @@ export default function Admin() {
                 )
               })}
             </ul>
+            </>
           )}
         </Section>
 
