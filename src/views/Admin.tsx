@@ -246,7 +246,7 @@ export default function Admin() {
           <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
           {/* P3-01 Porcentaje cobrado, como marcador */}
           <span className="kpi-pct" aria-hidden><CountUp value={pct} format={fmtInt} /><small>%</small></span>
-          <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
+          <div className="bar"><span style={{ ['--p' as string]: Math.min(1, data.collected / Math.max(1, data.expected)) }} /></div>{/* PR18-03 · escala, no ancho */}
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
         <div className={`kpi ${debt.total ? 'kpi-bad' : ''}`}>
@@ -260,7 +260,7 @@ export default function Admin() {
           <small>Turnos fijos con 4/4 pagos</small>
           {/* PR7-02 Sin ícono decorativo en la celda: el número es el ancla */}
           {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
-          <div className="bar kpi-line" aria-hidden><span style={{ width: `${(data.complete / Math.max(1, data.live.length)) * 100}%` }} /></div>
+          <div className="bar kpi-line" aria-hidden><span style={{ ['--p' as string]: Math.min(1, data.complete / Math.max(1, data.live.length)) }} /></div>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>

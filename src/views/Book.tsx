@@ -384,11 +384,18 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
   const [phone, setPhone] = useState(() => fmtPhone(player.phone)) // PR10-02
   const [tried, setTried] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
-  useLayoutEffect(() => { nameRef.current?.focus({ preventScroll: false }) }, [])
+  const boxRef = useRef<HTMLDivElement>(null)
+  // PR18-01 · Al abrir el editor se enfoca el nombre y, además, se acerca el editor entero (con "Listo") para que no
+  // quede debajo del pie de la hoja en pantallas bajas (320x640). 'nearest' no mueve nada si ya se ve completo.
+  useLayoutEffect(() => {
+    nameRef.current?.focus({ preventScroll: false })
+    const id = requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
+    return () => cancelAnimationFrame(id)
+  }, [])
   const ok = !!name.trim() && !!normPhone(phone)
   const save = () => { setTried(true); if (ok) onSave({ name: name.trim(), phone: normPhone(phone)! }) }
   return (
-    <div className="invite-editor" role="group" aria-label={`Jugador ${n}`}
+    <div ref={boxRef} className="invite-editor" role="group" aria-label={`Jugador ${n}`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
       {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se ve como 11 5555 6666 */}
       <span className="p10-inv-t">Jugador {n}</span>

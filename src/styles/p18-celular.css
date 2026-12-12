@@ -1,0 +1,71 @@
+/* Pasada 18: celular (bloques PR18-xx) */
+
+/* PR18-01 Reservar, hoja "Reservá el turno" en pantallas chicas.
+ * - Al tocar "Invitar" el editor del jugador se acerca entero (Book.tsx) y deja 12 px de aire arriba del pie.
+ * - A 320-380 px el pie ocupaba un tercio de la pantalla (precio + tres renglones de letra chica + botón) y tapaba la
+ *   mini cancha del equipo. Ahora el precio y el botón van en una fila y "Se paga antes de cada fecha · o $ 15.000 cada
+ *   uno" corre abajo en un solo renglón, a todo el ancho. Mismo texto, la mitad de alto. */
+:root .sheet .invite-editor { scroll-margin-bottom: 12px; scroll-margin-top: 12px; }
+@media (max-width: 380px) {
+  :root .sheet .book-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 6px; }
+  :root .sheet .book-foot > div { display: contents; }
+  :root .sheet .book-foot > div > strong { grid-column: 1; grid-row: 1; }
+  :root .sheet .book-foot > .btn { grid-column: 2; grid-row: 1; }
+  :root .sheet .book-foot > div > small {
+    grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: 12px; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+
+/* PR18-02 Pagar: la cabecera abierta de la fecha vencida queda negra de marcador SIEMPRE.
+ * La regla de pasada del mouse de premium-estilo.css (fondo verde muy oscuro, --night-2) también se prendía en
+ * celulares y navegadores internos (Instagram en Android) que dicen tener mouse, y en capturas: la cabecera se veía
+ * "verde barro". Abierta no necesita respuesta al mouse: ya está abierta. */
+:root:root .app .v-pay .turn.is-open > .turn-head,
+:root:root .app .v-pay .turn.is-open > .turn-head:hover { background: var(--night); }
+
+/* PR18-03 Pagar en la compu: "$ 15.000 VENCIDOS" deja la caja rosa (rojo lavado, fuera de paleta) y es el mismo zócalo
+ * negro del celular (pasada 15): regla roja arriba, ficha roja, monto en blanco condensado. */
+@media (min-width: 900px) {
+  :root:root .app .v-pay .turn-alert {
+    position: relative; background: var(--night); color: rgba(255, 255, 255, .8);
+    border: 0; box-shadow: inset 0 3px 0 var(--due); border-radius: 2px; padding: 18px 22px 17px 22px;
+  }
+  :root:root .app .v-pay .turn-alert::before { content: none; }
+  :root:root .app .v-pay .turn-alert strong { color: #fff; display: flex; align-items: center; gap: 12px; }
+  :root:root .app .v-pay .turn-alert strong::before { content: ''; flex: none; width: 12px; height: 12px; background: var(--due); }
+}
+
+/* PR18-04 Reservar: el paso pendiente deja de ser una barra negra con caja de número (pesada, y distinta del paso
+ * hecho) y habla el mismo idioma que el hecho: rótulo condensado con filete fino hasta el borde. Lo que cambia es la
+ * ficha: lima con el número (falta) o la tilde (hecho). "90 MINUTOS" queda como dato al final del filete.
+ * El aviso "Marcá al menos un día…" baja de mayúsculas gritadas en caja blanca a nota tranquila de regla lima. */
+@media (max-width: 759px) {
+  :root:root .app .v-book .label:not(.is-done) {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 0; min-height: 0; height: 22px;
+    background: none; box-shadow: none; color: var(--ink); font-size: 17px; letter-spacing: .1em; line-height: 1;
+  }
+  :root:root .app .v-book .label:not(.is-done)::before {
+    width: 22px; height: 22px; border-radius: 2px; background: var(--accent); color: var(--night); box-shadow: none;
+    font-size: 15px; letter-spacing: 0;
+  }
+  :root:root .app .v-book .label:not(.is-done)::after {
+    content: ''; order: 5; flex: 1 1 auto; min-width: 12px; height: 1px; background: currentColor; opacity: .22;
+  }
+  :root:root .app .v-book .label:not(.is-done) .muted {
+    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c);
+  }
+  :root:root .app .v-book .block:has(> .label:not(.is-done)) { margin-top: 26px; }
+  :root:root .app .v-book .block > p.hint {
+    min-height: 0; padding: 14px 16px !important; font-family: var(--body, inherit); text-transform: none;
+    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4f5a4c);
+  }
+}
+
+/* PR18-05 Pagar, entrada con el código: "Entrar al grupo" apagado era una caja blanca con borde y letra gris (botón de
+ * formulario por defecto, lo más "plantilla" de la pantalla). Ahora es el mismo botón plano de la casa, apagado: gris
+ * verdoso lleno, sin borde, con su barra de abajo. Cuando el código está completo vuelve a ser el lima de siempre. */
+:root:root .app .v-pay .code-form .btn-primary:disabled {
+  background: color-mix(in oklab, var(--night) 9%, white) !important; color: color-mix(in oklab, var(--night) 55%, white) !important;
+  border: 0 !important; box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--night) 18%, white) !important; opacity: 1 !important;
+}

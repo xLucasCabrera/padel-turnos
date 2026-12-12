@@ -913,7 +913,10 @@ function createEngine(): Engine | null {
 
   let viewH = 1
   let focalPx = 800 // PR13-05 · distancia focal en px de la pantalla (se calcula en resize)
-  const tagPx = () => (baseR > 23 ? TAG_PX : 30) * (TAG_TH / TAG_BODY)
+  // PR18-01 · Celular bajo (390x700: franja libre de ~150 px): la chapa baja a 20 px de alto (sigue legible) para que las
+  // cuatro no se pisen en el plano General, que ahí queda lejos.
+  const shortBand = () => !!band && band.bot - band.top < 200
+  const tagPx = () => (baseR > 23 ? (shortBand() ? 20 : TAG_PX) : 30) * (TAG_TH / TAG_BODY)
   const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(), mkSc = new THREE.Vector3(), mkY = new THREE.Vector3(0, 1, 0), mkC = new THREE.Color()
   const camR = new THREE.Vector3(), camU = new THREE.Vector3(), mkSide = new THREE.Vector3(), mkDir = new THREE.Vector3(), mkView = new THREE.Vector3()
   /** Escribe aura, anillo, estela, filete, pulso y chapa de cada jugador según su estado y la cámara actual */
@@ -1181,7 +1184,9 @@ function createEngine(): Engine | null {
   const ballSide = () => (Math.sign(pos.z) || 1)
   const RIGS: Rig[] = [
     // 1 · General: alto y desde atrás del fondo de adelante, apenas en diagonal; entran los cuatro y la pelota
-    { th: (t) => 0.3 + Math.sin(t * 0.00012) * 0.12, ph: 1.16, pick: () => players, ball: () => true },
+    // PR18-01 · En la franja baja (390x700) el general gira más hacia el costado y baja un poco: la cancha larga se
+    // acuesta a lo ancho de la pantalla (que sobra) en vez de a lo alto (que falta), así entra más grande y las parejas se separan.
+    { th: (t) => (shortBand() ? 0.7 : 0.3) + Math.sin(t * 0.00012) * 0.12, ph: 1.16, pick: () => players, ball: () => true },
     // 2 · Detrás del vidrio de enfrente: la pareja de ese lado, de espaldas y cerca, y la pelota si está de su lado
     { th: (t) => Math.PI - 0.16 + Math.sin(t * 0.0002) * 0.05, ph: 1.12, pick: () => pairOf(-1), ball: () => ballSide() < 0 },
     // 3 · Cenital (spidercam): en picada sobre la pareja que recibe, desde atrás y en diagonal

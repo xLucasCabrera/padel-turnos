@@ -1,0 +1,81 @@
+/* Pasada 18: cierre (bloques PR18-xx) */
+
+/* PR18-01 La cancha 3D en el celular bajo (390x700) está en src/Court3D.tsx: chapas de 20 px y plano General más de costado. */
+
+/* PR18-02 Panel en el celular con el lenguaje de la compu (pasada 16).
+ * a) "Quién debe": "Cobré en efectivo" deja de ser una caja ancha de borde gris. Es un rótulo recto de línea fina negra,
+ *    del ancho de su texto y a la derecha (bajo el monto, como la columna "Cobrar" de la compu); WhatsApp es el mismo
+ *    rótulo cuadrado con el ícono en verde marca, alineado con el nombre. Siguen midiendo 44 px.
+ * b) Movimientos: los tipos dejan de ser cajitas sueltas con desplazamiento lateral escondido. Forman una tira pegada
+ *    con marco negro y juntas finas que sigue en otro renglón si no entra; el elegido es negro con letra y barra lima. */
+@media (max-width: 899px) {
+  :root:root .app .admin .debtors .row-actions {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 2px; padding-left: 52px; box-sizing: border-box;
+  }
+  :root:root .app .admin .debtors .row-actions:not(:has(.wa)) { justify-content: flex-end; }
+  :root:root .app .admin .debtors :is(.icon-btn.wa, .row-actions .btn) {
+    height: 44px; min-height: 44px; background: transparent !important; border: 1px solid var(--night) !important;
+    border-radius: 2px !important; box-shadow: none !important;
+  }
+  :root:root .app .admin .debtors .icon-btn.wa { width: 44px; flex: none; color: var(--brand) !important; }
+  :root:root .app .admin .debtors .row-actions .btn {
+    flex: 0 0 auto; width: auto; justify-content: center; padding-inline: 14px; gap: 7px; color: var(--night) !important;
+    font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .05em; text-transform: uppercase;
+  }
+  :root:root .app .admin .debtors .row-actions .btn svg { color: var(--brand); }
+  :root:root .app .admin .debtors .row-actions .btn:active { background: var(--accent) !important; border-color: var(--accent) !important; }
+  :root:root .app .admin .debtors :is(.icon-btn.wa, .row-actions .btn):focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  :root:root .app .admin .debt-detail .btn { background: transparent !important; border: 1px solid var(--night) !important; border-radius: 2px !important; box-shadow: none !important; }
+
+  :root:root .app .admin .moves .chips {
+    display: flex; flex-wrap: wrap; overflow: hidden !important; gap: 1px !important; padding: 0 !important; margin: 0 0 14px !important;
+    border: 1px solid var(--night); border-radius: 2px; background: var(--line-2, rgba(7, 10, 6, .16));
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  :root:root .app .admin .moves .chips > .chip { /* tres por renglón: 9 tipos = 3 x 3, sin uno suelto al final */
+    flex: 1 1 30%; margin: 0 !important; min-height: 44px; padding: 6px 4px; border: 0 !important; border-radius: 0 !important;
+    background: #fff !important; color: var(--ink) !important; box-shadow: none !important;
+    font-size: 13px; letter-spacing: .04em; justify-content: center; text-align: center;
+  }
+  :root:root .app .admin .moves .chips > .chip[aria-pressed="true"] {
+    background: var(--night) !important; color: var(--accent) !important; box-shadow: inset 0 -3px 0 var(--accent) !important;
+  }
+  :root:root .app .admin .moves .chips > .chip:focus-visible { outline-offset: -3px; }
+}
+
+/* PR18-03 Barras del Panel (COBRADO y turnos 4/4): crecen con escala horizontal (transform) en vez de animar el ancho
+ * durante 1 s (el ancho recalcula la página en cada cuadro). Admin.tsx pasa la proporción en --p. */
+:root:root .app .admin .bar > span {
+  width: 100% !important; transform: scaleX(var(--p, 0)); transform-origin: 0 50%;
+  transition: transform .9s var(--ease-out, cubic-bezier(.23, 1, .32, 1)) !important; will-change: transform;
+}
+@starting-style { :root:root .app .admin .bar > span { width: 100% !important; transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { :root:root .app .admin .bar > span { transition: none !important; } }
+
+/* PR18-04 Portada · el marcador del día y la hora como UN tablero, no como fichas sueltas.
+ * Ojo nuevo: cada letra era una cajita aparte con 4 px de aire y su propio filo; la raya del medio se cortaba en cada
+ * hueco y el conjunto se leía como un "reloj de fichas" de plantilla. Ahora las fichas van pegadas (junta de 2 px), las
+ * juntas y el marco son una línea fina lima muy baja (como las tiras pegadas del resto de la app) y la raya del medio
+ * corre de punta a punta del tablero. Las fichas siguen girando igual (mismo Flap, misma animación). */
+.app.v-home .pr1-hero .h-board .flap { gap: 2px !important; }
+.app.v-home .pr1-hero .h-board .flap-tile:not(.gap) {
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 17%, transparent), inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+.app.v-home .pr1-hero .h-board .flap-tile:not(.gap)::after { left: -1px; right: -1px; }
+.app.v-home .pr1-hero .h-board .flap-tile:not(.gap):first-child { border-radius: 2px 0 0 2px !important; }
+.app.v-home .pr1-hero .h-board .flap-tile:not(.gap):has(+ .gap), .app.v-home .pr1-hero .h-board .flap-tile:not(.gap):last-child { border-radius: 0 2px 2px 0 !important; }
+
+/* PR18-05 Portada en el celular · el texto y el botón quedan sobre negro limpio y la cancha arranca debajo, con borde.
+ * Ojo nuevo: las tribunas, los reflectores y los alambrados de la cancha asomaban detrás del botón y cruzaban "Clases con
+ * profe" (rayas sobre la letra): se veía como un collage. Una cortina negra detrás del bloque del botón (de borde a borde)
+ * tapa esa mezcla y se corta en un degradé corto justo antes de la franja donde juegan los cuatro, que no cambia. */
+@media (max-width: 899px) {
+  .app.v-home .pr1-hero .h-cta { position: relative; isolation: auto; }
+  .app.v-home .pr1-hero .h-cta::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    left: calc(-1 * var(--gut, 22px) - 40px); right: calc(-1 * var(--gut, 22px) - 40px); top: -22px; bottom: -14px;
+    background: linear-gradient(to bottom, rgba(7, 10, 6, 0), rgba(7, 10, 6, .88) 22px, rgba(7, 10, 6, .88) calc(100% - 30px), rgba(7, 10, 6, 0));
+  }
+}
