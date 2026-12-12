@@ -906,3 +906,83 @@ export function cancelBooking(bookingId: string, collectDebt: boolean) {
 const GONE = 'nexo46-bajas'
 /** Turnos fijos dados de baja (para que sus pagos viejos sigan apareciendo en Movimientos con el nombre del grupo). */
 export const goneBookings = (): FixedBooking[] => { try { return JSON.parse(localStorage.getItem(GONE) || '[]') || [] } catch { return [] } }
+
+/* ───────────── Reportes semanal y mensual (Panel · Reportes) ───────────── */
+export type ReportKind = 'semana' | 'mes'
+export type ReportDay = { date: string; cash: number; mp: number; count: number }
+export type Report = {
+  kind: ReportKind; from: string; to: string; cutoff: string
+  cash: number; mp: number; total: number; expected: number; collectedOfExpected: number
+  fixed: { total: number; played: number; full: number; released: number; suspended: number; late: number; open: number }
+  singles: { count: number; paid: number; amount: number }
+  classes: { sessions: number; students: number; paid: number; amount: number }
+  courts: { id: string; name: string; used: number; slots: number }[]
+  debts: Debt[]; debtTotal: number
+  days: ReportDay[]
+}
+/** Rango de fechas (ISO) de una semana (lunes a domingo) o de un mes. */
+export function reportRange(kind: ReportKind, anchor: string) {
+  if (kind === 'semana') { const ws = startOfWeek(fromIso(anchor)); return { from: iso(ws), to: iso(addDays(ws, 6)) } }
+  const ym = anchor.slice(0, 7); const [y, m] = ym.split('-').map(Number)
+  return { from: `${ym}-01`, to: iso(new Date(y, m, 0)) }
+}
+/** Todo lo del período con los datos guardados: cobros (por día de cobro), turnos, clases, ocupación y deuda al cierre. */
+export function buildReport(s: State, kind: ReportKind, anchor: string, now = new Date()): Report {
+  const { from, to } = reportRange(kind, anchor)
+  const inR = (d: string) => d >= from && d <= to
+  const endDay = fromIso(to); endDay.setHours(23, 59, 59, 999)
+  const cutoff = endDay < now ? endDay : now
+  const dayMap = new Map<string, ReportDay>()
+  for (let d = fromIso(from); iso(d) <= to; d = addDays(d, 1)) dayMap.set(iso(d), { date: iso(d), cash: 0, mp: 0, count: 0 })
+  const addPay = (p: Payment | undefined, amount: number) => {
+    if (!p) return
+    const day = dayMap.get(iso(new Date(p.paidAt))); if (!day) return
+    if (p.method === 'efectivo') day.cash += amount; else day.mp += amount
+    day.count++
+  }
+  let expected = 0, collectedOfExpected = 0
+  const fixed = { total: 0, played: 0, full: 0, released: 0, suspended: 0, late: 0, open: 0 }
+  const used: Record<string, number> = {}
+  const weeks = Math.ceil((fromIso(to).getTime() - startOfWeek(fromIso(from)).getTime()) / (7 * 86400_000)) + 1
+  for (const b of s.bookings) {
+    for (const d of turnDates(b, startOfWeek(fromIso(from)), weeks)) {
+      if (!inR(d)) continue
+      fixed.total++
+      const st = turnStatus(s, b, d, cutoff)
+      if (st === 'suspended') { fixed.suspended++; continue }
+      if (st === 'released') { fixed.released++; continue }
+      if (st === 'confirmed') fixed.full++; else if (st === 'late') fixed.late++; else fixed.open++
+      if (slotDate(d, timeOn(b, d)) <= cutoff) fixed.played++
+      used[b.courtId] = (used[b.courtId] ?? 0) + 1
+      expected += priceOn(s.settings, d)
+      for (let i = 0; i < 4; i++) { const p = s.payments[payKey(b.id, d, i)]; if (p) collectedOfExpected += paidAmount(p, s.settings) }
+    }
+  }
+  // Pagos de turnos fijos por día de cobro (aunque el turno sea de otro período)
+  for (const p of Object.values(s.payments)) addPay(p, paidAmount(p, s.settings))
+  const singles = { count: 0, paid: 0, amount: 0 }
+  for (const x of s.singles) {
+    addPay(x.payment, x.payment?.amount ?? x.price)
+    if (!inR(x.date)) continue
+    singles.count++; used[x.courtId] = (used[x.courtId] ?? 0) + 1; expected += x.price
+    if (x.payment) { singles.paid++; singles.amount += x.payment.amount ?? x.price; collectedOfExpected += x.payment.amount ?? x.price }
+  }
+  const classes = { sessions: 0, students: 0, paid: 0, amount: 0 }
+  const cp = classPrice(s.settings)
+  for (const [key, list] of Object.entries(s.signups ?? {})) {
+    const date = key.split('|')[1]
+    for (const p of list) addPay(p.payment, p.payment?.amount ?? cp)
+    if (!inR(date)) continue
+    classes.students += list.length; expected += list.length * cp
+    for (const p of list) if (p.payment) { classes.paid++; classes.amount += p.payment.amount ?? cp; collectedOfExpected += p.payment.amount ?? cp }
+  }
+  for (let d = fromIso(from); iso(d) <= to; d = addDays(d, 1)) for (const k of CLASSES) if (k.weekday === d.getDay() && !blockAt(s.blocks, k.courtId, iso(d), k.time)) {
+    classes.sessions++; used[k.courtId] = (used[k.courtId] ?? 0) + 1
+  }
+  const nDays = dayMap.size
+  const courts = COURTS.map((c) => ({ id: c.id, name: c.name, used: used[c.id] ?? 0, slots: nDays * TIMES.length }))
+  const days = [...dayMap.values()]
+  const cash = days.reduce((n, d) => n + d.cash, 0), mp = days.reduce((n, d) => n + d.mp, 0)
+  const debts = debtsOf(s, cutoff)
+  return { kind, from, to, cutoff: cutoff.toISOString(), cash, mp, total: cash + mp, expected, collectedOfExpected, fixed, singles, classes, courts, debts, debtTotal: debts.reduce((n, d) => n + d.amount, 0), days }
+}

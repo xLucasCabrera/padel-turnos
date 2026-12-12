@@ -78,6 +78,7 @@ import './styles/ed-pagar.css'
 import './styles/ed-clases.css'
 import './styles/ed-panel.css'
 import './styles/ed-panel-movil.css'
+import './styles/ed-reportes.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

@@ -2,7 +2,7 @@ import fotoCancha from '../assets/panel-cancha.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
-import { Banknote, CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, CalendarDays, FileText, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
@@ -13,6 +13,7 @@ import { WeekPicker } from '../WeekPicker'
 import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements, useMob } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
+import { Reports } from './AdminReport'
 
 gsap.registerPlugin(Flip)
 if (import.meta.env.DEV) (window as unknown as { __gsap: typeof gsap }).__gsap = gsap // solo en desarrollo: pruebas en cámara lenta
@@ -46,7 +47,7 @@ function useMobile() {
   return m
 }
 
-type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
+type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 export default function Admin() {
@@ -366,6 +367,12 @@ export default function Admin() {
         <Section ord={openSet.indexOf('ocupacion')} id="ocupacion" icon={ChartNoAxesColumn} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
           summary="Qué horarios se llenan y cuáles no">
           <Occupancy />
+        </Section>
+
+        {/* Reportes semanal/mensual para imprimir (PDF) o bajar a Excel · estilos en ed-reportes.css */}
+        <Section ord={openSet.indexOf('reportes')} id="reportes" icon={FileText} title="Reportes" open={isOpen('reportes')} onToggle={() => toggle('reportes')}
+          summary="Semana o mes, en PDF o Excel">
+          <Reports />
         </Section>
 
         <Section ord={openSet.indexOf('ajustes')} id="ajustes" icon={SlidersHorizontal} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
