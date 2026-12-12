@@ -44,7 +44,8 @@ export default function Admin() {
   const store = useStore()
   const { bookings, payments, settings } = store
   // Secciones abiertas: se recuerdan en este dispositivo
-  const [openSet, setOpenSet] = useState<Tab[]>(() => { try { const v = JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]'); return Array.isArray(v) ? v.filter((x): x is Tab => typeof x === 'string') : ['deben'] } catch { return ['deben'] } })
+  // Pedido de Lucas: el Panel abre siempre con todas las tarjetas plegadas (no recuerda cuáles quedaron abiertas)
+  const [openSet, setOpenSet] = useState<Tab[]>([])
   const isOpen = (t: Tab) => openSet.includes(t)
   const list = useRef<HTMLDivElement>(null)
   const flip = useRef<{ state: ReturnType<typeof Flip.getState>; h: number; t: Tab; opening: boolean; w: number } | null>(null)
@@ -153,7 +154,7 @@ export default function Admin() {
     }
   }, [openSet])
   useEffect(() => () => { flipTl.current?.kill(); stopFollow.current?.(); stopScroll() }, [])
-  const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
+  const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; return n })
   const [week, setWeek] = useState(0)
   // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos
   const [tick, setTick] = useState(0)
