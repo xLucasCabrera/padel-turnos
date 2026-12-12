@@ -224,8 +224,21 @@ function logoCanvas(accent: string) {
 }
 
 /** PR8-05 · Publicidad de la pared: cuatro carteles en negro y verde (uno por fila de la textura). Sin precios. */
-function boardsCanvas(accent: string, brand: string, night: string) {
+function boardsCanvas(accent: string, brand: string, night: string, quiet = false) {
   const [c, x] = canvas(512, 512)
+  /* PR19-01 · En el celular los carteles con texto chico ("TURNO FIJO", "CLASES DE PÁDEL"…) llegaban a unos pocos píxeles
+   * y se veían borrosos: parecía un render barato. Ahí van "callados": paneles de LED negros con filetes y la marca grande
+   * (formas planas, que no se empastan al achicarse). Misma textura de 512 px: no pesa más. */
+  if (quiet) {
+    for (let r = 0; r < 4; r++) {
+      const y = r * 128
+      x.fillStyle = night; x.fillRect(0, y, 512, 128)
+      x.fillStyle = r % 2 ? brand : accent; x.fillRect(0, y + 116, 512, 12)
+      if (r % 2 === 0) { x.textBaseline = 'middle'; x.textAlign = 'left'; drawBrand(x, 256, y + 62, 64, accent) }
+      else { x.fillStyle = accent; x.fillRect(0, y, 8, 116); x.fillRect(504, y, 8, 116) }
+    }
+    return c
+  }
   const fit = (t: string, size: number, max: number) => {
     let s = size
     x.font = `800 ${s}px "Barlow Condensed", system-ui, sans-serif`
@@ -664,7 +677,7 @@ function createEngine(): Engine | null {
     scene.add(new THREE.Mesh(mergeGeometries(geos), mat))
     geos.forEach((g) => g.dispose())
   }
-  const boardsTex = new THREE.CanvasTexture(boardsCanvas(pal0.accent, pal0.brand, pal0.night)); boardsTex.colorSpace = THREE.SRGBColorSpace
+  const boardsTex = new THREE.CanvasTexture(boardsCanvas(pal0.accent, pal0.brand, pal0.night, small)); boardsTex.colorSpace = THREE.SRGBColorSpace
   boardsTex.anisotropy = Math.min(4, maxAniso)
   const BOARDS_LIT = 0xb4b4b4, BOARDS_DIM = 0x484848 // PR11-02
   const mBoards = new THREE.MeshBasicMaterial({ map: boardsTex, color: BOARDS_LIT })
@@ -715,7 +728,7 @@ function createEngine(): Engine | null {
   document.fonts?.load('800 64px "Barlow Condensed"').then(() => {
     const p = getPalette()
     logoTex.image = logoCanvas(p.accent); logoTex.needsUpdate = true
-    boardsTex.image = boardsCanvas(p.accent, p.brand, p.night); boardsTex.needsUpdate = true
+    boardsTex.image = boardsCanvas(p.accent, p.brand, p.night, small); boardsTex.needsUpdate = true
     recolor() // PR12-02 · también las chapas, con la letra condensada
   }).catch(() => {})
 
@@ -1005,7 +1018,9 @@ function createEngine(): Engine | null {
     const brand = new THREE.Color(p.brand)
     // PR13-07 · En el celular el césped va un 20 % más oscuro: la cancha seguía siendo un verde fluo parejo que se comía al
     // lima de los marcadores y de la pelota. Los charcos de luz de las torres (pintados) quedan, así se lee luz de estadio.
-    mGround.color.copy(brand).multiplyScalar(small ? 0.8 : 1)
+    /* PR19-02 · Grado de noche: el césped baja otro escalón (celular 0,8 → 0,64; compu 1 → 0,84). Seguía leyéndose como
+     * verde de videojuego, parejo y fluo; así los charcos de luz pintados de las torres mandan y el resto cae a penumbra. */
+    mGround.color.copy(brand).multiplyScalar(small ? 0.64 : 0.84)
     mApron.color.copy(brand).multiplyScalar(small ? 0.12 : 0.55)
     mBall.color.set(p.accent)
     mGlow.color.set(p.accent)

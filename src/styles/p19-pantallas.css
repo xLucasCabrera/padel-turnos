@@ -1,0 +1,117 @@
+/* Pasada 19: pantallas (bloques PR19-xx) */
+
+/* PR19-01 Reservar en la compu habla igual que en el celular. Los pasos pendientes eran barras negras pesadas con caja
+ * de número (lo primero que veía el ojo, y distintas del paso hecho): ahora todos los pasos son rótulo condensado con
+ * ficha lima (número si falta, tilde si está) y filete fino hasta el borde; "90 MINUTOS" queda como dato al final.
+ * Los siete días pasan de cajitas sueltas a la tira pegada del celular; el aviso "Marcá al menos un día…" deja la caja
+ * blanca alta de mayúsculas y es la nota tranquila con regla lima. La grilla de horarios pierde la franja verde
+ * repetida: filete fino, la hora manda y el punto lima dice "libre". Mismos textos, mismo flujo. */
+@media (min-width: 760px) {
+  :root:root .app .v-book .label {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 0; min-height: 0; height: 22px;
+    background: none; box-shadow: none; color: var(--ink); font-size: 17px; letter-spacing: .1em; line-height: 1;
+  }
+  :root:root .app .v-book .label-court.is-done { color: #fff; }
+  :root:root .app .v-book .label:not(.is-done)::before {
+    width: 22px; height: 22px; min-width: 22px; margin: 0; border-radius: 2px; background: var(--accent); color: var(--night); box-shadow: none;
+    font-size: 15px; letter-spacing: 0; display: grid; place-items: center;
+  }
+  :root:root .app .v-book .label::after {
+    content: ''; order: 5; flex: 1 1 auto; min-width: 12px; height: 1px; background: currentColor; opacity: .22;
+    position: static; width: auto; border: 0; box-shadow: none;
+  }
+  :root:root .app .v-book .label .step-ok { width: 22px; height: 22px; grid-template-columns: 22px; border-radius: 2px; box-shadow: none; }
+  :root:root .app .v-book .label .step-ok svg { width: 14px; height: 14px; }
+  :root:root .app .v-book .label .muted {
+    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c);
+  }
+  :root:root .app .v-book .block { margin-top: 30px; }
+  :root:root .app .v-book .block:first-of-type { margin-top: 34px; }
+
+  :root:root .app .v-book .days { gap: 0 !important; margin-inline: 0 !important; border: 1px solid var(--night); border-radius: 2px; background: #fff; overflow: hidden; }
+  :root:root .app .v-book .day { border: 0 !important; border-radius: 0 !important; min-height: 56px; box-shadow: inset 1px 0 0 var(--line-2) !important; }
+  :root:root .app .v-book .day:first-child { box-shadow: none !important; }
+  :root:root .app .v-book .day.on { box-shadow: inset 1px 0 0 rgba(255,255,255,.14), inset 0 -4px 0 var(--accent) !important; }
+  :root:root .app .v-book .day.on:first-child { box-shadow: inset 0 -4px 0 var(--accent) !important; }
+  :root:root .app .v-book .day:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+
+  :root:root .app .v-book .block > p.hint {
+    min-height: 0; display: block; padding: 16px 18px !important; font-family: var(--body, inherit); text-transform: none; text-align: left;
+    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4f5a4c);
+  }
+
+  :root:root .app .v-book .slots { gap: 8px; }
+  :root:root .app .v-book .slot { border: 0 !important; border-radius: 2px; }
+  :root:root .app .v-book .slot:not(.taken):not(.on) { box-shadow: inset 0 0 0 1px var(--line-2) !important; padding-left: 16px; position: relative; background: #fff; }
+  :root:root .app .v-book .slot:not(.taken):not(.on)::after { content: ''; position: absolute; top: 14px; right: 14px; width: 7px; height: 7px; background: var(--brand); border-radius: 1px; }
+  :root:root .app .v-book .slot.on { padding-left: 16px; }
+  :root:root .app .v-book .slot:not(.taken):not(.on) .slot-s { letter-spacing: .1em; color: color-mix(in oklab, var(--ink) 66%, white); }
+  :root:root .app .v-book .slot .slot-t { font-variant-numeric: tabular-nums; }
+  :root:root .app .v-book .slot.taken { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 12%, white) !important; padding-left: 16px; }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .app .v-book .slot:not(.taken):not(.on):hover { box-shadow: inset 0 0 0 2px var(--brand) !important; }
+  }
+}
+
+/* PR19-02 Pagar, "Cómo se paga": la cancha eran cuatro bloques lima llenos (una plancha, lo más tosco de la pantalla).
+ * Ahora es la cancha negra de marcador: cada parte es un casillero apenas encendido con filo lima fino, las líneas
+ * de la cancha en lima tenue, la red blanca y el "4/4" en ficha lima con letra negra. Misma animación de encendido. */
+:root:root .app .v-pay .parts-court .pc-bg { fill: var(--night); }
+:root:root .app .v-pay .parts-court .pc-q {
+  fill: color-mix(in oklab, var(--accent) 30%, var(--night)); stroke: var(--night); stroke-width: 2.5;
+}
+:root:root .app .v-pay .parts-court .pc-l { stroke: var(--accent); stroke-opacity: .8; stroke-width: 1; }
+:root:root .app .v-pay .parts-court .pc-net { stroke: #fff; stroke-width: 1.5; }
+:root:root .app .v-pay .parts-court .pc-n rect { fill: var(--accent); }
+:root:root .app .v-pay .parts-court .pc-n text { fill: var(--night); }
+
+/* PR19-03 Clases en la compu con el lenguaje del celular (pasada 15): niveles y días dejan de ser fichas sueltas con
+ * borde (y "Mañana · sin clases" una caja de guiones) y son dos tiras pegadas con junta de 1 px; el día sin clases
+ * queda rayado y apagado. En la tarjeta se va la escuadra de la esquina, el cupo es la tira negra de marcador con la
+ * cuenta "0/4", el estado ("Quedan 4 lugares", "Ya empezó") es rótulo condensado sin caja y "Anotarme" es el lima plano
+ * de la casa (era verde oscuro, otro botón). Mismos textos y mismos toques. */
+@media (min-width: 900px) {
+  :root:root .app .classes > :is(.class-levels, .class-days) { gap: 0 !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day) { border-radius: 0 !important; margin: 0 !important; position: relative; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day) + :is(.chip, .class-day) { margin-left: -1px !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):first-child { border-radius: 2px 0 0 2px !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):last-child { border-radius: 0 2px 2px 0 !important; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):not([aria-pressed='true']) {
+    border: 1px solid rgba(255, 255, 255, .22) !important; background-color: rgba(255, 255, 255, .03) !important;
+  }
+  :root:root .app .classes :is(.class-levels .chip, .class-day)[aria-pressed='true'] { z-index: 1; }
+  :root:root .app .classes .class-day:is(.is-over, .p9-none):not([aria-pressed='true']) {
+    border-style: solid !important; border-color: rgba(255, 255, 255, .22) !important;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .06) 0 5px, transparent 5px 11px) !important;
+  }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):focus-visible { outline: 2px solid #fff; outline-offset: -4px; z-index: 2; }
+
+  :root:root .app:not(.v-home) main .classes .class-card { background-size: 37px 3px, 100% 3px, 0 0, 0 0; }
+  :root:root .app .classes .class-spots {
+    display: inline-flex; align-items: center; gap: 3px; width: max-content;
+    padding: 5px 8px 5px 5px; background: var(--night); border-radius: 2px; box-shadow: inset 0 2px 0 var(--accent);
+  }
+  :root:root .app .classes .class-spots i { width: 16px; height: 16px; border: 1px solid rgba(255, 255, 255, .3) !important; border-radius: 1px; background: transparent !important; }
+  :root:root .app .classes .class-spots i.on { background: var(--accent) !important; border-color: var(--accent) !important; }
+  :root:root .app .classes .class-spots .p15-of {
+    display: inline; margin-left: 6px; font-family: var(--display); font-weight: 800; font-size: 15px; line-height: 1; letter-spacing: .04em;
+    color: #fff; font-variant-numeric: tabular-nums;
+  }
+  :root:root .app .classes .class-left {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 0 !important; border: 0 !important; background: none !important;
+    font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2);
+  }
+  :root:root .app .classes .class-left.st-few { color: var(--night); font-weight: 800; }
+  :root:root .app .classes .class-left.st-few::before { content: ''; width: 8px; height: 8px; background: var(--accent); box-shadow: 0 0 0 1px var(--brand); }
+  :root:root .app .classes .class-left.st-ok { color: var(--brand); }
+  :root:root .app .classes .class-card .btn-primary:not(:disabled) {
+    background: var(--accent); color: var(--night); border-color: var(--accent); border-radius: 2px;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; letter-spacing: .06em;
+  }
+  :root:root .app .classes .class-card .btn-primary:not(:disabled):active { box-shadow: inset 0 -1px 0 var(--brand) !important; transform: translateY(1px); }
+  @media (hover: hover) and (pointer: fine) {
+    :root:root .app .classes .class-card .btn-primary:not(:disabled):hover { background: color-mix(in oklab, var(--accent) 90%, white); }
+  }
+  :root:root .app .classes .class-card .btn-primary:focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) { :root:root .app .classes .class-card .btn-primary:active { transform: none; } }

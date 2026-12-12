@@ -55,6 +55,8 @@ import './styles/p17-letras.css'
 import './styles/p17-movimiento.css'
 import './styles/p18-celular.css'
 import './styles/p18-cierre.css'
+import './styles/p19-portada.css'
+import './styles/p19-pantallas.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 
