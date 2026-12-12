@@ -372,21 +372,29 @@ function beamTexture() {
 }
 
 /** Chapa del jugador, como los rótulos de tracking de la tele: casillero negro, inicial blanca y filete lima.
- *  PR12-02 · Las 4 chapas en una sola textura (una al lado de la otra), así se dibujan juntas. */
+ *  PR12-02 · Las 4 chapas en una sola textura (una al lado de la otra), así se dibujan juntas.
+ *  PR13-05 · Rehecha para leerse en el celular: el doble de resolución, regla lima de 3 px arriba (la de los zócalos de
+ *  la casa), inicial en condensada más grande y una muesca abajo que apunta al filete. Fuera del rótulo es transparente. */
+const TAG_TW = 144, TAG_TH = 96, TAG_BODY = 76
 function tagAtlas(accent: string, night: string) {
-  const [c, x] = canvas(96 * SQUAD.length, 64)
-  x.font = '700 44px "Barlow Condensed", system-ui, sans-serif'
+  const [c, x] = canvas(TAG_TW * SQUAD.length, TAG_TH)
+  x.font = '700 64px "Barlow Condensed", system-ui, sans-serif'
   x.textAlign = 'center'; x.textBaseline = 'middle'
   SQUAD.forEach((letter, i) => {
-    const ox = i * 96
-    x.fillStyle = night; x.fillRect(ox, 0, 96, 64)
-    // filete lima alrededor: sobre la publicidad oscura del fondo la chapa negra se perdía
-    x.strokeStyle = accent; x.lineWidth = 3; x.strokeRect(ox + 1.5, 1.5, 93, 61)
-    x.fillStyle = accent; x.fillRect(ox, 54, 96, 10)
-    x.fillStyle = '#ffffff'; x.fillText(letter, ox + 48, 30)
+    const ox = i * TAG_TW, m = 6
+    x.fillStyle = night
+    x.beginPath()
+    x.moveTo(ox + m, 0); x.lineTo(ox + TAG_TW - m, 0); x.lineTo(ox + TAG_TW - m, TAG_BODY)
+    x.lineTo(ox + TAG_TW / 2 + 12, TAG_BODY); x.lineTo(ox + TAG_TW / 2, TAG_TH - 2); x.lineTo(ox + TAG_TW / 2 - 12, TAG_BODY)
+    x.lineTo(ox + m, TAG_BODY); x.closePath(); x.fill()
+    // borde fino (se lee sobre la publicidad oscura) y la regla lima arriba
+    x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; x.strokeRect(ox + m + 1, 1, TAG_TW - 2 * m - 2, TAG_BODY - 2)
+    x.fillStyle = accent; x.fillRect(ox + m, 0, TAG_TW - 2 * m, 9)
+    x.fillStyle = '#ffffff'; x.fillText(letter, ox + TAG_TW / 2, 44)
   })
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 2
   return t
 }
 
@@ -453,7 +461,7 @@ function createEngine(): Engine | null {
   const netTex = netTexture(maxAniso); netTex.repeat.set(100, 9)
   const mNet = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, color: 0x0b0e0a })
   const mBall = new THREE.MeshBasicMaterial()
-  const mGlow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })
+  const mGlow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6 })
   const mShadow = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false })
   const mRing = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
   const mLampFace = new THREE.MeshBasicMaterial({ color: 0xf6fbef, side: THREE.DoubleSide })
@@ -645,6 +653,17 @@ function createEngine(): Engine | null {
     if (end > 0) logo.rotation.y = Math.PI
     scene.add(logo)
   }
+  /* PR13-08 · Los paños que no cambian (malla de alambre, vidrios laterales y los dos logos) se fusionan en una malla por
+   * material: se ven igual y son ~20 llamadas de dibujo menos. Con los encuadres nuevos del celular entra más estadio en
+   * cuadro y cada paño suelto costaba una llamada (con la CPU 4× lenta, era lo que bajaba los fps). */
+  for (const mat of [mMesh, mSideGlass, mLogo]) {
+    const parts = scene.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === mat)
+    if (parts.length < 2) continue
+    const geos = parts.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix) })
+    parts.forEach((m) => { scene.remove(m); m.geometry.dispose() })
+    scene.add(new THREE.Mesh(mergeGeometries(geos), mat))
+    geos.forEach((g) => g.dispose())
+  }
   const boardsTex = new THREE.CanvasTexture(boardsCanvas(pal0.accent, pal0.brand, pal0.night)); boardsTex.colorSpace = THREE.SRGBColorSpace
   boardsTex.anisotropy = Math.min(4, maxAniso)
   const BOARDS_LIT = 0xb4b4b4, BOARDS_DIM = 0x484848 // PR11-02
@@ -726,7 +745,7 @@ function createEngine(): Engine | null {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 16, 10), mBall)
   scene.add(ball)
   const halo = new THREE.Sprite(mGlow)
-  halo.scale.set(1, 1, 1)
+  halo.scale.set(0.78, 0.78, 1) // PR13-06 · halo más chico: la pelota se ve nítida y no como un manchón
   ball.add(halo)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), mShadow)
   shadow.rotation.x = -Math.PI / 2
@@ -755,10 +774,13 @@ function createEngine(): Engine | null {
       rSide.crossVectors(rDir, rView)
       const k = 1 - i / (TRAIL - 1)
       const len = rSide.length()
-      rSide.multiplyScalar(len > 1e-6 ? (BALL_R * 0.8 * k) / len : 0)
+      // PR13-06 · Estela de la pelota: nace casi blanca en la pelota y se vuelve lima hacia atrás (antes era blanca y pareja),
+      // un poco más ancha y más presente cerca de la pelota; sigue siendo una sola cinta
+      rSide.multiplyScalar(len > 1e-6 ? (BALL_R * 0.9 * Math.pow(k, 0.8)) / len : 0)
       ribPos.set([p.x + rSide.x, p.y + rSide.y, p.z + rSide.z, p.x - rSide.x, p.y - rSide.y, p.z - rSide.z], i * 6)
-      const a = i < histN ? 0.3 * k * k : 0
-      ribCol.set([1, 1, 1, a, 1, 1, 1, a], i * 8)
+      const a = i < histN ? 0.46 * Math.pow(k, 1.6) : 0
+      const r = accentC.r + (1 - accentC.r) * k * k, g = accentC.g + (1 - accentC.g) * k * k, b = accentC.b + (1 - accentC.b) * k * k
+      ribCol.set([r, g, b, a, r, g, b, a], i * 8)
     }
     ribGeo.attributes.position.needsUpdate = true
     ribGeo.attributes.color.needsUpdate = true
@@ -791,26 +813,37 @@ function createEngine(): Engine | null {
    * Costo: 4 llamadas de dibujo para los 4 jugadores (aura y anillo instanciados; estelas, filetes y pulsos en una malla
    * que se reescribe cada cuadro; las 4 chapas en otra). Antes eran ~45 mallas con luces en tiempo real y 16 sombras. */
   const MARK_R = 0.46 // radio del anillo (m)
-  const TAG_W = 0.48, TAG_H = 0.32, TAG_Y = 1.9 // chapa: tamaño y altura de su centro
+  const TAG_PX = 26 // PR13-05 · alto del rótulo de la chapa en el celular (px)
+  const TAG_W = 0.48, TAG_H = 0.32, TAG_Y = 1.9 // chapa: tamaño y altura de su centro (PR13-05: el alto en pantalla es fijo)
+  // PR13-05 · Punta del filete (donde se apoya la chapa): en el celular más baja (1,15 m en vez de 1,74 m), así el filete
+  // no se come el alto de la franja libre y la chapa queda pegada a su jugador
+  const stemTop = () => (baseR > 23 ? 1.15 : TAG_Y - TAG_H / 2)
   const TRAIL_N = 16 // puntos de la estela de cada jugador (uno cada 60 ms: ~0,9 s de recorrido)
   const TRAIL_DT = 0.06
   const PULSE_SEG = 40 // segmentos del anillo del pulso
   const accentC = new THREE.Color()
 
   // Aura: un halo que se apoya en el anillo (más luz justo en el borde, casi nada en el centro y afuera)
+  // PR13-04 · Ahora es una base: adentro del anillo un disco negro translúcido (separa el marcador del césped, como los
+  // gráficos de tracking de la tele) y una luz lima angosta pegada al anillo. Antes era un manchón lima aditivo de ~2 m
+  // que en el celular se leía como un reflejo y le sacaba contraste al anillo. Sigue siendo una sola llamada de dibujo.
   const auraTex = (() => {
-    const [c, x] = canvas(64, 64)
-    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
-    g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(0.36, 'rgba(255,255,255,.42)'); g.addColorStop(0.46, 'rgba(255,255,255,.55)')
-    g.addColorStop(0.62, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)')
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64)
-    return new THREE.CanvasTexture(c)
+    const S = 128, [c, x] = canvas(S, S), h = S / 2, rr = h / 2.1 // el anillo cae en 1/2,1 del radio del plano
+    const g = x.createRadialGradient(h, h, 0, h, h, h)
+    const lime = getPalette().accent
+    const night = getPalette().night
+    const stops: [number, string, number][] = [[0, night, 0.5], [(rr - 6) / h, night, 0.42], [(rr - 1) / h, lime, 0.3], [rr / h, lime, 0.42], [(rr + 5) / h, lime, 0.14], [(rr + 16) / h, lime, 0.03], [1, lime, 0]]
+    const col = new THREE.Color()
+    for (const [o, hex, a] of stops) { col.set(hex); g.addColorStop(o, `rgba(${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0},${a})`) }
+    x.fillStyle = g; x.fillRect(0, 0, S, S)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
   })()
   const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide } as const
-  const aura = new THREE.InstancedMesh(new THREE.PlaneGeometry(MARK_R * 4.2, MARK_R * 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: auraTex, ...additive }), 4)
+  const aura = new THREE.InstancedMesh(new THREE.PlaneGeometry(MARK_R * 4.2, MARK_R * 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: auraTex, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 4)
   // Anillo + puntero (triángulo afuera del anillo, del lado del frente = -z local): una sola geometría, gira con el rumbo
   const ringGeo = (() => {
-    const r = new THREE.RingGeometry(MARK_R - 0.05, MARK_R, 56).rotateX(-Math.PI / 2)
+    const r = new THREE.RingGeometry(MARK_R - 0.036, MARK_R, 64).rotateX(-Math.PI / 2) // PR13-04 · más fino (5 → 3,6 cm)
     const tri = new THREE.BufferGeometry()
     tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -(MARK_R + 0.2), -0.11, 0, -(MARK_R + 0.05), 0.11, 0, -(MARK_R + 0.05)], 3))
     tri.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))
@@ -823,6 +856,7 @@ function createEngine(): Engine | null {
   aura.position.y = 0.02; ring.position.y = 0.03
   aura.frustumCulled = ring.frustumCulled = false
   for (let i = 0; i < 4; i++) { aura.setColorAt(i, accentC); ring.setColorAt(i, accentC) }
+  aura.renderOrder = 1; ring.renderOrder = 2 // PR13-04 · la base oscura va antes que el anillo
 
   // Estelas en el piso, filetes y anillos del pulso: tiras de triángulos con color y transparencia por vértice
   const FX_V = 4 * (TRAIL_N * 2 + 4 + (PULSE_SEG + 1) * 2)
@@ -857,6 +891,7 @@ function createEngine(): Engine | null {
   const mTag = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })
   const tags = new THREE.Mesh(tagGeo, mTag)
   tags.frustumCulled = false
+  fx.renderOrder = 3 // PR13-04 · estelas y pulso, encima de la base oscura
   tags.renderOrder = 10 // después de los efectos aditivos que quedan detrás
   scene.add(aura, ring, fx, tags)
 
@@ -876,6 +911,9 @@ function createEngine(): Engine | null {
   // el que le pega: pulso del anillo
   const swing = (pl: P) => { pl.swingT = 0 }
 
+  let viewH = 1
+  let focalPx = 800 // PR13-05 · distancia focal en px de la pantalla (se calcula en resize)
+  const tagPx = () => (baseR > 23 ? TAG_PX : 30) * (TAG_TH / TAG_BODY)
   const mkM = new THREE.Matrix4(), mkQ = new THREE.Quaternion(), mkS = new THREE.Vector3(), mkSc = new THREE.Vector3(), mkY = new THREE.Vector3(0, 1, 0), mkC = new THREE.Color()
   const camR = new THREE.Vector3(), camU = new THREE.Vector3(), mkSide = new THREE.Vector3(), mkDir = new THREE.Vector3(), mkView = new THREE.Vector3()
   /** Escribe aura, anillo, estela, filete, pulso y chapa de cada jugador según su estado y la cámara actual */
@@ -901,7 +939,7 @@ function createEngine(): Engine | null {
       ring.setMatrixAt(pl.i, mkM.compose(mkS.set(x, 0, z), mkQ, mkSc.set(sc, 1, sc)))
       ring.setColorAt(pl.i, mkC.copy(accentC).multiplyScalar(glow))
       aura.setMatrixAt(pl.i, mkM.compose(mkS.set(x, 0, z), mkQ, mkSc.set(sc, 1, sc)))
-      aura.setColorAt(pl.i, mkC.copy(accentC).multiplyScalar(0.42 + (glow - 0.8) * 0.35))
+      aura.setColorAt(pl.i, mkC.setScalar(0.85 + (glow - 0.8) * 0.3)) // PR13-04 · la textura ya trae sus colores
       // estela del recorrido: se afina y se apaga hacia atrás; no se dibuja adentro del anillo
       for (let k = 0; k < TRAIL_N; k++) {
         const p = pl.trail[k]
@@ -919,9 +957,18 @@ function createEngine(): Engine | null {
       mkView.set(x - camPos.x, 0, z - camPos.z)
       const w = Math.max(0.012, pl.at.distanceTo(camPos) * 0.0011)
       mkSide.set(-mkView.z, 0, mkView.x).normalize().multiplyScalar(w)
-      const top = TAG_Y - TAG_H / 2
+      const top = stemTop()
       fxPos.set([x + mkSide.x, 0.04, z + mkSide.z, x - mkSide.x, 0.04, z - mkSide.z, x + mkSide.x, top, z + mkSide.z, x - mkSide.x, top, z - mkSide.z], vs * 3)
-      const sa = (0.5 + Math.min(1, glow - 0.8) * 0.4) * pl.fade, sb = 0.85 * pl.fade
+      // PR13-05 · En el celular, la chapa que quedaría detrás del texto o del botón se apaga (también la punta del filete):
+      // no compite con la letra y no se ve "cortada" por el botón.
+      let hide = 1
+      if (band && baseR > 23) {
+        mkDir.set(x, stemTop(), z).project(camera)
+        const yTop = (1 - mkDir.y) / 2 * viewH - tagPx()
+        hide = mkDir.z < 1 ? THREE.MathUtils.smoothstep(yTop, band.top - 30, band.top) : 0
+      }
+      const vis = pl.fade * hide
+      const sa = (0.5 + Math.min(1, glow - 0.8) * 0.4) * pl.fade, sb = 0.85 * vis
       fxCol.set([accentC.r, accentC.g, accentC.b, sa, accentC.r, accentC.g, accentC.b, sa, accentC.r, accentC.g, accentC.b, sb, accentC.r, accentC.g, accentC.b, sb], vs * 4)
       // pulso: un anillo que se abre desde el jugador y se apaga (solo en el golpe)
       const vp = vs + 4
@@ -931,11 +978,14 @@ function createEngine(): Engine | null {
         fxPos.set([x + c * pr, 0.03, z + s * pr, x + c * (pr - 0.05), 0.03, z + s * (pr - 0.05)], (vp + k * 2) * 3)
         fxCol.set([accentC.r, accentC.g, accentC.b, pa, accentC.r, accentC.g, accentC.b, pa], (vp + k * 2) * 4)
       }
-      // chapa de frente a la cámara
-      const cx = x, cy = TAG_Y, cz = z, hw = TAG_W / 2, hh = TAG_H / 2, tv = pl.i * 4
+      // chapa de frente a la cámara. PR13-05 · Con alto fijo en pantalla (como los rótulos de la tele): antes medía 0,32 m
+      // y en el plano general del celular quedaba en ~8 px, ilegible. La muesca de abajo se apoya en la punta del filete.
+      const dist = mkView.set(x - camPos.x, stemTop() - camPos.y, z - camPos.z).length()
+      const hh = (tagPx() / 2) * dist / focalPx, hw = hh * (TAG_TW / TAG_TH)
+      const cx = x, cy = stemTop() + hh, cz = z, tv = pl.i * 4
       for (const [k, sx, sy] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]] as const) {
         tagPos.set([cx + camR.x * hw * sx + camU.x * hh * sy, cy + camR.y * hw * sx + camU.y * hh * sy, cz + camR.z * hw * sx + camU.z * hh * sy], (tv + k) * 3)
-        tagCol[(tv + k) * 4 + 3] = pl.fade
+        tagCol[(tv + k) * 4 + 3] = vis
       }
     }
     ring.instanceMatrix.needsUpdate = true; aura.instanceMatrix.needsUpdate = true
@@ -950,12 +1000,14 @@ function createEngine(): Engine | null {
   const recolor = () => {
     const p = getPalette()
     const brand = new THREE.Color(p.brand)
-    mGround.color.copy(brand)
+    // PR13-07 · En el celular el césped va un 20 % más oscuro: la cancha seguía siendo un verde fluo parejo que se comía al
+    // lima de los marcadores y de la pelota. Los charcos de luz de las torres (pintados) quedan, así se lee luz de estadio.
+    mGround.color.copy(brand).multiplyScalar(small ? 0.8 : 1)
     mApron.color.copy(brand).multiplyScalar(small ? 0.12 : 0.55)
     mBall.color.set(p.accent)
     mGlow.color.set(p.accent)
     accentC.set(p.accent) // PR12-02 · marcadores de tracking
-    mTrail.color.set(p.accent)
+    mTrail.color.set(0xffffff) // PR13-06 · el color va en la cinta (de blanco a lima)
     ;(scene.fog as THREE.Fog).color.set(p.night)
     mTag.map?.dispose()
     mTag.map = tagAtlas(p.accent, p.night)
@@ -1033,6 +1085,22 @@ function createEngine(): Engine | null {
   }
   let st: ScrollTrigger | undefined
 
+  /* PR13-02 · Franja libre del celular: el lugar de la imagen que no tapan el texto y el botón (arriba) ni el zócalo EN VIVO
+   * (abajo). Se mide en la portada (px desde el borde de arriba del lienzo); los planos del celular encuadran ahí la jugada. */
+  let band: { top: number; bot: number; mid: number; half: number } | null = null
+  let bandAt = 0
+  const measureBand = () => {
+    bandAt = performance.now()
+    const hero = host?.parentElement
+    const cta = hero?.querySelector('.h-cta'), bug = hero?.querySelector('.bug')
+    if (!host || !cta || !bug) { band = null; return false }
+    const r0 = host.getBoundingClientRect().top
+    const top = cta.getBoundingClientRect().bottom - r0 + 6, bot = bug.getBoundingClientRect().top - r0 - 6
+    const old = band
+    band = bot - top >= 90 ? { top, bot, mid: (top + bot) / 2, half: (bot - top) / 2 } : null
+    return !old !== !band || (!!old && !!band && (Math.abs(old.top - band.top) > 2 || Math.abs(old.bot - band.bot) > 2))
+  }
+
   const resize = () => {
     if (!host) return
     const w = host.clientWidth, h = host.clientHeight
@@ -1041,10 +1109,16 @@ function createEngine(): Engine | null {
     camera.aspect = w / h
     const desktop = w >= 900
     if (desktop) camera.setViewOffset(w, h, -w * 0.2, 0, w, h)
-    // PR9-03 · En celulares bajos (≤ 720 px) la franja libre debajo del botón es más chica: la jugada baja un poco más
-    else camera.setViewOffset(w, h, 0, -h * (h <= 720 ? 0.27 : 0.2), w, h)
+    else {
+      // PR13-02 · El centro de la imagen cae en el medio de la franja libre (entre "Clases con profe" y el zócalo), medida
+      // en la portada misma. Si no se puede medir, el corrimiento fijo de antes (PR9-03: en celulares bajos, más abajo).
+      measureBand()
+      camera.setViewOffset(w, h, 0, band ? -(band.mid - h / 2) : -h * (h <= 720 ? 0.27 : 0.2), w, h)
+    }
     camera.fov = desktop ? 34 : 40
     camera.updateProjectionMatrix()
+    viewH = h
+    focalPx = (h / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     const nb = desktop ? 23 : 30
     if (cam.r === baseR) cam.r = nb
     baseR = nb
@@ -1096,6 +1170,95 @@ function createEngine(): Engine | null {
   }
   const cenStart = () => { cenSide = (Math.sign(vel.z) || 1) as number; cenT.copy(cenGoal()) }
   const cenTrack = () => { cenT.lerp(cenGoal(), 0.05); return tmp.copy(cenT) }
+
+  /* PR13-03 · Planos del celular pensados para la franja libre (390×844: ~220 px de alto; 390×700: ~140 px).
+   * Antes cada plano era una cámara fija pensada para la compu: en el celular, de cada cuadro quedaba menos de un jugador
+   * en la franja; el resto, detrás del texto o fuera de cuadro. Ahora cada plano tiene un ángulo (rumbo y altura) y una
+   * lista de lo que tiene que entrar (jugadores con su chapa y la pelota); la distancia se calcula para que todo entre en
+   * la franja y el punto de mira se desliza suave detrás de la jugada. Corta en los mismos momentos que antes. */
+  type Rig = { th: (t: number) => number; ph: number; pick: () => P[]; ball: () => boolean }
+  const pairOf = (sd: number) => players.filter((p) => p.side === sd)
+  const ballSide = () => (Math.sign(pos.z) || 1)
+  const RIGS: Rig[] = [
+    // 1 · General: alto y desde atrás del fondo de adelante, apenas en diagonal; entran los cuatro y la pelota
+    { th: (t) => 0.3 + Math.sin(t * 0.00012) * 0.12, ph: 1.16, pick: () => players, ball: () => true },
+    // 2 · Detrás del vidrio de enfrente: la pareja de ese lado, de espaldas y cerca, y la pelota si está de su lado
+    { th: (t) => Math.PI - 0.16 + Math.sin(t * 0.0002) * 0.05, ph: 1.12, pick: () => pairOf(-1), ball: () => ballSide() < 0 },
+    // 3 · Cenital (spidercam): en picada sobre la pareja que recibe, desde atrás y en diagonal
+    { th: (t) => (cenSide > 0 ? 0.62 : Math.PI - 0.62) + Math.sin(t * 0.0003) * 0.06, ph: 0.5, pick: () => pairOf(cenSide), ball: () => ballSide() === cenSide },
+    // 4 · Lateral: de costado, la pelota y la pareja hacia la que va (abre el plano mientras cruza y cierra al llegar;
+    // antes de esto seguía a la pareja del lado de la pelota y, al cruzar la red, paneaba 15 m con el cuadro vacío)
+    { th: (t) => Math.PI / 2 + Math.sin(t * 0.00018) * 0.08, ph: 0.98, pick: () => pairOf(Math.sign(vel.z) || 1), ball: () => true },
+  ]
+  const rigT = new THREE.Vector3(), rigGoal = new THREE.Vector3(), rigDir = new THREE.Vector3(), rigR = new THREE.Vector3(), rigU = new THREE.Vector3()
+  const rigPos = new THREE.Vector3(), rigF = new THREE.Vector3(), rigQ = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0)
+  let rigD = 20, rigShot = -1, rigLast = 0, rigBlend0 = 0
+  const rigPts: THREE.Vector3[] = Array.from({ length: 9 }, () => new THREE.Vector3())
+  /** Distancia y punto de mira del plano `i` del celular; deja la cámara en `out` y el punto de mira en tmpL */
+  const mobileRig = (i: number, time: number, out: THREE.Vector3) => {
+    const R = RIGS[i], b = band!
+    const H = host?.clientHeight || 1, W = host?.clientWidth || 1
+    const f = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+    const th = R.th(time)
+    rigDir.set(Math.sin(R.ph) * Math.sin(th), Math.cos(R.ph), Math.sin(R.ph) * Math.cos(th)) // del punto de mira a la cámara
+    rigF.copy(rigDir).negate()
+    rigR.crossVectors(rigF, UPY).normalize()
+    rigU.crossVectors(rigR, rigF)
+    // lo que tiene que entrar: anillo (con su radio) y chapa de cada jugador, y la pelota
+    let n = 0
+    const pk = R.pick()
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+    for (const pl of pk) {
+      rigPts[n++].set(pl.at.x, 0, pl.at.z); rigPts[n++].set(pl.at.x, stemTop(), pl.at.z)
+      x0 = Math.min(x0, pl.at.x); x1 = Math.max(x1, pl.at.x); z0 = Math.min(z0, pl.at.z); z1 = Math.max(z1, pl.at.z)
+    }
+    if (R.ball()) {
+      rigPts[n++].set(pos.x, Math.min(pos.y, 3), pos.z)
+      x0 = Math.min(x0, pos.x); x1 = Math.max(x1, pos.x); z0 = Math.min(z0, pos.z); z1 = Math.max(z1, pos.z)
+    }
+    rigGoal.set((x0 + x1) / 2, 0.8, (z0 + z1) / 2)
+    const now = time, dt = rigShot === i ? Math.min(0.1, Math.max(0, (now - rigLast) / 1000)) : 0
+    const snap = rigShot !== i || reduce
+    rigShot = i; rigLast = now
+    // distancia: cada punto tiene que caer dentro del ancho (con margen) y dentro de la franja (la chapa, con su alto).
+    // Dos pasadas: la primera calcula la distancia; con esa distancia se centra lo que se ve (arriba/abajo y a los costados)
+    // y la segunda vuelve a calcular la distancia desde el punto centrado.
+    const hw = W / 2 - 30, hb = b.half - 8, tp = tagPx() + 2
+    let need = 6
+    for (let pass = 0; pass < 2; pass++) {
+      need = 6
+      for (let k = 0; k < n; k++) {
+        rigQ.subVectors(rigPts[k], rigGoal)
+        const lx = Math.abs(rigQ.dot(rigR)) + MARK_R + 0.15, ly = rigQ.dot(rigU), dz = rigQ.dot(rigF)
+        const top = rigPts[k].y > 1 // punto de la chapa: le sobra el alto de la chapa en pantalla
+        need = Math.max(need, (lx * f) / hw - dz)
+        if (ly > 0) need = Math.max(need, (ly * f) / Math.max(20, hb - (top ? tp : 0)) - dz)
+        else need = Math.max(need, (-ly - (top ? 0 : MARK_R * 0.6)) * f / hb - dz)
+      }
+      if (pass) break
+      let yT = -Infinity, yB = Infinity, xL = Infinity, xR = -Infinity
+      for (let k = 0; k < n; k++) {
+        rigQ.subVectors(rigPts[k], rigGoal)
+        const dd = Math.max(0.5, need + rigQ.dot(rigF)), top = rigPts[k].y > 1
+        const sy = rigQ.dot(rigU) / dd, sx = rigQ.dot(rigR) / dd, mr = (MARK_R + 0.15) / dd
+        yT = Math.max(yT, sy + (top ? tp / f : 0)); yB = Math.min(yB, sy - (top ? 0 : mr * 0.6))
+        xL = Math.min(xL, sx - mr); xR = Math.max(xR, sx + mr)
+      }
+      rigGoal.addScaledVector(rigU, ((yT + yB) / 2) * need).addScaledVector(rigR, ((xL + xR) / 2) * need)
+    }
+    if (snap) rigT.copy(rigGoal); else rigT.lerp(rigGoal, 1 - Math.exp(-dt * 2.2))
+    need = Math.min(need, 95)
+    if (snap) rigD = need
+    else rigD += (need - rigD) * (1 - Math.exp(-dt * (need > rigD ? 5 : 1.6)))
+    out.copy(rigT).addScaledVector(rigDir, rigD)
+    // detrás del vidrio: la cámara nunca entra a la cancha
+    if (i === 1) out.z = Math.min(out.z, -HALF_L - 0.6)
+    // la niebla acompaña la distancia (en los celulares bajos el general queda a 60-90 m y se iba a negro)
+    const fog = scene.fog as THREE.Fog
+    fog.near = Math.max(30, rigD + 4); fog.far = Math.max(70, rigD + 44)
+    tmpL.copy(rigT)
+    return out
+  }
   let shot = 0
   let shotT0 = 0 // cuándo empezó el plano actual (para el acercamiento lento)
   let introDone = reduce
@@ -1133,12 +1296,24 @@ function createEngine(): Engine | null {
     qx.x += (pointer.x - qx.x) * 0.05
     qx.y += (pointer.y - qx.y) * 0.05
     const S = introDone ? SHOTS[shot] : SHOTS[0]
-    camPos.copy(S.pos(time))
-    camLook.copy(S.look ? S.look() : tmpL.set(0, 0.6, 0))
-    // acercamiento lento dentro del plano (dolly hacia el punto que mira)
+    // PR13-03 · En el celular (con la franja medida) los planos son los del encuadre automático; la entrada larga
+    // sigue siendo el vuelo de la cámara general y, al terminar, se funde en ~0,9 s con el plano general del celular.
+    const rig = baseR > 23 && band && introDone
+    if (rig) {
+      mobileRig(shot, time, camPos)
+      camLook.copy(tmpL)
+      const u = rigBlend0 ? Math.min(1, (time - rigBlend0) / 900) : 1
+      if (u < 1) { const e = easeOut(u); rigPos.copy(camPos); camPos.copy(orbit(time)).lerp(rigPos, e); camLook.set(0, 0.6, 0).lerp(rigT, e) }
+    } else {
+      const fog = scene.fog as THREE.Fog
+      fog.near = 30; fog.far = 70
+      camPos.copy(S.pos(time))
+      camLook.copy(S.look ? S.look() : tmpL.set(0, 0.6, 0))
+    }
+    // acercamiento lento dentro del plano (dolly hacia el punto que mira; en el celular, más corto: el encuadre ya es justo)
     if (introDone && !reduce) {
       const u = easeOut(Math.min(1, (time - shotT0) / (shotMax(shot) - 400)))
-      camPos.lerp(camLook, PUSH * u)
+      camPos.lerp(camLook, (rig ? PUSH * 0.6 : PUSH) * u)
     }
     const k = scrollCam.k
     if (k > 0) {
@@ -1160,6 +1335,10 @@ function createEngine(): Engine | null {
     towers.forEach((g, i) => {
       if (baseR <= 23) { g.visible = true; return }
       ndc.copy(towerHead[i]).project(camera)
+      // PR13-03 · En los planos del celular las torres no se dibujan: con los encuadres nuevos, las de adelante caían con el
+      // cabezal quemado en medio de la cancha y las de atrás quedaban detrás del texto. La luz sigue pintada en el piso,
+      // y son 16 llamadas de dibujo menos por cuadro (los encuadres más abiertos suman vidrios y carteles a la vista).
+      if (rig) { g.visible = false; return }
       g.visible = !cen && !(ndc.z < 1 && ndc.y < -0.5 && Math.abs(ndc.x) < 1.15)
     })
     // los halos de los focos que quedan pegados a la cámara se apagan (era el manchón de luz de abajo)
@@ -1169,7 +1348,7 @@ function createEngine(): Engine | null {
     }
     // igual las chapas de los jugadores: pegadas a la cámara se verían gigantes
     for (const pl of players) {
-      pl.fade = THREE.MathUtils.clamp((pl.at.distanceTo(camPos) - 9) / 5, 0, 1)
+      pl.fade = THREE.MathUtils.clamp((pl.at.distanceTo(camPos) - 4) / 3, 0, 1) // PR13-05 · la chapa ya no crece al acercarse
     }
   }
 
@@ -1239,6 +1418,8 @@ function createEngine(): Engine | null {
       if (raw > 1 / 40) slowFrames++
       if (sampled === 120 && slowFrames > 60) { dpr = 1; renderer.setPixelRatio(1); resize() }
     }
+    // PR13-02 · La franja libre se vuelve a medir cada segundo (la letra condensada y el cartel pueden cambiar su alto)
+    if (baseR > 23 && now - bandAt > 1000 && measureBand()) resize()
     step(dt * 0.46); step(dt * 0.46)
     ball.position.copy(pos)
     shadow.position.set(pos.x, 0.015, pos.z)
@@ -1279,6 +1460,15 @@ function createEngine(): Engine | null {
     path(players[1], 0.6, -7.4)
   }
 
+  /* PR13-01 · Solo en desarrollo (Vite lo quita del build): dónde cae cada marcador en la pantalla, para medir encuadres */
+  if (import.meta.env.DEV) {
+    const pv = new THREE.Vector3()
+    const scr = (v: THREE.Vector3) => { pv.copy(v).project(camera); const r = cv.getBoundingClientRect(); return { x: Math.round(r.left + (pv.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - pv.y) / 2 * r.height), z: +pv.z.toFixed(3) } }
+    ;(window as unknown as { __court: unknown }).__court = {
+      probe: () => ({ shot: introDone ? shot : -1, dpr: renderer.getPixelRatio(), band, d: +rigD.toFixed(1), hostTop: host?.getBoundingClientRect().top, hostH: host?.clientHeight, players: players.map((p) => ({ ring: scr(p.at), tag: scr(tmpV.set(p.at.x, stemTop(), p.at.z)), fade: +p.fade.toFixed(2) })), ball: scr(pos) }),
+    }
+  }
+
   let lost = false
   const self: Engine = {
     get lost() { return lost },
@@ -1315,6 +1505,7 @@ function createEngine(): Engine | null {
           startCuts = gsap.delayedCall(3.4, () => {
             introDone = true
             shotT0 = performance.now()
+            rigBlend0 = shotT0 // PR13-03
             cutAt = performance.now() + 1200 // el primer corte, apenas termina el barrido de entrada
           })
         })

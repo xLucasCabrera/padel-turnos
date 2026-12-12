@@ -1,0 +1,4 @@
+/* Pasada 13: cancha (bloques PR13-xx) */
+/* PR13-01 a PR13-08: todo va dentro del 3D (src/Court3D.tsx); esta hoja no necesitó reglas.
+   La cancha mide la franja libre de la portada leyendo .h-cta y .bug (PR13-02): si cambian de nombre,
+   vuelve sola al corrimiento fijo de antes. */

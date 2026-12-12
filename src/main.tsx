@@ -43,6 +43,8 @@ import './styles/p11-escritorio.css'
 import './styles/p11-salida.css'
 import './styles/p12-nav.css'
 import './styles/p12-tracking.css'
+import './styles/p13-portada.css'
+import './styles/p13-cancha.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

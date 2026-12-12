@@ -1,0 +1,112 @@
+/* Pasada 13: portada (bloques PR13-xx) · los primeros 5 segundos desde el link de Instagram, en el celular */
+
+/* PR13-01 Letrero sin neón. Las paletas tenían letra lima con halo (text-shadow) y un degradé verdoso con sombra
+   difusa: se leían como un efecto de plantilla. Ahora son paletas de cartel de estadio: negro liso, un filo de luz
+   de 1 px arriba, la junta del medio neta y la letra lima seca. Mismo tamaño y misma animación de giro. */
+.app.v-home .pr1-hero .h-board .flap-tile:not(.gap) {
+  background: linear-gradient(180deg, #121810 0, #121810 50%, #0c110a 50%, #0c110a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 0 0 1px rgba(139, 214, 31, .08);
+}
+.app.v-home .pr1-hero .h-board .flap-tile::after { height: 1px; margin-top: -.5px; background: #000; }
+.app.v-home .pr1-hero .h-board .flap-tile b { text-shadow: none; }
+
+/* PR13-02 Título y texto con jerarquía de campaña. "TU CANCHA, TODOS LOS" iba en gris verdoso lavado, del mismo peso
+   que "A LAS": ahora es blanco pleno, más apretado, y "A LAS" queda como rótulo chico. El párrafo baja a 15,5 px
+   con medida corta: acompaña, no compite con el letrero (y le devuelve ~10 px a la cancha). */
+.app.v-home .pr1-hero .h-kicker { color: #fff; letter-spacing: .01em; position: relative; }
+/* la pestaña lima de la casa (la de las reglas de 3 px) firma el título, sin sumar alto: va en el aire de arriba */
+.app.v-home .pr1-hero .h-kicker::before {
+  content: ''; position: absolute; left: 0; top: -10px; width: 28px; height: 3px; background: var(--accent); transform-origin: 0 50%;
+}
+@keyframes p13-tab { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .app.v-home .pr1-hero .h-kicker::before { animation: p13-tab .45s cubic-bezier(.16, 1, .3, 1) .1s backwards; }
+  .home.p9-hold .pr1-hero .h-kicker::before { animation-play-state: paused; }
+  .home.p9-go .pr1-hero .h-kicker::before { animation-delay: .2s; }
+}
+.app.v-home .pr1-hero .h-board-at { color: rgba(255, 255, 255, .72); letter-spacing: .06em; font-size: clamp(17px, 4.6vw, 26px); }
+@media (max-width: 899px) {
+  .app.v-home .pr1-hero .h-sub { font-size: 15.5px; line-height: 1.42; color: rgba(236, 244, 230, .86); max-width: 34ch; }
+}
+
+/* PR13-03 El botón es una pieza recta, sin halo. El resplandor lima debajo de "Reservar turno fijo" (y de "Ver
+   horarios libres" al cierre) era el gesto más "plantilla" de la pantalla. Ahora: lima plano, 2 px de radio y la
+   letra un poco más abierta. Sigue midiendo lo mismo. */
+.app.v-home .home .btn-ball.btn-lg { box-shadow: none; border-radius: 2px; letter-spacing: .06em; }
+
+/* PR13-04 "Clases con profe" como acción secundaria de verdad. Iba en blanco 18 px con filete lima de 2 px, birrete y
+   flecha lima: pesaba casi como el botón. Ahora es un rótulo de 15 px, blanco al 85 %, con un filete fino y la flecha
+   sola en lima. Sigue midiendo 44 px de alto para el dedo y no suma nada de largo. */
+.app.v-home .pr1-hero .p12-clases { font-size: 15px; letter-spacing: .09em; gap: 7px; color: rgba(255, 255, 255, .86); }
+.app.v-home .pr1-hero .p12-clases span { padding: 3px 0 4px; border-bottom: 1px solid rgba(255, 255, 255, .38); }
+.app.v-home .pr1-hero .p12-clases svg:first-child { width: 16px; height: 16px; color: rgba(255, 255, 255, .7); }
+.app.v-home .pr1-hero .p12-clases svg:last-child { width: 16px; height: 16px; }
+.app.v-home .pr1-hero .p12-clases:focus-visible span { border-bottom-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .app.v-home .pr1-hero .p12-clases { transition: color .2s; }
+  .app.v-home .pr1-hero .p12-clases:hover { color: #fff; }
+  .app.v-home .pr1-hero .p12-clases:hover span { border-bottom-color: var(--accent); }
+}
+
+/* PR13-05 Celular alto (390x844, 360x780): el velo tapaba poco detrás del párrafo y se leían los carteles del fondo
+   ("NEXO 46", "PAGAN LOS CUATRO") entre los renglones. Se mide en px desde arriba, como en los celulares bajos (PR9-03):
+   oscuro hasta donde termina el texto y abierto apenas pasa "Clases con profe". La cancha de abajo queda igual. */
+@media (max-width: 899px) and (min-height: 721px) {
+  .app.v-home .home .hero.pr1-hero .hero-veil {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--night) 95%, transparent) 0,
+      color-mix(in srgb, var(--night) 91%, transparent) 400px,
+      color-mix(in srgb, var(--night) 62%, transparent) 470px,
+      color-mix(in srgb, var(--night) 20%, transparent) 545px,
+      transparent 610px) !important;
+  }
+}
+
+/* PR13-06 Barra de arriba al bajar: el logo ya no pasa por encima del texto. La barra de Inicio se volvía negra recién
+   a media pantalla de scroll (App.tsx): entre 0 y ~420 px el logo NEXO46 quedaba encima de "Reservar turno fijo"
+   y del párrafo. Donde el navegador tiene animaciones por scroll (Chrome/WebView de Android, Safari 26), el fondo
+   negro entra acompañando los primeros 90 px de scroll. En los demás sigue como antes. */
+@supports (animation-timeline: scroll()) {
+  @keyframes p13-bar { from { opacity: 0; } to { opacity: 1; } }
+  .app.v-home .topbar::before {
+    background: var(--night); transition: none;
+    animation: p13-bar linear both; animation-timeline: scroll(root block); animation-range: 0 90px;
+  }
+}
+
+/* PR13-07 Arranque: el logo sale y después entra la gráfica (con index.html). El logo ahora se va en 0,2 s con una
+   subida corta, y la gráfica de la portada arranca 0,1 s más tarde que antes: ya no se ve el logo encima del letrero.
+   Orden de placa de TV: logo afuera → zócalo EN VIVO → título y letrero → texto → botón. */
+@media (prefers-reduced-motion: no-preference) {
+  .home.p9-go .pr1-hero .bug { animation-delay: .18s; }
+  .home.p9-go .pr1-hero .h-kicker > span:nth-child(1) { animation-delay: .22s; }
+  .home.p9-go .pr1-hero .h-kicker > span:nth-child(2) { animation-delay: .26s; }
+  .home.p9-go .pr1-hero .h-board { animation-delay: .3s; }
+  .home.p9-go .pr1-hero .h-sub { animation-delay: .4s; }
+  .home.p9-go .pr1-hero .h-cta { animation-delay: .46s; }
+}
+
+/* PR13-08 Historia: costuras. (a) Abajo, el verde de fondo terminaba cortado en seco contra "Cómo funciona" y el
+   contador tenía una sombra que dibujaba una caja más oscura: el fondo se apaga antes del borde y el contador va sin
+   sombra. (b) "Pagó" era una píldora redondeada en letra de texto: ahora es una ficha recta en condensada, como el resto. */
+.app.v-home .home .story {
+  background: radial-gradient(85% 40% at 50% 50%, var(--brand-deep), var(--night) 80%, var(--night) 100%);
+}
+.app.v-home .home .story .story-counter { box-shadow: none; }
+/* el brillo final de la cancha era amarillo (fuera de la paleta) y de 160 px: lo recortaba el borde de la historia en
+   una franja oliva con escalones. Ahora es el filo lima de 6 px y un halo lima corto, que entra entero. */
+.app.v-home .home .story .story-court {
+  box-shadow: 0 0 0 calc(6px * var(--glow)) var(--ball), 0 0 calc(36px * var(--glow)) color-mix(in srgb, var(--accent) calc(22% * var(--glow)), transparent);
+}
+.app.v-home .home .story .sq-pay {
+  border-radius: 2px; font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; font-size: 14px;
+}
+@media (max-width: 420px) { .app.v-home .home .story .sq-pay { font-size: 12.5px; } }
+
+/* PR13-09 Cierre: la placa final se leía rota. "NOS VEMOS / EN LA CANCHA" dejaba una paleta entera vacía entre
+   palabras (EN · LA · CANCHA salían como fichas sueltas) y el logo de 280 px pesaba más que el cartel. Ahora la
+   separación entre palabras es de un tercio de paleta, el logo baja a 200 px en el celular y el cartel manda. */
+.app.v-home .home .finale-board .flap-tile.gap { width: .26em; }
+@media (max-width: 899px) {
+  .app.v-home .home .finale .finale-logo { width: 200px; height: auto; }
+}
