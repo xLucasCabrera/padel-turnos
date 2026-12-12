@@ -1,0 +1,125 @@
+/* Pasada 23: reservar (bloques PR23-xx) — solo celular (hasta 759 px) */
+@media (max-width: 759px) {
+
+  /* PR23-01 Horarios como tablero de TV: una sola placa negra de marcador, casilleros pegados con juntas finas,
+     la hora en blanco con números parejos, un LED lima con brillo para "libre", el elegido encendido
+     (velo verde, filo y barra lima, sin plancha) y el ocupado rayado y apagado dentro de la misma placa. */
+  .app .v-book .slots {
+    gap: 1px !important;
+    padding: 0;
+    background: color-mix(in oklab, white 12%, var(--night));
+    border: 2px solid var(--night);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 color-mix(in oklab, white 70%, transparent), 0 14px 28px -18px color-mix(in oklab, var(--night) 70%, transparent);
+  }
+  .app .v-book .slots .slot {
+    border: 0 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    background:
+      linear-gradient(180deg, color-mix(in oklab, white 5%, transparent), transparent 46%),
+      color-mix(in oklab, white 3%, var(--night)) !important;
+    box-shadow: none !important;
+    color: white;
+    transition: background-color .18s ease;
+  }
+  .app .v-book .slots .slot .slot-t { color: white; font-variant-numeric: tabular-nums; }
+  .app .v-book .slots .slot:not(.taken):not(.on) .slot-s { color: color-mix(in oklab, white 62%, var(--night)) !important; }
+  .app .v-book .slots .slot:not(.taken):not(.on)::after {
+    background: var(--accent) !important;
+    width: 6px !important; height: 6px !important;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent), 0 0 10px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  .app .v-book .slots .slot:not(.taken):not(.on):active {
+    background: color-mix(in oklab, var(--accent) 10%, var(--night)) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent) !important;
+  }
+  .app .v-book .slots .slot.on {
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 22%, transparent), color-mix(in oklab, var(--accent) 6%, transparent) 70%),
+      var(--night) !important;
+    box-shadow: inset 0 0 0 1px var(--accent), inset 0 -4px 0 var(--accent) !important;
+  }
+  .app .v-book .slots .slot.on .slot-t,
+  .app .v-book .slots .slot.on .slot-s { color: var(--accent) !important; }
+  .app .v-book .slots .slot.taken {
+    background:
+      repeating-linear-gradient(135deg, color-mix(in oklab, white 7%, transparent) 0 1px, transparent 1px 9px),
+      var(--night) !important;
+  }
+  .app .v-book .slots .slot.taken .slot-t,
+  .app .v-book .slots .slot.taken .slot-s { color: color-mix(in oklab, white 42%, var(--night)) !important; }
+  .app .v-book .slots .slot:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -5px !important; }
+
+  /* PR23-02 Hoja del equipo: la mini cancha deja las cajas dentro de cajas. Es una cancha de marcador con
+     líneas de servicio tenues; cada lugar es un casillero sin marco, la ficha es de línea fina y "Vos" está
+     encendido como lo elegido. El pie del precio: "el turno" pasa a rótulo blanco apagado (el lima queda en Reservar). */
+  :root body .sheet .team-court {
+    background:
+      linear-gradient(90deg, transparent calc(14% - .5px), color-mix(in oklab, var(--accent) 22%, transparent) calc(14% - .5px) calc(14% + .5px), transparent calc(14% + .5px) calc(86% - .5px), color-mix(in oklab, var(--accent) 22%, transparent) calc(86% - .5px) calc(86% + .5px), transparent calc(86% + .5px)),
+      radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--accent) 7%, transparent), transparent 70%),
+      var(--night) !important;
+  }
+  :root body .sheet .team-spot {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  :root body .sheet .team-spot .team-dot {
+    border: 1px solid color-mix(in oklab, white 26%, transparent) !important;
+    background: color-mix(in oklab, white 3%, var(--night)) !important;
+    box-shadow: inset 0 -2px 0 color-mix(in oklab, white 14%, transparent) !important;
+    border-radius: 2px !important;
+  }
+  :root body .sheet .team-spot:first-child .team-dot,
+  :root body .sheet .team-spot.on .team-dot {
+    border-color: var(--accent) !important;
+    background: color-mix(in oklab, var(--accent) 16%, var(--night)) !important;
+    box-shadow: inset 0 -3px 0 var(--accent), 0 0 14px color-mix(in oklab, var(--accent) 28%, transparent) !important;
+    color: var(--accent) !important;
+  }
+  :root body .sheet .team-spot .team-name { color: color-mix(in oklab, white 70%, var(--night)) !important; }
+  :root body .sheet .team-spot:first-child .team-name,
+  :root body .sheet .team-spot.on .team-name { color: white !important; }
+  :root body .sheet .team-spot:not(:disabled):active .team-dot { border-color: var(--accent) !important; }
+  :root body .sheet .team-spot:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px !important; }
+  :root body .sheet .book-foot strong span { color: color-mix(in oklab, white 60%, var(--night)) !important; }
+
+  /* PR23-03 Festejo de Reservar con impacto sin lima: luz de estadio que baja sobre la placa, el código como
+     protagonista (fichas más grandes con reflejo y letra que brilla) y el título a escala de cartel, apretado,
+     con un cono de luz blanca detrás. Solo el festejo de Reservar (el que tiene "Ver mi grupo"). */
+  :root body .sheet .success.moment:has(.js-go-group) .mo-board,
+  :root body .sheet .success.moment:has(.js-go-group) .mo-code { position: relative; }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-board::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(70% 60% at 30% -10%, color-mix(in oklab, white 10%, transparent), transparent 70%);
+  }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-board > * { position: relative; z-index: 1; }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-code .flap-tile:not(.gap) {
+    background:
+      linear-gradient(180deg, color-mix(in oklab, white 9%, transparent) 0 50%, transparent 50%),
+      color-mix(in oklab, var(--accent) 9%, var(--night)) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent), 0 6px 14px -8px black !important;
+  }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-code .flap-tile b {
+    text-shadow: 0 0 14px color-mix(in oklab, var(--accent) 60%, transparent), 0 0 2px color-mix(in oklab, var(--accent) 80%, transparent);
+  }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-title {
+    position: relative;
+    font-size: clamp(40px, 11.6vw, 48px) !important;
+    line-height: .92 !important;
+    letter-spacing: -.005em;
+    margin-top: 26px !important;
+    padding-top: 16px;
+    color: var(--night);
+  }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-title::before {
+    content: ''; position: absolute; left: 0; top: 0; width: 56px; height: 3px; background: var(--night);
+  }
+  :root body .sheet .success.moment:has(.js-go-group) .mo-title::after {
+    content: ''; position: absolute; z-index: -1; left: -24px; right: -24px; top: -30px; bottom: -40px; pointer-events: none;
+    background: radial-gradient(60% 70% at 30% 40%, white, transparent 75%);
+    opacity: .9;
+  }
+}
