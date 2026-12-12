@@ -6,6 +6,8 @@ import { Banknote, CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, Ch
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
+  COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
+  RULES_LEAD_H, priceOn, WEEKDAYS_LONG, type FixedBooking,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
 import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
@@ -243,6 +245,9 @@ export default function Admin() {
         </div>
       </header>
 
+      {/* MJ3-inicio-2 · Lo de HOY arriba, sin desplegar nada: turnos por cancha y hora, lo que vence pronto y las clases */}
+      <Hoy tick={tick} />
+
       <div className="kpis" data-anim>
         <div className="kpi kpi-main">
           <small>Cobrado</small>
@@ -356,7 +361,14 @@ export default function Admin() {
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
             <PriceInput key={settings.pricePerSlot} value={settings.pricePerSlot} />
-            <em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. Un precio nuevo rige desde dentro de 3 días; lo ya pagado y lo que está por jugarse no cambia.</em>
+            {/* MJ3-inicio-3 · Desde cuándo rige, con fecha (antes: "desde dentro de 3 días") */}
+            <em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. {(() => {
+              const t = iso(new Date()), next = settings.priceHistory?.find((e) => e.since > t)
+              const now = priceOn(settings, t)
+              return next
+                ? <>Hasta el {fmtDay(iso(addDays(fromIsoLocal(next.since), -1)))} se cobra {money(now)}; desde el <b>{fmtDay(next.since)}</b>, {money(next.price)}. Lo ya pagado no cambia.</>
+                : <>Si lo cambiás hoy, el precio nuevo vale para los turnos desde el <b>{fmtDay(iso(addDays(new Date(), 3)))}</b>. Los turnos de antes y lo ya pagado siguen con {money(now)}.</>
+            })()}</em>
           </label>
 
           <label className="field">
@@ -379,12 +391,18 @@ export default function Admin() {
             <select value={settings.deadlineHours} onChange={(e) => actions.settings({ deadlineHours: Number(e.target.value) })}>
               {[2, 6, 12, 24, 48].map((h) => <option key={h} value={h}>Hasta {h} horas antes</option>)}
             </select>
-            <em className="hint">Se cuenta antes de cada turno. A esa hora, lo que falte queda a nombre del titular.</em>
+            <em className="hint">Se cuenta antes de cada turno: con {settings.deadlineHours} h, un turno del sábado a las 20:00 se paga hasta el {settings.deadlineHours >= 24 ? `${settings.deadlineHours === 48 ? 'jueves' : 'viernes'} a las 20:00` : `sábado a las ${String(20 - settings.deadlineHours).padStart(2, '0')}:00`}. {settings.policy === 'release' ? 'A esa hora, si nadie pagó nada, la fecha se libera; si pagó alguno, lo que falte lo debe el titular.' : 'A esa hora, lo que falte queda a nombre del titular.'}</em>
           </label>
 
           <div className="note card">
             <HelpCircle size={18} />
-            <p><strong>Cuándo rigen los cambios:</strong> la regla y el plazo nuevos valen para los turnos que empiezan 48 horas después del cambio. Lo que ya venció o ya se liberó queda como estaba.</p>
+            {/* MJ3-inicio-3 · Con fecha y hora concretas, y el cambio que todavía no rige */}
+            {(() => {
+              const pend = settings.rulesHistory?.filter((e) => +new Date(e.at) + RULES_LEAD_H * 3600_000 > Date.now()).at(-1)
+              const from = fmtWhen(new Date(Date.now() + RULES_LEAD_H * 3600_000))
+              return <p><strong>Cuándo rigen los cambios:</strong> la regla y el plazo valen para los turnos que empiezan 48 horas después del cambio. Si cambiás algo ahora, rige para los turnos desde el <b>{from} hs</b>; los de antes siguen con la regla anterior. Lo que ya venció o ya se liberó queda como estaba.
+                {pend && <> <span className="mj3-pend">Último cambio ({POLICIES[pend.policy].title.toLowerCase()}, hasta {pend.deadlineHours} h antes): rige desde el {fmtWhen(new Date(+new Date(pend.at) + RULES_LEAD_H * 3600_000))} hs.</span></>}</p>
+            })()}
           </div>
 
           <div className="settings-reset">
@@ -496,6 +514,163 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
       </h2>
       <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && (!mounted || desk)}>
         {(open || mounted) && children}
+      </div>
+    </section>
+  )
+}
+
+const fromIsoLocal = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd) }
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+const courtName = (id: string) => COURTS.find((c) => c.id === id)?.name.replace('Cancha ', 'C') ?? id
+const payLink = (b: FixedBooking) => `${location.origin}${location.pathname}#pay-${b.code}`
+const first = (n: string) => n.split(' ')[0]
+
+type HoyRow = {
+  k: string; time: string; court: string; who: string; sub: string; tone: 'ok' | 'bad' | 'off' | ''; state: string
+  owe: number; phone?: string; msg?: string; collect?: () => void; past: boolean
+}
+
+/* MJ3-inicio-2 · Resumen de hoy: lo que la encargada mira al abrir el club. Cada fila con su acción en una línea. */
+function Hoy({ tick }: { tick: number }) {
+  const store = useStore()
+  const [done, setDone] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const now = new Date()
+  const t = iso(now)
+  const ws = startOfWeek()
+  const { rows, soon, classes } = useMemo(() => {
+    const s = store
+    const rows: HoyRow[] = []
+    for (const b of s.bookings) {
+      for (const d of allOccurrencesInWeek(b, ws)) {
+        if (d !== t) continue
+        const time = timeOn(b, d), st = turnStatus(s, b, d, now), miss = missingParts(s.payments, b, d), lim = turnLimit(b, d, s.settings)
+        const owe = miss.reduce((n) => n + shareOn(s.settings, d), 0)
+        const tit = titular(b)
+        const state = st === 'suspended' ? 'Suspendido' : st === 'confirmed' ? 'Pago 4/4' : st === 'released' ? 'Liberado: nadie pagó'
+          : st === 'late' ? `Debe ${money(owe)}` : `${4 - miss.length}/4 · vence ${hhmm(lim)}`
+        const live = st === 'open' || st === 'late'
+        rows.push({
+          k: `${b.id}|${d}`, time, court: courtName(b.courtId), who: b.group, sub: `titular ${tit.name}`, past: slotDate(d, time) < now,
+          tone: st === 'confirmed' ? 'ok' : st === 'late' ? 'bad' : st === 'open' ? '' : 'off', state, owe: live ? owe : 0,
+          phone: live ? tit.phone : undefined,
+          msg: `Hola ${first(tit.name)}, del turno de hoy a las ${time} (${COURTS.find((c) => c.id === b.courtId)?.name}) ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
+          collect: live ? () => actions.payParts(b.id, d, miss, 'efectivo', tit.name) : undefined,
+        })
+      }
+    }
+    for (const x of s.singles.filter((y) => y.date === t)) {
+      const bl = blockAt(s.blocks, x.courtId, x.date, x.time)
+      const past = slotDate(x.date, x.time) < now
+      rows.push({
+        k: x.id, time: x.time, court: courtName(x.courtId), who: x.name, sub: 'turno suelto', past,
+        tone: bl ? 'off' : x.payment ? 'ok' : past ? 'bad' : '', state: bl ? 'Suspendido' : x.payment ? 'Pagado' : past ? `Debe ${money(x.price)}` : `Paga en el club`,
+        owe: !bl && !x.payment ? x.price : 0, phone: !bl && !x.payment ? x.phone : undefined,
+        msg: `Hola ${first(x.name)}, te esperamos hoy a las ${x.time} en la ${COURTS.find((c) => c.id === x.courtId)?.name}. El turno sale ${money(x.price)} y se paga en el club. ¡Gracias!`,
+        collect: !bl && !x.payment ? () => actions.paySingle(x.id, 'efectivo') : undefined,
+      })
+    }
+    rows.sort((a, b) => a.time.localeCompare(b.time) || a.court.localeCompare(b.court))
+    // Vencen pronto: plazo en las próximas 24 h, con partes sin pagar (hoy y los días que siguen)
+    const soon: { k: string; b: FixedBooking; d: string; lim: Date; miss: number }[] = []
+    for (const b of s.bookings) for (const d of [...allOccurrencesInWeek(b, ws), ...allOccurrencesInWeek(b, addDays(ws, 7))]) {
+      if (turnStatus(s, b, d, now) !== 'open') continue
+      const lim = turnLimit(b, d, s.settings), miss = missingParts(s.payments, b, d).length
+      if (+lim - +now <= 24 * 3600_000) soon.push({ k: `${b.id}|${d}`, b, d, lim, miss })
+    }
+    soon.sort((a, b) => +a.lim - +b.lim)
+    const wd = now.getDay()
+    const classes = CLASSES.filter((k) => k.weekday === wd).map((k) => {
+      const key = classKey(k.id, t), list = s.signups[key] ?? []
+      return { k, key, n: list.length, unpaid: list.filter((p) => !p.payment).length, wait: waitlistFor(key).length, off: !!blockAt(s.blocks, k.courtId, t, k.time), past: slotDate(t, k.time) < now }
+    })
+    return { rows, soon, classes }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, tick, t])
+
+  const MAX = 6
+  const next = rows.findIndex((r) => !r.past)
+  // Lo que ya se jugó y está saldado sale de la vista corta: primero lo que viene y lo que se debe
+  const pending = rows.filter((r) => !r.past || r.owe)
+  const shown = all ? rows : pending.slice(0, MAX)
+  const hidden = rows.length - shown.length
+  const toCollect = rows.reduce((n, r) => n + r.owe, 0)
+  const overdue = rows.filter((r) => r.tone === 'bad').reduce((n, r) => n + r.owe, 0)
+  const cobrar = (r: HoyRow) => {
+    if (!r.collect || document.body.classList.contains('tap-shield')) return
+    r.collect(); shieldTaps(); setDone(r.k)
+    window.setTimeout(() => setDone((d) => (d === r.k ? null : d)), 1600)
+  }
+  const dayName = `${WEEKDAYS_LONG[now.getDay()]} ${now.getDate()}/${now.getMonth() + 1}`
+
+  return (
+    <section className="mj3-hoy" aria-labelledby="mj3-hoy-h" data-anim>
+      <div className="mj3-hoy-main">
+        <header className="mj3-hoy-head">
+          <h2 id="mj3-hoy-h">Hoy <span>{dayName}</span></h2>
+          <p>{rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · falta cobrar <b className="mj3-due">{money(toCollect)}</b>{overdue ? <>, <b className="mj3-bad">{money(overdue)} vencido</b></> : ''}</> : ' · todo cobrado'}</> : 'Hoy no hay turnos en las canchas'}</p>
+        </header>
+        {shown.length > 0 && (
+          <ul className="mj3-turns">
+            {shown.map((r) => (
+              <li key={r.k} className={`mj3h-row ${r.tone} ${r.past ? 'past' : ''} ${rows.indexOf(r) === next ? 'next' : ''}`}>
+                <span className="mj3-time">{r.time}</span>
+                <span className="mj3-court">{r.court}</span>
+                <span className="mj3-who"><strong>{r.who}</strong><small>{r.sub}</small></span>
+                <span className="mj3-state">{done === r.k ? <><Check size={16} aria-hidden /> Cobrado</> : r.state}</span>
+                <span className="mj3-act">
+                  {r.phone && r.msg && done !== r.k && (
+                    <a className="icon-btn wa" target="_blank" rel="noreferrer" href={waLink(r.phone, r.msg)} aria-label={`Recordar por WhatsApp a ${r.sub.startsWith('titular') ? r.sub.slice(8) : r.who}`} title="Recordar por WhatsApp">
+                      <MessageCircle size={18} />
+                    </a>
+                  )}
+                  {r.collect && done !== r.k && (
+                    <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrar(r)} aria-label={`Cobré en efectivo ${money(r.owe)} de ${r.who}`}>
+                      <Banknote size={16} aria-hidden /> Cobré {money(r.owe)}
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(hidden > 0 || all) && rows.length > MAX - 1 && (
+          <button className="mj3-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+            {all ? 'Ver solo lo pendiente' : `Ver los ${rows.length} turnos de hoy (${hidden} más)`}
+          </button>
+        )}
+      </div>
+
+      <div className="mj3-hoy-side">
+        <div className="mj3-box">
+          <h3>Vencen en 24 h</h3>
+          {soon.length === 0 ? <p className="mj3-empty">Nada vence en las próximas 24 h.</p> : (
+            <ul>
+              {soon.slice(0, 3).map(({ k, b, d, lim, miss }) => (
+                <li key={k}>
+                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(b.courtId)} · {miss === 4 ? 'nadie pagó' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
+                  <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${titular(b).name}`} title="Recordar por WhatsApp"
+                    href={waLink(titular(b).phone, `Hola ${first(titular(b).name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes`} (${money(miss * shareOn(store.settings, d))}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`)}>
+                    <MessageCircle size={18} />
+                  </a>
+                </li>
+              ))}
+              {soon.length > 3 && <li className="mj3-more-line"><small>y {soon.length - 3} más (en la Agenda)</small></li>}
+            </ul>
+          )}
+        </div>
+        <div className="mj3-box">
+          <h3>Clases de hoy</h3>
+          {classes.length === 0 ? <p className="mj3-empty">Hoy no hay clases.</p> : (
+            <ul>
+              {classes.map((c) => (
+                <li key={c.key} className={c.past ? 'past' : ''}>
+                  <span><strong>{c.k.time} · {c.k.level}</strong><small>{c.off ? 'Suspendida' : <>con {c.k.coach} · <b className={c.n >= c.k.capacity ? 'mj3-full' : ''}>{c.n}/{c.k.capacity} cupos</b>{c.unpaid ? <> · <span className="mj3-bad">{c.unpaid} sin pagar</span></> : ''}{c.wait ? ` · ${c.wait} en espera` : ''}</>}</small></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   )

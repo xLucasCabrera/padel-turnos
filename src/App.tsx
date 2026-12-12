@@ -1,5 +1,5 @@
 import logoDark from './assets/logo-dark.webp'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -7,10 +7,17 @@ import { ArrowLeft } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
-import Admin from './views/Admin'
 import Classes from './views/Classes'
 import { actions, cleanCode, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
+
+/* MJ3-inicio-1 · Carga diferida del Panel: la portada (link de Instagram) no descarga el Panel (Admin, AdminOps, AdminLists,
+ * Flip, la foto de cancha). Se pide al apuntar/enfocar "Panel" o al ir a #admin; la cortina espera a que esté listo, así
+ * la pantalla nueva nunca sale vacía. En el archivo único (build:single) queda adentro y carga igual. */
+const loadAdmin = () => import('./views/Admin')
+let adminReady = false
+const preloadAdmin = () => loadAdmin().then(() => { adminReady = true })
+const Admin = lazy(loadAdmin)
 
 export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
 // PR12-01 · La barra de pestañas de abajo era solo para probar: se fue. En el celular se navega con el logo (Inicio) y con
@@ -127,8 +134,10 @@ export default function App() {
       if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
-      if (reduced()) { apply(); return } // menos movimiento: cambio instantáneo
-      swapView(apply)
+      const run = () => { if (reduced()) apply(); else swapView(apply) } // menos movimiento: cambio instantáneo
+      // MJ3-inicio-1 · Al Panel se entra con su código ya cargado (si en el medio se pidió otra pantalla, no se pisa)
+      if (h.view === 'admin' && !adminReady) { preloadAdmin().then(() => { if (viewRef.current === 'admin') run() }, run); return }
+      run()
     }
     window.addEventListener('hashchange', on)
     window.addEventListener('popstate', on)
@@ -253,7 +262,8 @@ export default function App() {
         </button>
         <nav className="topnav" aria-label="Secciones">
           {NAV.map(({ id, label }) => (
-            <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
+            <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}
+              onPointerEnter={id === 'admin' ? preloadAdmin : undefined} onFocus={id === 'admin' ? preloadAdmin : undefined}>{label}</button>
           ))}
           <span ref={topInd} className="nav-ind top-ind" aria-hidden />
         </nav>
@@ -270,7 +280,7 @@ export default function App() {
         )}
         {view === 'pay' && <Pay bookingRef={bookingId} setBookingRef={setBookingId} />}
         {view === 'clases' && <Classes />}
-        {view === 'admin' && <Admin />}
+        {view === 'admin' && <Suspense fallback={<div className="view admin" aria-busy="true" />}><Admin /></Suspense>}
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>

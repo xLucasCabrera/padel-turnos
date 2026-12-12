@@ -880,3 +880,29 @@ export function codeFromText(raw: string): string {
 export const badCodeChars = (code: string) => [...new Set(code.replace(new RegExp(`[${CODE_CHARS}]`, 'g'), '').split(''))].filter(Boolean)
 /** MJ1-pagar · Los grupos de este celular en este momento (justo después de sumar uno desde un link pegado). */
 export const bookingsNow = () => state.bookings
+
+/* ───────── MJ3-listas · Grupos desde el Panel: cambiar de titular y dar de baja el turno fijo ───────── */
+/** Pasa el turno a otro jugador del grupo como titular (responde por la deuda desde ahora). */
+export function changeTitular(bookingId: string, idx: number) {
+  const b = state.bookings.find((x) => x.id === bookingId)
+  if (!b || idx <= 0 || !b.players[idx]?.name) return
+  const players = [...b.players]; [players[0], players[idx]] = [players[idx], players[0]]
+  set({ ...state, bookings: state.bookings.map((x) => (x.id === bookingId ? { ...x, players } : x)), log: addLog({ kind: 'ajuste', bookingId, text: `${b.group}: el titular pasa de ${b.players[0].name} a ${b.players[idx].name}` }) })
+}
+/** Da de baja un turno fijo: libera el horario desde hoy. Los pagos de fechas que vienen se borran (se devuelven en el club);
+ *  lo ya jugado queda en Movimientos. Si `collectDebt`, antes cobra en efectivo lo que debe el titular. */
+export function cancelBooking(bookingId: string, collectDebt: boolean) {
+  const b = state.bookings.find((x) => x.id === bookingId)
+  if (!b) return
+  if (collectDebt) for (const d of debtsOf(state).filter((d) => d.bookingId === bookingId)) actions.collect(d, 'efectivo')
+  const today = iso(new Date())
+  const keep = (k: string) => !k.startsWith(`${bookingId}|`) || k.split('|')[1] < today
+  const payments = Object.fromEntries(Object.entries(state.payments).filter(([k]) => keep(k)))
+  const subsNext = Object.fromEntries(Object.entries(state.subs).filter(([k]) => keep(k)))
+  const freed = Object.fromEntries(Object.entries(state.freed).filter(([k]) => keep(k))) as State['freed']
+  try { localStorage.setItem(GONE, JSON.stringify([...goneBookings().filter((x) => x.id !== b.id), b])) } catch {}
+  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), payments, subs: subsNext, freed, log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group} (${courtLabel(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
+}
+const GONE = 'nexo46-bajas'
+/** Turnos fijos dados de baja (para que sus pagos viejos sigan apareciendo en Movimientos con el nombre del grupo). */
+export const goneBookings = (): FixedBooking[] => { try { return JSON.parse(localStorage.getItem(GONE) || '[]') || [] } catch { return [] } }
