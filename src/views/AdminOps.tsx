@@ -6,7 +6,7 @@ import {
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { CourtProgress } from '../fx'
-import { useEdgeFade } from './AdminLists'
+import { useEdgeFade, useMob } from './AdminLists'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
 const todayIso = () => iso(new Date())
@@ -34,7 +34,9 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   const { payments, singles, blocks } = store
   const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
   // MJ3-operacion · ficha de un turno fijo o de una clase, abierta desde su renglón
-  const [open, setOpen] = useState<{ b: FixedBooking; date: string } | { k: ClassSlot; date: string } | null>(null)
+  const [open, setOpen] = useState<{ b: FixedBooking; date: string } | { k: ClassSlot; date: string } | { s: Single } | null>(null)
+  const mob = useMob()
+  const [more, setMore] = useState('') // PM2-1 día con la lista entera a la vista (celular)
   // Día elegido: hoy si cae en la semana mostrada; si no, toda la semana
   const days = WEEK_ORDER.map((wd) => iso(addDays(ws, (wd + 6) % 7)))
   const [pick, setPick] = useState<string>('')
@@ -62,9 +64,9 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
       </div>
 
       <div className="agenda-days" ref={daysRow} role="group" aria-label="Día">
-        <button className="chip" aria-pressed={day === 'all'} onClick={() => setPick('all')}>Semana</button>
+        <button className="chip" aria-pressed={day === 'all'} onClick={() => { setPick('all'); setMore('') }}>Semana</button>
         {days.map((d, i) => (
-          <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => setPick(d)} aria-label={`${fmtDay(d)}, ${countOn(d)} turnos`}>
+          <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => { setPick(d); setMore('') }} aria-label={`${fmtDay(d)}, ${countOn(d)} turnos`}>
             {WEEKDAYS[WEEK_ORDER[i]]} <small>{fromIso(d).getDate()}</small>
           </button>
         ))}
@@ -88,7 +90,12 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
             <div key={x.id} className={`agenda-item card single ${!x.payment && slotDate(x.date, x.time) <= new Date() ? 'due' : ''}`}>
               <span className="time">{x.time}</span>
               <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto<span className="ag-sep"> · </span>{/* PR9-05 el monto en su propio renglón en el celular */}<span className="ag-cash">{x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</span></small></div>
-              {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
+              {mob ? (
+                <button className="mj3-op-open" onClick={() => setOpen({ s: x })} aria-label={`Ver el turno suelto de ${x.name}: cobrar, recordar o cancelar`}>
+                  {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : <span className="pm-tag">A cobrar</span>}
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              ) : x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
                   {x.phone && <a className="icon-btn" href={waLink(x.phone, singleReminder(x))} target="_blank" rel="noopener noreferrer" aria-label={`Recordarle el turno a ${x.name} por WhatsApp`}><MessageCircle size={18} /></a>}
                   <ConfirmButton label={`Cancelar el turno de ${x.name}`} yes="¿Cancelar? Sí" onConfirm={() => actions.cancelSingle(x.id)}><X size={18} /></ConfirmButton>
@@ -122,10 +129,19 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
           ) })),
         ].sort((a, b) => a.t.localeCompare(b.t))
         if (!items.length) return day === date ? <p key={wd} className="empty">No hay turnos este día.</p> : null
+        // PM2-1 En el celular: 8 filas del día (3 por día en "Semana") y el resto con "Ver más"
+        const cap = !mob || more === date ? items.length : 8
+        // PM2-1 "Semana" en el celular: un renglón por día con cuántos turnos tiene; al tocarlo se abre ese día
+        if (mob && day === 'all') return (
+          <button key={wd} className="pm-weekday" onClick={() => { setPick(date); setMore('') }}>
+            <strong>{fmtDay(date)}</strong><span>{items.length} {items.length === 1 ? 'turno' : 'turnos'}</span><ChevronRight size={18} aria-hidden />
+          </button>
+        )
         return (
           <div key={wd} className="agenda-day">
             <h3>{fmtDay(date)} <span className="muted">· {items.length} {items.length === 1 ? 'turno' : 'turnos'}</span></h3>
-            {items.map((x) => x.el)}
+            {items.slice(0, cap).map((x) => x.el)}
+            {items.length > cap && <button className="btn btn-ghost-dark btn-block pm-more" onClick={() => setMore(date)}>Ver más ({items.length - cap})</button>}
           </div>
         )
       })}
@@ -134,6 +150,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
       {sheet === 'block' && <BlockSheet onClose={() => setSheet(null)} />}
       {open && 'b' in open && <TurnSheet b={open.b} date={open.date} onClose={() => setOpen(null)} />}
       {open && 'k' in open && <ClassSheet k={open.k} date={open.date} onClose={() => setOpen(null)} />}
+      {open && 's' in open && <SingleInfoSheet id={open.s.id} onClose={() => setOpen(null)} />}
     </section>
   )
 }
@@ -146,6 +163,29 @@ const singleReminder = (x: Single) =>
   `Hola ${first(x.name)}! Te esperamos el ${fmtDay(x.date)} a las ${x.time} en la ${courtName(x.courtId)} de Nexo 46.${x.payment ? '' : ` El turno es de ${money(x.price)} y se paga en el club.`}`
 const WaBtn = ({ phone, text, label, children }: { phone: string; text: string; label: string; children?: ReactNode }) =>
   phone ? <a className={children ? 'btn btn-sm btn-ghost-dark mj3-op-wa' : 'icon-btn mj3-op-wa'} href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" aria-label={label}><MessageCircle size={18} />{children}</a> : null
+
+/** PM2-1 Ficha de un turno suelto (celular): lo mismo que la fila de la compu (cobrar, recordar, cancelar), con lugar para el pulgar. */
+function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const { singles } = useStore()
+  const x = singles.find((y) => y.id === id)
+  const last = useRef(x)
+  if (x) last.current = x
+  const s = last.current
+  if (!s) return null
+  const late = !s.payment && slotDate(s.date, s.time) <= new Date()
+  return (
+    <Sheet open={!!x} onClose={onClose} title={s.name} footer={!x ? undefined : s.payment ? <p className="mj3-op-ok" role="status"><Check size={18} /> Pagó {money(s.payment.amount ?? s.price)} · {s.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'}.</p> : (
+      <div className="mj3-op-foot">
+        <WaBtn phone={s.phone} text={singleReminder(s)} label={`Recordarle el turno a ${s.name} por WhatsApp`}>Recordar</WaBtn>
+        <button className="btn btn-primary btn-lg" onClick={() => { if (document.body.classList.contains('tap-shield')) return; actions.paySingle(s.id, 'efectivo'); shieldTaps() }}><Banknote size={20} /> Cobrar {money(s.price)}</button>
+      </div>
+    )}>
+      <p className="mj3-op-sub">{courtName(s.courtId)} · {fmtDay(s.date)} · {s.time} a {addMinutes(s.time, 90)} · turno suelto</p>
+      {late && <p className="due-text">Ya se jugó y no está pago: debe {money(s.price)}.</p>}
+      {!s.payment && x && <div className="pm-sheet-cancel"><ConfirmButton className="btn btn-sm btn-ghost-dark" yes="¿Cancelar el turno? Sí" onConfirm={() => { actions.cancelSingle(s.id); onClose() }}><X size={16} /> Cancelar el turno</ConfirmButton></div>}
+    </Sheet>
+  )
+}
 
 /** Ficha de un turno fijo en una fecha: quién juega, qué parte pagó, cobrar en efectivo y recordar por WhatsApp. */
 function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClose: () => void }) {
@@ -531,6 +571,8 @@ export function CashDay() {
   const [date, setDate] = useState(todayIso())
   const [counted, setCounted] = useState<number | ''>('')
   const [reopenDay, setReopenDay] = useState('')
+  const mob = useMob()
+  const [allDay, setAllDay] = useState('') // PM2-2 en el celular, los últimos 5 cobros y "Ver todos"
   const items = useMemo(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
     const out: { id: string; at: Date; name: string; what: string; method: Payment['method']; amount: number }[] = []
@@ -629,7 +671,7 @@ export function CashDay() {
       <h3 className="cash-h">Cobros del día ({items.length})</h3>
       {items.length === 0 ? <p className="empty">No hubo cobros este día.</p> : (
         <ul className="card cash-list">
-          {items.map((x) => (
+          {(mob && allDay !== date ? items.slice(0, 5) : items).map((x) => (
             <li key={x.id} className={`move k-${x.method === 'efectivo' ? 'efectivo' : 'mp'}`}>
               <span className="move-icon" aria-hidden>{x.method === 'efectivo' ? <Banknote size={18} /> : <CreditCard size={18} />}</span>
               <div className="pname"><strong>{x.name}</strong><small>{hhmm(x.at)} · {x.what}</small></div>
@@ -638,6 +680,7 @@ export function CashDay() {
           ))}
         </ul>
       )}
+      {mob && allDay !== date && items.length > 5 && <button className="btn btn-ghost-dark btn-block pm-more" onClick={() => setAllDay(date)}>Ver todos los cobros ({items.length - 5} más)</button>}
     </section>
   )
 }

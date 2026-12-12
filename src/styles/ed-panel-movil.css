@@ -54,3 +54,165 @@
   html:root #root .view.admin .kpis { display: grid !important; grid-template-columns: 1.3fr 1fr .8fr !important; grid-template-rows: auto !important; grid-auto-flow: column !important; }
   html:root #root .view.admin .kpis > .kpi { grid-column: auto !important; grid-row: 1 !important; width: auto !important; max-width: none !important; }
 }
+
+/* ───────── Pasada 2: lo de ADENTRO de cada tarjeta, para el pulgar (solo celular) ───────── */
+@media (max-width: 899px) {
+  /* PM2-1 Agenda: acciones en una fila, días pegados arriba al bajar, cada turno una fila de ~56 px que abre su ficha */
+  html:root #root .view.admin .agenda { padding-top: 0 !important; }
+  html:root #root .view.admin .agenda-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 0 0 8px !important; }
+  html:root #root .view.admin .agenda-actions .btn { min-height: 44px !important; padding: 8px 10px !important; font-size: 14px !important; white-space: nowrap !important; width: 100% !important; justify-content: center !important; }
+  html:root #root .view.admin .agenda-days { position: sticky !important; top: var(--pm-top, 56px) !important; z-index: 5 !important; background: #141614 !important;
+    margin: 0 -12px 8px !important; padding: 6px 12px !important; border-bottom: 1px solid #2a2d29 !important; flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none; }
+  html:root #root .view.admin .agenda-days::-webkit-scrollbar { display: none; }
+  html:root #root .view.admin .agenda-days .chip { min-height: 44px !important; padding: 6px 12px !important; font-size: 15px !important; flex: 0 0 auto !important; }
+  html:root #root .view.admin .agenda-day { margin: 0 0 10px !important; }
+  html:root #root .view.admin .agenda-day h3 { font-size: 15px !important; padding: 6px 10px 5px !important; margin: 0 !important; }
+  html:root #root .view.admin .agenda-item { position: relative !important; display: grid !important; grid-template-columns: 48px minmax(0, 1fr) auto !important; align-items: center !important;
+    gap: 0 8px !important; min-height: 56px !important; padding: 6px 4px 6px 8px !important; margin: 0 !important; border-width: 0 0 1px !important; }
+  html:root #root .view.admin .agenda-item .time { font-size: 16px !important; line-height: 1 !important; min-width: 0 !important; width: auto !important; display: flex !important; align-items: center !important; }
+  html:root #root .view.admin .agenda-item .pname { min-width: 0 !important; display: block !important; }
+  html:root #root .view.admin .agenda-item .pname strong { display: block !important; font-size: 15px !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .agenda-item .pname small { display: block !important; font-size: 12.5px !important; line-height: 1.3 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .agenda-item .pname small .ag-sep { display: inline !important; }
+  html:root #root .view.admin .agenda-item .pname small .ag-cash { display: inline !important; }
+  html:root #root .view.admin .agenda-item .due-tag { display: inline-block !important; margin: 2px 0 0 !important; font-size: 11px !important; padding: 1px 5px !important; }
+  html:root #root .view.admin .agenda-item .mj3-op-open { position: static !important; min-height: 44px !important; min-width: 44px !important; padding: 0 4px !important; gap: 4px !important;
+    display: flex !important; align-items: center !important; background: transparent !important; border: 0 !important; }
+  html:root #root .view.admin .agenda-item .mj3-op-open::after { content: ''; position: absolute; inset: 0; } /* toda la fila abre la ficha */
+  html:root #root .view.admin .agenda-item .mj3-op-open .paid-chip, html:root #root .view.admin .agenda-item .mj3-op-open .pm-tag { font-size: 12px !important; padding: 2px 6px !important; }
+  html:root #root .view.admin .agenda-item .pm-tag { font-family: var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); border: 1px solid #2a2d29; }
+  html:root #root .view.admin .agenda-item.due .pm-tag { color: #ff5a4f; border-color: #ff5a4f; }
+  html:root #root .view.admin .agenda-item.blocked > :last-child { position: relative; z-index: 1; }
+  html:root #root .view.admin .pm-more { min-height: 44px !important; margin: 6px 0 0 !important; font-size: 14px !important; }
+
+  /* PM2-2 Caja del día: totales en una fila arriba, cierre y exportar compactos, últimos 5 cobros */
+  html:root #root .view.admin .cash > .week-nav { min-height: 44px !important; margin: 0 0 8px !important; padding: 0 !important; }
+  html:root #root .view.admin .cash > .week-nav strong { font-size: 17px !important; }
+  html:root #root .view.admin .cash-totals { display: grid !important; grid-template-columns: 1.15fr 1fr 1fr !important; gap: 0 !important; margin: 0 0 8px !important; }
+  html:root #root .view.admin .cash-totals > .card { grid-column: auto !important; padding: 8px 8px !important; min-width: 0 !important; margin: 0 !important; }
+  html:root #root .view.admin .cash-totals > .card small { font-size: 11px !important; line-height: 1.15 !important; display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .cash-totals > .card strong { font-size: 17px !important; line-height: 1.15 !important; white-space: nowrap !important; display: block !important; }
+  html:root #root .view.admin .cash-close { padding: 10px !important; margin: 0 0 8px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 8px !important; align-items: end !important; }
+  html:root #root .view.admin .cash-close > * { grid-column: 1 / -1; margin: 0 !important; }
+  html:root #root .view.admin .cash-close > .field { grid-column: 1 !important; }
+  html:root #root .view.admin .cash-close > .field > span { font-size: 12px !important; margin-bottom: 4px !important; }
+  html:root #root .view.admin .cash-close > .btn-block { grid-column: 2 !important; grid-row: 1 !important; width: auto !important; min-height: 48px !important; padding: 0 12px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .cash-close > .cash-diff { grid-row: 2 !important; }
+  html:root #root .view.admin .mj3-op-export { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin: 0 0 10px !important; }
+  html:root #root .view.admin .mj3-op-export .btn { width: 100% !important; min-height: 44px !important; justify-content: center !important; padding: 6px 8px !important; font-size: 13px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .cash-h { font-size: 15px !important; margin: 0 0 4px !important; }
+
+  /* PM2-3 Movimientos y Caja: filtros en filas deslizables, cada movimiento en 2 líneas (nombre + monto / detalle) */
+  html:root #root .view.admin .moves .filters { padding: 8px !important; gap: 6px !important; display: grid !important; margin: 0 0 8px !important; }
+  html:root #root .view.admin .moves .filters > * { margin: 0 !important; }
+  html:root #root .view.admin .acc-body :is(.moves, .groups, .occupancy) .chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; gap: 6px !important; scrollbar-width: none; padding: 0 0 2px !important; margin: 0 !important; }
+  html:root #root .view.admin .acc-body :is(.moves, .groups, .occupancy) .chips::-webkit-scrollbar { display: none; }
+  html:root #root .view.admin .acc-body :is(.moves, .groups, .occupancy) .chips .chip { flex: 0 0 auto !important; min-height: 44px !important; padding: 6px 12px !important; font-size: 14px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .moves .filter-row { margin: 0 !important; }
+  html:root #root .view.admin .moves .filter-row .field { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: center !important; gap: 8px !important; margin: 0 !important; }
+  html:root #root .view.admin .moves .filter-row .field > span { margin: 0 !important; }
+  html:root #root .view.admin .moves-sum { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px !important; align-items: center !important; padding: 8px 0 !important; margin: 0 0 6px !important; }
+  html:root #root .view.admin .moves-sum small { font-size: 12.5px !important; line-height: 1.3 !important; }
+  html:root #root .view.admin .moves-sum .btn { min-height: 44px !important; padding: 6px 10px !important; font-size: 13px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .moves-day { margin: 0 0 8px !important; }
+  html:root #root .view.admin .moves-day h3 { font-size: 14px !important; margin: 0 0 2px !important; padding: 4px 0 !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) auto !important; align-items: center !important; gap: 0 8px !important;
+    min-height: 52px !important; padding: 6px 8px !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move .move-icon { width: 28px !important; height: 28px !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move .move-icon svg { width: 15px !important; height: 15px !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move .pname { min-width: 0 !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move .pname strong { display: block !important; font-size: 15px !important; line-height: 1.2 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move :is(.pname > small, .move-meta) { display: block !important; font-size: 12.5px !important; line-height: 1.3 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .acc-body .moves-day .move .move-meta small { display: inline !important; font-size: inherit !important; }
+  html:root #root .view.admin .acc-body .moves-day .move .move-meta small + small::before { content: ' · '; }
+  html:root #root .view.admin .acc-body :is(.moves-day, .cash) .move .move-amount { font-size: 15px !important; white-space: nowrap !important; }
+
+  /* PM2-4 Grupos: buscador y filtros arriba, filas de 2 líneas, historial sin tabla ancha */
+  html:root #root .view.admin .groups .mj3-tabs { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; margin: 0 0 6px !important; }
+  html:root #root .view.admin .groups .mj3-tabs .chip { min-height: 44px !important; justify-content: center !important; font-size: 14px !important; }
+  html:root #root .view.admin .groups .filters { padding: 8px !important; gap: 6px !important; display: grid !important; margin: 0 0 8px !important; }
+  html:root #root .view.admin .groups .filters > * { margin: 0 !important; }
+  html:root #root .view.admin .group-list > li { margin: 0 !important; border-width: 0 0 1px !important; }
+  html:root #root .view.admin .group-row { min-height: 56px !important; padding: 6px 8px !important; }
+  html:root #root .view.admin .group-row .pname { min-width: 0 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 0 8px !important; align-items: baseline !important; }
+  html:root #root .view.admin .group-row .pname strong { font-size: 15px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .group-row .pname small { grid-column: 1 / -1 !important; grid-row: 2 !important; font-size: 12.5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root #root .view.admin .group-row .group-badges { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; display: flex !important; gap: 4px !important; flex-wrap: nowrap !important; }
+  html:root #root .view.admin .group-row .group-badges .badge { font-size: 11px !important; padding: 1px 5px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .group-row .group-badges .badge.free { display: none !important; } /* el dato sigue en el detalle y en el filtro "Con lugares libres" */
+  html:root #root .view.admin .mj3-hist { display: block !important; width: 100% !important; }
+  html:root #root .view.admin .mj3-hist thead { display: none !important; }
+  html:root #root .view.admin .mj3-hist tbody { display: block !important; }
+  html:root #root .view.admin .mj3-hist tr { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto !important; gap: 0 10px !important; padding: 6px 8px 6px 0 !important; border-bottom: 1px solid #2a2d29 !important; }
+  html:root #root .view.admin .mj3-hist td { display: block !important; padding: 0 !important; border: 0 !important; font-size: 13px !important; white-space: nowrap !important; }
+  html:root #root .view.admin .mj3-hist td:nth-child(3) { grid-column: 1 / -1 !important; grid-row: 2 !important; color: #b4b7af !important; font-size: 12px !important; }
+  html:root #root .view.admin .group-actions { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; }
+  html:root #root .view.admin .group-actions .btn { min-height: 44px !important; width: 100% !important; justify-content: flex-start !important; }
+
+  /* PM2-5 Ocupación: los dos números en una fila baja; el mapa de calor entra en 360 sin moverse de costado */
+  html:root #root .view.admin .occ-sum { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 0 !important; margin: 8px 0 !important; }
+  html:root #root .view.admin .occ-sum .card { padding: 8px 10px !important; margin: 0 !important; }
+  html:root #root .view.admin .occ-sum .card small { font-size: 11px !important; }
+  html:root #root .view.admin .occ-sum .card strong { font-size: 22px !important; line-height: 1.1 !important; white-space: nowrap !important; }
+  html:root #root .view.admin .heat { padding: 6px !important; overflow: hidden !important; }
+  html:root #root .view.admin .heat-row { grid-template-columns: 40px repeat(7, minmax(0, 1fr)) !important; gap: 2px !important; }
+  html:root #root .view.admin .heat-cell { min-height: 30px !important; font-size: 12px !important; min-width: 0 !important; }
+  html:root #root .view.admin .heat-time { font-size: 12px !important; }
+
+  /* PM2-6 Ajustes: un campo debajo del otro, textos de ayuda más chicos, reglas compactas */
+  html:root #root .view.admin .settings { display: grid !important; grid-template-columns: 1fr !important; gap: 12px !important; }
+  html:root #root .view.admin .settings > * { grid-column: 1 !important; margin: 0 !important; min-width: 0 !important; }
+  html:root #root .view.admin .settings .hint { font-size: 12.5px !important; line-height: 1.35 !important; }
+  html:root #root .view.admin .settings .policy { padding: 0 !important; }
+  html:root #root .view.admin .settings .policy-opt { min-height: 48px !important; padding: 8px 10px !important; margin: 0 0 6px !important; }
+  html:root #root .view.admin .settings .policy-opt small { font-size: 12.5px !important; line-height: 1.3 !important; }
+  html:root #root .view.admin .settings .note { padding: 10px !important; font-size: 12.5px !important; }
+  html:root #root .view.admin .settings .note p { font-size: 12.5px !important; line-height: 1.35 !important; }
+  html:root #root .view.admin .settings-reset .btn { width: 100% !important; min-height: 44px !important; justify-content: center !important; }
+
+  /* PM2-7 Quién debe: nombre + monto en la primera línea, detalle abajo, WhatsApp y "Cobré" en la misma fila */
+  html:root #root .view.admin .debtors > li { display: grid !important; grid-template-columns: 36px minmax(0, 1fr) auto !important; gap: 4px 10px !important; align-items: center !important; padding: 10px 8px 10px 10px !important; }
+  html:root #root .view.admin .debtors > li > .avatar { width: 36px !important; height: 36px !important; font-size: 13px !important; grid-row: 1 !important; }
+  html:root #root .view.admin .debtors > li > .pname { min-width: 0 !important; grid-column: 2 !important; grid-row: 1 !important; text-align: left !important; padding: 0 !important; }
+  html:root #root .view.admin .debtors > li > .pname small { font-size: 12.5px !important; line-height: 1.3 !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; }
+  html:root #root .view.admin .debtors > li > .owe { grid-column: 3 !important; grid-row: 1 !important; font-size: 18px !important; white-space: nowrap !important; align-self: start !important; }
+  html:root #root .view.admin .debtors > li > .row-actions { grid-column: 2 / -1 !important; grid-row: 2 !important; display: grid !important; grid-template-columns: 44px minmax(0, 1fr) !important; gap: 8px !important; margin: 0 !important; }
+  html:root #root .view.admin .debtors > li > .row-actions .btn { min-height: 44px !important; width: 100% !important; justify-content: center !important; white-space: nowrap !important; font-size: 14px !important; }
+  html:root #root .view.admin .debtors > li > .row-actions .btn:only-child { grid-column: 1 / -1 !important; }
+  html:root #root .view.admin .debtors > li > :is(.collected-msg, .debt-detail) { grid-column: 1 / -1 !important; margin: 0 !important; }
+
+  /* PM2-8 Hojas del Panel en el celular: subtítulo corto, filas de jugador compactas y botones de abajo en una fila */
+  .sheet .mj3-op-sub { font-size: 13px !important; line-height: 1.35 !important; margin: 0 0 8px !important; }
+  .sheet .mj3-op-list > li { min-height: 52px !important; padding: 6px 10px 6px 0 !important; gap: 8px !important; }
+  .sheet .mj3-op-foot { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; gap: 8px !important; }
+  .sheet .mj3-op-foot .btn { min-height: 48px !important; white-space: nowrap !important; }
+  .sheet .mj3-op-foot .btn-primary { justify-content: center !important; font-size: 15px !important; padding: 0 10px !important; }
+  .sheet .pm-sheet-cancel { margin-top: 12px; }
+  .sheet .pm-sheet-cancel .btn { min-height: 44px !important; }
+}
+@media (max-width: 899px) {
+  /* PM2-2b Cierre de caja: campo y botón uno debajo del otro, a lo ancho */
+  html:root #root .view.admin .cash-close { grid-template-columns: 1fr !important; }
+  html:root #root .view.admin .cash-close > :is(.field, .btn-block) { grid-column: 1 !important; grid-row: auto !important; width: 100% !important; }
+  html:root #root .view.admin .cash-close > .cash-diff { grid-row: auto !important; }
+  html:root #root .view.admin .cash-close .money-input { width: 100% !important; }
+  /* PM2-3b Resumen de Movimientos: número en tamaño de renglón, no de título */
+  html:root #root .view.admin .moves-sum strong { font-size: 17px !important; line-height: 1.15 !important; display: block !important; }
+  html:root #root .view.admin .moves-sum small { display: block !important; text-transform: none !important; letter-spacing: 0 !important; font-family: var(--body, inherit) !important; }
+  /* PM2-7b "Cobré en efectivo" entra entero en su botón */
+  html:root #root .view.admin .debtors > li > .row-actions .btn { padding: 0 8px !important; font-size: 13px !important; gap: 6px !important; letter-spacing: .02em !important; }
+}
+@media (max-width: 899px) {
+  /* PM2-1b En la fila del turno va solo "3/4" (los puntitos están en la ficha): el nombre entra entero */
+  html:root #root .view.admin .agenda-item .pay-dots > span { display: none !important; }
+}
+@media (max-width: 899px) {
+  /* PM2-1c La fila de días queda pegada debajo de la barra (la tarjeta abierta recorta sin cortar lo pegado) */
+  html:root #root .view.admin .acc.open { overflow: clip !important; min-width: 0 !important; max-width: 100% !important; }
+  /* PM2-1d "Semana": un renglón por día, se toca y abre ese día */
+  html:root #root .view.admin .pm-weekday { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 8px; width: 100%; min-height: 48px;
+    padding: 6px 8px 6px 10px; background: transparent; border: 0; border-bottom: 1px solid #2a2d29; color: #fff; text-align: left; font: inherit; cursor: pointer; }
+  html:root #root .view.admin .pm-weekday strong { font-family: var(--display); font-weight: 400; font-size: 16px; text-transform: uppercase; letter-spacing: .03em; }
+  html:root #root .view.admin .pm-weekday span { color: #b4b7af; font-size: 13px; }
+  html:root #root .view.admin .pm-weekday svg { color: var(--accent); }
+}

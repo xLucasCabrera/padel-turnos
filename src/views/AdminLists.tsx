@@ -8,6 +8,14 @@ import { shareLink } from './Pay'
  * PR6-06 Fila de filtros que se desliza: marca de qué lado sigue habiendo más (data-more = "l", "r", "lr" o "") y
  * p6-panel.css desvanece ese borde. Lo usan los filtros de Movimientos y los días de la Agenda.
  */
+/* PM2-1 Celular (menos de 900 px): listas cortas con "Ver más" y filas que abren su ficha. La compu no cambia. */
+const MOB = '(max-width: 899px)'
+export function useMob() {
+  const [m, setM] = useState(() => matchMedia(MOB).matches)
+  useEffect(() => { const q = matchMedia(MOB), f = () => setM(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
+  return m
+}
+
 export function useEdgeFade<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   useEffect(() => {
@@ -67,7 +75,9 @@ export function Movements() {
   const [kind, setKind] = useState<Kind | 'todo'>('todo')
   const [group, setGroup] = useState('all')
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('7')
-  const [limit, setLimit] = useState(40)
+  const mob = useMob()
+  const step = mob ? 12 : 40 // PM2-3 en el celular, 12 por tanda
+  const [limit, setLimit] = useState(step)
   const [note, setNote] = useState('')
   const chipsRow = useEdgeFade<HTMLDivElement>()
 
@@ -171,12 +181,12 @@ export function Movements() {
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(40) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(step) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
         </label>
         <div className="chips" ref={chipsRow} role="group" aria-label="Tipo de movimiento">
           {KINDS.map((k) => (
-            <button key={k.id} className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setLimit(40) }}>{k.label}</button>
+            <button key={k.id} className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setLimit(step) }}>{k.label}</button>
           ))}
         </div>
         <div className="filter-row">
@@ -190,7 +200,7 @@ export function Movements() {
         </div>
         <div className="chips mj3-period" role="group" aria-label="Período">
           {PERIODS.map((p) => (
-            <button key={p.id} className="chip" aria-pressed={period === p.id} disabled={kind === 'deuda'} onClick={() => { setPeriod(p.id); setLimit(40) }}>{p.label}</button>
+            <button key={p.id} className="chip" aria-pressed={period === p.id} disabled={kind === 'deuda'} onClick={() => { setPeriod(p.id); setLimit(step) }}>{p.label}</button>
           ))}
         </div>
       </div>
@@ -210,7 +220,7 @@ export function Movements() {
         <div className="empty empty-box" role="status">
           <Search size={22} aria-hidden />
           <p><strong>No hay movimientos con estos filtros.</strong>{kind === 'deuda' ? ' Nadie debe nada.' : period !== 'todo' && ` Estás mirando: ${periodLabel.toLowerCase()}.`}</p>
-          {(q || kind !== 'todo' || group !== 'all' || period !== 'todo') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setKind('todo'); setGroup('all'); setPeriod('todo'); setLimit(40) }}>Quitar filtros y ver todo</button>}
+          {(q || kind !== 'todo' || group !== 'all' || period !== 'todo') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setKind('todo'); setGroup('all'); setPeriod('todo'); setLimit(step) }}>Quitar filtros y ver todo</button>}
         </div>
       )}
       {days.map(([d, moves]) => (
@@ -237,7 +247,7 @@ export function Movements() {
           </ul>
         </div>
       ))}
-      {list.length > limit && <button className="btn btn-ghost-dark btn-block" onClick={() => setLimit((l) => l + 40)}>Ver más ({list.length - limit})</button>}
+      {list.length > limit && <button className="btn btn-ghost-dark btn-block pm-more" onClick={() => setLimit((l) => l + step)}>Ver más ({list.length - limit})</button>}
     </section>
   )
 }
@@ -331,6 +341,8 @@ const STATUS_TXT = { confirmed: 'Pagado', open: 'A tiempo', late: 'Debe', releas
 
 function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collected: number; debts: Debt[]; onGone: (msg: string) => void }) {
   const store = useStore()
+  const mob = useMob()
+  const [allH, setAllH] = useState(false) // PM2-4 en el celular, las 4 fechas más cercanas y "Ver más fechas"
   const { payments, settings, freed, subs } = store
   const since = b.createdAt ? fromIso(iso(new Date(b.createdAt))) : null
   const [ask, setAsk] = useState<'' | 'baja' | `tit${number}`>('')
@@ -395,7 +407,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
       <table className="mj3-hist">
         <thead><tr><th scope="col">Fecha</th><th scope="col">Pagaron</th><th scope="col">Entró</th><th scope="col">Estado</th></tr></thead>
         <tbody>
-          {history.map((h) => (
+          {(mob && !allH ? history.slice(0, 4) : history).map((h) => (
             <tr key={h.d} className={`st-${h.st}`}>
               <td>{fmtDay(h.d)} {timeOn(b, h.d)}{h.d === today && ' (hoy)'}</td>
               <td>{h.paid}/4</td>
@@ -405,6 +417,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           ))}
         </tbody>
       </table>
+      {mob && !allH && history.length > 4 && <button className="btn btn-ghost-dark btn-block pm-more" onClick={() => setAllH(true)}>Ver más fechas ({history.length - 4})</button>}
 
       <div className="group-actions">
         <a className="btn btn-sm btn-ghost-dark" href={`#pay-${b.code}`}><ExternalLink size={16} /> Ver pagos</a>
