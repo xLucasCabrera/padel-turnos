@@ -201,3 +201,8 @@ body:has(.v-pay) { background: #000 !important; background-image: none !importan
 #root .v-pay .turn-title::before { width: 4px !important; }
 /* ED-pa-16 · El casillero del código no se estira en escritorio */
 #root .v-pay .code-input { height: 96px !important; max-height: 96px; flex: none !important; }
+
+/* MJ1-pagar-1 · Tus grupos guardados van arriba del código: separación con el formulario */
+#root .v-pay .mj1-mine { margin: 0 0 16px !important; }
+/* MJ1-pagar-2 · La regla de la fecha (hasta cuándo, qué pasa si no se paga) se lee aunque no haya botón de pagar todo */
+#root .v-pay .turn-foot .mj1-rule:first-child { margin-top: 0 !important; }

@@ -827,3 +827,56 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
     }
   } catch { return null }
 }
+
+/** MJ1-reservar · Primera fecha de un turno fijo recién reservado y hasta cuándo se paga (para la confirmación). */
+export function firstTurnOf(b: FixedBooking, settings: Settings, now = new Date()) {
+  const date = turnDates(b, startOfWeek(now), 3).find((d) => slotDate(d, timeOn(b, d)).getTime() > now.getTime())
+  return date ? { date, time: timeOn(b, date), limit: turnLimit(b, date, settings) } : null
+}
+/** MJ1-reservar · Fecha y hora cortas para textos: "Lun 15/12 20:00". */
+export const fmtWhen = (d: Date) => `${fmtDay(iso(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+
+
+/* ───────────── MJ1-clases · Lista de espera de clases ─────────────
+ * Si una clase está completa, la persona deja nombre y WhatsApp para que el club le avise si se libera un lugar.
+ * Va en su propia clave de localStorage (no cambia la forma del estado ni los datos de demo). */
+export type WaitEntry = { name: string; phone: string; at: string }
+const WAIT = 'nexo46-espera'
+const readWait = (): Record<string, WaitEntry[]> => { try { return JSON.parse(localStorage.getItem(WAIT) || '{}') || {} } catch { return {} } }
+/** Quiénes esperan un lugar en una clase (clave de classKey). */
+export const waitlistFor = (key: string): WaitEntry[] => readWait()[key] ?? []
+/** Sumarse a la lista de espera de una clase. Si ese WhatsApp ya estaba, no lo repite. Devuelve el puesto (1, 2, …). */
+export function joinWaitlist(key: string, who: { name: string; phone: string }): number {
+  const all = readWait()
+  const list = all[key] ?? []
+  const i = list.findIndex((w) => w.phone === who.phone)
+  if (i >= 0) return i + 1
+  const next = [...list, { ...who, at: new Date().toISOString() }]
+  try { localStorage.setItem(WAIT, JSON.stringify({ ...all, [key]: next })) } catch {}
+  return next.length
+}
+/** Salir de la lista de espera de una clase. */
+export function leaveWaitlist(key: string, phone: string) {
+  const all = readWait()
+  const list = (all[key] ?? []).filter((w) => w.phone !== phone)
+  try { localStorage.setItem(WAIT, JSON.stringify({ ...all, [key]: list })) } catch {}
+}
+
+/* ───────── MJ1-pagar · Código pegado o mal escrito ─────────
+ * Lo que la persona escribe o pega en "Código del grupo": el código solo ("k7p 2qm"), el link de WhatsApp o el mensaje
+ * entero. Si trae el link con el grupo adentro, lo suma a este celular (igual que abrir el link). */
+export function codeFromText(raw: string): string {
+  const link = raw.match(/#(?:pay|join)-([A-Za-z0-9]{6})(?:~([\w-]+))?/)
+  if (link) {
+    const code = cleanCode(link[1])
+    if (link[2]) { const b = unpackGroup(code, link[2]); if (b) actions.importBooking(b) }
+    return code
+  }
+  const said = raw.match(/c[oó]digo[^A-Za-z0-9]{0,20}([A-Za-z0-9]{3})[\s-]?([A-Za-z0-9]{3})(?![A-Za-z0-9])/i)
+  if (said) return cleanCode(said[1] + said[2])
+  return cleanCode(raw)
+}
+/** Letras y números que los códigos nunca usan (se confunden entre sí): O 0 I 1 L. */
+export const badCodeChars = (code: string) => [...new Set(code.replace(new RegExp(`[${CODE_CHARS}]`, 'g'), '').split(''))].filter(Boolean)
+/** MJ1-pagar · Los grupos de este celular en este momento (justo después de sumar uno desde un link pegado). */
+export const bookingsNow = () => state.bookings

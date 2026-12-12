@@ -5,9 +5,9 @@ import fotoAva from '../assets/clases-avanzado.webp'
 import fotoMen from '../assets/clases-menores.webp'
 import fotoRed from '../assets/clases-red.webp'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
+import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
-  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
+  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
@@ -84,6 +84,11 @@ export default function Classes() {
   // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
   const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
   const mine = myClasses()
+  // MJ1-clases-1 · Tus próximas clases (anotadas en este celular), arriba de todo: sabés a qué te anotaste y te bajás desde ahí
+  const myPhone = normPhone(loadMe(store.bookings).phone) ?? ''
+  const upcoming = days.flatMap((d) => of(d, 'Todas').filter((k) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time))
+    .flatMap((k) => { const key = classKey(k.id, d); const ppl = store.signups[key] ?? []; const i = ppl.findIndex((p) => mine.includes(`${key}~${p.at}`)); return i >= 0 ? [{ k, d, paid: !!ppl[i].payment }] : [] }))
+  const waiting = (key: string) => !!myPhone && waitlistFor(key).some((w) => w.phone === myPhone)
   // PR6-06: el listado cierra con el día siguiente que tiene clases (no queda media pantalla vacía)
   const nextDay = days.slice(days.indexOf(day) + 1).find((d) => of(d).some((k) => ahead(d, k)))
   const [levelsRef, levelsCue] = useEdgeFade<HTMLDivElement>()
@@ -101,6 +106,33 @@ export default function Classes() {
         {(['Todas', ...LEVELS] as const).map((x) => <button key={x} className="chip" aria-pressed={level === x} onClick={() => setLevel(x)}>{x}</button>)}
       </div>
       <MoreCue row={levelsRef} cue={levelsCue} />
+      {/* MJ1-clases-2 · Cómo saber qué nivel te toca, plegado para no alargar la pantalla */}
+      <details className="mj1-lv" data-anim>
+        <summary>¿Qué nivel me toca?</summary>
+        <ul>
+          <li><b>Iniciación</b> Nunca jugaste o jugás hace poco y todavía te cuesta pasarla.</li>
+          <li><b>Intermedio</b> Jugás partidos seguido y sostenés el peloteo.</li>
+          <li><b>Avanzado</b> Competís o jugás torneos; querés pulir golpes de ataque.</li>
+          <li><b>Menores</b> Chicos y chicas de 8 a 14 años, cualquier nivel.</li>
+        </ul>
+        <p>Si dudás entre dos, elegí el más bajo: el profe te reubica después de la primera clase.</p>
+      </details>
+
+      {upcoming.length > 0 && (
+        <section className="mj1-mine" aria-label="Tus clases" data-anim>
+          <h2 className="label">Tus clases</h2>
+          <ul>
+            {upcoming.map(({ k, d, paid }) => (
+              <li key={`${k.id}${d}`}>
+                <button type="button" onClick={() => setOpen({ k, date: d })} aria-label={`${k.level}, ${fmtDay(d)} ${k.time}, profe ${k.coach}. ${paid ? 'Pagada' : 'Pagás en el club'}. Ver o bajarme`}>
+                  <span><strong>{fmtDay(d)} · {k.time}</strong><small>{k.level} · Profe {k.coach} · {paid ? 'Pagada' : 'Pagás en el club'}</small></span>
+                  <em>Ver o bajarme</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div ref={daysRef} className="class-days" role="group" aria-label="Día" data-anim>
         {days.map((d, i) => {
@@ -154,9 +186,13 @@ export default function Classes() {
                   <b className="p15-of" aria-hidden>{people.length}/{k.capacity}</b>
                 </div>
                 <small className={`class-left st-${st}`}>{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
+                {/* MJ1-clases-3 · Completa ya no es un botón muerto: te anotás en la lista de espera */}
                 {!started && !off && (isMine
                   ? <button className="btn btn-sm btn-ghost-dark" onClick={() => setOpen({ k, date: day })} aria-label={`Anotado. Ver tu lugar en la clase de las ${k.time}`}><Check size={16} /> Anotado</button>
-                  : <button className="btn btn-sm btn-primary" disabled={left === 0} onClick={() => setOpen({ k, date: day })}>{left === 0 ? 'Completa' : 'Anotarme'}</button>)}
+                  : left === 0
+                    ? <button className="btn btn-sm btn-ghost-dark mj1-wait" onClick={() => setOpen({ k, date: day })} aria-label={waiting(key) ? `En lista de espera para la clase de las ${k.time}` : `Clase completa. Avisame si se libera un lugar en la de las ${k.time}`}>
+                        <Bell size={16} /> {waiting(key) ? 'En espera' : 'Avisame'}</button>
+                    : <button className="btn btn-sm btn-primary" onClick={() => setOpen({ k, date: day })}>Anotarme</button>)}
               </div>
             </li>
           )
@@ -193,8 +229,9 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const mine = myClasses()
   const myIdx = live.findIndex((p) => mine.includes(`${key}~${p.at}`))
   // PR6-02: si ya estás anotado, la hoja es "Tu lugar" (sin formulario); si se llenó, tampoco hay formulario
-  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left'>(() =>
-    myIdx >= 0 ? 'mine' : live.length >= k.capacity ? 'full' : 'form')
+  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left' | 'waiting'>(() =>
+    myIdx >= 0 ? 'mine' : live.length >= k.capacity ? (normPhone(me.phone) && waitlistFor(key).some((w) => w.phone === normPhone(me.phone)) ? 'waiting' : 'full') : 'form')
+  const [waitPos, setWaitPos] = useState(() => { const ph = normPhone(me.phone); const i = ph ? waitlistFor(key).findIndex((w) => w.phone === ph) : -1; return i + 1 })
   const [paid, setPaid] = useState(false)
   const [was, setWas] = useState(0) // PR2: cuántos había antes de anotarme, para el marcador
   const [askLeave, setAskLeave] = useState(false)
@@ -220,11 +257,21 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     // flushSync: el anotado nuevo (del store) y el paso "Anotado" entran en el mismo cuadro, no en dos
     if (pay) { setStage('paying'); window.setTimeout(() => flushSync(go), 1100) } else go()
   }
+  // MJ1-clases-3 · Lista de espera: mismos datos que para anotarse
+  const wait = () => {
+    setTried(true)
+    if (!okName) return nameRef.current?.focus()
+    if (!okPhone) return phoneRef.current?.focus()
+    saveMe({ name, phone })
+    setWaitPos(joinWaitlist(key, { name: name.trim(), phone: normPhone(phone)! }))
+    setStage('waiting')
+  }
+  const unwait = () => { leaveWaitlist(key, normPhone(phone) ?? ''); setWaitPos(0); setStage('full') }
   const leave = () => { if (myIdx < 0) return; actions.leaveClass(key, myIdx); setAskLeave(false); setStage('left') }
 
   const when = `${fmtDay(date)} · ${k.time} a ${classEnd(k)}`
   const where = COURTS.find((c) => c.id === k.courtId)!.name
-  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : 'Anotarme a la clase'
+  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -237,7 +284,22 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
         </div>
       )}
 
-      {stage === 'full' && <p className="note card" role="alert">{frozen ? 'Justo se ocupó el último lugar.' : 'Esta clase ya tiene sus 4 lugares ocupados.'} Probá con otro horario o volvé más tarde por si alguien se baja.</p>}
+      {stage === 'full' && (
+        <>
+          <p className="note card" role="alert">{frozen ? 'Justo se ocupó el último lugar.' : `Los ${k.capacity} lugares están ocupados.`} Dejá tus datos y te avisamos por WhatsApp si alguien se baja.</p>
+          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />
+          <button className="btn btn-primary btn-lg btn-block" onClick={wait}><Bell size={18} /> Avisame si se libera</button>
+          <p className="hint center">No pagás nada hasta tener el lugar.</p>
+        </>
+      )}
+
+      {stage === 'waiting' && (
+        <>
+          <p className="class-left-msg" role="status">Estás en la lista de espera{waitPos > 0 ? ` (puesto ${waitPos})` : ''}. Si se libera un lugar, el club te escribe por WhatsApp para confirmarlo.</p>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={unwait}>Salir de la lista de espera</button>
+        </>
+      )}
 
       {stage === 'mine' && you && (
         <>
@@ -253,7 +315,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           {askLeave
             ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
             : <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => setAskLeave(true)}><UserMinus size={18} /> Bajarme de la clase</button>}
-          <p className="hint center">{askLeave ? 'Tocá de nuevo para confirmar. Tu lugar queda libre para otro.' : 'Si no podés ir, bajate antes de que empiece para que otro tome el lugar.'}</p>
+          <p className="hint center">{askLeave ? 'Tocá de nuevo para confirmar. Tu lugar queda libre para otro.' : 'Si no podés ir, bajate antes de que empiece para que otro tome el lugar.'}{you.payment ? ' Si ya pagaste, lo arreglás en el club.' : ''}</p>
         </>
       )}
 
@@ -268,7 +330,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
         <>
           {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} />}
           <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
-            hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : undefined} />
+            hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
           <button className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
             {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
           </button>
@@ -282,7 +344,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p) => initials(p.name))}>
           <h3 className="mo-title p6-mo p15-clase">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
-            <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, tocá «Anotado» en la clase para bajarte.</p>
+            <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde «Tus clases», en esta misma pantalla.</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
           </div>
         </ScoreMoment>

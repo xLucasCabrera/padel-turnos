@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, badCodeChars, cleanCode, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -129,7 +129,9 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
   )
 }
 
-/** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
+/** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes.
+    MJ1-pagar · Acepta el código como venga (minúsculas, espacios, sin guion), el link o el mensaje de WhatsApp pegado entero;
+    avisa las letras que los códigos no usan y, si falta algo, cuánto. Tus grupos guardados van primero. */
 export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const { bookings } = useStore()
   const [input, setInput] = useState('')
@@ -137,42 +139,23 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
   const code = cleanCode(input)
-  const notFound = tried && code.length === 6 && !findByCode(bookings, code)
+  const bad = badCodeChars(code)
+  const short = tried && code.length < 6
+  const notFound = tried && code.length === 6 && !bad.length && !findByCode(bookings, code)
+  const err = bad.length > 0 || short || notFound
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    const b = findByCode(bookings, code)
+    const b = code.length === 6 && findByCode(bookings, code)
     if (b) onFound(b)
     else inputRef.current?.focus()
   }
 
   return (
     <>
-      <form className="code-form card" onSubmit={submit} data-anim noValidate>
-        <label className="field">
-          <span>Código del grupo</span>
-          <input
-            ref={inputRef}
-            className="code-input"
-            value={input}
-            onChange={(e) => { setTried(false); const c = cleanCode(e.target.value); setInput(c.length > 3 ? fmtCode(c) : c) }}
-            placeholder="ABC-123"
-            autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
-            enterKeyHint="go" maxLength={7}
-            aria-invalid={notFound || undefined} aria-describedby={notFound ? 'err-code' : 'hint-code'}
-          />
-          {notFound
-            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código en este celular. Abrí el link que te pasó tu grupo, o probá con <span className="nowrap">K7P-2QM</span>.</em>
-            : <em className="hint" id="hint-code">Te lo pasa quien reservó el turno. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
-        </label>
-        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={code.length < 6}>
-          Entrar al grupo <ArrowRight size={20} />
-        </button>
-      </form>
-
       {mine.length > 0 && (
-        <section className="mine" data-anim>
+        <section className="mine mj1-mine" data-anim>
           <h2 className="label">Tus grupos en este celular</h2>
           <ul>
             {mine.map((b) => (
@@ -186,6 +169,38 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
           </ul>
         </section>
       )}
+      <form className="code-form card" onSubmit={submit} data-anim noValidate>
+        <label className="field">
+          <span>{mine.length ? 'Otro grupo: código' : 'Código del grupo'}</span>
+          <input
+            ref={inputRef}
+            className="code-input"
+            value={input}
+            onChange={(e) => {
+              setTried(false)
+              const pasted = e.target.value.length > 8 // pegó el link o el mensaje entero
+              const c = codeFromText(e.target.value)
+              setInput(c.length > 3 ? fmtCode(c) : c)
+              const b = pasted && c.length === 6 && findByCode(bookingsNow(), c)
+              if (b) onFound(b)
+            }}
+            placeholder="ABC-123"
+            autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
+            enterKeyHint="go"
+            aria-invalid={err || undefined} aria-describedby={err ? 'err-code' : 'hint-code'}
+          />
+          {bad.length > 0
+            ? <em className="field-err" id="err-code" role="alert">Los códigos no usan {bad.map((x) => `«${x}»`).join(' ni ')} (no llevan O, 0, I, 1 ni L). Revisá esa letra en el mensaje que te pasaron.</em>
+            : short
+            ? <em className="field-err" id="err-code" role="alert">{code.length ? `${6 - code.length === 1 ? "Falta 1" : `Faltan ${6 - code.length}`}: el código tiene 6 letras y números` : 'Escribí el código: 6 letras y números'}, como <span className="nowrap">K7P-2QM</span>.</em>
+            : notFound
+            ? <em className="field-err" id="err-code" role="alert">Ese grupo todavía no está en este celular. Abrí el link que te mandaron por WhatsApp (trae el grupo adentro) o pegalo acá. Para probar: <span className="nowrap">K7P-2QM</span>.</em>
+            : <em className="hint" id="hint-code">Te lo pasa quien reservó. Podés escribirlo o pegar el link de WhatsApp. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
+        </label>
+        <button className="btn btn-primary btn-lg btn-block" type="submit">
+          Entrar al grupo <ArrowRight size={20} />
+        </button>
+      </form>
     </>
   )
 }

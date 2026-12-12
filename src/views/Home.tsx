@@ -2,7 +2,7 @@ import logoDark from '../assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowRight } from 'lucide-react'
 import foto from '../assets/foto-remate.webp'
-import { useStore, share, money, slotOwner, iso, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
+import { useStore, share, money, classPrice, slotOwner, iso, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
 
 
@@ -65,7 +65,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       {/* ───────── PORTADA (Editorial noche) ───────── */}
       <section className="ed-hero">
         <div className="ed-art" aria-hidden>
-          <img className="ed-foto" src={foto} alt="" width={780} height={978} fetchPriority="high" decoding="async" />
+          <img className="ed-foto" src={foto} alt="" width={780} height={978} {...{ fetchpriority: "high" }} decoding="async" />
         </div>
         <div className="ed-copy">
           <h1 className="ed-title">
@@ -73,8 +73,9 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
             <span className="ed-t2">todos los</span>
             <span className="ed-band"><span>días.</span></span>
           </h1>
-          <p className="ed-slot"><i aria-hidden />Turnos de 1 h 30 · {COURTS.length} canchas · desde {money(share(settings))} por jugador</p>
-          <p className="ed-lead">Reservás una vez y el horario es tuyo todas las semanas.</p>
+          {/* MJ1-clases-P1 · Lo que pregunta quien llega de Instagram: qué es y cuánto sale, sin bajar */}
+          <p className="ed-slot"><i aria-hidden />Pádel en Nexo 46 · {COURTS.length} canchas · turnos de 1 h 30 · {money(settings.pricePerSlot)} el turno ({money(share(settings))} c/u entre 4)</p>
+          <p className="ed-lead">Turno fijo: reservás una vez y el horario es de tu grupo todas las semanas.</p>
           <div className="ed-actions">
             <button className="ed-cta" onClick={() => toBook()}>
               <span>Reservar turno fijo</span> <ArrowRight size={22} aria-hidden />
@@ -97,10 +98,10 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       <section className="ed-how">
         <h2>Cómo funciona</h2>
         <ol>
-          <li><b>Elegí días y horario</b><span>Uno o varios días por semana, cada uno con su horario. Queda para tu grupo.</span></li>
+          <li><b>Elegí día y horario</b><span>Un día por semana, siempre a la misma hora. Queda para tu grupo.</span></li>
           <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span></li>
-          <li><b>Se paga turno por turno</b><span>Entero el titular, o una parte cada uno con Mercado Pago.</span></li>
-          <li><b>Se repite solo</b><span>El turno queda a nombre del titular todas las semanas, mientras se pague antes de cada fecha.</span></li>
+          <li><b>Se paga turno por turno</b><span>Lo paga entero el titular, o cada uno su parte de {money(share(settings))} con el código. Lo que falte lo cubre el titular.</span></li>
+          <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. {settings.policy === 'release' ? `Si ${settings.deadlineHours} h antes nadie pagó nada, esa fecha se libera.` : `Lo que falte pagar ${settings.deadlineHours} h antes lo debe el titular.`}</span></li>
         </ol>
       </section>
 
@@ -112,7 +113,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       <section className="ed-finale">
         <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
         <button className="ed-cta" onClick={() => toBook()}><span>Ver horarios libres</span> <ArrowRight size={22} aria-hidden /></button>
-        <p className="finale-more">En el club también hay gimnasio y cafetería.</p>
+        <p className="finale-more">También hay clases con profe ({money(classPrice(settings))}, de a 4), gimnasio y cafetería.</p>
       </section>
     </div>
   )

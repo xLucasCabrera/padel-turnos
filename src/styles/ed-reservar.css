@@ -110,3 +110,14 @@
 /* ED-re-11 · Nombres del equipo: Barlow chico en mayúsculas para que "Invitar" entre entero en cuatro columnas */
 :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 6px !important; padding: 10px 2px !important; position: static !important; }
 :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-name { font: 600 13px/1.1 var(--body) !important; text-transform: uppercase; letter-spacing: .04em; max-width: 100%; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
+
+/* MJ1-reservar-1 · Aviso de horario que se ocupó mientras completabas los datos (rojo = se perdió el horario) y día sin horarios */
+:root:root:root:root:root:root body .v-book .mj1-clash { margin: 0 0 12px; padding: 12px 14px; background: #141614; border-left: 3px solid #ff5a4f; color: #fff; font: 500 15px/1.4 var(--body); border-radius: 0; }
+:root:root:root:root:root:root body .v-book .mj1-full { margin: 0 0 12px; color: #b4b7af; }
+/* MJ1-reservar-2 · Confirmación: primer turno, cuánto y hasta cuándo se paga */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next { margin: 4px 0 6px; padding: 0; display: grid; gap: 1px; background: #2a2d29; border: 1px solid #2a2d29; text-align: left; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 12px; background: #141614; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dt { margin: 0; color: #b4b7af; font: 600 13px/1.2 var(--body); text-transform: uppercase; letter-spacing: .04em; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dd { margin: 0; color: #fff; font: 600 15px/1.25 var(--body); text-align: right; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dd span { display: block; color: #b4b7af; font-weight: 500; font-size: 13px; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-rule { margin: 0 0 10px; color: #b4b7af; font: 500 14px/1.4 var(--body); text-align: left; }

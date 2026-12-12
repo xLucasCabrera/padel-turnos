@@ -204,3 +204,28 @@
   :root:root:root .app .view.classes .class-levels .chip { flex: 1 1 auto !important; margin-left: 0 !important; padding: 0 12px !important; }
   :root:root:root .app .view.classes .class-levels + .p9-more { display: none !important; }
 }
+
+/* MJ1-clases-1 · Tus clases: tira arriba con tus próximas clases (tocás y ves tu lugar o te bajás) */
+:root:root:root .app .view.classes .mj1-mine { margin: 0 0 14px; }
+:root:root:root .app .view.classes .mj1-mine h2 { margin: 0 0 6px; font: 600 13px/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; color: #b4b7af; }
+:root:root:root .app .view.classes .mj1-mine ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+:root:root:root .app .view.classes .mj1-mine button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px;
+  background: #141614; border: 1px solid #2a2d29; border-radius: 2px; box-shadow: inset 4px 0 0 var(--accent); color: #fff; text-align: left; cursor: pointer; font: inherit; }
+:root:root:root .app .view.classes .mj1-mine button span { display: grid; gap: 2px; min-width: 0; }
+:root:root:root .app .view.classes .mj1-mine button strong { font: 600 15px/1.25 var(--body); }
+:root:root:root .app .view.classes .mj1-mine button small { font: 400 13px/1.3 var(--body); color: #b4b7af; }
+:root:root:root .app .view.classes .mj1-mine button em { flex: none; font: 600 13px/1 var(--body); font-style: normal; color: var(--accent); }
+:root:root:root .app .view.classes .mj1-mine button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* MJ1-clases-2 · ¿Qué nivel me toca?: guía plegada debajo de los niveles */
+:root:root:root .app .view.classes .mj1-lv { margin: 8px 0 12px; color: #b4b7af; font: 400 14px/1.45 var(--body); }
+:root:root:root .app .view.classes .mj1-lv summary { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+:root:root:root .app .view.classes .mj1-lv summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+:root:root:root .app .view.classes .mj1-lv ul { list-style: none; margin: 4px 0 8px; padding: 10px 14px; display: grid; gap: 6px; background: #141614; border: 1px solid #2a2d29; border-radius: 2px; }
+:root:root:root .app .view.classes .mj1-lv li b { display: block; color: #fff; font-weight: 600; }
+:root:root:root .app .view.classes .mj1-lv p { margin: 0; }
+
+/* MJ1-clases-3 · Botón de lista de espera en una clase completa (contorno, no compite con Anotarme) */
+:root:root:root:root .app .view.classes .class-card .mj1-wait { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+/* MJ1-clases-4 · La foto del encabezado se monta sobre lo que sigue: la guía y Tus clases quedan por encima (se pueden tocar) */
+:root:root:root .app .view.classes :is(.mj1-lv, .mj1-mine) { position: relative; z-index: 3; }

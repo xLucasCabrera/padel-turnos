@@ -83,3 +83,6 @@
   .ed-band { margin-left: -40px; padding-left: 40px; }
   .ed-actions { max-width: 460px; }
 }
+
+/* MJ1-clases-P1 · El renglón de precio ahora es más largo: puede ocupar dos líneas sin corrimientos raros */
+.ed-hero .ed-slot { flex-wrap: nowrap; }
