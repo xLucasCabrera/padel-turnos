@@ -1,3 +1,4 @@
+import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
@@ -181,7 +182,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   return (
     <div ref={ref} className="view v-book">
-      <header className="view-head" data-anim>
+      <header className="view-head ed-has-tex" data-anim>
+        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texCesped})` }} />
         <h1 className="view-title">Elegí tu horario</h1>
         <p className="muted">Se repite todas las semanas en los días que marques.</p>
       </header>

@@ -74,3 +74,25 @@ h1, h2, h3, .view-title, .section-title, .sheet-head h3 { font-weight: 400 !impo
 
 /* ED-B6 · Nada se corre de costado en celulares angostos (360 px dentro de Instagram) */
 html, body { overflow-x: clip; }
+
+/* ED-B7 · Texturas de fondo (césped en Reservar, vidrio en el grupo de Pagar, cancha cenital en el Panel): detrás del
+   encabezado, muy bajas, fundidas abajo. Nunca compiten con el texto. */
+:root:root:root:root:root:root .ed-has-tex { position: relative; isolation: isolate; }
+.ed-tex { position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: center / cover no-repeat; opacity: .45; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.ed-tex-cancha { inset: 0; left: auto; width: min(60%, 560px); opacity: .5; background-position: 50% 50%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%); mask-image: linear-gradient(90deg, transparent, #000 50%); }
+@media (max-width: 899px) { .ed-tex-cancha { width: 70%; opacity: .35; } }
+
+/* ED-B8 · Franja de la red en Clases (corte de sección) */
+.ed-red { width: 100vw; margin: 10px 0 4px calc(50% - 50vw); height: 56px; overflow: hidden; pointer-events: none; }
+.ed-red img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 30% 40%; opacity: .8;
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+@media (min-width: 900px) { .ed-red { width: auto; margin-left: 0; height: 72px; } }
+
+/* ED-B9 · Turno confirmado: los cuatro chocando las palas, arriba del "¡Turno confirmado!" */
+.ed-amigos { margin: 4px 0 12px; height: 150px; overflow: hidden; }
+.ed-amigos img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
+  -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent);
+  animation: edHeadFoto .6s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+@media (prefers-reduced-motion: reduce) { .ed-amigos img { animation: none; } }

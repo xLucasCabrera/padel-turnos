@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import fotoAmigos from '../assets/pagar-amigos.webp'
+import texVidrio from '../assets/pagar-vidrio.webp'
 import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
@@ -208,7 +210,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
   return (
     <div ref={ref} className="view v-pay">
-      <header className="view-head group-head" data-anim>
+      <header className="view-head group-head ed-has-tex" data-anim>
+        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texVidrio})` }} />
         <button className="head-link" onClick={() => setBookingRef(null)}><ChevronLeft size={16} /> Cambiar de grupo</button>
         <h1 className="view-title">{b.group}</h1>
         <p className="muted">{court.name} · {scheduleText(b)}&nbsp;hs · titular: {owner.name.replace(/ (?=\S+$)/, '\u00a0')}</p>{/* PR7-05 la inicial no queda sola */}
@@ -388,6 +391,7 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
       ) : (
         <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)}\u00a0hs`}
           names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
+          {left === 0 && <div className="ed-amigos" aria-hidden><img src={fotoAmigos} alt="" width={640} height={464} decoding="async" /></div>}
           <h3 className="mo-title p6-mo">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
           <div className="mo-rest">
             <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>

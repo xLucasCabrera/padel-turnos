@@ -1,3 +1,4 @@
+import fotoCancha from '../assets/panel-cancha.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -228,7 +229,8 @@ export default function Admin() {
 
   return (
     <div ref={ref} className="view admin">
-      <header className="admin-bar" data-anim>
+      <header className="admin-bar ed-has-tex" data-anim>
+        <div className="ed-tex ed-tex-cancha" aria-hidden style={{ backgroundImage: `url(${fotoCancha})` }} />
         <div>
           <h1 className="view-title" tabIndex={-1}>Panel</h1>
           <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
