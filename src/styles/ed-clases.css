@@ -197,3 +197,10 @@
 :root:root:root:root .app .view.classes .class-card .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #5a5d57 8px 14px, transparent 14px 16px, #5a5d57 16px 22px) !important; }
 :root:root:root:root .app .view.classes .class-card[data-lv='Intermedio'] .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #8bd61f 8px 14px, transparent 14px 16px, #5a5d57 16px 22px) !important; }
 :root:root:root:root .app .view.classes .class-card[data-lv='Avanzado'] .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #8bd61f 8px 14px, transparent 14px 16px, #8bd61f 16px 22px) !important; }
+
+/* ED-cl-15 · Celular: los niveles entran todos (dos filas), nada queda cortado ni escondido a la izquierda */
+@media (max-width: 899px) {
+  :root:root:root .app .view.classes .class-levels { flex-wrap: wrap !important; overflow: visible !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
+  :root:root:root .app .view.classes .class-levels .chip { flex: 1 1 auto !important; margin-left: 0 !important; padding: 0 12px !important; }
+  :root:root:root .app .view.classes .class-levels + .p9-more { display: none !important; }
+}

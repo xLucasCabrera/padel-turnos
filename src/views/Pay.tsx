@@ -132,10 +132,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   if (!b) return (
     <div ref={ref} className="view v-pay">
       <header className="view-head" data-anim>
+        <div className="ed-head-foto" aria-hidden><img src={fotoPalas} alt="" width={600} height={750} decoding="async" /></div>
         <h1 className="view-title">Pagá tu turno</h1>
         <p className="muted">Entrá con el código de tu grupo: ves qué falta pagar de cada turno, pagás tu parte o el turno entero.</p>
-        {/* ED-F2 · Foto de la sección: cuatro palas, una por jugador (Midjourney, b/n) */}
-        <div className="ed-head-foto" aria-hidden><img src={fotoPalas} alt="" width={600} height={750} decoding="async" /></div>
       </header>
       {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese grupo en este celular. Pedile a quien reservó que te pase el link completo (el botón de compartir de su grupo), o probá con K7P-2QM.</p>}
       {/* PR3: entrada de Pagar con el sistema de la app. El código va en un casillero de marcador y "Cómo se paga" es un
