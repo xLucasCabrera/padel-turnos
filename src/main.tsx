@@ -39,6 +39,8 @@ import './styles/p9-arranque.css'
 import './styles/p10-escritorio.css'
 import './styles/p10-formularios.css'
 import './styles/p10-pulido.css'
+import './styles/p11-escritorio.css'
+import './styles/p11-salida.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

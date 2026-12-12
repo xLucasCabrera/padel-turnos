@@ -653,7 +653,8 @@ function createEngine(): Engine | null {
   }
   const boardsTex = new THREE.CanvasTexture(boardsCanvas(pal0.accent, pal0.brand, pal0.night)); boardsTex.colorSpace = THREE.SRGBColorSpace
   boardsTex.anisotropy = Math.min(4, maxAniso)
-  const mBoards = new THREE.MeshBasicMaterial({ map: boardsTex, color: 0xb4b4b4 })
+  const BOARDS_LIT = 0xb4b4b4, BOARDS_DIM = 0x484848 // PR11-02
+  const mBoards = new THREE.MeshBasicMaterial({ map: boardsTex, color: BOARDS_LIT })
   {
     // Carteles de 2,9 × 0,8 m sobre un murete que rodea la cancha por fuera de las torres; miran hacia adentro
     // (de atrás no se dibujan: desde las cámaras de afuera no tapan nada)
@@ -1097,6 +1098,7 @@ function createEngine(): Engine | null {
   let introDone = reduce
   let introStarted = false
   let visible = true
+  let held = false // PR11-01 · pausa pedida por App.tsx al salir de Inicio
   let cutTimer: number | undefined
   let cutAt = Infinity // desde cuándo se puede cortar
   let cutting = false
@@ -1105,7 +1107,7 @@ function createEngine(): Engine | null {
   const shotMax = (i: number) => SHOTS[i].max ?? SHOT_MAX
   const nextShot = () => {
     // Sigue cortando aunque se haya bajado un poco; se frena solo cuando la cámara ya pasó a la vista de arriba
-    if (!host || !visible || document.hidden || scrollCam.k > 0.35) return false
+    if (!host || !visible || document.hidden || held || scrollCam.k > 0.35) return false // PR11-01
     const next = (shot + 1) % SHOTS.length
     host.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[next].name, bubbles: true }))
     // La cámara cambia cuando la cortina ya tapa la imagen (como un corte de transmisión)
@@ -1148,6 +1150,9 @@ function createEngine(): Engine | null {
     // PR9-02 · En el celular: sin torres en la cenital (la "spidercam" mira en picada justo por encima de un cabezal) y,
     // en los otros planos, sin la torre cuyo cabezal cae en la franja de abajo, junto al zócalo EN VIVO (manchón de luz)
     const cen = introDone && shot === 2
+    // PR11-02 · En la cámara 2 (detrás del vidrio) los carteles del fondo de enfrente se ven a través del vidrio, pegados al
+    // logo esmerilado y, en el celular, detrás del texto de la portada: en ese plano quedan en penumbra (40 % del brillo)
+    mBoards.color.setHex(introDone && shot === 1 ? BOARDS_DIM : BOARDS_LIT)
     camera.updateMatrixWorld()
     towers.forEach((g, i) => {
       if (baseR <= 23) { g.visible = true; return }
@@ -1246,6 +1251,11 @@ function createEngine(): Engine | null {
 
   /* ── Bucle (se pausa fuera de pantalla, con la pestaña oculta o fuera de Inicio) ── */
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
+  /* PR11-01 · Pausa en el mismo toque que sale de Inicio. Antes el bucle seguía dibujando hasta que el IntersectionObserver
+   * avisaba que la portada ya no se veía: uno o dos cuadros 3D caían justo cuando el navegador saca la foto de la pantalla
+   * vieja y arma la cortina, y con 3D lento la portada quedaba congelada ~0,3 s y la cortina aparecía ya en el borde.
+   * App.tsx avisa con 'court-hold' (true al salir, false al volver); el lienzo conserva su último cuadro para la foto. */
+  window.addEventListener('court-hold', (e) => { held = !!(e as CustomEvent<boolean>).detail })
   let last = performance.now()
   let raf = 0
   let ready = false
@@ -1256,7 +1266,7 @@ function createEngine(): Engine | null {
     const raw = (now - last) / 1000
     const dt = Math.min(raw, 1 / 30)
     last = now
-    if (!visible || document.hidden) { paused = true; return }
+    if (!visible || document.hidden || held) { paused = true; return } // PR11-01
     if (paused) {
       // PR6-01 · Vuelve a verse (la portada queda montada y oculta en las otras pestañas): el plano que estaba sigue
       // un rato antes de cortar, así el primer corte no cae encima de la cortina de la pestaña

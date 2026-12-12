@@ -75,6 +75,9 @@ const swapView = (apply: () => void) => {
  * portada se arma una vez y, al irte a otra pestaña, queda oculta (display: none) con todo puesto; al volver solo se
  * muestra. Si mientras estaba oculta se recalcularon los ScrollTrigger (cambio de tamaño), se recalculan al volver. */
 let homeStale = false
+/* PR11-01 · La cancha 3D se pausa en el mismo toque que sale de Inicio (antes de que arranque la cortina) y vuelve al
+ * mostrarse otra vez la portada. Va por evento para no traer el código de la cancha (se carga aparte). */
+const holdCourt = (on: boolean) => window.dispatchEvent(new CustomEvent('court-hold', { detail: on }))
 ScrollTrigger.addEventListener('refreshInit', () => { if (!document.querySelector('.keep-home:not([hidden])')) homeStale = true })
 
 export default function App() {
@@ -96,6 +99,7 @@ export default function App() {
   const homeBack = useRef(false) // ya se la vio y se volvió: la entrada del texto es la corta (.hero-again)
   useLayoutEffect(() => {
     if (view !== 'home' && homeKept.current) homeBack.current = true
+    if (view === 'home') holdCourt(false) // PR11-01
     if (firstView.current) { firstView.current = false; return }
     if (view === 'home' && homeStale) { homeStale = false; ScrollTrigger.refresh() }
     const y = scrollOf.current[view] ?? 0
@@ -113,6 +117,7 @@ export default function App() {
       const from = viewRef.current
       const apply = () => { setView(h.view); setBookingIdState(h.booking) }
       if (h.view === from) { apply(); return }
+      if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
       if (reduced()) { apply(); return } // menos movimiento: cambio instantáneo
@@ -127,6 +132,7 @@ export default function App() {
     const h = booking ? `${v}-${booking}` : v
     const same = v === viewRef.current
     if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
+    if (!same && viewRef.current === 'home' && location.hash.replace('#', '') !== h) holdCourt(true) // PR11-01 · en el mismo toque, antes de la cortina
     if (location.hash.replace('#', '') !== h) location.hash = h
     // Tocar la pestaña en la que ya estás sube arriba
     if (same) window.scrollTo({ top: 0, behavior: reduced() || booking ? 'auto' : 'smooth' })

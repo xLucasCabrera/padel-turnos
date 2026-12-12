@@ -1,0 +1,42 @@
+/* Pasada 11: escritorio (bloques PR11-xx). Todo dentro de @media (min-width: 900px): por debajo no cambia nada. */
+
+/* PR11-01 Pagar sin código: la tarjeta "Código del grupo" ya no queda con aire arriba y abajo. Antes el contenido iba
+ * centrado en una tarjeta que estira al alto de "Cómo se paga" (500 px a 1440x900). Ahora el rótulo arranca arriba, el
+ * tablero negro del código crece y ocupa el alto que sobra (el código queda centrado adentro) y "Entrar al grupo" cierra
+ * abajo, alineado con "Reservar turno fijo" de la tarjeta negra. Como el tablero crece, el código se escribe más grande. */
+@media (min-width: 900px) {
+  .app .v-pay .pay-entry:not(:has(.mine)) .code-form { display: flex; flex-direction: column; justify-content: flex-start; }
+  .app .v-pay .pay-entry:not(:has(.mine)) .code-form > label.field { flex: 1 1 auto; display: flex; flex-direction: column; margin-block: 0; }
+  .app .v-pay .pay-entry:not(:has(.mine)) .code-form > label.field > .code-input { flex: 1 1 auto; font-size: 60px !important; }
+  .app .v-pay .pay-entry:not(:has(.mine)) .code-form > .btn { flex: none; margin-top: 24px; }
+}
+@media (min-width: 900px) and (min-height: 860px) {
+  .app .v-pay .pay-entry:not(:has(.mine)) .code-form > label.field > .code-input { font-size: 76px !important; }
+}
+
+/* PR11-02 Festejo de Reservar: el tablero, el código y el título crecen para llenar el diálogo (560 px desde PR10-12), en
+ * lugar de flotar con ~100 px de aire arriba y abajo. Mismo contenido, mismas piezas, solo más grandes. El marco sigue quieto. */
+@media (min-width: 900px) {
+  .sheet .moment:has(.mo-code) > .mo-board { padding: 18px 18px 20px; gap: 14px; }
+  .sheet .moment:has(.mo-code) .mo-court { max-width: 330px; }
+  .sheet .moment:has(.mo-code) .mo-num { font-size: 64px; }
+  .sheet .moment:has(.mo-code) > .mo-code { padding: 16px 18px 20px; gap: 10px; }
+  .sheet .moment:has(.mo-code) .mo-code-v { font-size: 60px; }
+  .sheet .moment:has(.mo-code) > .mo-title { font-size: 40px; line-height: 1; margin: 4px 0 12px; }
+  .sheet .moment:has(.mo-code) > .mo-rest p { font-size: 17px; line-height: 1.5; margin-bottom: 8px; }
+}
+
+/* PR11-03 Panel: en el índice de la derecha (385 px a 1366), la tarjeta Agenda pasaba a 2 renglones por 2 px ("67 sueltos"
+ * caía abajo) y quedaba más alta que las demás. Se achica 4 px el aire entre el texto y la flecha. */
+@media (min-width: 900px) {
+  .app .acc > .acc-h > button { column-gap: 8px; padding-right: 14px; }
+}
+
+/* PR11-04 Panel, Grupos abierto: cada grupo usa el ancho. Las fichas (Debe, Lugar libre, Al día) pasan a la derecha, al
+ * lado del nombre, en lugar de un tercer renglón: la fila baja de 108 a ~72 px y la lista entra en menos pantalla. El
+ * despliegue de cada grupo (cifras, jugadores, botones) no cambia. */
+@media (min-width: 900px) {
+  .app .groups .group-row > .pname { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  .app .groups .group-row > .pname > :not(.group-badges) { grid-column: 1; }
+  .app .groups .group-row > .pname > .group-badges { grid-column: 2; grid-row: 1 / span 2; margin: 0; justify-content: flex-end; }
+}
