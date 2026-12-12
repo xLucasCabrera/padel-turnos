@@ -136,3 +136,15 @@ html.kb-open :root:root:root body .sheet-wrap .sheet-grip { display: none; }
   :root:root:root:root:root:root body .sheet .moment:has(.mo-code) .mo-title::after { display: none !important; }
   :root:root:root:root:root:root body .sheet .moment:has(.mo-code) .mo-rest > p:first-child { margin-top: 4px !important; margin-bottom: 8px !important; font-size: 15px !important; line-height: 1.35 !important; }
 }
+
+/* ED-B10 · Acceso al Panel en el celular: a la derecha de la barra, discreto (borde, no lima lleno) */
+.mob-panel { display: none; }
+@media (max-width: 899px) {
+  :root:root:root .app .topbar .mob-panel { display: inline-flex; align-items: center; gap: 6px; order: 10; margin-left: auto; min-height: 40px; min-width: 44px; padding: 0 12px;
+    border: 1px solid #2a2d29; background: #141614; color: #fff; border-radius: 0; font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
+  :root:root:root .app .topbar .mob-panel svg { color: var(--accent); flex: none; }
+  :root:root:root .app:not(.v-home) .topbar .mob-panel span { display: none; }
+  :root:root:root .app:not(.v-home) .topbar .mob-panel { padding: 0; justify-content: center; width: 44px; }
+  :root:root:root .app:not(.v-home) .topbar::after { margin-left: auto; }
+  :root:root:root .app:not(.v-home) .topbar .mob-panel { margin-left: 10px; }
+}

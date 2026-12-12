@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
@@ -260,6 +260,12 @@ export default function App() {
         <button className="brand" onClick={() => go('home')} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
         </button>
+        {/* Pedido de Lucas: en el celular también se entra al Panel (él y la clienta lo usan desde el teléfono) */}
+        {view !== 'admin' && (
+          <button className="mob-panel" onClick={() => go('admin')} onPointerDown={preloadAdmin} aria-label="Panel del club">
+            <LayoutDashboard size={18} aria-hidden /><span>Panel</span>
+          </button>
+        )}
         <nav className="topnav" aria-label="Secciones">
           {NAV.map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}
