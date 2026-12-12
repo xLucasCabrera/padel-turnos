@@ -11,6 +11,13 @@ const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`
 const periodLabel = (r: Report) => r.kind === 'mes' ? monthLabel(r.from.slice(0, 7)) : `Semana del ${dm(r.from)} al ${dm(r.to)}/${r.to.slice(0, 4)}`
 const owedText = (r: Report) => r.debts.map((d) => ({ who: d.name, what: d.kind === 'turno' ? `${d.group} · ${d.dates.length} ${d.dates.length === 1 ? 'fecha' : 'fechas'}` : `${d.group} · ${fmtDay(d.dates[0])}`, amount: d.amount }))
 
+const NOTES = [
+  'Cobrado: la plata que entró en el período, por día de cobro (incluye pagos adelantados o atrasados de otros turnos).',
+  'Esperado y % cobrado: lo que valen los turnos, sueltos y clases con fecha en el período, y cuánto de eso ya está pago.',
+  'Deuda vencida al cierre: todo lo vencido e impago a la fecha de cierre, también de períodos anteriores.',
+]
+const dmy = (d: string) => d.split('-').reverse().join('/')
+
 function Sheet({ r, issued }: { r: Report; issued: string }) {
   const days = r.days.filter((d) => r.kind === 'semana' || d.count)
   return (
@@ -47,7 +54,7 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
           <table className="rep-t"><tbody>
             <tr><td>Turnos sueltos</td><td>{r.singles.count}</td></tr>
             <tr><td>Sueltos pagos</td><td>{r.singles.paid} · {money(r.singles.amount)}</td></tr>
-            <tr><td>Clases dictadas</td><td>{r.classes.sessions}</td></tr>
+            <tr><td>Clases del período</td><td>{r.classes.sessions}</td></tr>
             <tr><td>Alumnos anotados</td><td>{r.classes.students}</td></tr>
             <tr><td>Clases cobradas</td><td>{r.classes.paid} · {money(r.classes.amount)}</td></tr>
           </tbody></table>
@@ -63,7 +70,8 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
         {r.debts.length === 0 ? <p className="rep-empty">Nadie debe nada vencido.</p> : (
           <table className="rep-t rep-wide rep-debts">
             <thead><tr><th>Quién</th><th>Qué</th><th>Monto</th></tr></thead>
-            <tbody>{owedText(r).map((d, i) => <tr key={i}><td>{d.who}</td><td>{d.what}</td><td>{money(d.amount)}</td></tr>)}</tbody>
+            <tbody>{owedText(r).map((d, i) => <tr key={i}><td>{d.who}</td><td>{d.what}</td><td>{money(d.amount)}</td></tr>)}
+              <tr className="rep-total"><td>Total</td><td>{r.debts.length} {r.debts.length === 1 ? 'deuda' : 'deudas'}</td><td>{money(r.debtTotal)}</td></tr></tbody>
           </table>
         )}
       </section>
@@ -73,30 +81,38 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
         {days.length === 0 ? <p className="rep-empty">No hubo cobros en el período.</p> : (
           <table className="rep-t rep-wide">
             <thead><tr><th>Día</th><th>Efectivo</th><th>Mercado Pago</th><th>Total</th><th>Pagos</th></tr></thead>
-            <tbody>{days.map((d) => <tr key={d.date}><td>{WEEKDAYS[fromIso(d.date).getDay()]} {dm(d.date)}</td><td>{money(d.cash)}</td><td>{money(d.mp)}</td><td>{money(d.cash + d.mp)}</td><td>{d.count}</td></tr>)}</tbody>
-            <tfoot><tr><td>Total</td><td>{money(r.cash)}</td><td>{money(r.mp)}</td><td>{money(r.total)}</td><td>{r.days.reduce((n, d) => n + d.count, 0)}</td></tr></tfoot>
+            <tbody>{days.map((d) => <tr key={d.date}><td>{WEEKDAYS[fromIso(d.date).getDay()]} {dm(d.date)}</td><td>{money(d.cash)}</td><td>{money(d.mp)}</td><td>{money(d.cash + d.mp)}</td><td>{d.count}</td></tr>)}
+            <tr className="rep-total"><td>Total</td><td>{money(r.cash)}</td><td>{money(r.mp)}</td><td>{money(r.total)}</td><td>{r.days.reduce((n, d) => n + d.count, 0)}</td></tr></tbody>
           </table>
         )}
       </section>
-      <footer className="rep-foot">Nexo 46 · Pádel · Reporte generado desde el Panel</footer>
+      <section className="rep-block rep-notes" aria-label="Cómo leer los números">
+        <h4>Cómo leer los números</h4>
+        <ul>{NOTES.map((n) => <li key={n}>{n}</li>)}</ul>
+      </section>
+      <footer className="rep-foot">Nexo 46 · Pádel · Reporte generado desde el Panel · {issued}</footer>
     </article>
   )
 }
 
 function toCsv(r: Report, issued: string) {
   const rows: (string | number)[][] = [
-    ['Nexo 46', `Reporte ${r.kind === 'semana' ? 'semanal' : 'mensual'}`], ['Período', periodLabel(r)], ['Desde', r.from], ['Hasta', r.to], ['Emitido', issued], [],
-    ['RESUMEN'], ['Concepto', 'Valor'],
-    ['Cobrado total', r.total], ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Esperado del período', r.expected], ['Cobrado de lo esperado', r.collectedOfExpected], ['% cobrado', pct(r.collectedOfExpected, r.expected)],
-    ['Deuda vencida al cierre', r.debtTotal],
+    ['Nexo 46', `Reporte ${r.kind === 'semana' ? 'semanal' : 'mensual'}`], ['Período', periodLabel(r)], ['Desde', dmy(r.from)], ['Hasta', dmy(r.to)], ['Emitido', dmy(iso(new Date()))], [],
+    ['RESUMEN DE PLATA'], ['Concepto', 'Monto ($)'],
+    ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Cobrado total', r.total], [],
+    ['Esperado del período', r.expected], ['Cobrado de lo esperado', r.collectedOfExpected], ['% cobrado', pct(r.collectedOfExpected, r.expected)],
+    ['Deuda vencida al cierre', r.debtTotal], [],
+    ['TURNOS, CLASES Y OCUPACIÓN'], ['Concepto', 'Cantidad'],
     ['Turnos fijos (fechas)', r.fixed.total], ['Jugados', r.fixed.played], ['Pagos 4/4', r.fixed.full], ['Con deuda del titular', r.fixed.late], ['A tiempo de pagar', r.fixed.open], ['Liberados', r.fixed.released], ['Suspendidos', r.fixed.suspended],
-    ['Turnos sueltos', r.singles.count], ['Sueltos pagos', r.singles.paid], ['Cobrado sueltos', r.singles.amount],
-    ['Clases dictadas', r.classes.sessions], ['Alumnos anotados', r.classes.students], ['Clases cobradas', r.classes.paid], ['Cobrado clases', r.classes.amount],
+    ['Turnos sueltos', r.singles.count], ['Sueltos pagos', r.singles.paid], ['Cobrado sueltos ($)', r.singles.amount],
+    ['Clases del período', r.classes.sessions], ['Alumnos anotados', r.classes.students], ['Clases cobradas', r.classes.paid], ['Cobrado clases ($)', r.classes.amount],
     ...r.courts.map((c) => [`Ocupación ${c.name} (%)`, pct(c.used, c.slots)]), [],
-    ['QUIÉN DEBE'], ['Quién', 'Qué', 'Monto'], ...owedText(r).map((d) => [d.who, d.what, d.amount]), [],
-    ['DETALLE POR DÍA'], ['Fecha', 'Día', 'Efectivo', 'Mercado Pago', 'Total', 'Pagos'],
-    ...r.days.map((d) => [d.date.split('-').reverse().join('/'), WEEKDAYS[fromIso(d.date).getDay()], d.cash, d.mp, d.cash + d.mp, d.count]),
-    ['Total', '', r.cash, r.mp, r.total, r.days.reduce((n, d) => n + d.count, 0)],
+    ['QUIÉN DEBE AL CIERRE'], ['Quién', 'Qué', 'Monto ($)'], ...owedText(r).map((d) => [d.who, d.what, d.amount]),
+    ['Total', `${r.debts.length} ${r.debts.length === 1 ? 'deuda' : 'deudas'}`, r.debtTotal], [],
+    ['COBROS POR DÍA'], ['Fecha', 'Día', 'Efectivo ($)', 'Mercado Pago ($)', 'Total ($)', 'Pagos'],
+    ...r.days.map((d) => [dmy(d.date), WEEKDAYS[fromIso(d.date).getDay()], d.cash, d.mp, d.cash + d.mp, d.count]),
+    ['Total', '', r.cash, r.mp, r.total, r.days.reduce((n, d) => n + d.count, 0)], [],
+    ['CÓMO LEER LOS NÚMEROS'], ...NOTES.map((n) => [n]),
   ]
   const cell = (c: string | number) => typeof c === 'number' ? String(c) : `"${(/^[=+\-@\t\r]/.test(c) ? `'${c}` : c).replace(/"/g, '""')}"`
   return '﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n')
@@ -117,7 +133,7 @@ export function Reports() {
   const openTab = () => {
     const el = document.querySelector('.rep-print .rep-sheet'); if (!el) return false
     const css = [...document.styleSheets].map((sh) => { try { return [...sh.cssRules].map((x) => x.cssText).join('\n') } catch { return '' } }).join('\n')
-    const html = `<!DOCTYPE html><html lang="es" class="rep-on rep-tab"><head><meta charset="utf-8"><base href="${location.href}"><title>Nexo 46 · ${periodLabel(r)}</title><style>${css}</style></head><body><div class="rep-print">${el.outerHTML}</div><script>addEventListener('load',()=>setTimeout(()=>print(),300))</script></body></html>`
+    const html = `<!DOCTYPE html><html lang="es" class="rep-on rep-tab"><head><meta charset="utf-8"><base href="${location.href}"><title>Nexo 46 · ${periodLabel(r)}</title><style>${css}</style></head><body><p class="rep-tabnote">Si no se abrió la ventana de impresión, usá Ctrl+P (en la compu) o el menú del navegador → Imprimir, y elegí "Guardar como PDF".</p><div class="rep-print">${el.outerHTML}</div><script>addEventListener('load',()=>setTimeout(()=>print(),300))</script></body></html>`
     const w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank')
     return !!w
   }
@@ -134,7 +150,7 @@ export function Reports() {
     if (failed || (framed && performance.now() - t0 < 150)) {
       off()
       if (!openTab()) setNote('Desde acá no se puede imprimir. Abrí el Panel en el navegador (fuera de esta vista) y tocá "Imprimir o guardar PDF" de nuevo, o descargá el Excel.')
-      else setNote('Abrimos el reporte en una pestaña nueva: ahí elegí "Guardar como PDF" o tu impresora.')
+      else setNote('Abrimos el reporte en una pestaña nueva. Si no aparece la ventana de impresión, usá Ctrl+P o el menú del navegador → Imprimir y elegí "Guardar como PDF".')
     }
   }
   const download = async () => {
