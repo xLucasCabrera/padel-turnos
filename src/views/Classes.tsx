@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Check, Loader2, UserMinus } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
@@ -25,6 +25,7 @@ const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.st
  */
 function useEdgeFade<T extends HTMLElement>() {
   const ref = useRef<T>(null)
+  const cue = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -32,14 +33,34 @@ function useEdgeFade<T extends HTMLElement>() {
       const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
       const v = `${l ? 'l' : ''}${r ? 'r' : ''}`
       if (el.dataset.more !== v) el.dataset.more = v
+      // PR9-05 · La flecha va pegada al borde derecho de la fila (se ubica con la fila, no con el CSS de cada pantalla)
+      const c = cue.current
+      if (c) {
+        c.hidden = !r
+        c.style.top = `${el.offsetTop}px`; c.style.height = `${el.offsetHeight}px`
+        c.style.left = `${el.offsetLeft + el.offsetWidth - c.offsetWidth}px`
+      }
     }
     mark()
     el.addEventListener('scroll', mark, { passive: true })
     const ro = new ResizeObserver(mark)
     ro.observe(el)
+    if (el.parentElement) ro.observe(el.parentElement)
     return () => { el.removeEventListener('scroll', mark); ro.disconnect() }
   }, [])
-  return ref
+  return [ref, cue] as const
+}
+
+/** PR9-05 · Las filas de fichas ya no cortan sin avisar: además del degradé, una flecha lima en el borde dice que hay más.
+ *  Al tocarla, la fila avanza. Es solo una ayuda visual: con teclado se recorren las fichas (el lector no la anuncia). */
+function MoreCue({ row, cue }: { row: React.RefObject<HTMLElement>; cue: React.RefObject<HTMLButtonElement> }) {
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (
+    <button ref={cue} type="button" className="p9-more" aria-hidden tabIndex={-1} hidden
+      onClick={() => { const r = row.current; if (r) r.scrollBy({ left: r.clientWidth * 0.6, behavior: smooth ? 'smooth' : 'auto' }) }}>
+      <ChevronRight size={20} strokeWidth={2.5} />
+    </button>
+  )
 }
 
 export default function Classes() {
@@ -60,8 +81,8 @@ export default function Classes() {
   const mine = myClasses()
   // PR6-06: el listado cierra con el día siguiente que tiene clases (no queda media pantalla vacía)
   const nextDay = days.slice(days.indexOf(day) + 1).find((d) => of(d).some((k) => ahead(d, k)))
-  const levelsRef = useEdgeFade<HTMLDivElement>()
-  const daysRef = useEdgeFade<HTMLDivElement>()
+  const [levelsRef, levelsCue] = useEdgeFade<HTMLDivElement>()
+  const [daysRef, daysCue] = useEdgeFade<HTMLDivElement>()
 
   return (
     <div ref={ref} className="view classes">
@@ -73,16 +94,18 @@ export default function Classes() {
       <div ref={levelsRef} className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>
         {(['Todas', ...LEVELS] as const).map((x) => <button key={x} className="chip" aria-pressed={level === x} onClick={() => setLevel(x)}>{x}</button>)}
       </div>
+      <MoreCue row={levelsRef} cue={levelsCue} />
 
       <div ref={daysRef} className="class-days" role="group" aria-label="Día" data-anim>
         {days.map((d, i) => {
           const n = of(d).length
           // PR6-04: si hoy ya no queda ninguna clase por empezar, HOY lo dice (por eso Clases abre en el día siguiente)
           const over = n > 0 && !of(d).some((k) => ahead(d, k))
-          const txt = over ? (n === 1 ? 'Terminó' : 'Terminaron') : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : '—'
+          // PR9-06 · Un día sin clases se ve apagado (como los horarios ocupados) y lo dice: "Sin clases" en vez de "—"
+          const txt = over ? (n === 1 ? 'Terminó' : 'Terminaron') : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : 'Sin clases'
           return (
-            <button key={d} className={`chip class-day ${over ? 'is-over' : ''}`} aria-pressed={day === d} onClick={() => setDay(d)}
-              aria-label={`${fmtDay(d)}, ${over ? `${n === 1 ? 'la clase ya terminó' : 'las clases ya terminaron'}` : `${n} ${n === 1 ? 'clase' : 'clases'}`}`}>
+            <button key={d} className={`chip class-day ${over ? 'is-over' : ''} ${n ? '' : 'p9-none'}`} aria-pressed={day === d} onClick={() => setDay(d)}
+              aria-label={`${fmtDay(d)}, ${over ? `${n === 1 ? 'la clase ya terminó' : 'las clases ya terminaron'}` : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : 'sin clases'}`}>
               <span>{i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : WEEKDAYS[fromIso(d).getDay()]}</span>
               <strong>{fromIso(d).getDate()}</strong>
               <small>{txt}</small>
@@ -90,6 +113,7 @@ export default function Classes() {
           )
         })}
       </div>
+      <MoreCue row={daysRef} cue={daysCue} />
 
       {list.length === 0 && <p className="card occ-empty" data-anim>No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro día{level === 'Todas' ? '' : ' o con otro nivel'}.</p>}
 

@@ -45,6 +45,24 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
   const [shot, setShot] = useState('Cámara 1 · General')
   // La entrada larga pasa una vez; al volver a Inicio es corta (se decide al montar, no en cada render)
   const [again] = useState(() => heroSeen)
+  /* PR9-01 · Arranque sin corte. Si la portada es lo primero que se abre (el logo de carga de index.html todavía está),
+   * el logo se queda hasta que la cancha 3D pinta su primer cuadro ('court-ready'): la traba de armar la escena pasa
+   * debajo del logo. Dos cuadros después se funde el logo sobre la cancha ya dibujada y entran, en orden, el zócalo
+   * EN VIVO, el letrero y el botón (p9-arranque.css). Si la cancha no llega (sin WebGL, red lenta), sigue a los 4 s. */
+  const [boot, setBoot] = useState<'' | 'hold' | 'go'>(() => {
+    const b = document.getElementById('boot')
+    return !heroSeen && b && getComputedStyle(b).visibility !== 'hidden' ? 'hold' : ''
+  })
+  useEffect(() => {
+    const el = root.current
+    if (boot !== 'hold' || !el) return
+    let r1 = 0, r2 = 0
+    const go = () => { clearTimeout(t); el.removeEventListener('court-ready', on); setBoot('go') }
+    const on = () => { r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(go) }) }
+    const t = window.setTimeout(go, 4000)
+    el.addEventListener('court-ready', on)
+    return () => { clearTimeout(t); cancelAnimationFrame(r1); cancelAnimationFrame(r2); el.removeEventListener('court-ready', on) }
+  }, [boot])
 
   // Cartel de transmisión: muestra la cámara activa y pasa una cortina en cada corte.
   // PR1-02 · Una sola cadencia: el marcador (día, hora y cancha) gira en el mismo instante del corte de cámara,
@@ -141,7 +159,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
   const toBook = () => (slot.courtId ? go('book', `${slot.courtId}-${slot.wd}-${slot.time.replace(':', '')}`) : go('book'))
 
   return (
-    <div ref={root} className={`home${again ? ' hero-again' : ''}`}>
+    <div ref={root} className={`home${again ? ' hero-again' : ''}${boot ? ` p9-${boot}` : ''}`}>
       {/* ───────── PORTADA ───────── */}
       <section className="hero pr1-hero">
         <div className="hero-veil" aria-hidden />

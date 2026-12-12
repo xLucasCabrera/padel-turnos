@@ -39,6 +39,14 @@
         #boot .boot-bar::after { animation: none; width: 100%; }
         #root:not(:empty) + #boot { animation-duration: .01s; animation-delay: 0s; }
       }
+      /* PR9-01 Arranque sin corte: si la primera pantalla es la portada, el logo se queda hasta que la cancha 3D pinta su
+         primer cuadro (Home.tsx pone .p9-hold mientras tanto y lo saca dos cuadros después, o a los 4 s si no llega).
+         Así la traba de armar la escena pasa debajo del logo (la raya lima sigue corriendo: va por el compositor) y el
+         logo se funde sobre la cancha ya dibujada. Sin :has (navegadores viejos) esta regla se ignora y queda como antes. */
+      #root:has(.p9-hold) + #boot { animation: none; pointer-events: auto; }
+      #root:has(.p9-hold) + #boot .boot-bar::after { animation-play-state: running; }
+      #root:has(.p9-go) + #boot { animation: boot-out .32s cubic-bezier(.4, 0, .2, 1) forwards; }
+      @media (prefers-reduced-motion: reduce) { #root:has(.p9-go) + #boot { animation-duration: .01s; } }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

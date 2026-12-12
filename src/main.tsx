@@ -33,6 +33,9 @@ import './styles/p7-iconos.css'
 import './styles/p8-cancha.css'
 import './styles/p8-portada.css'
 import './styles/p8-escritorio.css'
+import './styles/p9-panel.css'
+import './styles/p9-flujo.css'
+import './styles/p9-arranque.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

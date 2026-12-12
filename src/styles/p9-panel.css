@@ -1,0 +1,59 @@
+/* Pasada 9: panel (bloques PR9-xx) */
+
+/* PR9-03 Los tres números de "fijos" dicen qué cuentan: 6/10 son TURNOS de la semana con 4/4 pagos; 6 son GRUPOS, que
+ * juegan 10 turnos por semana (la aclaración va en letra de texto, más baja, para que no compita con el rótulo); la Agenda
+ * desarma su total en fijos y sueltos. En el celular la aclaración va en su propio renglón. */
+.app .admin .kpi .kpi-sub { font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 500; }
+@media (max-width: 899px) {
+  .app .admin .kpi .kpi-sub { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.3; }
+  .app .admin .kpi .kpi-sep { display: none; }
+  .app .admin .kpi .kpi-sub::first-letter { text-transform: uppercase; }
+}
+
+/* PR9-04 Quién debe, en fila (≥ 700 px): quien no tiene WhatsApp (Mateo B.) deja vacío el lugar del botón, así su monto
+ * queda en la misma columna que los demás (antes se corría 52 px a la derecha). */
+@media (min-width: 700px) {
+  .app .admin .debtors .row-actions:not(:has(.wa))::before { content: ''; flex: none; width: 44px; height: 1px; }
+}
+
+/* PR9-05 Agenda en el celular: el turno suelto sin cobrar ya no usa un renglón propio para × y COBRAR (medía ~134 px;
+ * un sábado de 18 turnos eran ~1.800 px). Ahora: hora a la izquierda; nombre y botones en la misma línea; cancha y monto
+ * abajo, a todo el ancho. La hora y el nombre quedan donde estaban en los otros turnos, así la columna se lee igual. */
+@media (min-width: 340px) and (max-width: 559px) {
+  .app .admin .agenda-item.single:has(> .row-actions) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "time name act" "time meta meta";
+    column-gap: 12px; row-gap: 2px; align-items: center; padding-block: 8px;
+  }
+  .app .admin .agenda-item.single:has(> .row-actions) > .time { grid-area: time; align-self: start; padding-top: 8px; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname { display: contents; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname > strong { grid-area: name; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .pname > small { grid-area: meta; }
+  .app .admin .agenda-item.single:has(> .row-actions) > .row-actions { grid-area: act; padding: 0; margin: 0; gap: 8px; }
+  .app .admin .agenda-item.single > .row-actions .btn { padding-inline: 14px; }
+}
+/* PR9-05 (cont.) En el celular el monto del turno suelto va en su propio renglón ("a cobrar $ 60.000" ya no se parte) */
+@media (max-width: 559px) {
+  .app .admin .agenda-item.single:has(> .row-actions) .ag-sep { display: none; }
+  .app .admin .agenda-item.single:has(> .row-actions) .ag-cash { display: block; }
+}
+
+/* PR9-06 Tiras que se deslizan (días de la Agenda y filtros de Movimientos) en el celular: al soltar, la tira se acomoda
+ * para que a la izquierda asome solo una franja del botón anterior, del todo desvanecida, en vez de un "UE 10" cortado
+ * a la mitad. El borde donde sigue habiendo más se desvanece más ancho, para que se lea como "hay más". */
+@media (max-width: 899px) {
+  .app .admin :is(.agenda-days, .moves .chips) { scroll-snap-type: x mandatory; scroll-padding-inline: 26px; }
+  .app .admin :is(.agenda-days, .moves .chips) > * { scroll-snap-align: start; }
+  .app .admin :is(.moves .chips, .agenda-days)[data-more*="l"] { --fl: 30px; }
+  .app .admin :is(.moves .chips, .agenda-days)[data-more*="r"] { --fr: 64px; }
+}
+/* PR9-06 (cont.) Lugar de sobra al final, para que también se pueda acomodar así con Sábado o Domingo elegido */
+@media (max-width: 899px) {
+  .app .admin .agenda-days::after { content: ''; flex: 0 0 56px; }
+}
+
+/* PR9-02 Escritorio, mientras viaja: el título de la tarjeta tocada nunca se oculta. Su color cambiaba con 60 ms de
+ * retraso (premium-momentos.css), así que al cerrar "Quién debe" quedaba texto blanco sobre fondo blanco un instante. */
+@media (min-width: 900px) {
+  :root:root .app .admin .acc-list.flipping > .acc.pr6-front > .acc-h button,
+  :root:root .app .admin .acc-list.flipping > .acc.pr6-front > .acc-h button * { transition: none !important; }
+}

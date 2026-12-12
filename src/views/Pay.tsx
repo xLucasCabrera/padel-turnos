@@ -3,11 +3,11 @@ import gsap from 'gsap'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
-import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
-import { CodeEntry, TakeSpot, loadMe, ownsGroup } from './Join'
+import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
+import { CodeEntry, TakeSpot, WhoAmI, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
-export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string }
+export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string; /** PR9-03 la parte es tuya */ mine?: boolean }
 
 /** PR5: quién ocupa cada lugar esa fecha, igual que la lista ('' = lugar libre: "no va" o nunca se completó). */
 const spotName = (store: ReturnType<typeof useStore>, b: FixedBooking, d: string, i: number) => {
@@ -29,6 +29,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const [target, setTarget] = useState<Target | null>(null)
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [whoTick, setWhoTick] = useState(0) // PR9-03 vuelve a leer quién sos después de elegir
   // PR5-01: la fecha vencida que se está pagando no se va de la lista mientras está la hoja (pinned); la cancha de esa
   // tarjeta queda como estaba (hold) para encenderse a la vista al cerrar; settled: la fecha recién pagada que se confirma
   const [pinned, setPinned] = useState<string | null>(null)
@@ -46,20 +47,68 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   useEffect(() => {
     if (!settled) return
     const card = ref.current?.querySelector<HTMLElement>(`.turn[data-date="${settled}"]`)
+    const view = ref.current
     const rm = reduced()
-    const done = () => { if (retire) { grow.current = 'next'; setPinned(null); setOpenDate(null) } setSettled(null) }
-    if (!card) { done(); return }
-    const r = card.getBoundingClientRect()
+    const html = document.documentElement
+    // PR9-05 · Mientras se confirma y se retira la tarjeta, el navegador no corrige el scroll por su cuenta (anclaje): al cerrar
+    // la hoja movía la página ~110 px y la tarjeta quedaba bajo la barra; al plegarse, el alto de la página se achicaba y la
+    // página saltaba ~130 px. Ahora la tarjeta queda quieta debajo de la barra, se pliega a la vista y la siguiente sube a su lugar.
+    html.classList.add('p9-hold')
+    let held = false
+    const release = () => {
+      html.classList.remove('p9-hold')
+      if (!held || !view) return
+      held = false
+      const natural = (() => { const m = view.style.minHeight; view.style.minHeight = ''; const h = view.offsetHeight; view.style.minHeight = m; return h })()
+      gsap.to(view, { minHeight: natural, duration: rm ? 0 : 0.35, ease: 'power2.out', clearProps: 'minHeight' })
+    }
+    let finished = false
+    const done = () => { finished = true; if (retire) { grow.current = 'next'; setPinned(null); setOpenDate(null) } setSettled(null); window.setTimeout(release, rm ? 0 : 450) }
+    if (!card || !view) { done(); return }
     const top = headBottom() + 12
-    if (r.top < top || r.top > innerHeight * 0.45) window.scrollTo({ top: Math.max(0, scrollY + r.top - top), behavior: rm ? 'auto' : 'smooth' })
+    const r0 = card.getBoundingClientRect()
+    const fits = r0.top >= top && r0.top <= innerHeight * 0.45
+    const want = fits ? r0.top : top
+    if (!fits) window.scrollTo({ top: Math.max(0, scrollY + r0.top - want), behavior: rm ? 'auto' : 'smooth' })
+    // Si algo mueve la página mientras se cierra la hoja, la tarjeta vuelve a su lugar antes de que se pinte el cuadro
+    let guard = fits
+    const pin = () => {
+      if (!guard) return
+      const r = card.getBoundingClientRect()
+      if (Math.abs(r.top - want) > 1) window.scrollTo({ top: Math.max(0, scrollY + r.top - want), behavior: 'auto' })
+    }
+    window.addEventListener('scroll', pin, { passive: true })
+    const stopGuard = window.setTimeout(() => { guard = false }, 600)
     let tw: gsap.core.Tween | undefined
     const t = window.setTimeout(() => {
+      guard = false
       if (!retire || rm) return done()
-      tw = gsap.to(card, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, borderTopWidth: 0, borderBottomWidth: 0, duration: 0.44, ease: 'power3.inOut', onComplete: done })
+      // El alto de la página queda sostenido mientras la tarjeta se pliega (si no, se achica y el scroll salta)
+      view.style.minHeight = `${view.offsetHeight}px`
+      held = true
+      tw = gsap.to(card, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0, borderBottomWidth: 0, duration: 0.44, ease: 'power3.inOut', onComplete: done })
     }, rm ? 1400 : 1700)
-    return () => { clearTimeout(t); tw?.kill() }
+    return () => {
+      clearTimeout(t); clearTimeout(stopGuard); window.removeEventListener('scroll', pin); tw?.kill()
+      if (!finished) { html.classList.remove('p9-hold'); if (held) view.style.minHeight = '' }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled])
+  // PR9-05 · Mientras está la hoja de pago, la tarjeta que se paga no se mueve de su lugar en la pantalla: al pagar se va el
+  // aviso de vencidos de arriba y todo sube. Antes lo compensaba el navegador (anclaje) y al cerrar la hoja lo deshacía
+  // (la página saltaba ~100 px y la tarjeta quedaba bajo la barra). Ahora lo compensa la vista, con el anclaje apagado.
+  const keepTop = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const html = document.documentElement
+    if (target) html.classList.add('p9-hold')
+    else if (!settled) html.classList.remove('p9-hold')
+    const card = target ? ref.current?.querySelector<HTMLElement>(`.turn[data-date="${target.date}"]`) : null
+    if (!card) { keepTop.current = null; return }
+    const t = card.getBoundingClientRect().top
+    if (keepTop.current !== null && Math.abs(t - keepTop.current) > 1) window.scrollTo({ top: Math.max(0, scrollY + t - keepTop.current), behavior: 'auto' })
+    keepTop.current = card.getBoundingClientRect().top
+  })
+  useEffect(() => () => document.documentElement.classList.remove('p9-hold'), [])
   // La fecha que se abre sola después de retirar la pagada se despliega (de su cabecera a entera), sin salto
   useLayoutEffect(() => {
     if (!grow.current) return
@@ -113,7 +162,11 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const now = new Date()
   const owner = titular(b)
   // PR6-07: si quien mira es la titular (reservó en este celular o es su WhatsApp), lo suyo con los lugares libres es invitar
-  const iOwn = ownsGroup(b, loadMe(bookings))
+  const me = loadMe(bookings)
+  const iOwn = ownsGroup(b, me)
+  // PR9-03 · Quién sos dentro del grupo (por fecha: un reemplazo juega solo algunas). Sin datos guardados, se pregunta una vez.
+  const seat = (d: string) => seatOf(me, (i) => playerAt(store, b, d, i), iOwn)
+  const askWho = !knowsMe(me) && !iOwn && !saidNotIn(b.code)
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
   const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
@@ -157,6 +210,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <strong>{money(lateTotal)} vencidos</strong> a nombre de {owner.name}, titular del turno. Se pueden pagar acá abajo.
         </p>
       )}
+      {askWho && <WhoAmI b={b} onPick={() => setWhoTick(whoTick + 1)} />}
       <h2 className="turn-title" data-anim>{late.length ? 'Vencidos y próximos turnos' : 'Próximos turnos'}</h2>
 
       {turns.map((d) => {
@@ -170,6 +224,13 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         const limit = turnLimit(b, d, settings)
         const off = blockAt(store.blocks, b.courtId, d, timeOn(b, d))
         const free = [0, 1, 2, 3].filter((i) => !playerAt(store, b, d, i) && !payments[payKey(b.id, d, i)]).length
+        // PR9-03 · Tu fila lleva el botón principal; las de los demás, el secundario. Sin saber quién sos, el único principal
+        // es pagar el turno entero (antes había hasta cinco botones verdes en una tarjeta)
+        const mi = seat(d)
+        const myDue = mi >= 0 && miss.includes(mi)
+        const inside = mi >= 0 || iOwn
+        // De afuera con un lugar libre: lo tuyo es tomar el lugar (verde); pagar el turno entero queda secundario
+        const wholeMain = !myDue && !(st === 'open' && !inside && free > 0 && !askWho)
         return (
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
@@ -196,20 +257,20 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                         <span className="avatar free" aria-hidden>+</span>
                         <div className="pname">
                           <strong>Lugar libre</strong>
-                          <small>{freed ? `${b.players[i].name} no va. ` : ''}{iOwn && st === 'open' ? 'Para quien invites con el código.' : 'Se suma con el código del grupo.'}</small>
+                          <small>{freed ? `${b.players[i].name} no va. ` : ''}{inside && st === 'open' ? 'Para quien invites con el código.' : 'Se suma con el código del grupo.'}</small>
                         </div>
-                        {st === 'open' && !iOwn && <div className="row-actions">
+                        {st === 'open' && !inside && <div className="row-actions">
                           <a className="icon-btn" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Pasar el código por WhatsApp"><Share2 size={18} /></a>
-                          <button className="btn btn-primary btn-sm" onClick={() => setTake({ b, date: d, idx: i })}>Tomar lugar</button>
+                          <button className={`btn btn-sm ${askWho ? 'btn-ghost-dark' : 'btn-primary'}`} onClick={() => setTake({ b, date: d, idx: i })}>Tomar lugar</button>
                         </div>}
                       </li>
                     )
                     const name = who?.name ?? b.players[i].name ?? 'Lugar libre'
                     return (
-                      <li key={i} className={pay ? 'paid' : ''}>
+                      <li key={i} className={`${pay ? 'paid' : ''}${i === mi ? ' p9-me' : ''}`}>
                         <span className="avatar" data-i={i}>{initials(name) || '+'}</span>
                         <div className="pname">
-                          <strong>{name}{i === 0 && <span className="tag">Titular</span>}{who && isSub(store, b, d, i) && <span className="tag">Reemplazo</span>}</strong>
+                          <strong>{name}{i === mi && <span className="tag p9-vos">Vos</span>}{i === 0 && <span className="tag">Titular</span>}{who && isSub(store, b, d, i) && <span className="tag">Reemplazo</span>}</strong>
                           <small className={pay ? '' : st === 'late' ? 'due-text' : 'soon-text'}>
                             {pay ? (pay.name && pay.name !== name ? `Pagó ${pay.name}` : `Pagó ${money(pay.amount ?? each)}`) : `Falta su parte: ${money(each)}`}
                           </small>
@@ -219,7 +280,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                             {st === 'open' && i > 0 && who && (askFree === key
                               ? <button className="btn btn-sm btn-due" data-confirm autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, d, i); setAskFree(null) }}>¿No va? Sí</button>
                               : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAskFree(key)} aria-label={`${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> No va</button>)}
-                            <button className="btn btn-primary btn-sm" onClick={() => startPay({ b, date: d, idxs: [i], name })}>Pagar parte</button>
+                            {i === mi
+                              ? <button className="btn btn-primary btn-sm" onClick={() => startPay({ b, date: d, idxs: [i], name, mine: true })}>Pagar mi parte</button>
+                              : <button className="btn btn-ghost-dark btn-sm p9-other" onClick={() => startPay({ b, date: d, idxs: [i], name })} aria-label={`Pagar la parte de ${name}`}>Pagar parte</button>}
                           </div>
                         )}
                       </li>
@@ -234,7 +297,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                 )}
                 {canPay && miss.length > 1 && (
                   <div className="turn-foot">
-                    <button className="btn btn-mp btn-lg btn-block" onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name })}>
+                    <button className={`btn btn-lg btn-block ${wholeMain ? 'btn-mp' : 'btn-ghost-dark p9-whole'}`} onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name, mine: mi === 0 })}>
                       {miss.length === 4 ? 'Pagar el turno entero' : 'Pagar todo lo que falta'} · {money(miss.length * each)}
                     </button>
                     <p className="hint">{st === 'open' ? `Lo que falte ${limitText(limit, now)} queda a nombre de ${owner.name}, titular del turno.` : `Esta fecha ya venció: lo que falta está a nombre de ${owner.name}.`}</p>
@@ -259,39 +322,46 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
   // PR2: cómo estaba la cancha antes de pagar, para el marcador (qué cuartos ya estaban y cuáles se encienden)
   const [was, setWas] = useState<boolean[]>([])
   const timer = useRef<number>()
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const payBtn = useRef<HTMLButtonElement>(null)
+  const live = useRef(true) // PR9-02 si se cerró durante la salida del "Procesando", el pago no se registra
+  useEffect(() => { live.current = true; return () => { live.current = false; clearTimeout(timer.current) } }, [])
 
   if (!target) return null
   const { b, date, idxs } = target
   const each = shareOn(store.settings, date)
   const name = target.name ?? (playerAt(store, b, date, idxs[0]) ?? b.players[idxs[0]]).name
+  // PR9-03 · "Tu parte" solo si es la tuya (o si viene de tomar el lugar: target sin nombre); si no, "la parte de Nico"
+  const mine = target.mine ?? !target.name
+  const first = name.split(' ')[0]
   const amount = idxs.length * each
   const whole = idxs.length === 4
   // Cerrar durante "Procesando" cancela el pago: no quedan pagos fantasma
-  const close = () => { clearTimeout(timer.current); const paidNow = stage === 'done'; setStage('idle'); onClose(paidNow) }
+  const close = () => { clearTimeout(timer.current); live.current = false; const paidNow = stage === 'done'; setStage('idle'); onClose(paidNow) }
 
   const pay = () => {
     setStage('processing')
+    live.current = true
     // PR5: el pago (store) y el marcador entran en el mismo cuadro (flushSync), sin un paso intermedio
-    timer.current = window.setTimeout(() => flushSync(() => {
+    // PR9-02 · Al confirmarse, el "Procesando" sale (100 ms) y después entra el marcador: sin cambio de golpe
+    timer.current = window.setTimeout(() => leaveStep(payBtn.current, () => live.current && flushSync(() => {
       const miss = missingParts(store.payments, b, date)
       setWas([0, 1, 2, 3].map((i) => !miss.includes(i)))
       actions.payParts(b.id, date, idxs, 'mercadopago', name)
       setStage('done')
-    }), 1300)
+    })), 1300)
   }
   const left = 4 - paidCount(store.payments, b, date)
 
   return (
-    <Sheet open onClose={close} title={stage === 'done' ? 'Pago' : whole ? 'Pagar el turno' : idxs.length > 1 ? 'Pagar lo que falta' : 'Pagar mi parte'}>
+    <Sheet open onClose={close} title={stage === 'done' ? 'Pago' : whole ? 'Pagar el turno' : idxs.length > 1 ? 'Pagar lo que falta' : mine ? 'Pagar mi parte' : `Pagar la parte de ${first}`}>
       {stage !== 'done' ? (
         <>
           <div className="checkout-amount">
             <small>{name} · {fmtDay(date)} · {timeOn(b, date)}&nbsp;hs</small>
             <strong>{money(amount)}</strong>
-            <span>{whole ? `El turno entero de ${b.group}` : idxs.length > 1 ? `${idxs.length} partes de ${money(each)} del turno de ${b.group}` : `Tu parte (1 de 4) del turno de ${b.group}`}</span>
+            <span>{whole ? `El turno entero de ${b.group}` : idxs.length > 1 ? `${idxs.length} partes de ${money(each)} del turno de ${b.group}` : `${mine ? 'Tu parte' : `La parte de ${first}`} (1 de 4) del turno de ${b.group}`}</span>
           </div>
-          <button className="btn btn-mp btn-lg btn-block" onClick={pay} disabled={stage === 'processing'}>
+          <button ref={payBtn} className="btn btn-mp btn-lg btn-block" onClick={pay} disabled={stage === 'processing'}>
             {stage === 'processing' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Pagar con Mercado Pago</>}
           </button>
           <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>

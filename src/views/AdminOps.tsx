@@ -42,8 +42,13 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   useEffect(() => {
     const row = daysRow.current, on = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (!row || !on) return
-    const left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth
-    if (left < row.scrollLeft + 8 || right > row.scrollLeft + row.clientWidth - 40) row.scrollLeft = Math.max(0, left - (row.clientWidth - on.offsetWidth) / 2)
+    /* PR9-06 Si el día elegido no se ve entero, la tira se acomoda con el día anterior como primer botón entero (y una
+     * franja desvanecida del que sigue antes): ya no queda un botón cortado a la mitad ("UE 10") al abrir la Agenda. */
+    const chips = [...row.children] as HTMLElement[], i = chips.indexOf(on), x0 = row.getBoundingClientRect().left - row.scrollLeft
+    const pos = (c: HTMLElement) => c.getBoundingClientRect().left - x0
+    const pad = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0
+    const left = pos(on), right = left + on.offsetWidth
+    if (left < row.scrollLeft + pad || right > row.scrollLeft + row.clientWidth - 40) row.scrollLeft = i <= 1 ? 0 : pos(chips[i - 1]) - pad
   }, [day])
   const countOn = (d: string) => occ.filter((o) => o.date === d).length + CLASSES.filter((k) => k.weekday === fromIso(d).getDay()).length + singles.filter((x) => x.date === d).length + blocks.filter((x) => x.date === d).length
 
@@ -77,7 +82,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
             <div key={x.id} className={`agenda-item card single ${!x.payment && slotDate(x.date, x.time) <= new Date() ? 'due' : ''}`}>
               <span className="time">{x.time}</span>
-              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto · {x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</small></div>
+              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto<span className="ag-sep"> · </span>{/* PR9-05 el monto en su propio renglón en el celular */}<span className="ag-cash">{x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</span></small></div>
               {x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : (
                 <div className="row-actions">
                   <ConfirmButton label={`Cancelar el turno de ${x.name}`} yes="¿Cancelar? Sí" onConfirm={() => actions.cancelSingle(x.id)}><X size={18} /></ConfirmButton>

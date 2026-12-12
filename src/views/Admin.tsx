@@ -116,16 +116,27 @@ export default function Admin() {
     const follow = () => { const d = scrollY - y0; pinned.forEach((c) => { c.style.translate = d ? `0 ${d}px` : '' }) }
     const unfollow = () => { gsap.ticker.remove(follow); pinned.forEach((c) => { c.style.translate = '' }) }
     if (pinned.length) { gsap.ticker.add(follow); stopFollow.current = unfollow }
+    const others = [...el.querySelectorAll<HTMLElement>(':scope > .acc')].filter((c) => c !== card)
     const tl = Flip.from(f.state, {
       targets: el.querySelectorAll(':scope > .acc'), absolute: true, scale: false, duration: 0.46, ease: 'power2.inOut',
       onComplete: () => {
         unfollow(); stopFollow.current = null
+        gsap.set(others, { clearProps: 'opacity' }) // PR9-02
         gsap.set(el, { clearProps: 'minHeight' }); el.classList.remove('flipping')
         card?.classList.remove('pr6-front', 'pr6-closing')
         if (body) gsap.set(body, { clearProps: 'width,opacity' })
         pinIndex.current() // PR8-01 por si algo cambió de alto durante el viaje
       },
     })
+    /* PR9-02 Solo viaja la tarjeta que tocaste. Las demás (el índice y otra abierta que se corre) se funden en 120 ms
+     * casi sin moverse, viajan invisibles y reaparecen ya en su lugar: antes se cruzaban y pasaban cortadas ("ENDA",
+     * "VIMIENTOS") y tapaban los COBRAR de la Agenda que se abría. */
+    if (card && others.length) {
+      tl.to(others, { opacity: 0, duration: 0.12, ease: 'power1.out' }, 0)
+      // Al abrir reaparecen ya quietas (0,46 s); al cerrar, justo antes de que termine el viaje: si no, la tarjeta
+      // que se cierra se estiraba con su contenido invisible hasta el final de la línea de tiempo
+      tl.to(others, { opacity: 1, duration: f.opening ? 0.16 : 0.14, ease: 'power1.out' }, f.opening ? 0.46 : 0.32)
+    }
     if (card && body) {
       card.classList.add('pr6-front')
       if (w) gsap.set(body, { width: w })
@@ -244,14 +255,16 @@ export default function Admin() {
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
           {/* PR6-04 Qué cuenta: turnos fijos de la semana con los 4 pagos (la Agenda aclara cuántos de sus turnos son fijos) */}
-          <small>Fijos con 4/4 pagos</small>
+          {/* PR9-03 La unidad es el turno (no el grupo): "6/10" son turnos de esta semana, no grupos */}
+          <small>Turnos fijos con 4/4 pagos</small>
           {/* PR7-02 Sin ícono decorativo en la celda: el número es el ancla */}
           {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
           <div className="bar kpi-line" aria-hidden><span style={{ width: `${(data.complete / Math.max(1, data.live.length)) * 100}%` }} /></div>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
-          <small>Grupos con turno fijo</small>
+          {/* PR9-03 Grupos ≠ turnos: un grupo puede jugar más de un día. La segunda línea une este número con el /10 */}
+          <small>Grupos fijos<span className="kpi-sep"> · </span><span className="kpi-sub">juegan {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</span></small>
         </div>
       </div>
 
@@ -304,7 +317,8 @@ export default function Admin() {
         </Section>
 
         <Section ord={openSet.indexOf('agenda')} id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
-          summary={<><b>{data.occ.length + data.weekSingles.length}</b> turnos {weekLabel.toLowerCase()} · <b>{data.live.length}</b> fijos</>}>
+          summary={/* PR9-03 Qué hay en el total: fijos (los mismos del /10 de arriba) y sueltos */
+            <><b>{data.occ.length + data.weekSingles.length}</b> turnos {weekLabel.toLowerCase()}: <b>{data.live.length}</b> fijos y {data.weekSingles.length} sueltos{data.occ.length > data.live.length ? ` (${data.occ.length - data.live.length} fijo${data.occ.length - data.live.length > 1 ? 's' : ''} liberado${data.occ.length - data.live.length > 1 ? 's' : ''})` : ''}</>}>
           <Agenda ws={ws} occ={data.occ} />
         </Section>
 
@@ -319,7 +333,7 @@ export default function Admin() {
         </Section>
 
         <Section ord={openSet.indexOf('grupos')} id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
-          summary={<><b>{bookings.length}</b> grupos con turno fijo</>}>
+          summary={<><b>{bookings.length}</b> grupos fijos · juegan {data.occ.length} turnos por semana</>}>
           <Groups />
         </Section>
 
@@ -418,9 +432,15 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
     if (first.current) { first.current = false; return }
     if (open) setMounted(true)
   }, [open])
+  /* PR9-01 Primera carga: no acompañar ninguna tarjeta. El efecto de arriba ya puso first=false, así que este efecto
+   * creía que la tarjeta recién se abría y bajaba la página 250-480 px (se perdían el título, la semana y COBRADO).
+   * Solo actúa cuando open o mounted cambian de verdad (con StrictMode el efecto corre dos veces al montar). */
+  const last = useRef({ open, mounted })
   useLayoutEffect(() => {
     const el = body.current
-    if (!el || first.current) return
+    if (!el) return
+    if (last.current.open === open && last.current.mounted === mounted) return
+    last.current = { open, mounted }
     if (desk && !reduced()) {
       // PR6-02 En escritorio el contenido que se cierra sigue armado durante el viaje (el Flip lo muestra mientras se pliega)
       if (!open && mounted) { const c = gsap.delayedCall(0.52, () => setMounted(false)); return () => { c.kill() } }

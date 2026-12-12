@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, fmtCode, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
-import { CodeTiles, ScoreMoment, Sheet, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -144,12 +144,18 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   // PR5: de la confirmación al grupo. Primero baja la hoja y recién después corre la cortina (no se enciman).
   // Cualquier forma de cerrar (botón, X, fondo, Escape, atrás, arrastre) lleva al grupo: el turno ya está reservado.
   const leaving = useRef(false)
+  // PR9-01 · La hoja lleva a TU grupo solo si seguís en Reservar. Si con el festejo abierto se abre otra dirección en la misma
+  // pestaña (un link de otro grupo, #pay-K7P2QM), ese cambio también cierra la hoja: antes la cerraba "yendo al grupo" y
+  // pisaba la dirección con #pay-<tu código>. Ahora la hoja se cierra sola y manda la dirección que se abrió.
+  const stillHere = () => location.hash === '#book'
   const toGroup = async () => {
     if (!booked || leaving.current) return
+    if (!stillHere()) { setOpen(false); setBooked(null); return }
     leaving.current = true
     await releaseSheetHistory() // así "atrás" desde el grupo vuelve a Reservar en un toque
+    if (!stillHere()) { leaving.current = false; setOpen(false); setBooked(null); return }
     setOpen(false)
-    window.setTimeout(() => { leaving.current = false; onBooked(booked.id, booked.code) }, reduced() ? 0 : 250)
+    window.setTimeout(() => { leaving.current = false; if (stillHere()) onBooked(booked.id, booked.code) }, reduced() ? 0 : 250)
   }
 
   return (
@@ -241,6 +247,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
         tried={tried}
+        canBook={!!valid && ready}
         onConfirm={confirm}
       />
     </div>
@@ -255,7 +262,7 @@ function BookSheet(p: {
   open: boolean; onClose: () => void; summary: string; price: number
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
-  tried: boolean; onConfirm: () => void
+  tried: boolean; canBook: boolean; onConfirm: () => void
   booked: Booked | null; onGroup: () => void
 }) {
   const upd = (i: number, k: keyof Player, v: string) => p.setPlayers((ps) => ps.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
@@ -265,7 +272,14 @@ function BookSheet(p: {
   const [edit, setEdit] = useState<number | null>(null)
   // PR5: al reservar la hoja pasa a la confirmación (la vibración la hace el marcador). El paso de la hoja en el
   // historial se saca al ir al grupo (Book.toGroup). Con datos incompletos sigue igual (marca los errores).
-  const reserve = () => { if (!p.booked) p.onConfirm() }
+  // PR9-02 · Con los datos completos, el formulario sale primero (100 ms, fundido y 8 px) y recién ahí entra el festejo
+  const going = useRef(false)
+  const reserve = (e: React.MouseEvent<HTMLElement>) => {
+    if (p.booked || going.current) return
+    if (!p.canBook) return p.onConfirm()
+    going.current = true
+    leaveStep(e.currentTarget, () => { going.current = false; p.onConfirm() })
+  }
 
   // Invitar: con la agenda del celular si el navegador lo permite (Chrome en Android); si no, a mano
   const invite = async (i: number) => {

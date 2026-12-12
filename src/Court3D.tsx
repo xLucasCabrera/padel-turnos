@@ -555,12 +555,14 @@ function createEngine(): Engine | null {
     const dx = -sx / Math.SQRT2, dz = -sz / Math.SQRT2
     return { yaw, tx, tz, hx: tx + dx * 1.05, hz: tz + dz * 1.05 }
   }
+  const towerFrom = metal.length // PR9-02 · las torres van en su propia malla (se ocultan en la cenital del celular)
   for (const [sx, sz] of LAMPS) {
     const L = lamp(sx, sz)
     box(0.13, 6.6, 0.13, L.tx, 3.3, L.tz)
     box(1.1, 0.07, 0.07, L.tx - sx * 0.37, 6.5, L.tz - sz * 0.37, 0, L.yaw)
     box(0.62, 0.09, 0.46, L.hx, 6.42, L.hz, -0.35, L.yaw)
   }
+  const towerTo = metal.length
   // PR8-05 · Tribunas en penumbra (una del lado izquierdo, otra detrás del fondo de lejos), con baranda de metal
   box(0.05, 0.05, 26, -8.75, 1.75, 0)
   box(20, 0.05, 0.05, 0, 1.75, -14.35)
@@ -568,9 +570,10 @@ function createEngine(): Engine | null {
   for (let x = -8; x <= 8; x += 4) box(0.04, 0.85, 0.04, x, 1.32, -14.35)
   // PR8-04 · Metal con la luz pintada en los vértices: la cara que mira a la luz principal y la de contraluz más claras,
   // y más claro arriba (cerca de los focos). Antes usaba las luces en tiempo real (más caro en cada píxel).
-  const metalGeo = mergeGeometries(metal)
-  metal.forEach((g) => g.dispose())
-  {
+  const towerParts = metal.splice(towerFrom, towerTo - towerFrom)
+  const paintMetal = (parts: THREE.BufferGeometry[]) => {
+    const metalGeo = mergeGeometries(parts)
+    parts.forEach((g) => g.dispose())
     const p = metalGeo.attributes.position, n = metalGeo.attributes.normal, col = new Float32Array(p.count * 3)
     const L1 = new THREE.Vector3(-0.4, 0.75, 0.5).normalize(), L2 = new THREE.Vector3(0.3, 0.5, -0.8).normalize(), nv = new THREE.Vector3()
     for (let i = 0; i < p.count; i++) {
@@ -579,8 +582,20 @@ function createEngine(): Engine | null {
       col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v
     }
     metalGeo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    return new THREE.Mesh(metalGeo, mMetal)
   }
-  scene.add(new THREE.Mesh(metalGeo, mMetal))
+  scene.add(paintMetal(metal))
+  /* PR9-02 · Torres de luz (poste, brazo, cabezal, cara encendida, halo y cono) en un grupo aparte: en la cámara cenital
+   * del celular el cabezal de la torre de adelante quedaba en el centro del cuadro, gris y con el brillo quemado,
+   * tapando la pelota o a un jugador. En ese plano se ocultan (la luz de los focos sigue: va pintada en el piso). */
+  const towers = LAMPS.map((_, i) => {
+    const g = new THREE.Group()
+    g.add(paintMetal(towerParts.slice(i * 3, i * 3 + 3)))
+    scene.add(g)
+    return g
+  })
+  const towerHead = LAMPS.map(([sx, sz]) => new THREE.Vector3(lamp(sx, sz).hx, 6.4, lamp(sx, sz).hz))
+  const ndc = new THREE.Vector3()
 
   /* ── Vidrios (cada paño con su material, para el destello del golpe) y malla ── */
   // PR8-04 · Los laterales también llevan reflejos y canto (antes eran un brillo plano), un poco más tenues
@@ -695,26 +710,26 @@ function createEngine(): Engine | null {
   const beamGeo = new THREE.ConeGeometry(2.1, 4.4, 16, 1, true)
   beamGeo.translate(0, -2.2, 0) // la punta queda en el foco
   const faceGeo = new THREE.PlaneGeometry(0.54, 0.38).rotateX(Math.PI / 2)
-  for (const [sx, sz] of LAMPS) {
+  LAMPS.forEach(([sx, sz], li) => {
     const L = lamp(sx, sz)
     const face = new THREE.Mesh(faceGeo, mLampFace)
     face.position.set(L.hx, 6.36, L.hz)
     face.rotation.set(0, L.yaw, -0.35)
-    scene.add(face)
+    towers[li].add(face)
     const halo = new THREE.Sprite(mHalo.clone())
     halo.position.set(L.hx, 6.3, L.hz)
     halo.scale.set(2.6, 2.6, 1)
-    scene.add(halo)
+    towers[li].add(halo)
     halos.push(halo)
     const beam = new THREE.Mesh(beamGeo, mBeam)
     beam.position.set(L.hx, 6.34, L.hz)
     beam.rotation.set(0, L.yaw, 0.5) // primero se inclina hacia +x y después gira hacia el centro
-    scene.add(beam)
+    towers[li].add(beam)
     // PR8-03 · el foco ilumina a los jugadores con caída física (1/d²), apuntando a la cancha
     const pl = new THREE.PointLight(0xf4faee, 150, 0, 2)
     pl.position.set(L.hx, 6.2, L.hz)
     scene.add(pl)
-  }
+  })
 
   /* ── Pelota: esfera brillante + halo + sombra falsa + estela ── */
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 16, 10), mBall)
@@ -1022,7 +1037,8 @@ function createEngine(): Engine | null {
     camera.aspect = w / h
     const desktop = w >= 900
     if (desktop) camera.setViewOffset(w, h, -w * 0.2, 0, w, h)
-    else camera.setViewOffset(w, h, 0, -h * 0.2, w, h)
+    // PR9-03 · En celulares bajos (≤ 720 px) la franja libre debajo del botón es más chica: la jugada baja un poco más
+    else camera.setViewOffset(w, h, 0, -h * (h <= 720 ? 0.27 : 0.2), w, h)
     camera.fov = desktop ? 34 : 40
     camera.updateProjectionMatrix()
     const nb = desktop ? 23 : 30
@@ -1129,6 +1145,15 @@ function createEngine(): Engine | null {
     if (S.up && introDone) camera.up.set(0, 0, -1)
     camera.position.copy(camPos)
     camera.lookAt(camLook)
+    // PR9-02 · En el celular: sin torres en la cenital (la "spidercam" mira en picada justo por encima de un cabezal) y,
+    // en los otros planos, sin la torre cuyo cabezal cae en la franja de abajo, junto al zócalo EN VIVO (manchón de luz)
+    const cen = introDone && shot === 2
+    camera.updateMatrixWorld()
+    towers.forEach((g, i) => {
+      if (baseR <= 23) { g.visible = true; return }
+      ndc.copy(towerHead[i]).project(camera)
+      g.visible = !cen && !(ndc.z < 1 && ndc.y < -0.5 && Math.abs(ndc.x) < 1.15)
+    })
     // los halos de los focos que quedan pegados a la cámara se apagan (era el manchón de luz de abajo)
     for (const h of halos) {
       const d = h.position.distanceTo(camPos)
@@ -1368,7 +1393,7 @@ export default function Court3D({ scrollTrigger }: { scrollTrigger?: string }) {
     let on = false
     const start = () => {
       if (!engine) engine = createEngine()
-      if (!engine) { el.classList.add('no-webgl'); return }
+      if (!engine) { el.classList.add('no-webgl'); el.dispatchEvent(new CustomEvent('court-ready', { bubbles: true })); return } // PR9-01 · sin 3D el logo de carga no espera
       engine.attach(el, scrollTrigger)
       on = true
     }

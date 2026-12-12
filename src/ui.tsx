@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import gsap from 'gsap'
 import { X } from 'lucide-react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { normPhone } from './store'
 
 export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -136,6 +136,19 @@ function dropGhost(ghost: HTMLElement) {
   ghost.remove()
 }
 
+/**
+ * PR9-02 · Salida corta del paso actual de una hoja (formulario → festejo): el contenido se funde y baja 8 px en 100 ms y
+ * recién ahí se cambia de paso (then). Así el título y los campos nunca se cambian por el marcador en un mismo cuadro.
+ * Con "reducir movimiento" o sin hoja, cambia en el acto.
+ */
+export function leaveStep(from: Element | null | undefined, then: () => void) {
+  const panel = from?.closest<HTMLElement>('.sheet')
+  if (!panel || reduced()) { then(); return }
+  animating(panel, 0.5)
+  const parts = panel.querySelectorAll('.sheet-head h3, .sheet-body > *, .sheet-foot')
+  gsap.to(parts, { opacity: 0, y: 8, duration: 0.1, ease: 'power1.in', overwrite: 'auto', onComplete: () => { flushSync(then); const left = Array.from(parts).filter((e) => e.isConnected && !gsap.isTweening(e)); if (left.length) gsap.set(left, { clearProps: CLEAR }) } })
+}
+
 /** PR6-01 · Marca un bloque como "animando" (sin transiciones de CSS, ver p6-festejos.css) por un rato. */
 function animating(el: HTMLElement, secs: number) {
   el.classList.add('is-gsap')
@@ -166,7 +179,13 @@ function stepSwap(panel: HTMLElement, oldH: number) {
       const cs = getComputedStyle(panel)
       panel.style.boxShadow = `${cs.boxShadow !== 'none' ? cs.boxShadow + ', ' : ''}0 ${-d}px 0 0 ${cs.backgroundColor}`
     }
-    gsap.fromTo(panel, { y: d, yPercent: 0 }, { y: 0, duration: 0.3, ease: 'power3.out', onComplete: () => { panel.style.boxShadow = '' } })
+    // PR9-02 · El alto se acomoda desde el primer cuadro que se ve: el tween arranca en el cuadro siguiente (si arrancaba
+    // acá, el render del paso nuevo se comía ~80 ms y el borde de arriba saltaba 70 px en un cuadro). Curva pareja, sin tirón.
+    gsap.set(panel, { y: d, yPercent: 0 })
+    requestAnimationFrame(() => {
+      if (!panel.isConnected || panel.classList.contains('is-dragging')) return
+      gsap.to(panel, { y: 0, duration: 0.26, ease: 'power3.out', overwrite: true, onComplete: () => { panel.style.boxShadow = '' } })
+    })
   }
   // El tilde de éxito: entra seco (sin rebote) y se dibuja. Corre después de los efectos de quien usa la hoja.
   queueMicrotask(() => {
@@ -206,16 +225,27 @@ let ownBack = 0 // atrás que hizo la hoja misma (no hay que cerrar nada)
 let histTimer = 0
 const onSheetEntry = () => !!(history.state as Record<string, unknown> | null)?.[SHEET_STATE]
 /** Pone o saca el paso extra según haya hojas abiertas. Se corre al final del paso (relevo de una hoja a otra = sin cambios). */
+/**
+ * PR9-05 · El modo de scroll del historial es de cada paso, no de la página: App.tsx lo pone en "manual" una vez y los pasos
+ * nuevos (el de la hoja, cada cambio de dirección) nacían en "auto". Entonces el "atrás" que hace la hoja al cerrarse le
+ * devolvía a la página el scroll que tenía cuando se abrió: después de pagar, la página saltaba ~100 px y la tarjeta pagada
+ * quedaba bajo la barra. Ahora cada paso queda en "manual" (el scroll lo maneja la app).
+ */
+const manualScroll = () => { try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' } catch { /* nada */ } }
 function syncSheetHistory() {
   clearTimeout(histTimer)
   histTimer = window.setTimeout(() => {
-    if (openSheets.length && !onSheetEntry()) history.pushState({ [SHEET_STATE]: 1 }, '', location.href)
+    manualScroll()
+    if (openSheets.length && !onSheetEntry()) { history.pushState({ [SHEET_STATE]: 1 }, '', location.href); manualScroll() }
     else if (!openSheets.length && onSheetEntry()) { ownBack++; history.back() }
   })
 }
 if (typeof window !== 'undefined') {
   // Recargar estando en el paso de una hoja: ya no hay hoja, el paso queda como uno común
   if (onSheetEntry()) history.replaceState(null, '', location.href)
+  manualScroll()
+  window.addEventListener('hashchange', manualScroll)
+  window.addEventListener('popstate', manualScroll)
   window.addEventListener('popstate', () => {
     if (ownBack) { ownBack--; return }
     if (onSheetEntry()) {
@@ -240,6 +270,7 @@ export function releaseSheetHistory(): Promise<void> {
     function finish() { clearTimeout(t); window.removeEventListener('popstate', finish); done() }
     window.addEventListener('popstate', finish)
     ownBack++
+    manualScroll()
     history.back()
   })
 }
@@ -477,10 +508,12 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     if (bg) gsap.to(bg, { opacity: 1, duration: 0.24, ease: 'power1.out', overwrite: true })
   }
   if (!open && !shown) return null
+  // PR9-02 · Este render cambia de paso (cambió el título): el marcador que entra espera a que la hoja acomode su alto
+  const swapping = open && lastTitle.current !== title && !swapped.current
   return createPortal(
     <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current} style={open ? undefined : { pointerEvents: 'none' }}>
       <div className="sheet-bg" onClick={onClose} aria-hidden />
-      <div className="sheet" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <div className="sheet" data-swap={swapping ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
           <h3 id={id.current} tabIndex={-1}>{title}</h3>
@@ -600,11 +633,14 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
     if (!buzzed.current) { buzzed.current = true; buzz(full ? [12, 70, 18] : 10) }
     if (reduced()) { setN(after); return }
     el.classList.remove('is-lit')
-    animating(el, 1.2) // PR6-01 · los botones arrancan ocultos en el mismo cuadro y entran una sola vez
+    // PR9-02 · Si llega en un cambio de paso de la hoja, espera a que la hoja acomode su alto (todo arranca oculto)
+    const hold = holdOf(el)
+    animating(el, 1.2 + hold) // PR6-01 · los botones arrancan ocultos en el mismo cuadro y entran una sola vez
     const q = (s: string) => el.querySelectorAll<HTMLElement>(s)
-    const tl = gsap.timeline({ defaults: { overwrite: 'auto' } })
-    // El tablero entra como un zócalo de TV: arranca ya visible a medias, así no hay cuadro vacío
-    tl.fromTo(q('.mo-board'), { clipPath: 'inset(0 55% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.26, ease: 'power3.out', clearProps: 'clipPath' })
+    const tl = gsap.timeline({ defaults: { overwrite: 'auto' }, delay: hold })
+    // PR9-02 · El tablero entra entero (cancha, líneas y rótulo a la vista) con un fundido y una subida corta: antes entraba
+    // recortado, o tapado por una cortina negra, y se veía un cuadro negro vacío antes del contenido
+    tl.fromTo(q('.mo-board'), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power3.out', clearProps: CLEAR })
       .fromTo(q('.mo-q.is-fresh'), { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 0.22, ease: 'power2.out', stagger: 0.07, clearProps: 'clipPath' }, 0.16)
       .call(() => setN(after), [], 0.26)
     if (full) {
@@ -642,6 +678,9 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   )
 }
 
+/** PR9-02 · Cuánto espera la entrada de un festejo que llega en un cambio de paso de la hoja (lo que tarda en acomodar su alto). */
+const holdOf = (el: HTMLElement) => (el.closest('.sheet[data-swap]') ? (isDesk() ? 0.04 : 0.1) : 0)
+
 /**
  * PR5 · El código del grupo en fichas del marcador, pegado abajo del tablero de ScoreMoment.
  * Entra como zócalo y las fichas giran de a una (la paleta de la portada). Con "reducir movimiento" aparece quieto.
@@ -653,8 +692,9 @@ export function CodeTiles({ code, label = 'Código del grupo', delay = 0.18 }: {
     const el = root.current
     if (!el || reduced()) return
     const tiles = el.querySelectorAll<HTMLElement>('.flap-tile:not(.gap)')
-    const tl = gsap.timeline({ delay })
-      .fromTo(el, { clipPath: 'inset(0 55% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.26, ease: 'power3.out', clearProps: 'clipPath' })
+    // PR9-02 · Entra entero (rótulo y casilleros a la vista) y después giran las fichas: sin el recorte que dejaba un cuadro negro vacío
+    const tl = gsap.timeline({ delay: delay + holdOf(el) })
+      .fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power3.out', clearProps: CLEAR })
       .fromTo(tiles, { rotateX: -90, opacity: 0.4 }, { rotateX: 0, opacity: 1, duration: 0.2, ease: 'power3.out', stagger: 0.045, clearProps: CLEAR }, 0.12)
     return () => { tl.kill(); gsap.set([el, ...tiles], { clearProps: 'clipPath,transform,opacity' }) }
   }, [code, delay])

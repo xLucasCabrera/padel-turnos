@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
 import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
-import { ScoreMoment, Sheet, initials } from '../ui'
+import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
    Nombre y WhatsApp se guardan en este celular (nexo46-yo) la primera vez que los escribís en Clases o al tomar un lugar,
@@ -28,6 +28,46 @@ export function loadMe(bookings: FixedBooking[] = []): Me {
 export const saveMe = (m: Me) => { try { localStorage.setItem(ME, JSON.stringify({ name: m.name.trim(), phone: normPhone(m.phone) ?? m.phone.trim() })) } catch {} }
 /** ¿Quien mira este grupo es su titular? (lo reservó en este celular o tiene su mismo WhatsApp) */
 export const ownsGroup = (b: FixedBooking, me: Me) => madeHere(b) || (!!normPhone(me.phone) && normPhone(b.players[0].phone ?? '') === normPhone(me.phone))
+
+/* ───────── PR9-03 · Quién sos dentro del grupo ─────────
+   Con tus datos guardados (nexo46-yo) Pagar sabe cuál de los cuatro sos en cada fecha: tu fila dice VOS y lleva el botón
+   principal. Se compara por WhatsApp (o por nombre, si todavía no hay WhatsApp guardado). Si nunca dijiste quién sos,
+   Pagar te lo pregunta una vez con los nombres del grupo; "No estoy en la lista" no vuelve a preguntar en ese grupo. */
+const NOT_IN = 'nexo46-no-estoy'
+/** ¿Hay algo guardado de quien usa este celular? */
+export const knowsMe = (me: Me) => !!(me.name.trim() || normPhone(me.phone))
+/** Lugar (0-3) que ocupás en esa fecha, o -1 si no estás. who(i) = quien juega en el lugar i esa fecha. */
+export function seatOf(me: Me, who: (i: number) => { name?: string; phone?: string } | null, owner = false): number {
+  const ph = normPhone(me.phone), nm = me.name.trim().toLowerCase()
+  for (let i = 0; i < 4; i++) {
+    const w = who(i)
+    if (!w) continue
+    if (ph ? normPhone(w.phone ?? '') === ph : !!nm && (w.name ?? '').trim().toLowerCase() === nm) return i
+  }
+  return owner && who(0) ? 0 : -1 // la titular que reservó en este celular, aunque haya cambiado su WhatsApp
+}
+const notInList = (): string[] => { try { const v = JSON.parse(localStorage.getItem(NOT_IN) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+export const saidNotIn = (code: string) => notInList().includes(code)
+export const sayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN, JSON.stringify([...new Set([...notInList(), code])].slice(-30))) } catch {} }
+
+/** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista". */
+export function WhoAmI({ b, onPick }: { b: FixedBooking; onPick: () => void }) {
+  const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
+  return (
+    <section className="p9-who" data-anim aria-labelledby="p9-who-t">
+      <h2 className="p9-who-t" id="p9-who-t">¿Quién sos en {b.group}?</h2>
+      <p className="p9-who-p">Así marcamos tu parte. Queda guardado en este celular.</p>
+      <div className="p9-who-chips" role="group" aria-label="Elegí tu nombre">
+        {named.map((p) => (
+          <button key={p.i} type="button" className="p9-who-chip" onClick={() => { saveMe({ name: p.name, phone: p.phone ?? '' }); onPick() }}>
+            <span className="p9-who-ini" aria-hidden>{initials(p.name)}</span>{p.name}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
+    </section>
+  )
+}
 
 /**
  * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
@@ -134,9 +174,12 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
     if (!name.trim()) return nameRef.current?.focus()
     if (!normPhone(phone)) return phoneRef.current?.focus()
     saveMe({ name, phone })
-    setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
-    actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
-    setDone(true)
+    // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
+    leaveStep(e.currentTarget as Element, () => {
+      setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
+      actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
+      setDone(true)
+    })
   }
   const first = name.trim().split(' ')[0]
   const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`

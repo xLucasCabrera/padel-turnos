@@ -1,0 +1,72 @@
+/* Pasada 9: arranque (bloques PR9-xx) */
+
+/* PR9-01 Arranque sin corte (con index.html y Home.tsx). Mientras el logo de carga espera a la cancha (.p9-hold), la
+   portada queda quieta debajo: el texto, el letrero, el botón y el zócalo no entran, y la cancha aparece de una (sin su
+   fundido de 0,9 s, porque el logo la tapa). Con .p9-go el logo se funde (0,32 s) sobre la cancha ya dibujada y entra
+   la gráfica en orden de transmisión: zócalo EN VIVO, letrero (título y paletas), texto y botón. */
+@keyframes p9-rise { from { opacity: 0; transform: translate3d(0, var(--pr1-y, 22px), 0); } to { opacity: 1; transform: none; } }
+@keyframes p9-bug { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.home.p9-hold .court3d canvas { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .home.p9-hold .pr1-hero :is(.h-kicker > span, .h-board, .h-sub, .h-cta, .bug) { animation-play-state: paused; }
+  .home.p9-go .pr1-hero .h-kicker > span, .home.p9-go .pr1-hero .h-board, .home.p9-go .pr1-hero .h-sub,
+  .home.p9-go .pr1-hero .h-cta { animation: p9-rise .55s cubic-bezier(.16, 1, .3, 1) both; }
+  .home.p9-go .pr1-hero .bug { animation: p9-bug .42s cubic-bezier(.16, 1, .3, 1) .08s backwards; }
+  .home.p9-go .pr1-hero .h-kicker > span:nth-child(1) { animation-delay: .16s; }
+  .home.p9-go .pr1-hero .h-kicker > span:nth-child(2) { animation-delay: .2s; }
+  .home.p9-go .pr1-hero .h-board { --pr1-y: 24px; animation-delay: .24s; }
+  .home.p9-go .pr1-hero .h-sub { --pr1-y: 14px; animation-delay: .34s; }
+  .home.p9-go .pr1-hero .h-cta { --pr1-y: 14px; animation-delay: .4s; }
+}
+
+/* PR9-03 Celulares bajos (360x640, 375x667): la cancha casi no se veía. El velo iba en porcentajes del alto, así que a
+   640 px seguía oscuro (45 %) debajo del botón y la franja de cancha libre quedaba de ~90 px. Ahora el velo se mide en
+   px desde arriba: oscuro detrás del título, el letrero y el texto, y abierto apenas termina el botón. El texto y el
+   botón se aprietan un poco (márgenes y cuerpo 15 px) para darle ~25 px más a la cancha. Mismos textos, mismo largo. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .app.v-home .hero.pr1-hero .hero-veil {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--night) 94%, transparent) 0,
+      color-mix(in srgb, var(--night) 86%, transparent) 300px,
+      color-mix(in srgb, var(--night) 55%, transparent) 370px,
+      color-mix(in srgb, var(--night) 18%, transparent) 430px,
+      transparent 470px) !important;
+  }
+  .app.v-home .pr1-hero .h-sub { margin: 10px 0 14px; font-size: 15px; line-height: 1.38; }
+}
+
+/* PR9-04 Historia del celular: entre "4/4 PAGARON" y "CÓMO FUNCIONA" quedaban ~150 px de negro vacío (el relleno de abajo
+   de la historia, pensado para la barra de pestañas con margen de sobra, más el de arriba de los pasos). Ahora el relleno
+   es el alto de la barra más 16 px y los pasos arrancan pegados: el contador sigue a la vista sobre la barra mientras la
+   historia está fija, y al soltarse "Cómo funciona" llega enseguida. La página queda 36 px más corta, nunca más larga. */
+@media (max-width: 899px) {
+  .home .story { padding-bottom: calc(81px + var(--safe-b, 0px)); }
+  .home .steps { padding-top: 8px; }
+}
+
+/* PR9-05 Filas de Clases que cortaban sin avisar ("AVANZA…", "MIÉ 16" y medio): además del degradé, una flecha lima
+   en el borde derecho, mientras quede algo por ver. Tocarla corre la fila. Classes.tsx la ubica sobre la fila. */
+.classes { position: relative; }
+.classes .p9-more {
+  position: absolute; z-index: 3; width: 44px; padding: 0 4px 0 0; margin: 0; border: 0; border-radius: 0;
+  display: flex; align-items: center; justify-content: flex-end; background: transparent; color: var(--brand);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.classes .p9-more[hidden] { display: none; }
+@keyframes p9-cue { from { opacity: 0; } }
+.classes .p9-more { animation: p9-cue .3s ease-out .28s backwards; } /* llega después de que entran las fichas */
+.classes .p9-more svg { filter: drop-shadow(0 0 6px rgba(7, 10, 6, .9)); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.classes .p9-more:active svg { transform: translateX(3px); }
+/* el degradé se alarga un poco para que la última ficha se lea como "sigue", no como cortada */
+.classes .class-levels[data-more*='r'], .classes .class-days[data-more*='r'] { --fr: 72px; }
+@media (max-width: 899px) { .app .classes .p9-more { color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .classes .p9-more svg { transition: none; } }
+
+/* PR9-06 Clases: el día sin clases ("MAÑANA 13") se veía tan activo como los que tienen. Ahora va apagado como los
+   horarios ocupados: filete punteado, número y texto atenuados, y dice "Sin clases". Si se lo elige, se ve elegido. */
+.classes .class-day.p9-none:not([aria-pressed='true']) { background: transparent; border-style: dashed; }
+.classes .class-day.p9-none:not([aria-pressed='true']) :is(span, strong, small) { color: var(--ink-3, var(--ink-2)); }
+@media (max-width: 899px) {
+  :root:root .app .classes .class-day.p9-none:not([aria-pressed='true']) { border-style: dashed !important; border-color: rgba(255, 255, 255, .16) !important; }
+  :root:root .app .classes .class-day.p9-none:not([aria-pressed='true']) :is(span, strong, small) { color: var(--on-night-3) !important; }
+}
