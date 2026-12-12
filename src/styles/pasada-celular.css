@@ -14,11 +14,6 @@
   .topbar { border-bottom-color: rgba(47,125,18,.35) !important; }
   .v-home .topbar { background: linear-gradient(180deg, rgba(7,10,6,.85), rgba(7,10,6,0)) !important; }
   .v-home .topbar.scrolled { background: rgba(7,10,6,.9) !important; }
-  .tabbar { background: #070a06; }
-  .tabbar button[aria-current='page'] { background: rgba(255,255,255,.06); }
-  .hero .btn-ghost { background: rgba(7,10,6,.55); }
-  .bug-cam { background: rgba(7,10,6,.85); }
-  .hero-veil { background: linear-gradient(180deg, rgba(7,10,6,.92) 0%, rgba(7,10,6,.7) 45%, rgba(7,10,6,0) 78%); }
   .sheet-bg { background: rgba(7,10,6,.55); }
   .code-strip { background: rgba(7,10,6,.35); }
   .tag { background: #e6f7d7; color: #184806; }
@@ -30,7 +25,6 @@
   .step { border-top-color: rgba(47,125,18,.45); }
   .plist li:not(.paid):not(.free) .avatar, .debtors .avatar { box-shadow: inset 0 0 0 2px #eb9a94; }
   @media (min-width: 900px) {
-    .hero-veil { background: linear-gradient(90deg, rgba(7,10,6,.96) 0%, rgba(7,10,6,.82) 32%, rgba(7,10,6,0) 58%) !important; }
     .step + .step { border-left-color: rgba(47,125,18,.3); }
   }
 }
@@ -41,7 +35,7 @@ html { overscroll-behavior-y: none; }
 /* Sin demora de doble toque en nada que se toque */
 a, label, select, input, summary, .chip, .policy-opt { touch-action: manipulation; }
 /* Mantener apretado un control no selecciona su texto ni abre el menú de copiar/guardar */
-a.btn, a.icon-btn, a.mine-item, a.join-cta, .chip, .policy-opt, .tabbar, .topnav, .week-pick, .acc-h, .group-row, .debtor-toggle, .seg-plain, .agenda-days {
+a.btn, a.icon-btn, a.mine-item, .chip, .policy-opt, .topnav, .week-pick, .acc-h, .group-row, .debtor-toggle, .seg-plain, .agenda-days {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .brand-logo, .move-icon, .acc-icon, .avatar { -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -61,13 +55,11 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 /* ───────── 3 · Teclado en pantalla ───────── */
 /* Mientras se escribe, la barra de pestañas se corre: no tapa el botón ni le saca lugar al campo */
 @media (pointer: coarse) and (max-width: 899px) {
-  body:has(input:not([type='radio']):not([type='checkbox']):not([type='date']):focus, textarea:focus) .tabbar { visibility: hidden; transform: translateY(110%); }
   body:has(input:not([type='radio']):not([type='checkbox']):not([type='date']):focus, textarea:focus) main { padding-bottom: 24px; }
   /* Pie de la hoja de reserva, compacto mientras se escribe */
   .sheet:has(.sheet-body input:focus) .book-foot small { display: none; }
   .sheet:has(.sheet-body input:focus) .sheet-foot { padding-top: 8px; padding-bottom: 8px; }
 }
-html.kb-open .tabbar { visibility: hidden; transform: translateY(110%); }
 /* iPhone: la hoja ocupa solo lo que queda arriba del teclado (App.tsx mide ese alto) */
 html.kb-open .sheet-wrap { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%); }
 html.kb-open .sheet { max-height: calc(var(--vvh, 100vh) - 6px); }
@@ -80,8 +72,6 @@ html:has(.dock.show) { scroll-padding-bottom: calc(190px + var(--safe-b, 0px)); 
 /* ───────── 4 · Celular acostado: notch a los costados y barras más bajas ───────── */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
   .topbar { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-  .tabbar { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
-  .tabbar button { flex-direction: row; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 0; font-size: 14px; }
   .app:not(.v-home) main { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); padding-bottom: calc(72px + var(--safe-b, 0px)); }
   .dock { bottom: calc(52px + var(--safe-b, 0px)); padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   .sheet { max-height: 100svh; max-height: 100dvh; }

@@ -10,22 +10,10 @@ html:has(.admin .acc-list.flipping) { overflow-anchor: none; } /* el navegador n
 
 /* PR5-04 Cobro en efectivo: mientras la fila dice "Cobrado", los totales ya muestran la cuenta nueva como pendiente
  * (subrayado punteado que late y la aclaración "registrando cobro"). Al registrarse quedan firmes. */
-.admin .is-pending b, .admin .kpi.is-pending > strong {
-  text-decoration: underline dashed 2px; text-underline-offset: .22em; text-decoration-color: currentColor;
-  animation: pr5-pend .9s ease-in-out infinite alternate;
-}
-.admin .kpi .pend-tag { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .04em; opacity: .85; }
 @keyframes pr5-pend { from { opacity: 1; } to { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .admin .is-pending b, .admin .kpi.is-pending > strong { animation: none; opacity: .7; } }
 
 /* PR5-05 Barra de pestañas (celular): rótulos en la condensada mayúscula del menú de escritorio y de los botones;
  * íconos de lucide con trazo más grueso y puntas rectas. La pestaña activa, más gruesa y rellena (tinte lima). */
-@media (max-width: 899px) {
-  .app .tabbar button span { font-family: var(--display); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; line-height: 1; margin-top: 3px; }
-  .app .tabbar button svg { stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
-  .app .tabbar button[aria-current='page'] svg { stroke-width: 2.6; fill: currentColor; fill-opacity: .24; }
-  .app .tabbar button[aria-current='page'] span { font-weight: 800; }
-}
 
 /* PR5-06 Pantallas claras con carácter de transmisión (sin colores nuevos). En el celular, lo mismo que el escritorio
  * (PR4-02) en versión fina: grano negro muy sutil y franjas de césped cortado en el fondo menta, grano lima en las

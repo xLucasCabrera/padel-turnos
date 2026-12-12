@@ -110,20 +110,54 @@ export function WhoLine({ name, onChange }: { name: string | null; onChange: () 
  * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
  * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
  */
+/* MJ2-accesibilidad · Validación con mensajes claros: nombre y apellido (la inicial del apellido alcanza) y un WhatsApp
+   argentino escrito como venga (11 2345-6789, +54 9 11 2345 6789, 011 15 2345-6789…). Devuelven '' si está bien. */
+export function nameIssue(raw: string): string {
+  const w = raw.trim().split(/\s+/).filter(Boolean)
+  if (!w.length) return 'Escribí tu nombre y apellido.'
+  if (/[\d@#$%&*_=+<>{}[\]|\\/]/.test(raw)) return 'El nombre va solo con letras, como Lucía Pérez.'
+  if (w[0].replace(/[^\p{L}]/gu, '').length < 2) return 'Escribí tu nombre completo, no solo la inicial: ej. Lucía Pérez.'
+  if (w.length < 2) return 'Sumá tu apellido (alcanza con la inicial, ej. Lucía P.): así el club te ubica.'
+  return ''
+}
+export function phoneIssue(raw: string): string {
+  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área, ej. 11 2345-6789.'
+  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números, ej. 11 2345-6789.'
+  const ok = normPhone(raw)
+  // Los códigos de área argentinos empiezan con 11, 2 o 3: "15 2345 6789" es un celular sin código de área
+  if (ok && /^(11|2|3)/.test(ok)) return ''
+  let d = raw.replace(/\D/g, '')
+  if (d.startsWith('54')) d = d.slice(2)
+  if (d.startsWith('0')) d = d.slice(1)
+  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10) ) return 'Falta el código de área: ej. 11 2345-6789 (con o sin 15, con o sin +54 9).'
+  if (d.length === 10) return 'Revisá el código de área: en Argentina empieza con 11, 2 o 3 (ej. 11 2345-6789 o 351 234-5678).'
+  return d.length < 10
+    ? `Faltan números: el WhatsApp con código de área tiene 10 (escribiste ${d.length}). Ej. 11 2345-6789.`
+    : 'Sobran números: escribilo como 11 2345-6789 o +54 9 11 2345-6789.'
+}
+
+/**
+ * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado).
+ * PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
+ * MJ2-accesibilidad · Cada campo con su propio aviso (qué pasó y cómo seguir), atado al campo con aria-describedby.
+ */
 export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nameRef, phoneRef }: {
   name: string; phone: string; setName: (v: string) => void; setPhone: (v: string) => void; tried: boolean
   sub?: string; hint?: string; nameRef?: RefObject<HTMLInputElement>; phoneRef?: RefObject<HTMLInputElement>
 }) {
-  const badName = tried && !name.trim(), badPhone = tried && !normPhone(phone)
+  const nErr = tried ? nameIssue(name) : '', pErr = tried ? phoneIssue(phone) : ''
   return (
     <fieldset className="player-row me-row me-fields p10-pair">
       <legend>Tus datos {sub && <span className="muted">· {sub}</span>}</legend>
-      <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía P." maxLength={30} enterKeyHint="next"
-        aria-label="Tu nombre" aria-invalid={badName || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="name" />
+      <HouseInput label="Nombre y apellido" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía Pérez" maxLength={30} enterKeyHint="next"
+        aria-label="Tu nombre y apellido" aria-invalid={!!nErr || undefined} aria-describedby={nErr ? 'err-me-name' : undefined} autoComplete="name" />
       <HouseInput label="WhatsApp" inputRef={phoneRef} value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))}
-        placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
-        aria-label="Tu WhatsApp" aria-invalid={badPhone || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="tel" />
-      {(badName || badPhone) && <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>}
+        placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+        aria-label="Tu WhatsApp, con código de área" aria-invalid={!!pErr || undefined} aria-describedby={pErr ? 'err-me-phone' : undefined} autoComplete="tel" />
+      <div role="alert" className="mj2-errs">
+        {nErr && <em className="field-err" id="err-me-name">{nErr}</em>}
+        {pErr && <em className="field-err" id="err-me-phone">{pErr}</em>}
+      </div>
       <em className="hint">{hint ?? 'Quedan guardados en este celular para la próxima vez.'}</em>
     </fieldset>
   )
@@ -224,8 +258,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    if (!name.trim()) return nameRef.current?.focus()
-    if (!normPhone(phone)) return phoneRef.current?.focus()
+    if (nameIssue(name)) return nameRef.current?.focus()
+    if (phoneIssue(phone)) return phoneRef.current?.focus()
     saveMe({ name, phone })
     // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
     leaveStep(e.currentTarget as Element, () => {

@@ -4,20 +4,17 @@
 
 /* ── 1 · Presión: el control baja al instante y vuelve suave ───────────────────────────── */
 /* Controles que no respondían al dedo (el resaltado del navegador está apagado en toda la app) */
-.seg button, .debtor-toggle, .policy-opt, .check, .join-cta, .head-link, .brand, .team-spot, .topnav button {
+.seg button, .debtor-toggle, .policy-opt, .check, .head-link, .brand, .team-spot, .topnav button {
   transition: transform .16s var(--ease-out), opacity .16s ease, background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 .seg button:active, .policy-opt:active { transform: scale(.97); }
-.debtor-toggle:active, .check:active, .join-cta:active { transform: scale(.985); }
+.debtor-toggle:active, .check:active { transform: scale(.985); }
 .team-spot:active:not(:disabled) { transform: scale(.96); }
 .head-link:active, .brand:active { opacity: .6; }
 .topnav button:active { transform: scale(.96); }
 
 /* Bajar es inmediato (se siente que el toque entró); soltar tarda lo de siempre */
-.btn:active:not(:disabled), .icon-btn:active, .tabbar button:active, .day:active, .slot:active:not(:disabled),
-.chip:active, .time-day:active, .week-pick:active, .week-list button:active, .acc-h button:active, .group-row:active,
-.mine-item:active, .tabs button:active, .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active,
-.join-cta:active, .team-spot:active, .topnav button:active, .head-link:active, .brand:active { transition-duration: .06s; }
+.btn:active:not(:disabled), .icon-btn:active, .day:active, .slot:active:not(:disabled), .chip:active, .time-day:active, .week-pick:active, .week-list button:active, .acc-h button:active, .group-row:active, .mine-item:active, .tabs button:active, .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active, .team-spot:active, .topnav button:active, .head-link:active, .brand:active { transition-duration: .06s; }
 
 /* ── 2 · Estado "elegido": todas las capas cambian juntas (antes el borde y la raya lima saltaban) ── */
 .chip, .week-list button, .time-day, .slot, .day {
@@ -58,7 +55,6 @@
 /* ── 7 · Portada: la cancha 3D entra sola con un fundido cuando ya tiene su primer cuadro ── */
 .court3d canvas { transition: opacity .9s ease-out; }
 .court3d canvas.waiting { opacity: 0; }
-.bug-cam { will-change: opacity; }
 
 /* ── 8 · Hojas ─────────────────────────────────────────────────────────────────────────── */
 .sheet { will-change: transform; }
@@ -66,9 +62,7 @@
 
 /* ── Reducir movimiento: nada se desplaza ni escala; quedan los cambios de color y opacidad ── */
 @media (prefers-reduced-motion: reduce) {
-  .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active, .join-cta:active,
-  .team-spot:active:not(:disabled), .topnav button:active, .btn:active:not(:disabled), .icon-btn:active,
-  .tabbar button:active, .day:active, .slot:active:not(:disabled), .tabs button:active, .group-row:active, .mine-item:active {
+  .seg button:active, .policy-opt:active, .debtor-toggle:active, .check:active, .team-spot:active:not(:disabled), .topnav button:active, .btn:active:not(:disabled), .icon-btn:active, .day:active, .slot:active:not(:disabled), .tabs button:active, .group-row:active, .mine-item:active {
     transform: none; opacity: .72;
   }
   .toast, .toast.show { transform: translate(-50%, 0); }

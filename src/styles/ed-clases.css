@@ -229,3 +229,7 @@
 :root:root:root:root .app .view.classes .class-card .mj1-wait { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 /* MJ1-clases-4 · La foto del encabezado se monta sobre lo que sigue: la guía y Tus clases quedan por encima (se pueden tocar) */
 :root:root:root .app .view.classes :is(.mj1-lv, .mj1-mine) { position: relative; z-index: 3; }
+
+/* MJ2-accesibilidad-1 · Nombre del día en los chips sin transparencia: "Hoy" en días que terminaron medía 4:1 (pedimos 4,5:1) */
+:root:root:root:root:root:root body .v-clases .class-day > span, :root:root:root:root:root:root body .class-day > span { opacity: 1 !important; }
+:root:root:root:root:root:root body .class-day.is-over > span, :root:root:root:root:root:root body .class-day.p9-none > span { color: #b4b7af !important; }

@@ -60,33 +60,7 @@
  * borde blanco grueso (se veía de maqueta al lado del 3D). Ahora es la cancha negra de marcador, igual que "Cómo se paga"
  * (PR19-02): fondo noche con trama fina, filo lima, líneas de cancha en lima tenue, red blanca, casilleros que se encienden
  * en verde apagado con su filo lima y la ficha de cada jugador en línea fina. Misma animación (la mueve GSAP). */
-@media (min-width: 760px) {
-  .app.v-home .home .story .story-court {
-    background-color: var(--night) !important;
-    background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .025) 0 1px, transparent 1px 4px);
-    border: 2px solid color-mix(in oklab, var(--accent) 75%, transparent) !important;
-  }
-  .app.v-home .home .story .sq-fill { background-color: color-mix(in oklab, var(--accent) 24%, var(--night)) !important; }
-  .app.v-home .home .story .sc-line { background-color: color-mix(in oklab, var(--accent) 55%, transparent) !important; }
-  .app.v-home .home .story .sq-av {
-    background-color: var(--night) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
-  }
-}
 
 /* PR21-03 Textura de transmisión en la portada de la compu (la del celular es PR19-03). El césped se veía "limpio de
  * render" y algo fluo en el plano General. Trama de líneas muy baja (7 % de negro), viñeta suave en los bordes y pie
  * más oscuro donde apoya el zócalo EN VIVO, como el tercio inferior de la TV. Va debajo del texto, el botón y el zócalo. */
-@media (min-width: 900px) {
-  .app.v-home .hero.pr1-hero { isolation: isolate; }
-  .app.v-home .hero.pr1-hero::after {
-    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background:
-      repeating-linear-gradient(to bottom, rgba(7, 10, 6, 0) 0 2px, rgba(7, 10, 6, .07) 2px 3px),
-      radial-gradient(120% 95% at 68% 42%, rgba(7, 10, 6, 0) 55%, rgba(7, 10, 6, .38) 100%),
-      linear-gradient(to bottom, rgba(7, 10, 6, 0) calc(100% - 180px), rgba(7, 10, 6, .5) calc(100% - 30px), rgba(7, 10, 6, .7) 100%);
-  }
-}
-@media (min-width: 900px) and (prefers-contrast: more) {
-  .app.v-home .hero.pr1-hero::after { display: none; }
-}

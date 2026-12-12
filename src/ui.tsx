@@ -376,6 +376,28 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       close.current()
     }
     window.addEventListener('keydown', onKey)
+    /* MJ2-celular-1 · Con el teclado abierto, el campo enfocado queda a la vista dentro de la hoja (con su rótulo), nunca
+       detrás del pie con "Reservar" ni del teclado. Android achica la página; iPhone no (se mide el alto visible). */
+    const vv = window.visualViewport
+    let fitT = 0
+    const keepField = () => {
+      const a = document.activeElement as HTMLElement | null
+      const body = panel?.querySelector<HTMLElement>('.sheet-body')
+      if (!a || !body || !body.contains(a) || !a.matches('input:not([type=radio]):not([type=checkbox]), textarea, select')) return
+      const br = body.getBoundingClientRect()
+      const visTop = Math.max(br.top, vv ? vv.offsetTop : 0)
+      const visBot = Math.min(br.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight)
+      const fr = a.getBoundingClientRect()
+      const lab = (a.closest('.field, label') as HTMLElement | null)?.getBoundingClientRect()
+      const top = lab && fr.bottom - lab.top < visBot - visTop - 16 ? lab.top : fr.top
+      if (fr.bottom + 12 > visBot) body.scrollTop += fr.bottom + 12 - visBot
+      else if (top - 8 < visTop) body.scrollTop -= visTop - (top - 8)
+    }
+    const fitSoon = () => { clearTimeout(fitT); fitT = window.setTimeout(keepField, 60) }
+    const onFocusIn = () => { fitSoon(); window.setTimeout(keepField, 320) } // y otra vez cuando terminó de subir el teclado
+    panel?.addEventListener('focusin', onFocusIn)
+    vv?.addEventListener('resize', fitSoon)
+    window.addEventListener('resize', fitSoon)
     // PR3: "atrás" cierra esta hoja
     const closeMe = () => close.current()
     openSheets.push(closeMe)
@@ -385,6 +407,10 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       if (i >= 0) openSheets.splice(i, 1)
       syncSheetHistory()
       window.removeEventListener('keydown', onKey)
+      clearTimeout(fitT)
+      panel?.removeEventListener('focusin', onFocusIn)
+      vv?.removeEventListener('resize', fitSoon)
+      window.removeEventListener('resize', fitSoon)
       shieldTaps()
       root?.removeAttribute('inert')
       document.body.style.overflow = ''

@@ -122,10 +122,7 @@
 .admin .occupancy .chips { margin-bottom: 14px; }
 
 /* P4-06 Celdas chicas de números parejas: las dos llevan un ícono recto verde marca arriba a la derecha (Admin.tsx),
-   así "Grupos" ya no queda vacía al lado de "Turnos" (probé una base negra llena y parecía una barra de avance: se sacó) */
-.admin .kpis .kpi .kpi-ico { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid var(--brand); border-radius: 2px; color: var(--brand); }
-@media (max-width: 359px) { .admin .kpis .kpi .kpi-ico { width: 26px; height: 26px; top: 10px; right: 10px; } }
-@media (min-width: 720px) { .admin .kpis .kpi .kpi-ico { display: none; } } /* en escritorio las celdas son una fila y el ícono pisaba la etiqueta */
+   así "Grupos" ya no queda vacía al lado de "Turnos" (probé una base negra llena y parecía una barra de avance: se sacó) */ /* en escritorio las celdas son una fila y el ícono pisaba la etiqueta */
 
 /* P5-01 Etiquetas de los números chicas como las de Reservar ("HASTA 09:30", "CANCHA"): mayúscula condensada
    con aire entre letras, en vez de letra de cuerpo. Las dos pantallas leen igual sus rótulos */

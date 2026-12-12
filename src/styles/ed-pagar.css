@@ -206,3 +206,7 @@ body:has(.v-pay) { background: #000 !important; background-image: none !importan
 #root .v-pay .mj1-mine { margin: 0 0 16px !important; }
 /* MJ1-pagar-2 · La regla de la fecha (hasta cuándo, qué pasa si no se paga) se lee aunque no haya botón de pagar todo */
 #root .v-pay .turn-foot .mj1-rule:first-child { margin-top: 0 !important; }
+
+/* MJ2-accesibilidad-1 · Con letra agrandada los nombres del grupo bajan de línea en vez de cortarse con "…" */
+:root:root:root:root:root:root body .pname strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+:root:root:root:root:root:root body .pname { min-width: 0; }

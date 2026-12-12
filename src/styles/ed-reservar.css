@@ -121,3 +121,12 @@
 :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dd { margin: 0; color: #fff; font: 600 15px/1.25 var(--body); text-align: right; }
 :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dd span { display: block; color: #b4b7af; font-weight: 500; font-size: 13px; }
 :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-rule { margin: 0 0 10px; color: #b4b7af; font: 500 14px/1.4 var(--body); text-align: left; }
+
+/* MJ2-accesibilidad-1 · Días de 44 px de ancho como mínimo a 360 (antes 43): menos separación entre botones */
+:root:root:root:root:root:root .app .v-book .days { gap: 2px !important; }
+/* MJ2-accesibilidad-2 · Avisos de nombre y WhatsApp a lo ancho del par de campos, uno debajo del otro */
+:root:root:root:root:root:root body .mj2-errs { grid-column: 1 / -1; display: grid; gap: 4px; }
+:root:root:root:root:root:root body .mj2-errs:empty { display: none; }
+/* MJ2-accesibilidad-3 · Con letra agrandada (200%) los días bajan a otra fila en vez de salirse de la pantalla */
+:root:root:root:root:root:root .app .v-book .days { grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.5em), 1fr)) !important; }
+:root:root:root:root:root:root .app .v-book .seg button { min-width: 0; overflow-wrap: anywhere; }

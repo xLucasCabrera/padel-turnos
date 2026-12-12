@@ -1,6 +1,6 @@
 /* Pasadas premium: instalar (bloques PR<n>-xx) */
 /* PR3-01 (index.html + main.tsx) Instalable: manifest, íconos y metas de iPhone. Sin CSS acá. */
-/* PR3-02 (index.html) Pantalla de arranque negra con el logo: el CSS va en el <style> de index.html porque tiene
+/* PR3-02 (index.html) Pantalla de arranque negra con el logo: el CSS va en el \3c style> de index.html porque tiene
    que estar antes de que cargue el JS. */
 
 /* PR3-03 Pagar vacío: el código se escribe en un casillero de marcador (negro, letra lima en condensada, con la

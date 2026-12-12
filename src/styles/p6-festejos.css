@@ -42,9 +42,6 @@
    MIÉRCOLES) ya no se ven: en el celular parecían un renglón roto y a 1366 quedaban montadas sobre el alambrado del 3D.
    Siguen ocupando su lugar (el bloque no salta al cambiar de día) y, cuando el día nuevo es más largo, la ficha aparece
    y gira hasta su letra. Al acortarse, la letra que sobra se apaga en un instante. */
-.pr1-hero .h-board .flap-tile.gap { background: transparent !important; box-shadow: none !important; }
-.pr1-hero .h-board .flap-tile.gap::after { display: none !important; }
-.pr1-hero .h-board .flap-tile.gap b { opacity: 0; transition: opacity .18s ease-out; }
 /* (PR6-02) Sin días marcados, el lugar de los horarios es un casillero punteado con la ayuda, no un renglón suelto */
 .v-book .block > p.hint:only-of-type {
   display: grid; place-items: center; min-height: 132px; margin-top: 4px; padding: 16px; text-align: center;

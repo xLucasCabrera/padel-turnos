@@ -18,7 +18,6 @@ html.vt-run .tr-cortina { display: block; position: fixed; inset: 0; z-index: 29
 html.vt-run:not(.vt-cut) .tr-cortina i { visibility: hidden; }
 html.vt-run::view-transition-old(tr-cortina) { display: none; }
 html.vt-run .topbar { view-transition-name: tr-topbar; }
-html.vt-run .tabbar { view-transition-name: tr-tabbar; }
 /* Las dos barras quedan quietas durante la cortina: la nueva se apoya sobre la vieja, sin fundido (un fundido dejaba
    ver la página de atrás a través de la cabecera a mitad de camino). En la portada la cabecera es transparente: ahí la
    vieja, negra, la sostiene hasta que termina la cortina. */

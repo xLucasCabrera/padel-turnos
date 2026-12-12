@@ -4,7 +4,7 @@ import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtWhen, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
 import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
-import { HouseInput, MeFields, fmtPhone, typedPhone } from './Join'
+import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -138,7 +138,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
-  const valid = group.trim() && players[0].name.trim() && normPhone(players[0].phone)
+  const valid = group.trim() && !nameIssue(players[0].name) && !phoneIssue(players[0].phone)
   const courtName = COURTS.find((c) => c.id === court)!.name
 
   const confirm = () => {
@@ -210,9 +210,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
       <div className="block" data-anim>
         <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Día de la semana</h2>
-        <div className="days">
+        {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
+        <div className="days" role="group" aria-label="Día de la semana (uno solo)">
           {WEEK_ORDER.map((d) => (
-            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)}>
+            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={WEEKDAYS_LONG[d]} onClick={() => toggleDay(d)}>
               {WEEKDAYS[d]}
             </button>
           ))}
@@ -238,7 +239,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         )}
         {clash && <p className="mj1-clash" role="alert">{clash}</p>}
         {days.length > 0 && slots.every((x) => x.taken) && (
-          <p className="hint mj1-full">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Un horario por día»' : ''} u otro día.</p>
+          <p className="hint mj1-full" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Un horario por día»' : ''} u otro día.</p>
         )}
         {days.length === 0 ? (
           <p className="hint">Elegí el día que juegan todas las semanas para ver los horarios libres.</p>
@@ -419,21 +420,27 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
     const id = requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     return () => cancelAnimationFrame(id)
   }, [])
-  const ok = !!name.trim() && !!normPhone(phone)
+  // MJ2-accesibilidad · Un invitado puede ir con nombre solo, pero no con una letra; el WhatsApp con los mismos avisos
+  const nErr = tried ? (name.trim().replace(/[^\p{L}]/gu, '').length < 2 ? 'Escribí su nombre (no solo la inicial).' : '') : ''
+  const pErr = tried ? phoneIssue(phone).replace('tu WhatsApp', 'su WhatsApp') : ''
+  const ok = name.trim().replace(/[^\p{L}]/gu, '').length >= 2 && !phoneIssue(phone)
   const save = () => { setTried(true); if (ok) onSave({ name: name.trim(), phone: normPhone(phone)! }) }
   return (
     <div ref={boxRef} className="invite-editor" role="group" aria-label={`Jugador ${n}`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
       {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se ve como 11 5555 6666 */}
-      <span className="p10-inv-t">Jugador {n}</span>
+      <span className="p10-inv-t" aria-hidden>Jugador {n}</span>
       <div className="player-row p10-pair">
         <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`}
-          aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
-        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20}
-          aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="done"
+          aria-invalid={!!nErr || undefined} aria-describedby={nErr ? `err-inv-n-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
+        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20}
+          aria-label={`WhatsApp jugador ${n}`} aria-invalid={!!pErr || undefined} aria-describedby={pErr ? `err-inv-p-${n}` : undefined} autoComplete="off" enterKeyHint="done"
           onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>
-      {tried && !ok && <em className="field-err" id={`err-inv-${n}`} role="alert">Nombre y WhatsApp con código de área (10 números).</em>}
+      <div role="alert" className="mj2-errs">
+        {nErr && <em className="field-err" id={`err-inv-n-${n}`}>{nErr}</em>}
+        {pErr && <em className="field-err" id={`err-inv-p-${n}`}>{pErr}</em>}
+      </div>
       <div className="invite-actions">
         {player.name ? <button type="button" className="btn btn-link" onClick={onRemove}>Quitar</button> : <button type="button" className="btn btn-link" onClick={onCancel}>Cancelar</button>}
         <button type="button" className="btn btn-primary btn-sm" onClick={save}>Listo</button>

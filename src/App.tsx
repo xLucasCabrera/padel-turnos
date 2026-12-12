@@ -191,11 +191,17 @@ export default function App() {
   // Las confirmaciones en rojo ("¿No va…? Sí") aparecen justo debajo del dedo: un segundo toque pegado al primero no cuenta
   useEffect(() => {
     let last = 0
+    let lastBtn: Element | null = null
+    let lastBtnAt = 0
     const on = (e: MouseEvent) => {
       const now = e.timeStamp
       const quick = now - last < 500
       last = now
-      if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation() }
+      if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation(); return }
+      // MJ2-celular-2 · Doble toque en un botón principal (Reservar, Pagar, Continuar, Anotarme): cuenta uno solo
+      const btn = (e.target as HTMLElement | null)?.closest?.('.btn-primary, .btn-lg, .btn-ball') ?? null
+      if (btn && btn === lastBtn && now - lastBtnAt < 400) { e.preventDefault(); e.stopPropagation(); return }
+      lastBtn = btn; lastBtnAt = now
     }
     document.addEventListener('click', on, true)
     return () => document.removeEventListener('click', on, true)

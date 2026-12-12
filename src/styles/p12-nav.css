@@ -4,7 +4,6 @@
  * celular, y ahí no va. (App.tsx ya no la dibuja; esto la apaga por si quedó en alguna copia vieja.) Se recupera el lugar
  * que ocupaba (65 px + la zona del gesto del iPhone): el aire de abajo de cada pantalla, la barra de Continuar de Reservar,
  * el zócalo EN VIVO de la portada, el colchón de la historia y el del scroll de los campos. */
-.tabbar { display: none !important; }
 @media (max-width: 899px) {
   .app main { padding-bottom: calc(28px + var(--safe-b, 0px)); }
   .app.v-home main { padding-bottom: 0; }
@@ -15,8 +14,6 @@
   .app .dock { bottom: 0; padding-bottom: calc(10px + var(--safe-b, 0px)); }
   .app .v-book .dock { border-bottom: 0; }
   /* Portada: el zócalo EN VIVO baja a su lugar de transmisión (abajo a la izquierda) y la historia suelta el colchón */
-  .app .pr1-hero .bug { bottom: calc(24px + var(--safe-b, 0px)); }
-  .home .story { padding-bottom: calc(16px + var(--safe-b, 0px)); }
 }
 
 /* PR12-02 Cabecera del celular: "← Volver" en Reservar, Clases, Pagar y Panel (atrás del historial si venías de la app,
@@ -55,16 +52,3 @@
 /* PR12-03 Clases desde la portada: acción secundaria debajo de "Reservar turno fijo" (al lado en la compu). Sin caja ni
  * relleno, para que el botón lima siga siendo el único botón: texto blanco en condensada con un filete lima debajo y el
  * ícono de birrete. 44 px de alto para el dedo; entra con el botón (misma animación de .h-cta). */
-.pr1-hero .h-cta { align-items: center; row-gap: 4px; column-gap: 22px; }
-.pr1-hero .p12-clases {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; color: #fff; text-decoration: none;
-  font-family: var(--display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; line-height: 1;
-  border-radius: 2px; transition: opacity .2s; text-shadow: 0 1px 10px rgba(7,10,6,.85);
-}
-.pr1-hero .p12-clases span { padding: 4px 0 5px; border-bottom: 2px solid var(--accent); }
-.pr1-hero .p12-clases svg { color: var(--accent); flex: none; }
-.pr1-hero .p12-clases svg:last-child { transition: transform .18s var(--ease-out, ease-out); }
-.pr1-hero .p12-clases:active { opacity: .6; transition-duration: .06s; }
-.pr1-hero .p12-clases:active svg:last-child { transform: translateX(4px); transition-duration: .06s; }
-@media (hover: hover) and (pointer: fine) { .pr1-hero .p12-clases:hover svg:last-child { transform: translateX(3px); } }
-@media (prefers-reduced-motion: reduce) { .pr1-hero .p12-clases svg:last-child { transition: none; transform: none !important; } }

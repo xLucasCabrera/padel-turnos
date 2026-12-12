@@ -11,7 +11,7 @@ import {
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
-import { MeFields, loadMe, saveMe } from './Join'
+import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
 
 const LEVEL_TEXT: Record<Level, string> = {
   Iniciación: 'Para arrancar: golpes básicos y reglas.',
@@ -155,6 +155,8 @@ export default function Classes() {
       {/* ED-F3 · Franja de la red: corte entre el selector y la lista de clases */}
       <div className="ed-red" aria-hidden><img src={fotoRed} alt="" width={900} height={305} decoding="async" loading="lazy" /></div>
 
+      {/* MJ2-accesibilidad · Título (oculto a la vista) entre "Clases" y cada profe, y el cambio de día se anuncia */}
+      <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : ` · ${level}`}: {list.length === 0 ? 'ninguna' : list.length}</h2>
       {list.length === 0 && <p className="card occ-empty" data-anim>No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro día{level === 'Todas' ? '' : ' o con otro nivel'}.</p>}
 
       <ul className="class-list">
@@ -235,7 +237,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const [paid, setPaid] = useState(false)
   const [was, setWas] = useState(0) // PR2: cuántos había antes de anotarme, para el marcador
   const [askLeave, setAskLeave] = useState(false)
-  const okName = !!name.trim(), okPhone = !!normPhone(phone)
+  const okName = !nameIssue(name), okPhone = !phoneIssue(phone) // MJ2-accesibilidad · mismas reglas que muestra MeFields
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
