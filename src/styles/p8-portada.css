@@ -1,0 +1,165 @@
+/* Pasada 8: portada (bloques PR8-xx) */
+
+/* PR8-01 · Escritorio: el texto vive en su columna y la cancha 3D en la suya.
+   La columna mide un tercio de la pantalla (400-520 px) y el letrero se calcula desde ese ancho (PR1-05, cqi):
+   MIÉRCOLES (9 fichas) entra siempre adentro. El velo es casi negro hasta el borde de la columna y se abre después,
+   así el letrero, el texto y el botón no quedan encima del alambrado ni de los jugadores en ningún corte.
+   --hp es el margen de la portada (el mismo de la barra de arriba) y --hc el ancho de la columna. */
+@media (min-width: 900px) {
+  .app.v-home .hero.pr1-hero {
+    --hp: max(24px, calc(50vw - 580px));
+    --hc: clamp(380px, 34vw, 520px);
+    grid-template-columns: minmax(0, var(--hc));
+  }
+  .app.v-home .hero.pr1-hero .hero-veil {
+    background:
+      linear-gradient(90deg,
+        color-mix(in srgb, var(--night) 96%, transparent) 0,
+        color-mix(in srgb, var(--night) 90%, transparent) calc(var(--hp) + var(--hc) - 24px),
+        color-mix(in srgb, var(--night) 58%, transparent) calc(var(--hp) + var(--hc) + 72px),
+        transparent calc(var(--hp) + var(--hc) + 26vw)) !important;
+  }
+  /* Jerarquía: el letrero manda; la bajada y "Libre para turno fijo" acompañan con aire parejo */
+  .app.v-home .pr1-hero .h-kicker { font-size: clamp(30px, 2.5vw, 44px); margin-bottom: 14px; }
+  .app.v-home .pr1-hero .h-board-at { font-size: clamp(24px, 2vw, 34px); }
+  .app.v-home .pr1-hero .h-free { margin-top: 18px; }
+  .app.v-home .pr1-hero .h-sub { max-width: min(36ch, 100%); margin: 14px 0 28px; }
+}
+@media (min-width: 1600px) {
+  .app.v-home .hero.pr1-hero { --hp: var(--dw-pad); }
+}
+
+/* PR8-02 · Zócalo EN VIVO y franja de cámara como grafismo de TV: los tres tramos con el mismo alto y pegados,
+   una sola sombra, "CÁM 2" en lima con su filete y el nombre del plano en blanco. Abajo, una regla lima que se
+   llena durante el plano y vuelve a cero en cada corte (Home.tsx la reinicia con key). Con menos movimiento no está. */
+.pr1-hero .bug { height: 32px; box-shadow: 0 10px 28px rgba(0,0,0,.45); letter-spacing: .05em; }
+.pr1-hero .bug > span { box-shadow: none; padding-top: 0; padding-bottom: 0; }
+.pr1-hero .bug-live { gap: 7px; }
+.pr1-hero .bug-live i { border-radius: 0; width: 7px; height: 7px; }
+.pr1-hero .bug-cam {
+  position: relative; display: flex !important; align-items: center; gap: 10px; min-width: 0; overflow: hidden;
+  background: color-mix(in srgb, var(--night) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.pr1-hero .bug-cam-n { flex: none; color: var(--ball); font-weight: 800; padding-right: 10px; border-right: 1px solid rgba(255,255,255,.18); line-height: 1; }
+.pr1-hero .bug-cam-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.pr1-hero .bug-cam-run {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ball);
+  transform: scaleX(0); transform-origin: 0 50%; animation: pr8-run 5s linear forwards;
+}
+@keyframes pr8-run { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .pr1-hero .bug-cam-run { display: none; } }
+@media (min-width: 900px) {
+  .pr1-hero .bug { height: 38px; font-size: 16px; }
+  .pr1-hero .bug > span { padding-left: 14px; padding-right: 14px; }
+  .pr1-hero .bug-cam { padding-right: 18px !important; }
+}
+@media (max-width: 420px) {
+  .pr1-hero .bug { height: 30px; }
+  .pr1-hero .bug-cam { gap: 8px; line-height: 1.2; }
+  .pr1-hero .bug-cam-n { padding-right: 8px; }
+}
+
+/* PR8-03 · La cortina del corte es una cortinilla de transmisión: bordes netos (filo lima, franja verde marca y un
+   hilo lima detrás) en vez de un degradé borroso. Va con la imagen, debajo del velo, del texto y del zócalo, que
+   quedan quietos como la gráfica de la tele: solo se corta la imagen y junto al texto pasa oscurecida. */
+.pr1-hero .cut-wipe {
+  z-index: 0; opacity: 1;
+  background: linear-gradient(90deg,
+    transparent 0 4%,
+    var(--ball) 4% 6%,
+    transparent 6% 10%,
+    color-mix(in srgb, var(--brand) 92%, transparent) 10% 84%,
+    var(--ball) 84% 90%,
+    transparent 90%);
+}
+
+/* PR8-04 · Historia "Un turno / Cuatro jugadores / Pagaron los cuatro".
+   (a) En cada cuarto, la letra, el nombre y "Pagó" van entre la línea de saque y la red (antes la línea les pasaba por el medio).
+   (b) El contador es un zócalo: ficha negra con el número en lima, como el marcador del resto de la app.
+   (c) Escritorio: texto grande a la izquierda y la cancha a la derecha, en lugar de una cancha chica en el centro
+       con 500 px vacíos a cada lado. Mismo alto (la historia sigue fijada al 100 % de la pantalla). */
+.home .story .story-court { border-radius: 3px; }
+.home .story .sq { justify-content: center; padding: 60% 0 0; }
+.home .story .sq-2, .home .story .sq-3 { justify-content: center; padding: 0 0 60%; }
+.home .story .story-counter { justify-self: center; display: inline-flex; align-items: center; gap: 10px; margin-top: 4px;
+  padding: 6px 16px 6px 6px; background: var(--night); border-top: 3px solid var(--ball); box-shadow: 0 10px 28px rgba(0,0,0,.45); font-size: 22px; letter-spacing: .04em; }
+.home .story .story-count { display: inline-grid; place-items: center; min-width: 1.15em; height: 1.15em; background: var(--night-2); color: var(--ball); font-size: 1.7em; line-height: 1; font-variant-numeric: tabular-nums; }
+/* Celulares bajos o angostos (360x640, 320x640): la frase entra en 2 renglones (antes "PARTE." quedaba tapada por la cancha
+   a 320) y los cuartos usan fichas más chicas para no pisar las líneas */
+@media (max-width: 899px) and (max-height: 700px) {
+  .home .story .sq { padding-top: 44%; gap: 2px; }
+  .home .story .sq-2, .home .story .sq-3 { padding: 0 0 44%; }
+  .home .story .sq-av { width: 32px; height: 32px; font-size: 17px; }
+  .home .story .sq strong { font-size: 17px; }
+  .home .story .sq-pay { font-size: 12px; padding: 1px 6px; }
+  .home .story .story-counter { font-size: 18px; }
+}
+@media (max-width: 374px) { .home .story .story-text { font-size: 8vw; } }
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .home .story {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr 1fr; column-gap: 64px;
+    padding: 96px var(--dw-pad, 48px) 48px;
+    background: radial-gradient(46% 60% at 76% 56%, var(--brand-deep), var(--night) 78%, var(--night) 100%);
+  }
+  /* El texto y el contador forman un bloque centrado en alto, a la izquierda; la cancha ocupa el alto a la derecha */
+  .home .story .story-text { grid-column: 1; grid-row: 1; align-self: end; height: 2.1em; text-align: left; font-size: clamp(56px, 5.4vw, 88px); line-height: .98; }
+  .home .story .story-stage { grid-column: 2; grid-row: 1 / span 2; height: 100%; }
+  .home .story .story-court { height: min(100%, 620px); max-width: none; }
+  .home .story .story-counter { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; margin-top: 36px; }
+}
+
+/* PR8-05 · "Cómo funciona" con la regla de los zócalos: cada paso lleva una pestaña lima arriba a la izquierda
+   y el número en verde claro con contorno (antes verde marca sobre negro, casi apagado). Los títulos no se parten
+   en escritorio por 1 palabra. */
+.home .steps .step { position: relative; }
+.home .steps .step::before { content: ''; position: absolute; left: 0; top: -1px; width: 36px; height: 3px; background: var(--ball); }
+.home .steps .step + .step::before { left: 0; }
+.home .steps .step-n { color: transparent !important; -webkit-text-stroke: 2px var(--ball); font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) {
+  .home .steps .step + .step::before { left: 24px; }
+  .home .steps .step h3 { font-size: clamp(24px, 1.9vw, 30px); line-height: 1.05; margin-bottom: 10px; }
+}
+
+/* PR8-06 · Cierre como placa final de transmisión: la cancha vista desde arriba dibujada con filetes verdes
+   detrás del logo y del cartel, con la luz de los focos. Logo más chico en escritorio para que mande el cartel.
+   No cambia el alto: todo va de fondo. */
+.home .finale { position: relative; isolation: isolate; overflow: hidden; }
+.home .finale::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(860px, 150vw); aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%); pointer-events: none;
+  --l: color-mix(in srgb, var(--brand) 34%, transparent);
+  border: 2px solid var(--l);
+  background:
+    linear-gradient(color-mix(in srgb, var(--brand) 50%, transparent), color-mix(in srgb, var(--brand) 50%, transparent)) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--l), var(--l)) 21% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--l), var(--l)) 79% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 50% / 58% 2px no-repeat;
+  /* La cancha se apaga hacia abajo: no cruza "En el club también hay…" */
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, transparent 88%);
+  mask-image: linear-gradient(180deg, #000 0, #000 58%, transparent 88%);
+}
+.home .finale::after {
+  content: ''; position: absolute; z-index: -2; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 72%);
+}
+@media (min-width: 900px) {
+  .home .finale .finale-logo { width: 260px; }
+  .home .finale .finale-board .flap-sm.accent { font-size: 60px; }
+}
+@media (max-width: 899px) {
+  .home .finale::before { --l: color-mix(in srgb, var(--brand) 24%, transparent); width: min(150vw, 640px); transform: translate(-50%, -50%) rotate(90deg);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 55%, transparent 85%); mask-image: linear-gradient(90deg, #000 0, #000 55%, transparent 85%); }
+}
+
+/* PR8-07 · Celular: el velo de arriba tapa un poco más detrás del texto y del botón (asomaban focos y la chapa de un
+   jugador entre las líneas) y se abre enseguida debajo del botón: la cancha sigue a la vista en la mitad de abajo. */
+@media (max-width: 899px) {
+  .app.v-home .hero.pr1-hero .hero-veil {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--night) 94%, transparent) 0%,
+      color-mix(in srgb, var(--night) 84%, transparent) 46%,
+      color-mix(in srgb, var(--night) 45%, transparent) 60%,
+      transparent 76%) !important;
+  }
+}

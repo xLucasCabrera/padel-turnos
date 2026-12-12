@@ -105,8 +105,9 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         scrollTrigger: { trigger: '.story', start: 'top top', end: '+=120%', scrub: 0.4, pin: true, anticipatePin: 1 },
         defaults: { ease: 'none' },
       })
+      // PR8-04 · "Un turno. Una cancha." ya está escrito cuando la historia entra a la pantalla (antes arrancaba invisible y
+      // al bajar desde la portada se veía una franja negra vacía de ~350 px hasta que el scroll la encendía)
       st.fromTo('.story-court', { rotateX: 55, rotateZ: -30, scale: 0.75 }, { rotateX: 0, rotateZ: 0, scale: 1, duration: 1 })
-        .fromTo('.story-line-1', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5 }, 0)
         .to('.story-line-1', { opacity: 0, y: -40, duration: 0.4 }, 1.1)
         .fromTo('.story-line-2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4 }, 1.3)
       const counter = { n: 0 }
@@ -172,7 +173,13 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
           <span className="bug-live"><i /> En vivo</span>
           {/* PR1-04 · El sello muestra la misma cancha que el marcador */}
           <span className="bug-court">{slot.court || 'Cancha 1'}</span>
-          <span className="bug-cam">{shot}</span>
+          {/* PR8-02 · Franja de cámara como grafismo de TV: número de cámara en su ficha, nombre del plano y una regla
+              lima que se llena durante el plano (key: vuelve a empezar en cada corte) */}
+          <span className="bug-cam">
+            <b className="bug-cam-n">{shot.split(' · ')[0].replace('Cámara', 'Cám')}</b>
+            <span className="bug-cam-name">{shot.split(' · ')[1] ?? ''}</span>
+            <i key={shot} className="bug-cam-run" />
+          </span>
         </div>
       </section>
 

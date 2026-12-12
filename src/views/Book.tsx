@@ -220,6 +220,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
       <div className={`dock ${ready ? 'show' : ''}`}>
         <div>
+          {/* PR8-02 Ticket de escritorio en espera: el texto ahora está en la página (antes era content del CSS y el lector
+            * de pantalla no lo leía). En el celular el dock está oculto sin horario y este texto no se muestra (p8-escritorio.css). */}
+          {!ready && <p className="dock-wait">Elegí días y horario para ver tu turno</p>}
           <strong>{dockTitle}</strong>
           {/* PR6-03 · A 360 "TODAS LAS SEMANAS" no entraba al lado de Continuar: en angosto dice "SEMANAL" */}
           <small>{courtName} · <span className="pr6-long">todas las semanas</span><span className="pr6-short">semanal</span></small>

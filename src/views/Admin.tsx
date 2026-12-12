@@ -59,6 +59,41 @@ export default function Admin() {
     }
     setOpen2(t)
   }
+  /* PR8-01 Índice pegajoso (escritorio, con alguna sección abierta). Cada tarjeta cerrada ocupa toda la altura de la lista
+   * en la columna derecha, corrida hacia abajo lo que miden las de arriba (--pin-y), y queda pegada bajo la barra mientras
+   * la sección abierta sigue. Así el índice acompaña el scroll y no queda fondo vacío al lado de Movimientos o la Agenda.
+   * Cada tarjeta sigue siendo hija directa de la lista, así que el viaje Flip no cambia. Solo se miden alturas: corre antes
+   * que el Flip (mismo commit), para que el Flip ya vea el lugar final. Si el índice no entra en la pantalla, no se pega. */
+  const pinIndex = useRef(() => {})
+  const stopFollow = useRef<(() => void) | null>(null)
+  pinIndex.current = () => {
+    const el = list.current
+    if (!el || el.classList.contains('flipping')) return
+    const cards = [...el.querySelectorAll<HTMLElement>(':scope > .acc')]
+    const closed = cards.filter((c) => !c.classList.contains('open'))
+    const unpin = () => { el.classList.remove('pr8-pin'); cards.forEach((c) => { c.style.removeProperty('--pin-y'); c.style.removeProperty('--pin-b') }) }
+    if (!matchMedia(DESK).matches || closed.length === cards.length || !closed.length) return unpin()
+    const GAP = 10
+    const hs = closed.map((c) => c.offsetHeight)
+    const total = hs.reduce((n, h) => n + h, 0) + GAP * (hs.length - 1)
+    const top = topGap()
+    if (top + total + 16 > innerHeight) return unpin()
+    el.style.setProperty('--pin-top', `${top}px`)
+    let y = 0
+    closed.forEach((c, i) => { c.style.setProperty('--pin-y', `${y}px`); c.style.setProperty('--pin-b', `${total - y - hs[i]}px`); y += hs[i] + GAP })
+    cards.forEach((c) => { if (c.classList.contains('open')) { c.style.removeProperty('--pin-y'); c.style.removeProperty('--pin-b') } })
+    el.classList.add('pr8-pin')
+  }
+  useLayoutEffect(() => { pinIndex.current() })
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const run = () => pinIndex.current()
+    const ro = new ResizeObserver(run)
+    el.querySelectorAll(':scope > .acc').forEach((c) => ro.observe(c))
+    addEventListener('resize', run)
+    return () => { ro.disconnect(); removeEventListener('resize', run) }
+  }, [])
   useLayoutEffect(() => {
     const f = flip.current, el = list.current
     flip.current = null
@@ -73,12 +108,22 @@ export default function Admin() {
     const w = f.opening ? body?.offsetWidth ?? 0 : f.w
     // PR6-01 Dónde queda la cabecera de la tarjeta abierta (posición final, antes de que viaje)
     const goal = f.opening && card ? card.getBoundingClientRect().top + scrollY - topGap() : null
+    /* PR8-01 Mientras viajan van "sueltas" y se mueven con la página; las que terminan en el índice pegado tienen que
+     * seguir a la pantalla, no a la página (si no, al acompañar la tarjeta que se abre se iban de la vista un instante).
+     * Se corren lo que se movió la página, con translate (el Flip usa transform: no se pisan). */
+    const pinned = el.classList.contains('pr8-pin') ? [...el.querySelectorAll<HTMLElement>(':scope > .acc:not(.open)')] : []
+    const y0 = scrollY
+    const follow = () => { const d = scrollY - y0; pinned.forEach((c) => { c.style.translate = d ? `0 ${d}px` : '' }) }
+    const unfollow = () => { gsap.ticker.remove(follow); pinned.forEach((c) => { c.style.translate = '' }) }
+    if (pinned.length) { gsap.ticker.add(follow); stopFollow.current = unfollow }
     const tl = Flip.from(f.state, {
       targets: el.querySelectorAll(':scope > .acc'), absolute: true, scale: false, duration: 0.46, ease: 'power2.inOut',
       onComplete: () => {
+        unfollow(); stopFollow.current = null
         gsap.set(el, { clearProps: 'minHeight' }); el.classList.remove('flipping')
         card?.classList.remove('pr6-front', 'pr6-closing')
         if (body) gsap.set(body, { clearProps: 'width,opacity' })
+        pinIndex.current() // PR8-01 por si algo cambió de alto durante el viaje
       },
     })
     if (card && body) {
@@ -94,7 +139,7 @@ export default function Admin() {
       if (top < topGap() || top > innerHeight * 0.6) scrollPageTo(goal, 0.5)
     }
   }, [openSet])
-  useEffect(() => () => { flipTl.current?.kill(); stopScroll() }, [])
+  useEffect(() => () => { flipTl.current?.kill(); stopFollow.current?.(); stopScroll() }, [])
   const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
   // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos

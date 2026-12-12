@@ -1,0 +1,54 @@
+/* Pasada 8: escritorio (bloques PR8-xx)
+ * Todo vive dentro de @media (min-width: 900px), salvo una línea de PR8-02 que esconde en el celular un texto nuevo
+ * (en el celular ese texto no existía; así nada cambia por debajo de 900 px). */
+
+/* PR8-01 Panel: el índice de la derecha acompaña el scroll. Con una sección larga abierta (Movimientos, Agenda), las
+ * cerradas quedaban arriba y debajo había un fondo vacío de 1000-2500 px. Ahora cada tarjeta cerrada ocupa toda la altura
+ * de la lista y queda pegada debajo de la barra, una abajo de la otra (Admin.tsx mide las alturas: --pin-y, --pin-b).
+ * El margen de abajo hace que el índice entero se despegue junto al final de la lista, sin encimarse. */
+@media (min-width: 900px) {
+  .app .admin .acc-list.pr8-pin:has(> .acc.open) > .acc:not(.open) {
+    grid-row: 1 / span 60; align-self: start; position: sticky;
+    top: calc(var(--pin-top, 12px) + var(--pin-y, 0px));
+    margin: var(--pin-y, 0px) 0 var(--pin-b, 10px) !important; /* styles.css pone margin: 0 !important en .acc */
+  }
+}
+
+/* PR8-03 Durante el viaje Flip la lista guarda su alto anterior (min-height) para que la página no salte. Con todo cerrado
+ * la grilla estiraba sus filas para llenar ese alto, así que el Flip medía "Quién debe" y las demás con cientos de px de
+ * alto y viajaban como cajas blancas vacías (se veía al cerrar Movimientos o la Agenda desde abajo). Ahora las filas
+ * miden lo suyo también durante el viaje, y cada tarjeta viaja con el tamaño que va a tener. */
+@media (min-width: 900px) {
+  .app .admin .acc-list.flipping { align-content: start; align-items: start; }
+}
+
+/* PR8-02 Ticket de Reservar en espera: "Elegí días y horario para ver tu turno" ahora es texto de la página (Book.tsx,
+ * .dock-wait) y no content del CSS, así lo lee el lector de pantalla. Mismo aspecto que antes (PR4-03): arriba de
+ * "Cancha 1 · todas las semanas" (la caja va en column-reverse, por eso el order). En el celular el dock sin horario está
+ * oculto; el texto no existía y sigue sin mostrarse. */
+@media (max-width: 899px) { .v-book .dock .dock-wait { display: none; } }
+@media (min-width: 900px) {
+  .app .v-book > .dock:not(.show) > div::after { content: none; }
+  .app .v-book > .dock .dock-wait {
+    order: 2; margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.05;
+    text-transform: uppercase; color: rgba(255,255,255,.82); text-wrap: balance;
+  }
+}
+
+/* PR8-04 Ajustes, en la compu ancha: el formulario en dos columnas. Antes cada campo iba a lo ancho de la columna
+ * (780-850 px para escribir "$ 60.000") y las dos reglas, una debajo de la otra. Ahora: los dos precios lado a lado, las
+ * dos reglas lado a lado (se comparan de un vistazo), el plazo junto a la nota de cuándo rigen los cambios y el botón de
+ * reiniciar abajo. Desde 1200 px; más angosto queda como estaba. */
+@media (min-width: 1200px) {
+  .app .admin .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 22px; align-items: start; }
+  .app .admin .settings > * { min-width: 0; margin: 0; }
+  .app .admin .settings > .policy, .app .admin .settings > .settings-reset { grid-column: 1 / -1; }
+  .app .admin .settings > .policy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .app .admin .settings > .note { align-self: stretch; align-items: flex-start; }
+}
+
+/* PR8-05 Ticket de Reservar: su filete lima arrancaba 4 px más arriba que el título "Cancha" de la izquierda (276 vs 280 a
+ * 1366). Ahora el borde de arriba del ticket y el del primer título van en la misma línea. */
+@media (min-width: 900px) {
+  .app .v-book > .dock { margin-top: 4px; }
+}
