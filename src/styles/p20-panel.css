@@ -1,0 +1,85 @@
+/* Pasada 20: panel (bloques PR20-xx) */
+/* Todo esto es solo para la compu (min-width 760). El celular queda igual. */
+@media (min-width: 760px) {
+
+  /* PR20-01 Panel, "Caja del día" abierta · era la parte más "plantilla de administración": un selector de día en caja
+     blanca con borde gris, la carga de efectivo en otra caja blanca, "Cerrar caja" como bloque gris de formulario y cada
+     cobro con su ícono metido en una cajita con borde. Ahora:
+     - El día es un zócalo bajo de marcador: fondo negro, fecha condensada en blanco y flechas en lima, pegado al tablero.
+     - La carga de efectivo deja la caja: rótulo de línea fina con regla lima a la izquierda, sin fondo.
+     - "Cerrar caja" apagado es el botón plano de la casa apagado (como PR18-05), no un gris de formulario.
+     - "Cobros del día": el ícono va suelto (verde marca para Mercado Pago, negro para efectivo), el monto en número
+       parejo y la lista sin marco: filas con juntas finas, como la planilla de "Quién debe". */
+  .app .acc.open .cash .week-nav {
+    background: var(--night) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    min-height: 52px; margin-bottom: 0;
+  }
+  .app .acc.open .cash .week-nav strong { color: #fff !important; letter-spacing: .08em; }
+  .app .acc.open .cash .week-nav .icon-btn { color: var(--accent) !important; background: transparent !important; border: 0 !important; }
+  .app .acc.open .cash .week-nav .icon-btn:disabled { color: rgba(255,255,255,.28) !important; }
+  .app .acc.open .cash .week-nav .icon-btn:not(:disabled):hover { background: rgba(255,255,255,.06) !important; }
+  .app .acc.open .cash .week-nav .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .app .acc.open .cash .cash-totals { margin-top: 0 !important; border-top: 1px solid rgba(255,255,255,.1); }
+
+  .app .acc.open .cash .cash-close.card {
+    background: transparent !important; border: 0 !important; border-left: 3px solid var(--accent) !important;
+    border-radius: 0 !important; box-shadow: none !important; padding: 4px 0 4px 18px !important; margin-top: 22px;
+  }
+  .app .acc.open .cash .cash-close .btn-primary:disabled {
+    background: color-mix(in oklab, var(--night) 9%, white) !important; color: color-mix(in oklab, var(--night) 55%, white) !important;
+    border: 0 !important; box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--night) 18%, white) !important; opacity: 1 !important;
+  }
+
+  .app .acc.open .cash .cash-h { margin-top: 28px; padding-bottom: 8px; border-bottom: 2px solid var(--night); letter-spacing: .1em; }
+  .app .acc.open .cash .cash-list.card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .app .acc.open .cash .cash-list .move { border-color: color-mix(in oklab, var(--night) 10%, white) !important; }
+  .app .acc.open .cash .cash-list .move:hover { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+  .app .acc.open .cash .cash-list .move-icon {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--brand) !important;
+  }
+  .app .acc.open .cash .cash-list .move.k-efectivo .move-icon { color: var(--night) !important; }
+  .app .acc.open .cash .cash-list .move-amount { font-variant-numeric: tabular-nums; }
+
+  /* PR20-02 Hojas de pago y de clase en la compu · se veían como un diálogo genérico: caja clara chata, sombra suave,
+     "Pagar con Mercado Pago" / "Anotarme y pagar" en verde oscuro (otro botón que el del resto de la app) y "pagar en el
+     club" como caja blanca de borde gris. Ahora la hoja es una pieza de transmisión:
+     - Marco negro de 1 px y un zócalo lima de 4 px abajo, sombra dura y corta (no difusa) y fondo con la oscuridad un
+       poco más baja para que la hoja recorte.
+     - El título es más grande y condensado; la cruz de cerrar, cuadrada y lima al pasar el mouse.
+     - La acción principal es el lima plano de la casa con barra verde marca (como Reservar, Continuar y Anotarme en el
+       celular, PR15-03). La secundaria, rótulo de línea fina negra. Mismo texto, mismo flujo. */
+  body:has(:is(.classes, .v-pay)) .sheet-wrap .sheet {
+    border: 1px solid var(--night) !important; border-radius: 2px !important;
+    box-shadow: 0 4px 0 var(--accent), 0 28px 60px -20px rgba(0,0,0,.65) !important;
+  }
+  body:has(:is(.classes, .v-pay)) .sheet-wrap .sheet-bg { background: color-mix(in oklab, var(--night) 72%, transparent) !important; }
+  body:has(:is(.classes, .v-pay)) .sheet .sheet-head h2,
+  body:has(:is(.classes, .v-pay)) .sheet .sheet-head [id] { font-size: 26px; letter-spacing: .03em; }
+  body:has(:is(.classes, .v-pay)) .sheet .sheet-close { border-radius: 2px !important; }
+  body:has(:is(.classes, .v-pay)) .sheet .sheet-close:hover { background: var(--accent) !important; color: var(--night) !important; }
+  body:has(:is(.classes, .v-pay)) .sheet .btn-primary:not(:disabled),
+  body:has(:is(.classes, .v-pay)) .sheet .btn-mp:not(:disabled) {
+    background: var(--accent) !important; color: var(--night) !important; border-color: var(--accent) !important; border-radius: 2px !important;
+    box-shadow: inset 0 -3px 0 var(--brand) !important; letter-spacing: .06em;
+  }
+  body:has(:is(.classes, .v-pay)) .sheet :is(.btn-primary, .btn-mp):not(:disabled):hover { background: color-mix(in oklab, var(--accent) 88%, white) !important; }
+  body:has(:is(.classes, .v-pay)) .sheet :is(.btn-primary, .btn-mp):focus-visible { outline: 2px solid var(--night); outline-offset: 3px; }
+  body:has(:is(.classes, .v-pay)) .sheet .btn-ghost-dark {
+    background: transparent !important; border: 1px solid var(--night) !important; border-radius: 2px !important; box-shadow: none !important;
+    color: var(--night) !important; letter-spacing: .06em;
+  }
+  body:has(:is(.classes, .v-pay)) .sheet .btn-ghost-dark:hover { background: var(--night) !important; color: var(--accent) !important; }
+
+  /* PR20-03 Reservar en la compu, sin días marcados · el "Continuar" apagado era una caja de guiones (parecía maqueta) y
+     el ticket terminaba en una línea de guiones. Ahora "Continuar" es el botón plano de la casa apagado sobre negro: lleno
+     en negro apenas más claro, letra baja, sin borde, con su barra de abajo; la flecha, ficha apagada. La junta del ticket
+     es un filete fino. Cuando hay horario vuelve el lima de siempre (no se toca). (Probé dibujar una cancha vacía en la
+     nota "Marcá al menos un día" para llenar el hueco: parecía una tabla vacía y repetía las canchas de adorno de abajo
+     a 1920. La saqué.) */
+  .app .v-book > .dock > div { border-bottom: 1px solid rgba(255,255,255,.12) !important; }
+  .app .v-book > .dock:not(.show) .btn {
+    background: rgba(255,255,255,.07) !important; color: rgba(255,255,255,.5) !important; border: 0 !important;
+    box-shadow: inset 0 -3px 0 rgba(255,255,255,.12) !important; opacity: 1 !important;
+  }
+  .app .v-book > .dock:not(.show) .dock-go { background: rgba(255,255,255,.06) !important; color: rgba(255,255,255,.4) !important; }
+}
