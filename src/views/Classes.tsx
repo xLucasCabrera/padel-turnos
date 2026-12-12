@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import fotoProfe from '../assets/clases-profe.webp'
 import fotoIni from '../assets/clases-iniciacion.webp'
+import fotoAva from '../assets/clases-avanzado.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
@@ -92,7 +93,7 @@ export default function Classes() {
         <h1 className="view-title">Clases</h1>
         <p className="muted">Clases de 1 hora con profe, de a 4 por cancha. Elegí el día, anotate y pagá tu lugar: {money(price)} la clase.</p>
         {/* ED-F1 · Foto de la sección (Midjourney, b/n). Con Iniciación elegida, la de una alumna empezando */}
-        <div className="ed-head-foto" aria-hidden><img key={level === 'Iniciación' ? 'ini' : 'profe'} src={level === 'Iniciación' ? fotoIni : fotoProfe} alt="" width={780} height={975} decoding="async" /></div>
+        <div className="ed-head-foto" aria-hidden><img key={level} src={level === 'Iniciación' ? fotoIni : level === 'Avanzado' ? fotoAva : fotoProfe} alt="" width={780} height={975} decoding="async" /></div>
       </header>
 
       <div ref={levelsRef} className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>
