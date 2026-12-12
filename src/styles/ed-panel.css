@@ -1,1 +1,191 @@
-/* ═════════ PANEL · EDITORIAL NOCHE (bloques ED-pa-n) ═════════ */
+/* ═════════ PANEL · EDITORIAL NOCHE (bloques ED-pn-n) ═════════
+   Sala de control: negro, superficies #141614, lima solo para lo elegido/cobrado, rojo solo para deuda.
+   Las hojas viejas usan :root:root .admin con !important; acá se pisa con más peso (html:root #root .view.admin). */
+
+/* ED-pn-1 · Fondo y cabecera del Panel: negro liso, sin rayas ni textura */
+html:root #root .view.admin { background: #000 !important; color: #fff; }
+html:root #root .view.admin .admin-bar {
+  background: #000 !important; background-image: none !important; box-shadow: none !important;
+  border-bottom: 1px solid #2a2d29 !important; border-left: 0 !important;
+}
+html:root #root .view.admin .admin-bar::before, html:root #root .view.admin .admin-bar::after,
+html:root #root .view.admin .kpis::before, html:root #root .view.admin .kpis::after,
+html:root #root .view.admin .acc::before, html:root #root .view.admin .acc::after { background: none !important; box-shadow: none !important; opacity: 0 !important; }
+html:root #root .view.admin .view-title { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; text-shadow: none !important; }
+html:root #root .view.admin .admin-bar :is(small, p, span):not(.sr-only) { color: #b4b7af !important; }
+html:root #root .view.admin .week-nav { background: #141614 !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; }
+html:root #root .view.admin .week-nav button { background: transparent !important; color: #fff !important; box-shadow: none !important; min-height: 44px; }
+html:root #root .view.admin .week-nav svg { color: var(--accent) !important; }
+
+/* ED-pn-2 · Todo sin degradados, brillos ni sombras dentro del Panel */
+html:root #root .view.admin *, html:root #root .view.admin *::before, html:root #root .view.admin *::after { text-shadow: none !important; }
+html:root #root .view.admin :is(.kpis, .kpi, .acc, .acc-h, .acc-body, .card, .chip, .btn, .icon-btn, .policy-opt, .search, select, input, .money-input, .note, .move-icon, .cash-totals, .moves-sum, .occ-sum, .heat, .debtors li, .agenda-item) {
+  background-image: none !important; box-shadow: none !important; border-radius: 2px !important;
+}
+html:root #root .view.admin select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238bd61f' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; padding-right: 36px !important; appearance: none; }
+
+/* ED-pn-3 · KPIs: números en Anton; cobrado blanco con barra lima, deuda en rojo */
+html:root #root .view.admin .kpis { background: #141614 !important; border: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .kpi { background: #141614 !important; border-color: #2a2d29 !important; }
+html:root #root .view.admin .kpi-main { border-left: 4px solid var(--accent) !important; }
+html:root #root .view.admin .kpi-bad { border-left: 4px solid #ff5a4f !important; }
+html:root #root .view.admin .kpi :is(strong, b, .kpi-pct) { font-family: var(--display) !important; font-weight: 400 !important; }
+html:root #root .view.admin .kpi-main strong { color: #fff !important; }
+html:root #root .view.admin .kpi-pct, html:root #root .view.admin .kpi-pct * { color: var(--accent) !important; }
+html:root #root .view.admin .kpi-bad strong, html:root #root .view.admin .kpi-bad .kpi-sub b { color: #ff5a4f !important; }
+html:root #root .view.admin .kpi :is(small, .kpi-sub, .kpi-of, span) { color: #b4b7af; }
+html:root #root .view.admin .kpi-main > small:first-child { color: var(--accent) !important; }
+html:root #root .view.admin .bar { background: #2a2d29 !important; border-radius: 0 !important; }
+html:root #root .view.admin .bar > * { background: var(--accent) !important; background-image: none !important; border-radius: 0 !important; }
+html:root #root .view.admin .kpi-sep { background: transparent !important; color: #b4b7af !important; }
+
+/* ED-pn-4 · Tarjetas desplegables: #141614 cerradas y abiertas, cuerpo oscuro (nunca blanco) */
+html:root #root .view.admin .acc { background: #141614 !important; border: 1px solid #2a2d29 !important; color: #fff !important; }
+html:root #root .view.admin .acc.bad { border-left: 4px solid #ff5a4f !important; }
+html:root #root .view.admin .acc-h { background: #141614 !important; color: #fff !important; min-height: 56px; border: 0 !important; }
+html:root #root .view.admin .acc.open > .acc-h, html:root #root .view.admin .acc-h[aria-expanded="true"] { border-bottom: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .acc-h:hover { background: #1c1f1b !important; }
+html:root #root .view.admin .acc-title, html:root #root .view.admin .acc-h strong:first-child { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+html:root #root .view.admin .acc-h :is(small, span, p) { color: #b4b7af !important; }
+html:root #root .view.admin .acc-h b { color: var(--accent) !important; font-weight: 600; }
+html:root #root .view.admin .acc.bad .acc-h b { color: #ff5a4f !important; }
+html:root #root .view.admin .acc-icon { background: transparent !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; }
+html:root #root .view.admin .acc.bad .acc-icon { color: #ff5a4f !important; border-color: #ff5a4f !important; }
+html:root #root .view.admin .acc-chev { background: transparent !important; color: var(--accent) !important; }
+html:root #root .view.admin .acc-rule { background: #2a2d29 !important; }
+html:root #root .view.admin .acc-body { background: #141614 !important; color: #fff !important; }
+html:root #root .view.admin .acc-body :is(p, small, .muted, .hint, .meta, .move-meta, .time) { color: #b4b7af !important; }
+html:root #root .view.admin .acc-body :is(h3, h4, strong, b, .pname, label) { color: #fff; }
+html:root #root .view.admin .acc-body h3, html:root #root .view.admin .acc-body h4 { font-family: var(--display) !important; font-weight: 400 !important; }
+
+/* ED-pn-5 · Filas internas (deudores, grupos, movimientos, caja, agenda): superficie 2 con borde fino */
+html:root #root .view.admin .acc-body :is(.card, .debtors li, .agenda-item, .group-row, .move, .class-row, .note) {
+  background: #1c1f1b !important; border: 1px solid #2a2d29 !important; color: #fff !important;
+}
+html:root #root .view.admin .acc-body :is(.move, .debtors li) { border-width: 0 0 1px !important; background: transparent !important; }
+html:root #root .view.admin .agenda-item.due, html:root #root .view.admin .debtors li:not(.collected) { border-left: 3px solid #ff5a4f !important; }
+html:root #root .view.admin .debtors li.collected { border-left: 3px solid var(--accent) !important; opacity: .85; }
+html:root #root .view.admin :is(.owe, .due-text, .due-tag, .bad, .move-amount.bad, .k-late .move-amount) { color: #ff5a4f !important; }
+html:root #root .view.admin :is(.ok, .paid-chip) { color: var(--accent) !important; background: transparent !important; }
+html:root #root .view.admin .avatar { background: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; font-family: var(--display); font-weight: 400; }
+html:root #root .view.admin .avatar.free { color: var(--accent) !important; border-style: dashed !important; }
+html:root #root .view.admin .move-icon { background: #000 !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .k-efectivo .move-icon, html:root #root .view.admin .k-mp .move-icon { color: #fff !important; }
+html:root #root .view.admin .move-amount { color: #fff !important; font-variant-numeric: tabular-nums; }
+html:root #root .view.admin .moves-day, html:root #root .view.admin .cash-h { color: #b4b7af !important; background: transparent !important; border-bottom: 1px solid #2a2d29; }
+html:root #root .view.admin .p16-cols { color: #b4b7af !important; border-color: #2a2d29 !important; }
+
+/* ED-pn-6 · Resúmenes de caja, movimientos y ocupación: bloque negro con números en Anton */
+html:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) { background: #000 !important; border: 1px solid #2a2d29 !important; border-top: 2px solid var(--accent) !important; color: #fff !important; }
+html:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) .card { background: transparent !important; border: 0 !important; }
+html:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum, .cash-main) :is(strong, b) { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+html:root #root .view.admin .cash-main strong { color: var(--accent) !important; }
+html:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) :is(small, span) { color: #b4b7af !important; }
+html:root #root .view.admin .cash-diff.ok { color: var(--accent) !important; }
+html:root #root .view.admin .cash-diff.bad { color: #ff5a4f !important; }
+html:root #root .view.admin .cash-closed { background: #1c1f1b !important; color: #fff !important; border: 1px solid #2a2d29 !important; }
+
+/* ED-pn-7 · Mapa de calor: solo verdes/lima sobre negro, intensidad por --p */
+html:root #root .view.admin .heat { background: #000 !important; border: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .heat-head span, html:root #root .view.admin .heat-time { color: #b4b7af !important; background: transparent !important; }
+html:root #root .view.admin .heat-cell {
+  background: color-mix(in srgb, #8bd61f calc(var(--p) * 0.6), #0f140c) !important; background-image: none !important;
+  color: #fff !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important;
+}
+html:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(var(--p) * 1), #0f140c) !important; color: #000 !important; font-weight: 600; }
+html:root #root .view.admin .heat-legend { color: #b4b7af !important; }
+html:root #root .view.admin .heat-legend i { background: linear-gradient(90deg, #0f140c, #8bd61f) !important; box-shadow: none !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; }
+
+/* ED-pn-8 · Botones secundarios, chips y elegido (lima + corte en esquina) */
+html:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) {
+  background: transparent !important; color: #fff !important; border: 1px solid #2a2d29 !important; min-height: 44px;
+}
+html:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) svg { color: var(--accent) !important; }
+html:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary)):hover { border-color: #b4b7af !important; }
+html:root #root .view.admin .btn-due { background: transparent !important; color: #ff5a4f !important; border: 1px solid #ff5a4f !important; clip-path: none !important; }
+html:root #root .view.admin .icon-btn { background: transparent !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; min-width: 44px; min-height: 44px; }
+html:root #root .view.admin .chip { background: #141614 !important; color: #fff !important; border: 1px solid #2a2d29 !important; min-height: 44px; font-weight: 600; }
+html:root #root .view.admin .acc-body .chip { background: #000 !important; }
+html:root #root .view.admin :is(.chip[aria-pressed="true"], .chip.on, .seg-plain [aria-pressed="true"], .policy-opt.on) {
+  background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+html:root #root .view.admin :is(.chip[aria-pressed="true"], .policy-opt.on) :is(*, small, span, p, b, strong) { color: #000 !important; }
+html:root #root .view.admin .seg-plain { background: #000 !important; border: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .seg-plain button { background: transparent !important; color: #fff !important; box-shadow: none !important; }
+html:root #root .view.admin .badge { background: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; }
+
+/* ED-pn-9 · Puntos de pago (4/4): lima pagó, hueco gris no pagó */
+html:root #root .view.admin .pay-dots i { background: transparent !important; box-shadow: inset 0 0 0 1px #b4b7af !important; border-radius: 0 !important; }
+html:root #root .view.admin .pay-dots i.on { background: var(--accent) !important; box-shadow: none !important; }
+html:root #root .view.admin .pay-dots i.due { box-shadow: inset 0 0 0 1px #ff5a4f !important; }
+
+/* ED-pn-10 · Formularios del Panel (buscador, filtros, ajustes, caja): campos negros con borde fino */
+html:root #root .view.admin :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .search, .money-input, .field input) {
+  background-color: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; min-height: 44px;
+}
+html:root #root .view.admin :is(input, textarea)::placeholder { color: #8a8d86 !important; }
+html:root #root .view.admin :is(input, select, textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; border-color: var(--accent) !important; }
+html:root #root .view.admin .search svg, html:root #root .view.admin .money-input > span { color: #b4b7af !important; }
+html:root #root .view.admin .search input { border: 0 !important; background: transparent !important; }
+html:root #root .view.admin .money-input input { border: 0 !important; }
+html:root #root .view.admin .field label, html:root #root .view.admin .field > span, html:root #root .view.admin label > span { color: #b4b7af; }
+html:root #root .view.admin input[type="radio"] { accent-color: var(--accent); background: #000 !important; }
+html:root #root .view.admin .policy-opt { background: #000 !important; border: 1px solid #2a2d29 !important; color: #fff !important; }
+html:root #root .view.admin .policy-opt :is(small, p, span) { color: #b4b7af; }
+html:root #root .view.admin .note { background: #000 !important; color: #b4b7af !important; border-left: 3px solid var(--accent) !important; }
+html:root #root .view.admin .warn-note { background: #2a1d0a !important; color: #ffb347 !important; border: 1px solid #5a3d12 !important; }
+html:root #root .view.admin .field-err { color: #ff5a4f !important; }
+html:root #root .view.admin .empty-box, html:root #root .view.admin .empty { background: #000 !important; color: #b4b7af !important; border: 1px dashed #2a2d29 !important; }
+
+/* ED-pn-11 · Hojas del Panel (turno suelto, bloquear cancha): fondo #141614 y campos negros */
+body:has(.view.admin) #root ~ * .sheet { background: #141614 !important; background-image: none !important; color: #fff !important; border-top: 1px solid #2a2d29 !important; border-radius: 3px 3px 0 0 !important; box-shadow: none !important; }
+body:has(.view.admin) #root ~ * .sheet :is(.sheet-head, .sheet-foot, footer, header) { background: #141614 !important; border-color: #2a2d29 !important; box-shadow: none !important; }
+body:has(.view.admin) #root ~ * .sheet :is(h2, h3) { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+body:has(.view.admin) #root ~ * .sheet :is(p, small, label, .hint, .muted) { color: #b4b7af !important; }
+body:has(.view.admin) #root ~ * .sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .money-input) { background-color: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; min-height: 44px; box-shadow: none !important; }
+body:has(.view.admin) #root ~ * .sheet .chip { background: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; background-image: none !important; min-height: 44px; }
+body:has(.view.admin) #root ~ * .sheet .chip[aria-pressed="true"] { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+body:has(.view.admin) #root ~ * .sheet .btn-due { background: transparent !important; color: #ff5a4f !important; border: 1px solid #ff5a4f !important; clip-path: none !important; }
+body:has(.view.admin) #root ~ * .sheet :is(.icon-btn, .sheet-close, button[aria-label="Cerrar"]) { background: transparent !important; color: #fff !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+body:has(.view.admin) #root ~ * .sheet-bg { background: rgba(0,0,0,.75) !important; backdrop-filter: none !important; }
+
+/* ED-pn-12 · Botón de cabecera de cada tarjeta (el h2.acc-h envuelve un botón): liso, sin rayas ni filete */
+html:root #root .view.admin .acc-h > button {
+  background: #141614 !important; background-image: none !important; box-shadow: none !important; color: #fff !important;
+  border: 0 !important; border-radius: 0 !important; min-height: 56px;
+}
+html:root #root .view.admin .acc-h > button:hover { background: #1c1f1b !important; }
+html:root #root .view.admin .acc-h > button[aria-expanded="true"] { border-bottom: 1px solid #2a2d29 !important; }
+html:root #root .view.admin .acc.bad .acc-h > button { box-shadow: none !important; }
+html:root #root .view.admin .acc-title strong { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+html:root #root .view.admin .acc-title small { color: #b4b7af !important; }
+html:root #root .view.admin .acc-title small b { color: var(--accent) !important; }
+html:root #root .view.admin .acc.bad .acc-title small b { color: #ff5a4f !important; }
+html:root #root .view.admin .acc-h > button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
+
+/* ED-pn-13 · Números de KPI heredan el color del strong (blanco / rojo), no el gris de las etiquetas */
+html:root #root .view.admin .kpi strong span:not(.kpi-of) { color: inherit !important; }
+html:root #root .view.admin .kpi .kpi-of { color: #b4b7af !important; }
+html:root #root .view.admin .acc-title small * { background: transparent !important; box-shadow: none !important; }
+
+/* ED-pn-14 · Fondo de la página en el Panel: negro liso (sin el halo verde del body viejo) */
+body:has(.app.v-admin) { background: #000 !important; background-image: none !important; }
+body:has(.app.v-admin) .app.v-admin::before, body:has(.app.v-admin) .app.v-admin::after { background: none !important; opacity: 0 !important; }
+
+/* ED-pn-15 · Botón principal deshabilitado (Cerrar caja sin monto): gris oscuro, nunca claro */
+html:root #root .view.admin .btn-primary:disabled, body:has(.view.admin) #root ~ * .sheet .btn-primary:disabled { background: #1c1f1b !important; color: #b4b7af !important; border: 1px solid #2a2d29 !important; opacity: 1 !important; }
+/* Celdas altas del mapa: lima más plena para que el texto negro supere 4,5:1 */
+html:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(40% + var(--p) * 0.6), #0f140c) !important; }
+
+/* ED-pn-16 · Opciones de pago dentro de la hoja Turno suelto: negras; la elegida en lima con corte */
+body:has(.view.admin) #root ~ * .sheet .policy-opt { background: #000 !important; background-image: none !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; min-height: 48px; }
+body:has(.view.admin) #root ~ * .sheet .policy-opt :is(span, small, strong, b) { color: #fff !important; }
+body:has(.view.admin) #root ~ * .sheet .policy-opt.on { background: var(--accent) !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+body:has(.view.admin) #root ~ * .sheet .policy-opt.on :is(span, small, strong, b) { color: #000 !important; }
+body:has(.view.admin) #root ~ * .sheet input[type="radio"] { accent-color: #000; }
+body:has(.view.admin) #root ~ * .sheet .sheet-grip { background: #3a3d38 !important; }
+
+/* ED-pn-17 · Cuenta de pagos "n/4" junto a los puntos: gris claro; lima solo cuando están los 4 */
+html:root #root .view.admin .pay-dots b { color: #b4b7af !important; }
+html:root #root .view.admin .pay-dots.full b { color: var(--accent) !important; }

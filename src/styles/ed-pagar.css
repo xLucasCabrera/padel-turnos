@@ -1,1 +1,203 @@
 /* ═════════ PAGAR · EDITORIAL NOCHE (bloques ED-pa-n) ═════════ */
+
+/* ED-pa-1 · Fondo negro liso en Pagar: fuera el brillo gris y la textura de fondo */
+body:has(.v-pay) { background: #000 !important; background-image: none !important; }
+.app:has(.v-pay), #root .view.v-pay { background: #000 !important; background-image: none !important; }
+
+/* ED-pa-2 · Cabecera: negra, sin degradado verde ni raya lateral; título Anton grande */
+#root .v-pay .view-head {
+  background: #000 !important; background-image: none !important; box-shadow: none !important;
+  border: 0 !important; border-bottom: 1px solid #2a2d29 !important; border-radius: 0 !important;
+}
+#root .v-pay .view-head::before, #root .v-pay .view-head::after { content: none !important; display: none !important; }
+#root .v-pay .view-title { font-family: var(--display); font-weight: 400 !important; text-transform: uppercase; color: #fff; line-height: .95; }
+#root .v-pay .view-head .muted, #root .v-pay .muted { color: #b4b7af !important; }
+#root .v-pay .head-link { color: #b4b7af !important; background: none !important; min-height: 44px; }
+#root .v-pay .head-link:hover { color: #fff !important; }
+
+/* ED-pa-3 · Entrada con código: panel #141614 sin rayas, campo oscuro con borde #2a2d29 y foco lima, código en Anton grande */
+#root .v-pay .code-form, #root .v-pay .pay-how {
+  background: #141614 !important; background-image: none !important; box-shadow: none !important;
+  border: 1px solid #2a2d29 !important; border-radius: 2px !important;
+}
+#root .v-pay .code-form::before, #root .v-pay .code-form::after,
+#root .v-pay .pay-how::before, #root .v-pay .pay-how::after { background: none !important; background-image: none !important; box-shadow: none !important; }
+#root .v-pay .code-form .field > span { color: #b4b7af !important; font-family: var(--display); font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+#root .v-pay .code-form .field > span::before { background: var(--accent) !important; }
+#root .v-pay .code-input {
+  background: #000 !important; background-image: none !important; box-shadow: none !important;
+  border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important;
+  font-family: var(--display) !important; font-weight: 400 !important; font-size: clamp(40px, 12vw, 56px) !important;
+  letter-spacing: .12em; text-align: center; min-height: 76px; caret-color: var(--accent);
+}
+#root .v-pay .code-input::placeholder { color: #8a8d86 !important; opacity: 1; }
+#root .v-pay .code-input:focus, #root .v-pay .code-input:focus-visible { outline: none !important; border-color: var(--accent) !important; box-shadow: inset 0 0 0 1px var(--accent) !important; }
+#root .v-pay .code-input[aria-invalid="true"] { border-color: #ff5a4f !important; box-shadow: inset 0 0 0 1px #ff5a4f !important; }
+#root .v-pay .code-form .hint, #root .v-pay .hint { color: #b4b7af !important; }
+#root .v-pay .code-form .hint .nowrap { color: var(--accent); }
+#root .v-pay .field-err, :root:root:root:root:root:root body:has(.v-pay) .sheet .field-err { color: #ff5a4f !important; background: none !important; font-style: normal; }
+#root .v-pay .field-err .nowrap { color: #fff; }
+#root .v-pay .code-form .btn-primary:disabled { background: #1c1f1b !important; color: #8a8d86 !important; border: 0 !important; }
+
+/* ED-pa-4 · "Cómo se paga" y "Tus grupos": paneles planos; la flecha es secundaria (borde, no lima lleno) */
+#root .v-pay .pay-how-k { color: var(--accent) !important; }
+#root .v-pay .pay-how-t { font-family: var(--display); font-weight: 400 !important; text-transform: uppercase; color: #fff; }
+#root .v-pay .pay-how-p, #root .v-pay .pay-how ol small { color: #b4b7af !important; }
+#root .v-pay .pay-how ol li { border-color: #2a2d29 !important; background: none !important; }
+#root .v-pay .pay-how ol li::before { background: #000 !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+#root .v-pay .pay-how-cta { background: #000 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important; min-height: 56px; }
+#root .v-pay .pay-how-cta small { color: #b4b7af !important; }
+#root .v-pay .pay-how-cta .dock-go { background: transparent !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+#root .v-pay .pay-how-cta:hover { border-color: var(--accent) !important; }
+#root .v-pay .parts-court .pc-bg { fill: #000; }
+#root .v-pay .parts-court .pc-l { stroke: #3a3d38; }
+#root .v-pay .mine .mine-item { background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important; box-shadow: none !important; }
+#root .v-pay .mine .label { color: #b4b7af !important; }
+
+/* ED-pa-5 · Franja del código del grupo: Anton grande, lima sobre negro; botones de copiar/compartir con borde */
+#root .v-pay .code-strip { background: #141614 !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; }
+#root .v-pay .code-strip-label { color: #b4b7af !important; }
+#root .v-pay .code-strip .code { font-family: var(--display) !important; font-weight: 400 !important; font-size: clamp(34px, 10vw, 48px) !important; color: var(--accent) !important; letter-spacing: .08em; line-height: 1; text-shadow: none !important; }
+#root .v-pay .icon-btn, #root .v-pay .icon-btn.on-dark { background: #000 !important; border: 1px solid #2a2d29 !important; color: #fff !important; border-radius: 2px !important; min-width: 44px; min-height: 44px; box-shadow: none !important; }
+#root .v-pay .icon-btn:hover { border-color: var(--accent) !important; }
+
+/* ED-pa-6 · Aviso de vencidos: deuda en rojo sobre negro, sin bloque pintado */
+#root .v-pay .turn-alert { background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-left: 4px solid #ff5a4f !important; border-radius: 2px !important; color: #b4b7af !important; box-shadow: none !important; }
+#root .v-pay .turn-alert strong { color: #ff5a4f !important; font-family: var(--display); font-weight: 400 !important; }
+#root .v-pay .turn-alert strong::before, #root .v-pay .turn-alert::before { background: #ff5a4f !important; }
+
+/* ED-pa-7 · "¿Quién sos?": panel plano, nombres con borde; elegido = lima con corte */
+#root .v-pay .p9-who { background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; }
+#root .v-pay .p9-who::before, #root .v-pay .p9-who::after { content: none !important; }
+#root .v-pay .p9-who-t { font-family: var(--display); font-weight: 400 !important; text-transform: uppercase; color: #fff; }
+#root .v-pay .p9-who-p { color: #b4b7af !important; }
+#root .v-pay .p9-who-chip { background: #000 !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important; min-height: 48px; box-shadow: none !important; }
+#root .v-pay .p9-who-chip:hover { border-color: #3a3d38 !important; }
+#root .v-pay .p9-who-ini { background: #1c1f1b !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; }
+#root .v-pay .p9-who-chip[aria-pressed="true"] { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+#root .v-pay .p9-who-chip[aria-pressed="true"] .p9-who-ini { background: #000 !important; color: var(--accent) !important; border-color: #000 !important; }
+#root .v-pay .p9-who-no, #root .v-pay .p10-who-cancel { color: #fff !important; }
+#root .v-pay .p10-who-line { background: none !important; color: #b4b7af !important; border-color: #2a2d29 !important; }
+#root .v-pay .p10-who-line strong { color: #fff !important; }
+#root .v-pay .p10-who-btn { color: var(--accent) !important; background: none !important; min-height: 44px; }
+
+/* ED-pa-8 · Título de la lista: Anton blanco con marca lima, sin franja */
+#root .v-pay .turn-title { background: none !important; color: #fff !important; font-family: var(--display); font-weight: 400 !important; border: 0 !important; box-shadow: none !important; padding-left: 14px !important; position: relative; }
+#root .v-pay .turn-title::before { background: var(--accent) !important; }
+#root .v-pay .turn-title::after { content: none !important; }
+
+/* ED-pa-9 · Tarjetas por fecha: #141614 con borde #2a2d29, sin rayas ni línea de degradado; vencida con filo rojo */
+#root .v-pay .turn, #root .v-pay .turn.is-open {
+  background: #141614 !important; background-image: none !important; box-shadow: none !important;
+  border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important;
+}
+#root .v-pay .turn::before, #root .v-pay .turn::after { background: none !important; background-image: none !important; box-shadow: none !important; }
+#root .v-pay .turn.turn-late { border-left: 4px solid #ff5a4f !important; }
+#root .v-pay .turn.turn-confirmed { border-left: 4px solid var(--accent) !important; }
+#root .v-pay .turn.is-open { border-color: #3a3d38 !important; }
+#root .v-pay .turn.turn-late.is-open { border-left-color: #ff5a4f !important; }
+#root .v-pay .turn-head { background: transparent !important; background-image: none !important; color: #fff !important; min-height: 64px; }
+#root .v-pay .turn.is-open .turn-head { border-bottom: 1px solid #2a2d29 !important; }
+#root .v-pay .turn-head h3 { font-family: var(--display); font-weight: 400 !important; color: #fff !important; text-transform: uppercase; }
+#root .v-pay .turn-head h3 span { color: var(--accent) !important; font-family: var(--display); font-weight: 400 !important; }
+#root .v-pay .turn-sub { color: #b4b7af !important; }
+#root .v-pay .turn-late .turn-sub { color: #ff5a4f !important; }
+#root .v-pay .turn-released, #root .v-pay .turn-suspended { opacity: 1 !important; }
+
+/* ED-pa-10 · Estados: lima = pagó/confirmado; rojo = no pagó/vencido; neutro = suspendido */
+#root .v-pay .badge { background: none !important; border: 0 !important; color: #fff !important; font-weight: 600; }
+#root .v-pay .badge::before { background: #ff5a4f !important; border-radius: 0 !important; }
+#root .v-pay .badge.ok { color: var(--accent) !important; }
+#root .v-pay .badge.ok::before { background: var(--accent) !important; }
+#root .v-pay .badge.bad { color: #ff5a4f !important; }
+#root .v-pay .turn-suspended .badge { color: #b4b7af !important; }
+#root .v-pay .turn-suspended .badge::before { background: #b4b7af !important; }
+
+/* ED-pa-11 · Canchita de cada fecha: pagó lleno lima (texto negro), no pagó en rojo, libre punteado */
+#root .v-pay .pcourt { background: #000 !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+#root .v-pay .pcourt::before, #root .v-pay .pcourt::after { background: none !important; background-image: none !important; }
+#root .v-pay .pcourt .pnet { background: #fff !important; }
+#root .v-pay .pq { border-radius: 0 !important; font-family: var(--display); font-weight: 400 !important; box-shadow: none !important; background-image: none !important; }
+#root .v-pay .pq.is-paid { background: var(--accent) !important; color: #000 !important; border: 1px solid var(--accent) !important; }
+#root .v-pay .pq.is-due { background: #000 !important; color: #ff5a4f !important; border: 1px solid #ff5a4f !important; }
+#root .v-pay .pcourt.is-late .pq.is-due { background: #ff5a4f !important; color: #000 !important; }
+#root .v-pay .pq.is-free { background: transparent !important; border: 1px dashed #5f625c !important; color: transparent !important; }
+
+/* ED-pa-12 · Lista de jugadores del turno abierto: filas oscuras, pagó en lima, falta en rojo */
+#root .v-pay .plist { background: transparent !important; }
+#root .v-pay .plist li { background: transparent !important; border-color: #2a2d29 !important; color: #fff !important; box-shadow: none !important; }
+#root .v-pay .plist li + li { border-top: 1px solid #2a2d29 !important; }
+#root .v-pay .plist .pname strong { color: #fff !important; }
+#root .v-pay .plist .pname small { color: #b4b7af !important; }
+#root .v-pay .plist .pname small.due-text { color: #ff5a4f !important; }
+#root .v-pay .plist .pname small.soon-text { color: #fff !important; }
+#root .v-pay .avatar { background: #1c1f1b !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; font-family: var(--display); font-weight: 400 !important; }
+#root .v-pay .avatar::after, #root .v-pay .avatar::before { background: none !important; box-shadow: none !important; }
+#root .v-pay .plist li.paid .avatar { border-color: var(--accent) !important; color: var(--accent) !important; }
+#root .v-pay .avatar.free { background: transparent !important; border: 1px dashed #5f625c !important; color: #b4b7af !important; }
+#root .v-pay .paid-chip { color: var(--accent) !important; background: none !important; }
+#root .v-pay .tag { background: none !important; color: #b4b7af !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; font-family: var(--body); font-weight: 600; }
+#root .v-pay .tag.p9-vos { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%); }
+#root .v-pay .plist li.p9-me { background: #1c1f1b !important; }
+
+/* ED-pa-13 · Botones de Pagar: principal = el lima de la base (también Mercado Pago); secundarios con borde */
+#root .v-pay .btn-mp, :root:root:root:root:root:root body:has(.v-pay) .sheet .btn-mp {
+  border-radius: 0 !important; border: 0 !important; background: var(--accent) !important; color: #000 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; letter-spacing: .02em; box-shadow: none !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); min-height: 52px;
+}
+#root .v-pay .btn-mp:disabled, :root:root:root:root:root:root body:has(.v-pay) .sheet .btn-mp:disabled { background: #2a2d29 !important; color: #b4b7af !important; }
+#root .v-pay .btn-ghost-dark, :root:root:root:root:root:root body:has(.v-pay) .sheet .btn-ghost-dark {
+  background: transparent !important; background-image: none !important; color: #fff !important;
+  border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; min-height: 44px;
+}
+#root .v-pay .btn-ghost-dark:hover, :root:root:root:root:root:root body:has(.v-pay) .sheet .btn-ghost-dark:hover { border-color: #b4b7af !important; }
+#root .v-pay .btn-due { background: transparent !important; color: #ff5a4f !important; border: 1px solid #ff5a4f !important; border-radius: 2px !important; min-height: 44px; }
+#root .v-pay .btn-sm { min-height: 44px; }
+#root .v-pay .turn-foot, #root .v-pay .turn-invite { background: transparent !important; border-top: 1px solid #2a2d29 !important; }
+#root .v-pay .turn-invite small { color: #b4b7af !important; }
+#root .v-pay .turn-invite b { color: var(--accent); }
+#root .v-pay .occ-empty { background: #141614 !important; border: 1px solid #2a2d29 !important; color: #b4b7af !important; }
+#root .v-pay .note.card { background: #141614 !important; border: 1px solid #2a2d29 !important; border-left: 4px solid #ff5a4f !important; color: #fff !important; }
+
+/* ED-pa-14 · Hoja de pago (checkout, tomar lugar) y "listo": hoja #141614, importe en Anton, marcador lima */
+:root:root:root:root:root:root body:has(.v-pay) .sheet { background: #141614 !important; background-image: none !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-bottom: 0 !important; border-radius: 3px 3px 0 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet::before, :root:root:root:root:root:root body:has(.v-pay) .sheet::after { background: none !important; background-image: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet-bg { background: rgba(0,0,0,.78) !important; backdrop-filter: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet-grip { background: #3a3d38 !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet-head { background: transparent !important; border-bottom: 1px solid #2a2d29 !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet-head h3, :root:root:root:root:root:root body:has(.v-pay) .sheet-head h2 { font-family: var(--display); font-weight: 400 !important; color: #fff !important; text-transform: uppercase; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .sheet-close { background: #000 !important; border: 1px solid #2a2d29 !important; color: #fff !important; border-radius: 2px !important; min-width: 44px; min-height: 44px; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount { background: #000 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; color: #fff !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount::before, :root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount::after { background: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount small, :root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount span { color: #b4b7af !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount strong { font-family: var(--display) !important; font-weight: 400 !important; color: var(--accent) !important; font-size: clamp(44px, 13vw, 64px) !important; line-height: 1; text-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .hint, :root:root:root:root:root:root body:has(.v-pay) .sheet .muted { color: #b4b7af !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .btn-link { color: #fff !important; min-height: 44px; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet input:not([type="checkbox"]) { background: #000 !important; border: 1px solid #2a2d29 !important; color: #fff !important; border-radius: 2px !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet input:not([type="checkbox"]):focus { outline: none !important; border-color: var(--accent) !important; box-shadow: inset 0 0 0 1px var(--accent) !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet input[aria-invalid="true"] { border-color: #ff5a4f !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet input::placeholder { color: #8a8d86 !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet legend, :root:root:root:root:root:root body:has(.v-pay) .sheet .p10-l { color: #b4b7af !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-board { background: #000 !important; background-image: none !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-cap { color: #b4b7af !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-court { background: #141614 !important; background-image: none !important; border-color: #3a3d38 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-q { background: #1c1f1b !important; background-image: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-q.is-on { background: var(--accent) !important; color: #000 !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-num, :root:root:root:root:root:root body:has(.v-pay) .sheet .mo-tile b { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-tile { background: #141614 !important; background-image: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-of { color: #b4b7af !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-title { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; text-transform: uppercase; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-sweep { background: none !important; }
+:root:root:root:root:root:root body:has(.v-pay) .sheet-wrap .sheet .sheet-body.sheet-body { background: transparent !important; background-image: none !important; }
+
+/* ED-pa-15 · Detalles: sin brillo en la marca del campo, error en un bloque, marca del título fina */
+#root .v-pay .code-form .field > span::before { box-shadow: none !important; }
+#root .v-pay .field-err { display: block !important; border-left: 3px solid #ff5a4f !important; padding-left: 10px !important; }
+#root .v-pay .field-err .nowrap { display: inline !important; }
+#root .v-pay .view-head { box-shadow: none !important; }
+#root .v-pay .turn-title::before { width: 4px !important; }
+/* ED-pa-16 · El casillero del código no se estira en escritorio */
+#root .v-pay .code-input { height: 96px !important; max-height: 96px; flex: none !important; }
