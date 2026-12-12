@@ -27,6 +27,9 @@ import './styles/p6-festejos.css'
 import './styles/p6-clases.css'
 import './styles/p6-panel.css'
 import './styles/p6-cancha.css'
+import './styles/p7-claro.css'
+import './styles/p7-escritorio.css'
+import './styles/p7-iconos.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 

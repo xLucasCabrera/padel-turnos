@@ -1,0 +1,47 @@
+/* Pasada 7: iconos (bloques PR7-xx) */
+
+/* PR7-01 Un solo trazo para todos los íconos de lucide de la app: 2 px reales en pantalla sin importar el tamaño
+ * del ícono (non-scaling-stroke, igual que absoluteStrokeWidth pero también para los que achica el CSS), puntas
+ * rectas, uniones en ángulo y rectángulos sin redondeo. Antes: 1,3 a 1,8 px según el tamaño, puntas redondas. */
+svg.lucide {
+  stroke-width: 2px !important;
+  stroke-linecap: square !important;
+  stroke-linejoin: miter !important;
+  stroke-miterlimit: 4;
+  shape-rendering: geometricPrecision;
+}
+svg.lucide :is(path, line, polyline, polygon, rect, circle, ellipse) { vector-effect: non-scaling-stroke; }
+svg.lucide rect { rx: 0; ry: 0; }
+/* La pestaña activa de la barra de abajo, un punto más firme (el relleno lima suave es de PR5-05) */
+.app .tabbar button[aria-current='page'] svg.lucide { stroke-width: 2.5px !important; }
+
+/* PR7-03 Tamaños fijos por lugar (antes había 14, 16, 18, 20 y 22 mezclados): 18 en botones, 20 en los casilleros del Panel,
+ * 16 en botones chicos y sellos, 20 en las flechas del panel, 22 en la barra de abajo. */
+.btn > svg.lucide, .icon-btn > svg.lucide, .head-link > svg.lucide { width: 18px; height: 18px; flex: none; }
+.btn.btn-sm > svg.lucide, .paid-chip > svg.lucide, .class-you-st > svg.lucide, .collected-msg > svg.lucide { width: 16px; height: 16px; flex: none; }
+.acc-icon > svg.lucide { width: 20px; height: 20px; }
+
+/* PR7-02 Casilleros rectos del Panel: el ícono de cada tarjeta va en un cuadrado negro de 36 px con el ícono
+ * en lima, como el grafismo de un zócalo. Rojo lleno si la tarjeta es de deuda. Abierta (cabecera negra):
+ * mismo casillero con filete lima. */
+.admin .acc .acc-icon {
+  width: 36px !important; height: 36px; border-radius: 2px !important;
+  background: var(--night, #070a06) !important; border: 1px solid var(--night, #070a06); color: var(--accent, #8bd61f) !important;
+}
+.admin .acc.bad .acc-icon { background: var(--due) !important; border-color: var(--due); color: #fff !important; }
+.admin .acc.open > .acc-h .acc-icon { background: var(--night, #070a06) !important; border-color: var(--accent, #8bd61f); color: var(--accent, #8bd61f) !important; }
+.admin .acc.bad.open > .acc-h .acc-icon { background: var(--due) !important; border-color: var(--due); color: #fff !important; }
+/* La flecha de la tarjeta, mismo tamaño de casillero que el ícono */
+.admin .acc-chev { width: 20px !important; height: 20px !important; padding: 7px !important; }
+
+/* PR7-04 Números tabulares en horas, fechas y montos de Clases, Pagar y Panel (Barlow trae cifras
+ * proporcionales: "11:00" medía menos que "09:30" y los montos no encolumnaban). El texto corrido no cambia. */
+.classes :is(.class-time small, .class-day small, .class-next strong, .class-left),
+.class-sheet-amount :is(small, strong, span), .checkout-amount :is(small, span), .class-you-k,
+.v-pay :is(.turn-head h3, .turn-sub, .group-head .muted, .plist .pname small, .turn-alert strong, .pay-how-k),
+.admin :is(.admin-bar .muted, .acc-title small, .acc-title b, .agenda-daychip, .agenda-day h3, .agenda-day h3 span,
+  .week-nav strong, .group-badges .badge, .heat-time, .heat-legend, .pname small, .moves-day, .moves-sum, .debt-detail li, .kpi small) {
+  font-variant-numeric: tabular-nums;
+}
+/* Montos de las listas encolumnados a la derecha, con el signo pegado a la cifra */
+.admin .debtors .owe, .admin .move-amount { text-align: right; white-space: nowrap; }

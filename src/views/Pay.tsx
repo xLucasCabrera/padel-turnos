@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot, loadMe, ownsGroup } from './Join'
@@ -18,7 +18,7 @@ const spotName = (store: ReturnType<typeof useStore>, b: FixedBooking, d: string
 const limitText = (d: Date, now: Date) => {
   const hhmm = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
   const day = iso(d) === iso(now) ? 'hoy' : iso(d) === iso(addDays(now, 1)) ? 'mañana' : `el ${fmtDay(iso(d)).toLowerCase()}`
-  return `${day} a las ${hhmm}`
+  return `${day} a\u00a0las\u00a0${hhmm}` // PR7-05 la hora no queda sola en un renglón
 }
 
 export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string | null; setBookingRef: (ref: string | null) => void }) {
@@ -142,7 +142,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
       <header className="view-head group-head" data-anim>
         <button className="head-link" onClick={() => setBookingRef(null)}><ChevronLeft size={16} /> Cambiar de grupo</button>
         <h1 className="view-title">{b.group}</h1>
-        <p className="muted">{court.name} · {scheduleText(b)} hs · titular: {owner.name}</p>
+        <p className="muted">{court.name} · {scheduleText(b)}&nbsp;hs · titular: {owner.name.replace(/ (?=\S+$)/, '\u00a0')}</p>{/* PR7-05 la inicial no queda sola */}
         <div className="code-strip">
           <span className="code-strip-label">Código</span>
           <strong className="code">{fmtCode(b.code)}</strong>
@@ -174,7 +174,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
               <div>
-                <h3>{fmtDay(d)} <span>{timeOn(b, d)} hs</span></h3>
+                <h3>{fmtDay(d)} <span>{timeOn(b, d)}&nbsp;hs</span></h3>
                 <TurnBadge st={st} miss={miss.length} />
                 <small className="turn-sub">
                   {st === 'open' ? `Se paga hasta ${limitText(limit, now)}` : st === 'late' ? `Falta ${money(miss.length * each)}: lo debe ${owner.name}`
@@ -287,17 +287,17 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
       {stage !== 'done' ? (
         <>
           <div className="checkout-amount">
-            <small>{name} · {fmtDay(date)} · {timeOn(b, date)} hs</small>
+            <small>{name} · {fmtDay(date)} · {timeOn(b, date)}&nbsp;hs</small>
             <strong>{money(amount)}</strong>
             <span>{whole ? `El turno entero de ${b.group}` : idxs.length > 1 ? `${idxs.length} partes de ${money(each)} del turno de ${b.group}` : `Tu parte (1 de 4) del turno de ${b.group}`}</span>
           </div>
           <button className="btn btn-mp btn-lg btn-block" onClick={pay} disabled={stage === 'processing'}>
-            {stage === 'processing' ? <><Loader2 className="spin" size={20} /> Procesando pago…</> : <><CreditCard size={20} /> Pagar con Mercado Pago</>}
+            {stage === 'processing' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Pagar con Mercado Pago</>}
           </button>
-          <p className="hint center"><ShieldCheck size={14} /> Demo: el pago es simulado, no se cobra nada.</p>
+          <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
         </>
       ) : (
-        <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
+        <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)}\u00a0hs`}
           names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
           <h3 className="mo-title p6-mo">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
           <div className="mo-rest">

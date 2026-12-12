@@ -1,0 +1,89 @@
+/* Pasada 7: escritorio (bloques PR7-xx)
+ * Todo vive dentro de @media (min-width: 900px): el celular no cambia. */
+
+/* PR7-01 Una sola grilla para toda la compu: la columna derecha mide un tercio de la página (mín. 300 px) en Reservar
+ * (ticket), Pagar (otras fechas) y el Panel (cifras chicas e índice de secciones). Antes cada pantalla tenía su ancho
+ * (369, 380, 386 y 439 px a 1366/1920) y en el Panel el índice no caía debajo de las cifras de arriba.
+ * El logo se corre 6 px para que su dibujo arranque en el mismo borde que los títulos. */
+@media (min-width: 900px) {
+  .app { --side: max(300px, calc(var(--dw) / 3)); }
+  .app .topbar .brand { margin-left: -6px; }
+  .app .admin .kpis { grid-template-columns: minmax(0, 1fr) var(--side) !important; }
+  .app .admin .acc-list:has(> .acc.open) { grid-template-columns: minmax(0, 1fr) var(--side); }
+  .app .v-book { grid-template-columns: minmax(0, 1fr) var(--side); }
+  .app .v-pay:has(> .turn.is-open) { grid-template-columns: minmax(0, 1fr) var(--side); }
+}
+
+/* PR7-02 Panel con todo cerrado: "Quién debe" (la que importa) va a lo ancho y las otras seis en tres pares.
+ * Antes eran 4 filas de a dos y "Ajustes" quedaba sola, con un hueco a la derecha. */
+@media (min-width: 900px) {
+  .app .admin .acc-list:not(:has(> .acc.open)) > .acc:first-child { grid-column: 1 / -1; }
+}
+
+/* PR7-03 Reservá el turno, en la compu: un diálogo ancho de dos columnas (tus datos a la izquierda, la cancha del equipo a
+ * la derecha) que entra entero sin scroll desde 768 px de alto. Antes era una columna de 560 px y la cancha quedaba
+ * cortada debajo del pie. */
+@media (min-width: 900px) {
+  .sheet:has(.team-court) { max-width: min(940px, calc(100vw - 96px)); }
+  .sheet:has(.team-court) .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; align-content: start; }
+  .sheet:has(.team-court) .sheet-body > * { grid-column: 1; min-width: 0; }
+  .sheet:has(.team-court) .sheet-body > .sheet-summary { grid-column: 1 / -1; }
+  .sheet:has(.team-court) .sheet-body > .team { grid-column: 2; grid-row: 2 / span 6; align-self: start; margin-top: 0; }
+  .sheet:has(.team-court) .team-court { max-width: none; width: 100%; }
+  .sheet:has(.team-court) .sheet-body > .team .hint { margin-bottom: 0; }
+}
+
+/* PR7-04 Festejo de Reservar, en la compu: el tablero y el código a la izquierda, el título y los dos botones a la
+ * derecha, en un diálogo del mismo ancho que el formulario (antes se angostaba a 560 px y quedaba alto y finito). */
+@media (min-width: 900px) {
+  .sheet:has(.mo-code) { max-width: min(940px, calc(100vw - 96px)); }
+  .sheet .moment:has(.mo-code) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 32px; row-gap: 0; align-items: start; align-content: start; }
+  .sheet .moment:has(.mo-code) > * { grid-column: 1; min-width: 0; }
+  .sheet .moment:has(.mo-code) > .mo-board { grid-row: 1 / span 2; }
+  .sheet .moment:has(.mo-code) > .mo-code { grid-row: 3 / span 2; }
+  .sheet .moment:has(.mo-code) > .mo-title { grid-column: 2; grid-row: 1; margin: 0 0 6px; }
+  .sheet .moment:has(.mo-code) > .mo-rest { grid-column: 2; grid-row: 2 / span 3; }
+  .sheet .moment:has(.mo-code) > .mo-rest p { margin-top: 0; }
+}
+
+/* PR7-05 Clases: el pie "Siguiente día con clases" mide lo mismo que una tarjeta de su columna (antes 560 px, ni una ni dos). */
+@media (min-width: 1200px) {
+  .app .classes .class-next { max-width: calc((100% - 16px) / 2); }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .app .classes .class-next { max-width: none; }
+}
+
+/* PR7-06 Hover de escritorio: todo lo que se toca responde al pasar el mouse, con el mismo gesto en toda la app. Las fichas
+ * y tarjetas claras se tiñen de verde y toman un filete verde abajo (como la ficha elegida); los zócalos negros con flecha
+ * empujan la flecha. Antes la mayoría (días, canchas, horarios, filtros, fechas de Pagar, secciones del Panel) no cambiaba. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .app :is(.v-book .seg button, .v-book .day, .v-book .time-mode .chip, .v-book .time-day, .classes .chip, .v-pay .turn:not(.is-open) > .turn-head, .admin .acc:not(.open) > .acc-h button, .admin .chips .chip, .admin .agenda-days button) {
+    transition: background-color .16s var(--ease-out, ease-out), box-shadow .16s var(--ease-out, ease-out), color .16s;
+  }
+  .app :is(.v-book .seg button, .v-book .day, .v-book .time-mode .chip, .classes .chip, .admin .chips .chip):not([aria-pressed='true']):not(.on):not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--brand) 8%, #fff); box-shadow: inset 0 -3px 0 var(--brand);
+  }
+  .app .v-book .slot:not(.on):not(.taken):not(:disabled):hover { background-color: color-mix(in srgb, var(--brand) 8%, #fff); }
+  .app .v-pay .turn:not(.is-open) > .turn-head:hover,
+  .app .admin .acc:not(.open) > .acc-h button:hover { background-color: color-mix(in srgb, var(--brand) 7%, #fff); box-shadow: inset 0 -3px 0 var(--brand); }
+  /* Botones claros con filete ("Cobré en efectivo", "Bajarme", "Invitar"): el filete se oscurece y el fondo se tiñe */
+  .app .btn-ghost-dark:not(:disabled):hover { border-color: var(--night); background-color: color-mix(in srgb, var(--brand) 7%, #fff); }
+  /* La flecha del botón de cada sección baja un poco, como diciendo "se abre" */
+  .app .admin .acc:not(.open) > .acc-h button:hover :is(.acc-chev, svg:last-child) { transform: translateY(2px); }
+  .app :is(.classes .class-next, .v-pay .pay-how-cta, .v-book .dock .btn) svg { transition: transform .18s var(--ease-out, ease-out); }
+  .app :is(.classes .class-next, .v-pay .pay-how-cta, .v-book .dock.show .btn):hover svg { transform: translateX(3px); }
+}
+
+/* PR7-07 Foco de teclado recto, como el resto de la app (formas de 2 px): el contorno tenía esquinas redondeadas de 6 px. */
+@media (min-width: 900px) {
+  .app :focus-visible, .sheet-wrap :focus-visible { border-radius: 2px; }
+}
+
+/* PR7-08 Pagar sin código: la tarjeta del código mide lo mismo que "Cómo se paga" y su contenido va centrado en alto.
+ * Antes terminaba 66 px más arriba que la tarjeta negra (a 1920) y el par se veía desparejo. La ayuda y "Entrar al grupo"
+ * siguen juntas (no vuelve el hueco entre las dos que marcó la nota 2). Con grupos guardados abajo no cambia. */
+@media (min-width: 900px) {
+  .app .v-pay .pay-entry:not(:has(.mine)) { align-items: stretch; }
+  .app .v-pay .pay-entry-main:not(:has(> .mine)) > .code-form { flex: 1 1 auto; justify-content: center; }
+}

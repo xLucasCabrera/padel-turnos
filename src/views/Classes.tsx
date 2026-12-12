@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Check, CreditCard, Loader2, ShieldCheck, Store, UserMinus } from 'lucide-react'
+import { ArrowRight, Check, Loader2, UserMinus } from 'lucide-react'
 import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
@@ -235,16 +235,16 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : undefined} />
           <button className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
-            {stage === 'paying' ? <><Loader2 className="spin" size={20} /> Procesando pago…</> : <><CreditCard size={20} /> Anotarme y pagar {money(price)}</>}
+            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
           </button>
-          <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => join(false)} disabled={stage === 'paying'}><Store size={18} /> Anotarme y pagar en el club</button>
-          <p className="hint center"><ShieldCheck size={14} /> Demo: el pago es simulado, no se cobra nada.</p>
+          <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => join(false)} disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
+          <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
         </>
       )}
 
       {stage === 'done' && (
         <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
-          caption={`${k.level} · ${when} hs`} names={live.map((p) => initials(p.name))}>
+          caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p) => initials(p.name))}>
           <h3 className="mo-title p6-mo">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
             <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, tocá «Anotado» en la clase para bajarte.</p>

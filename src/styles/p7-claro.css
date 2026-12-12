@@ -1,0 +1,132 @@
+/* Pasada 7: claro (bloques PR7-xx) */
+/* Todo vale solo en el celular y la tablet (< 900 px). El escritorio es de p7-escritorio.css y no se toca desde acá.
+ * Idea: "cabina y planilla". Arriba, la cabina de transmisión en negro (cabecera + los selectores o el marcador de la
+ * pantalla); abajo, la planilla en papel claro, sin franjas ni sombras, con tarjetas rectas que llevan la regla negra
+ * de los zócalos de TV arriba, una pestaña lima, esquinas marcadas y numeración de grafismo. Sin colores nuevos:
+ * night, brand, lima, el blanco y el rojo de deuda que ya existían. */
+@media (max-width: 899px) {
+
+  /* PR7-01 Papel: el fondo de las pantallas claras deja las franjas verticales de menta (se leían "plantilla") y queda
+   * liso con el grano fino de PR5-06. Una regla de 1 px cada 4 renglones, casi invisible, da textura de planilla. */
+  :root:root body:has(.app:not(.v-home)) {
+    --p7-rule: color-mix(in srgb, var(--night) 12%, transparent);
+    --p7-hair: color-mix(in srgb, var(--night) 16%, transparent);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .04 0 0 0 0 .02 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+
+  /* PR7-02 Tarjetas de planilla: rectas (2 px), sin sombra, con filete fino de tinta, la regla negra de 3 px de los
+   * zócalos arriba y una pestaña lima de 36 px en la esquina, como el grafismo de una transmisión. Abajo a la derecha,
+   * una escuadra de 10 px marca la esquina. Todo va pintado en el fondo (sin seudoelementos), así no lo recorta el
+   * overflow de las tarjetas que se pliegan. Vale para las tarjetas sueltas de Clases, Pagar y Panel. */
+  .app:not(.v-home) main :is(.classes .class-card, .v-pay .turn, .v-pay .code-form, .admin .acc-list, .admin .kpis) {
+    position: relative;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    border: 1px solid var(--p7-hair) !important;
+    border-top: 3px solid transparent !important;
+    background-color: #fff;
+    background-image:
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--night), var(--night)),
+      linear-gradient(var(--night), var(--night)), linear-gradient(var(--night), var(--night));
+    background-origin: border-box; background-clip: border-box;
+    background-repeat: no-repeat;
+    background-position: -1px 0, 0 0, right 5px bottom 5px, right 5px bottom 5px;
+    background-size: 37px 3px, 100% 3px, 10px 2px, 2px 10px;
+  }
+
+  /* Estados que ya tenían su marca: el vencido conserva el filo rojo a la izquierda y el liberado/suspendido su rayado. */
+  .app:not(.v-home) main .v-pay .turn.turn-late { border-left: 4px solid var(--due) !important; }
+  .app:not(.v-home) main .v-pay .turn:is(.turn-released, .turn-suspended) {
+    background-image:
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--night), var(--night)),
+      linear-gradient(var(--night), var(--night)), linear-gradient(var(--night), var(--night)),
+      repeating-linear-gradient(135deg, rgba(0,0,0,.035) 0 8px, transparent 8px 16px);
+    background-position: -1px 0, 0 0, right 5px bottom 5px, right 5px bottom 5px, 0 0;
+    background-size: 37px 3px, 100% 3px, 10px 2px, 2px 10px, auto;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  }
+
+  /* PR7-05 Rótulos de sección como zócalo (el mismo de los pasos de Reservar): barra negra con texto blanco en
+   * condensada, una ficha lima a la izquierda y la raya lima abajo. En Pagar: "Vencidos y próximos turnos". */
+  .app .v-pay .turn-title {
+    display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 22px 0 10px; padding: 0 12px 0 0;
+    background: var(--night); color: #fff; font-size: 19px; line-height: 1; letter-spacing: .02em;
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+  .app .v-pay .turn-title::before {
+    content: ''; flex: none; align-self: stretch; width: 14px; background: var(--accent); box-shadow: inset 0 -3px 0 var(--brand);
+  }
+
+  /* PR7-03 Clases: la cabina. Los filtros de nivel y la tira de días suben adentro de la cabecera negra, que se
+   * estira para alojarlos (los dos renglones tienen alto fijo). Fichas sin relleno, filete claro y texto blanco; la
+   * elegida va en lima con texto negro. El degradé de los bordes (PR6-03) ahora funde contra el negro. */
+  .app .classes { --p7-lv: 44px; --p7-dy: 88px; --p7-gap: 8px; }
+  .app .classes > .view-head { padding-bottom: calc(18px + var(--p7-lv) + var(--p7-gap) + var(--p7-dy) + 22px); margin-bottom: 0; }
+  .app .classes > .view-head::after { bottom: calc(30px + var(--p7-lv) + var(--p7-gap) + var(--p7-dy) + 22px); }
+  .app .classes > .class-levels {
+    position: relative; z-index: 2; height: var(--p7-lv); box-sizing: content-box; padding-block: 0 !important;
+    margin-top: calc(-1 * (var(--p7-lv) + var(--p7-gap) + var(--p7-dy) + 22px)) !important; margin-bottom: var(--p7-gap) !important;
+  }
+  .app .classes > .class-days {
+    position: relative; z-index: 2; height: var(--p7-dy); box-sizing: content-box; padding-block: 0 !important;
+    margin-top: 0 !important; margin-bottom: calc(22px + 24px) !important;
+  }
+  .app .classes > .class-days > .class-day { min-height: 0; height: var(--p7-dy); }
+  :root:root .app .classes :is(.class-levels .chip, .class-day):not([aria-pressed='true']) {
+    background-color: transparent !important; border: 1px solid rgba(255, 255, 255, .26) !important; color: #fff;
+  }
+  :root:root .app .classes .class-day:not([aria-pressed='true']) span { color: var(--on-night-2); }
+  :root:root .app .classes .class-day:not([aria-pressed='true']) small { color: var(--on-night-2); opacity: 1; }
+  :root:root .app .classes :is(.class-levels .chip, .class-day)[aria-pressed='true'] {
+    background-image: linear-gradient(var(--accent), var(--accent)) !important; border-color: var(--accent) !important;
+    color: var(--night) !important; box-shadow: inset 0 -3px 0 var(--brand) !important;
+  }
+  :root:root .app .classes .class-day[aria-pressed='true'] :is(span, strong, small) { color: var(--night) !important; opacity: 1; }
+  :root:root .app .classes .class-day.is-over:not([aria-pressed='true']) { border-style: dashed !important; }
+  :root:root .app .classes .class-day.is-over:not([aria-pressed='true']) :is(span, strong, small) { color: var(--on-night-3) !important; }
+
+  /* PR7-04 Clases: numeración de grafismo. Cada clase del día lleva su número (01, 02…) en una ficha negra pegada a
+   * la regla de arriba, a la derecha; la hora queda como ancla grande a la izquierda. */
+  .app .classes .class-list { counter-reset: p7-cl; }
+  :root:root .app .classes .class-card.mine { box-shadow: inset 5px 0 0 var(--accent) !important; } /* tu clase: filo lima, como antes */
+  .app .classes .class-card { counter-increment: p7-cl; }
+  .app .classes .class-card::after {
+    content: counter(p7-cl, decimal-leading-zero); content: counter(p7-cl, decimal-leading-zero) / '';
+    position: absolute; top: -3px; right: -1px; min-width: 34px; padding: 4px 6px 3px; background: var(--night); color: var(--accent);
+    font-family: var(--display); font-weight: 800; font-size: 15px; line-height: 1; letter-spacing: .06em; text-align: center;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+
+  /* PR7-06 Panel: el marcador. El bloque de números deja de ser una tarjeta blanca y pasa a ser el tablero de la
+   * transmisión: fondo negro, cifras blancas en condensada, rótulos en verde claro, íconos y barra en lima, con
+   * divisiones finas. La fila de deuda vencida queda como franja de alerta (rosa y rojo, como estaba). */
+  :root:root .app .admin .kpis { background-color: var(--night); border-color: var(--night) !important; }
+  :root:root .app .admin .kpis .kpi:is(.kpi-main, :not(.kpi-bad)) { background: var(--night); color: #fff; }
+  :root:root .app .admin .kpis .kpi-main { box-shadow: inset 6px 0 0 var(--accent); }
+  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { border-color: rgba(255, 255, 255, .16) !important; }
+  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { color: #fff; }
+  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) :is(small, .kpi-of) { color: var(--on-night-2); }
+  :root:root .app .admin .kpis .kpi .kpi-ico { border-color: var(--accent); color: var(--accent); }
+  :root:root .app .admin .kpis .kpi .kpi-ico svg { color: var(--accent); }
+  :root:root .app .admin .kpis .kpi .kpi-line { background: rgba(255, 255, 255, .14); }
+  :root:root .app .admin .kpis .kpi .kpi-line span { background: var(--accent); }
+  :root:root .app .admin .kpis .kpi-main .bar { background: rgba(255, 255, 255, .14); }
+
+  /* PR7-07 Reservar: la cancha se elige en la cabina, como los días de Clases. El paso "✓ Cancha" y el selector suben
+   * adentro de la cabecera negra (alto fijo: mismo alto total que antes, la 4ª fila de horarios sigue entrando).
+   * Canchas sin relleno con número blanco; la elegida, ficha lima con texto negro y raya verde abajo. */
+  .app .v-book { --p7-seg: 78px; --p7-cab: calc(26px + 8px + var(--p7-seg) + 12px); }
+  .app .v-book > .view-head { padding-bottom: calc(16px + var(--p7-cab)) !important; margin-bottom: 0 !important; }
+  .app .v-book > .view-head::after { bottom: calc(30px + var(--p7-cab)); }
+  .app .v-book > .label-court { position: relative; z-index: 2; margin-top: calc(-1 * var(--p7-cab)) !important; color: #fff; }
+  .app .v-book > .seg { position: relative; z-index: 2; height: var(--p7-seg); margin-bottom: 12px;
+    background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26) !important; }
+  .app .v-book > .seg button { color: #fff; }
+  .app .v-book > .seg button + button::before { background: rgba(255, 255, 255, .22); }
+  :root:root .app .v-book > .seg button:not([aria-pressed='true']) :is(.seg-k, small) { color: var(--on-night-2); }
+  :root:root .app .v-book > .seg .seg-pill { background: var(--accent) !important; box-shadow: inset 0 -3px 0 var(--brand) !important; }
+  :root:root .app .v-book > .seg button[aria-pressed='true'] :is(.seg-k, strong, small) { color: var(--night) !important; }
+  .app .v-book > .seg + .block { margin-top: 24px; }
+}

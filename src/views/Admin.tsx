@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
-import { AlertCircle, Banknote, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Check, Flame, HelpCircle, ListChecks, MessageCircle, RotateCcw, Settings2, Users, Wallet } from 'lucide-react'
+import { Banknote, CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
@@ -177,9 +177,9 @@ export default function Admin() {
           <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
         </div>
         <div className="week-nav compact">
-          <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft /></button>
+          <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft size={20} /></button>
           <WeekPicker week={week} onChange={setWeek} />
-          <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight /></button>
+          <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight size={20} /></button>
         </div>
       </header>
 
@@ -200,20 +200,18 @@ export default function Admin() {
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
           {/* PR6-04 Qué cuenta: turnos fijos de la semana con los 4 pagos (la Agenda aclara cuántos de sus turnos son fijos) */}
           <small>Fijos con 4/4 pagos</small>
-          {/* P4-06 Ícono de celda, como marcador */}
-          <span className="kpi-ico" aria-hidden><CalendarCheck size={18} /></span>
+          {/* PR7-02 Sin ícono decorativo en la celda: el número es el ancla */}
           {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
           <div className="bar kpi-line" aria-hidden><span style={{ width: `${(data.complete / Math.max(1, data.live.length)) * 100}%` }} /></div>
         </div>
         <div className="kpi">
           <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
           <small>Grupos con turno fijo</small>
-          <span className="kpi-ico" aria-hidden><Users size={18} /></span>
         </div>
       </div>
 
       <div className="acc-list" ref={list}>
-        <Section ord={openSet.indexOf('deben')} id="deben" icon={AlertCircle} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
+        <Section ord={openSet.indexOf('deben')} id="deben" icon={TriangleAlert} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
           summary={debtorsShown > 0 ? <span><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
           {rows.length === 0 ? (
             <p className="empty">Nadie debe nada vencido al día de hoy.</p>
@@ -280,12 +278,12 @@ export default function Admin() {
           <Groups />
         </Section>
 
-        <Section ord={openSet.indexOf('ocupacion')} id="ocupacion" icon={Flame} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
+        <Section ord={openSet.indexOf('ocupacion')} id="ocupacion" icon={ChartNoAxesColumn} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
           summary="Qué horarios se llenan y cuáles no">
           <Occupancy />
         </Section>
 
-        <Section ord={openSet.indexOf('ajustes')} id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
+        <Section ord={openSet.indexOf('ajustes')} id="ajustes" icon={SlidersHorizontal} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
           summary={<><b>{money(settings.pricePerSlot)}</b> el turno<span className="sr-only"> · </span><span className="acc-rule">{/* P4-04 La regla va en su propio renglón, como sello */}{POLICIES[settings.policy].title.toLowerCase()}</span></>}>
           <div className="settings">
           <label className="field">
@@ -318,7 +316,7 @@ export default function Admin() {
           </label>
 
           <div className="note card">
-            <HelpCircle size={20} />
+            <HelpCircle size={18} />
             <p><strong>Cuándo rigen los cambios:</strong> la regla y el plazo nuevos valen para los turnos que empiezan 48 horas después del cambio. Lo que ya venció o ya se liberó queda como estaba.</p>
           </div>
 
@@ -363,7 +361,7 @@ function ClassPriceInput({ value }: { value: number }) {
 }
 
 function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children, ord }: {
-  id: string; icon: typeof AlertCircle; title: string; summary: React.ReactNode; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode; ord: number
+  id: string; icon: LucideIcon; title: string; summary: React.ReactNode; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode; ord: number
 }) {
   // El contenido se queda montado mientras se cierra, y la altura se anima (sin saltos de lo que está abajo)
   const [mounted, setMounted] = useState(open)
@@ -420,7 +418,7 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
         <button id={`acc-btn-${id}`} aria-expanded={open} aria-controls={`acc-${id}`} onClick={onToggle}>
           <span className="acc-icon" aria-hidden><Icon size={20} /></span>
           <span className="acc-title"><strong>{title}</strong><small>{summary}</small></span>
-          <ChevronDown className="acc-chev" size={22} aria-hidden />
+          <ChevronDown className="acc-chev" size={20} aria-hidden />
         </button>
       </h2>
       <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && (!mounted || desk)}>

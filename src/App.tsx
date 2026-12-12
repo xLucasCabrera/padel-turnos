@@ -239,7 +239,7 @@ export default function App() {
       <nav className="tabbar" aria-label="Secciones (barra inferior)">
         {NAV.map(({ id, label, Icon }) => (
           <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
-            <Icon size={22} strokeWidth={view === id ? 2.4 : 1.8} />
+            <Icon size={22} />{/* PR7-01 el trazo lo fija p7-iconos.css (igual en toda la app) */}
             <span>{label}</span>
           </button>
         ))}
