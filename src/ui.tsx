@@ -136,6 +136,15 @@ function dropGhost(ghost: HTMLElement) {
   ghost.remove()
 }
 
+/** PR6-01 · Marca un bloque como "animando" (sin transiciones de CSS, ver p6-festejos.css) por un rato. */
+function animating(el: HTMLElement, secs: number) {
+  el.classList.add('is-gsap')
+  const prev = Number(el.dataset.gsapUntil ?? 0), until = performance.now() + secs * 1000
+  if (until <= prev) return
+  el.dataset.gsapUntil = String(until)
+  window.setTimeout(() => { if (Number(el.dataset.gsapUntil) <= performance.now() + 5) el.classList.remove('is-gsap') }, secs * 1000)
+}
+
 /**
  * Cambio de paso dentro de la misma hoja (formulario → "¡Listo!", Tomar lugar → Pagar):
  * el contenido nuevo entra con un fundido corto y la hoja acomoda su alto deslizando, sin salto.
@@ -145,6 +154,9 @@ function stepSwap(panel: HTMLElement, oldH: number) {
   const d = panel.offsetHeight - oldH
   // PR2: el momento de confirmación ([data-moment]) hace su propia entrada: así nunca queda un cuadro con la hoja vacía
   const parts = panel.querySelectorAll('.sheet-head h3, .sheet-body > :not([data-moment]), .sheet-foot')
+  // PR6-01 · Mientras entra el paso nuevo, los botones no usan su transición de CSS (opacity .2s): con ella, el "oculto"
+  // de GSAP se convertía en un fundido de salida y el botón se veía entero, se apagaba y volvía a entrar (parpadeo).
+  animating(panel, 0.4)
   gsap.fromTo(parts, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', stagger: { amount: 0.06 }, clearProps: CLEAR, overwrite: 'auto' })
   if (!desk && oldH > 0 && Math.abs(d) > 1) {
     // Si la hoja se achica, una sombra del mismo color tapa el hueco de abajo mientras baja
@@ -350,47 +362,36 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     }
   }, [open])
   // PR3: arrastrar la hoja hacia abajo desde la manija o la cabecera para cerrarla (solo como hoja inferior)
+  // PR6-04: también desde el contenido, si está arriba de todo (como en iOS): ver el efecto de toques más abajo
   const drag = useRef<{ id: number; y0: number; h: number; dy: number; pts: [number, number][] } | null>(null)
-  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement
-    const panel = e.currentTarget
-    if (!open || isDesk() || (e.pointerType === 'mouse' && e.button !== 0) || t.closest('button, a, input, select, textarea')) return
-    if (!t.closest('.sheet-grip, .sheet-head, .sheet-drag')) return
-    e.preventDefault() // con mouse, arrastrar no selecciona texto
+  const begin = (panel: HTMLElement, id: number, y: number, ts: number) => {
     // Si estaba entrando o acomodando su alto, sigue desde donde está
     const now = (gsap.getProperty(panel, 'y') as number) + ((gsap.getProperty(panel, 'yPercent') as number) / 100) * panel.offsetHeight
     gsap.killTweensOf(panel)
     panel.style.boxShadow = ''
     gsap.set(panel, { yPercent: 0, y: Math.max(0, now) })
-    drag.current = { id: e.pointerId, y0: e.clientY - Math.max(0, now), h: panel.offsetHeight, dy: Math.max(0, now), pts: [[e.timeStamp, e.clientY]] }
-    panel.setPointerCapture(e.pointerId)
+    drag.current = { id, y0: y - Math.max(0, now), h: panel.offsetHeight, dy: Math.max(0, now), pts: [[ts, y]] }
     panel.classList.add('is-dragging')
   }
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.id) return
-    const raw = e.clientY - d.y0
+  const follow = (panel: HTMLElement, y: number, ts: number) => {
+    const d = drag.current!
+    const raw = y - d.y0
     // Hacia arriba no se va: cede un poco y frena (como una goma)
     d.dy = raw >= 0 ? raw : -12 * (1 - Math.exp(raw / 40))
-    d.pts.push([e.timeStamp, e.clientY])
+    d.pts.push([ts, y])
     if (d.pts.length > 6) d.pts.shift()
-    gsap.set(e.currentTarget, { y: d.dy })
+    gsap.set(panel, { y: d.dy })
     const bg = wrap.current?.querySelector('.sheet-bg')
     if (bg) gsap.set(bg, { opacity: 1 - Math.max(0, d.dy) / d.h * 0.85 })
   }
-  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.id) return
+  const release = (panel: HTMLElement, cancelled: boolean) => {
+    const d = drag.current!
     drag.current = null
-    const panel = e.currentTarget
     panel.classList.remove('is-dragging')
-    if (panel.hasPointerCapture(e.pointerId)) panel.releasePointerCapture(e.pointerId)
     // Velocidad de los últimos ~100 ms (px por ms; positiva = hacia abajo)
     const last = d.pts.at(-1)!
     const first = d.pts.find(([ts]) => last[0] - ts <= 100) ?? d.pts[0]
     const v = last[0] > first[0] ? (last[1] - first[1]) / (last[0] - first[0]) : 0
-    const bg = wrap.current?.querySelector('.sheet-bg')
-    const cancelled = e.type === 'pointercancel'
     if (!cancelled && (d.dy > d.h / 3 || (v > 0.45 && d.dy > 12))) {
       // Cierra siguiendo el envión del dedo: cuanto más rápido, más corta la salida
       const left = Math.max(0, d.h - d.dy)
@@ -403,6 +404,72 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     }
     settle(panel) // no llegó: vuelve a su lugar
   }
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement
+    const panel = e.currentTarget
+    if (!open || isDesk() || (e.pointerType === 'mouse' && e.button !== 0) || t.closest('button, a, input, select, textarea')) return
+    if (!t.closest('.sheet-grip, .sheet-head, .sheet-drag')) return
+    e.preventDefault() // con mouse, arrastrar no selecciona texto
+    begin(panel, e.pointerId, e.clientY, e.timeStamp)
+    panel.setPointerCapture(e.pointerId)
+  }
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.id) return
+    follow(e.currentTarget, e.clientY, e.timeStamp)
+  }
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.id) return
+    const panel = e.currentTarget
+    if (panel.hasPointerCapture(e.pointerId)) panel.releasePointerCapture(e.pointerId)
+    release(panel, e.type === 'pointercancel')
+  }
+  /* PR6-04 · Arrastre desde el contenido. Con el contenido arriba de todo, un gesto hacia abajo mueve la hoja en vez de
+     "scrollear" (no hay nada más arriba); hacia arriba o de costado sigue siendo scroll. Se usan toques nativos (no pointer):
+     el navegador corta los pointer events apenas decide que es un scroll, y acá hace falta frenarlo con preventDefault. */
+  useEffect(() => {
+    const panel = wrap.current?.querySelector<HTMLElement>('.sheet')
+    const body = panel?.querySelector<HTMLElement>('.sheet-body')
+    if (!open || !panel || !body) return
+    const TOUCH = -1 // id del arrastre por toque (los pointer ids son ≥ 0)
+    let start: { x: number; y: number; top: boolean } | null = null
+    const onStart = (e: TouchEvent) => {
+      const t = e.target as HTMLElement
+      start = null
+      if (e.touches.length !== 1 || isDesk() || drag.current || t.closest('textarea, select, [contenteditable], .sheet-noswipe')) return
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: body.scrollTop <= 0 }
+    }
+    const onTMove = (e: TouchEvent) => {
+      const p = e.touches[0]
+      if (drag.current?.id === TOUCH) { e.preventDefault(); follow(panel, p.clientY, e.timeStamp); return }
+      if (!start) return
+      const dx = p.clientX - start.x, dy = p.clientY - start.y
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return // todavía no se sabe para dónde va
+      // Solo hacia abajo, más vertical que horizontal y con el contenido arriba de todo; si no, es scroll común
+      if (!start.top || body.scrollTop > 0 || dy <= 0 || Math.abs(dx) > dy) { start = null; return }
+      start = null
+      e.preventDefault()
+      ;(document.activeElement as HTMLElement | null)?.blur?.() // si había un campo con el teclado abierto, se cierra
+      begin(panel, TOUCH, p.clientY - dy, e.timeStamp - 16)
+      follow(panel, p.clientY, e.timeStamp)
+    }
+    const onEnd = (e: TouchEvent) => {
+      start = null
+      if (drag.current?.id === TOUCH) release(panel, e.type === 'touchcancel')
+    }
+    body.addEventListener('touchstart', onStart, { passive: true })
+    body.addEventListener('touchmove', onTMove, { passive: false })
+    body.addEventListener('touchend', onEnd)
+    body.addEventListener('touchcancel', onEnd)
+    return () => {
+      body.removeEventListener('touchstart', onStart)
+      body.removeEventListener('touchmove', onTMove)
+      body.removeEventListener('touchend', onEnd)
+      body.removeEventListener('touchcancel', onEnd)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   const settle = (panel: HTMLElement) => {
     const bg = wrap.current?.querySelector('.sheet-bg')
     if (reduced()) { gsap.set(panel, { y: 0 }); if (bg) gsap.set(bg, { opacity: 1 }); return }
@@ -533,6 +600,7 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
     if (!buzzed.current) { buzzed.current = true; buzz(full ? [12, 70, 18] : 10) }
     if (reduced()) { setN(after); return }
     el.classList.remove('is-lit')
+    animating(el, 1.2) // PR6-01 · los botones arrancan ocultos en el mismo cuadro y entran una sola vez
     const q = (s: string) => el.querySelectorAll<HTMLElement>(s)
     const tl = gsap.timeline({ defaults: { overwrite: 'auto' } })
     // El tablero entra como un zócalo de TV: arranca ya visible a medias, así no hay cuadro vacío

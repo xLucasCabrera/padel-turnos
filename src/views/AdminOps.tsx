@@ -6,6 +6,7 @@ import {
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps } from '../ui'
 import { CourtProgress } from '../fx'
+import { useEdgeFade } from './AdminLists'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
 const todayIso = () => iso(new Date())
@@ -37,7 +38,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
   const [pick, setPick] = useState<string>('')
   const day = pick === 'all' || days.includes(pick) ? pick : days.includes(todayIso()) ? todayIso() : 'all'
   // El día elegido queda a la vista en la fila de días (en celular la fila se desliza de costado)
-  const daysRow = useRef<HTMLDivElement>(null)
+  const daysRow = useEdgeFade<HTMLDivElement>() // PR6-06 degradé del lado donde siguen los días
   useEffect(() => {
     const row = daysRow.current, on = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (!row || !on) return

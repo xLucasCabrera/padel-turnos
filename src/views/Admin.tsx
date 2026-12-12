@@ -12,10 +12,29 @@ import { Groups, Movements } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 
 gsap.registerPlugin(Flip)
+if (import.meta.env.DEV) (window as unknown as { __gsap: typeof gsap }).__gsap = gsap // solo en desarrollo: pruebas en cámara lenta
 /* PR5-01 En escritorio el Panel va en dos columnas (premium-escritorio.css PR4-04): al abrir o cerrar una tarjeta, todas
  * viajan a su lugar nuevo con GSAP Flip en vez de saltar. En el celular (una columna) sigue el despliegue de alto. */
 const DESK = '(min-width: 900px)'
 const flipMode = () => matchMedia(DESK).matches && !reduced()
+/* PR6-01 Alto de lo que queda pegado arriba (la barra del logo), para llevar una tarjeta abierta justo debajo */
+const topGap = () => {
+  const tb = document.querySelector<HTMLElement>('.app .topbar')
+  const fixed = tb && /sticky|fixed/.test(getComputedStyle(tb).position)
+  return (fixed ? Math.max(0, tb!.getBoundingClientRect().bottom) : 0) + (matchMedia(DESK).matches ? 12 : 0)
+}
+/* PR6-01 Desplazamiento suave de la página (lo corta cualquier otro toque) */
+let scrollTw: gsap.core.Tween | null = null
+const scrollPageTo = (y: number, duration: number) => {
+  scrollTw?.kill()
+  const max = document.documentElement.scrollHeight - innerHeight
+  const to = Math.max(0, Math.min(y, max))
+  if (Math.abs(to - scrollY) < 4) return
+  if (reduced() || duration === 0) { scrollTo(0, to); return }
+  const o = { y: scrollY }
+  scrollTw = gsap.to(o, { y: to, duration, ease: 'power3.inOut', onUpdate: () => scrollTo(0, o.y) })
+}
+const stopScroll = () => { scrollTw?.kill(); scrollTw = null }
 
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
@@ -27,13 +46,16 @@ export default function Admin() {
   const [openSet, setOpenSet] = useState<Tab[]>(() => { try { const v = JSON.parse(localStorage.getItem('nexo46-panel') || '["deben"]'); return Array.isArray(v) ? v.filter((x): x is Tab => typeof x === 'string') : ['deben'] } catch { return ['deben'] } })
   const isOpen = (t: Tab) => openSet.includes(t)
   const list = useRef<HTMLDivElement>(null)
-  const flip = useRef<{ state: ReturnType<typeof Flip.getState>; h: number } | null>(null)
+  const flip = useRef<{ state: ReturnType<typeof Flip.getState>; h: number; t: Tab; opening: boolean; w: number } | null>(null)
   const flipTl = useRef<gsap.core.Timeline | null>(null)
   const toggle = (t: Tab) => {
     const el = list.current
+    stopScroll()
     if (el && flipMode()) {
       flipTl.current?.progress(1).kill() // un toque durante el viaje: termina el anterior y arranca desde ahí
-      flip.current = { state: Flip.getState(el.querySelectorAll(':scope > .acc')), h: el.offsetHeight }
+      // PR6-02 El ancho del contenido que se cierra: viaja con ese ancho (recortado), sin rearmar renglones en cada cuadro
+      const w = document.getElementById(`acc-${t}`)?.offsetWidth ?? 0
+      flip.current = { state: Flip.getState(el.querySelectorAll(':scope > .acc')), h: el.offsetHeight, t, opening: !openSet.includes(t), w }
     }
     setOpen2(t)
   }
@@ -44,13 +66,35 @@ export default function Admin() {
     el.classList.add('flipping')
     // Mientras viajan, las tarjetas van "sueltas" (absolute): la lista guarda el alto mayor para que la página no salte
     gsap.set(el, { minHeight: Math.max(f.h, el.offsetHeight) })
+    /* PR6-02 La tarjeta que tocaste viaja por encima de las demás (antes se le cruzaban encima y cortaban su texto). Su
+     * contenido queda quieto con su ancho final (o el de antes, si se cierra) y la tarjeta lo destapa o lo tapa al
+     * moverse. Al cerrar, el contenido se ve y se desvanece mientras se pliega: ya no queda un marco vacío viajando. */
+    const body = document.getElementById(`acc-${f.t}`), card = body?.closest<HTMLElement>('.acc')
+    const w = f.opening ? body?.offsetWidth ?? 0 : f.w
+    // PR6-01 Dónde queda la cabecera de la tarjeta abierta (posición final, antes de que viaje)
+    const goal = f.opening && card ? card.getBoundingClientRect().top + scrollY - topGap() : null
     const tl = Flip.from(f.state, {
       targets: el.querySelectorAll(':scope > .acc'), absolute: true, scale: false, duration: 0.46, ease: 'power2.inOut',
-      onComplete: () => { gsap.set(el, { clearProps: 'minHeight' }); el.classList.remove('flipping') },
+      onComplete: () => {
+        gsap.set(el, { clearProps: 'minHeight' }); el.classList.remove('flipping')
+        card?.classList.remove('pr6-front', 'pr6-closing')
+        if (body) gsap.set(body, { clearProps: 'width,opacity' })
+      },
     })
+    if (card && body) {
+      card.classList.add('pr6-front')
+      if (w) gsap.set(body, { width: w })
+      if (!f.opening) { card.classList.add('pr6-closing'); tl.fromTo(body, { opacity: 1 }, { opacity: 0, duration: 0.42, ease: 'power3.in' }, 0) }
+    }
     flipTl.current = tl
+    /* PR6-01 La tarjeta que abrís queda a la vista: va primera en la columna ancha (orden por la más reciente) y, si
+     * aun así su cabecera queda fuera de la pantalla o muy abajo, la página la acompaña mientras viaja. */
+    if (goal !== null) {
+      const top = goal - scrollY + topGap()
+      if (top < topGap() || top > innerHeight * 0.6) scrollPageTo(goal, 0.5)
+    }
   }, [openSet])
-  useEffect(() => () => { flipTl.current?.kill() }, [])
+  useEffect(() => () => { flipTl.current?.kill(); stopScroll() }, [])
   const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; try { localStorage.setItem('nexo46-panel', JSON.stringify(n)) } catch {} ; return n })
   const [week, setWeek] = useState(0)
   // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos
@@ -87,20 +131,25 @@ export default function Admin() {
     const debtors = [...map.values()].sort((a, b) => b.debts.reduce((t, x) => t + x.amount, 0) - a.debts.reduce((t, x) => t + x.amount, 0))
     return { debtors, total: debtors.reduce((n, d) => n + d.debts.reduce((t, x) => t + x.amount, 0), 0) }
   }, [store, tick])
-  // Cobro en efectivo: la fila muestra "Cobrado" un momento y recién después sale (así no queda otro botón bajo el dedo)
-  const [paidRow, setPaidRow] = useState<string | null>(null)
-  /* PR5-04 Durante ese momento los totales ya muestran la cuenta nueva, marcados como pendientes (se registra al
-   * salir la fila). Antes quedaban ~1 s con el número viejo, como si el toque no hubiera hecho nada. */
-  const [pend, setPend] = useState<{ amount: number; people: number } | null>(null)
-  const collect = (k: string, debts: Debt[]) => {
-    if (paidRow) return
-    setPaidRow(k)
-    setPend({ amount: debts.reduce((t, x) => t + x.amount, 0), people: 1 })
+  /* PR6-03 Cobro en efectivo: se registra en el momento del toque, así la deuda, COBRADO, el %, la barra, los turnos
+   * confirmados y la Caja cambian todos juntos (antes COBRADO esperaba ~1,2 s). La fila cobrada queda un momento en su
+   * lugar diciendo "Cobrado" y recién después sale (así no queda otro botón bajo el dedo). */
+  const [ghost, setGhost] = useState<{ k: string; d: Debtor; at: number } | null>(null)
+  const paidRow = ghost?.k ?? null
+  const collect = (k: string, d: Debtor, at: number) => {
+    if (ghost) return
+    setGhost({ k, d, at })
+    d.debts.forEach((x) => actions.collect(x))
     if (navigator.vibrate && !reduced()) try { navigator.vibrate(10) } catch {}
-    window.setTimeout(() => { debts.forEach((x) => actions.collect(x)); setPaidRow(null); setPend(null) }, reduced() ? 500 : 1100)
+    window.setTimeout(() => setGhost(null), reduced() ? 500 : 1100)
   }
-  const debtShown = debt.total - (pend?.amount ?? 0)
-  const debtorsShown = debt.debtors.length - (pend?.people ?? 0)
+  const rows = useMemo(() => {
+    const r = [...debt.debtors]
+    if (ghost && !r.some((d) => `${d.name}|${d.phone}` === ghost.k)) r.splice(Math.min(ghost.at, r.length), 0, ghost.d)
+    return r
+  }, [debt, ghost])
+  const debtShown = debt.total
+  const debtorsShown = debt.debtors.length
 
   const today = useMemo(() => {
     const t = iso(new Date())
@@ -117,6 +166,7 @@ export default function Admin() {
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
+  const pct = Math.min(100, Math.round((data.collected / Math.max(1, data.expected)) * 100))
   const weekLabel = week === 0 ? 'Esta semana' : week === -1 ? 'Semana pasada' : week === 1 ? 'Semana que viene' : `Semana del ${fmtDay(iso(ws))}`
 
   return (
@@ -138,17 +188,18 @@ export default function Admin() {
           <small>Cobrado</small>
           <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
           {/* P3-01 Porcentaje cobrado, como marcador */}
-          <span className="kpi-pct" aria-hidden>{Math.min(100, Math.round((data.collected / Math.max(1, data.expected)) * 100))}<small>%</small></span>
+          <span className="kpi-pct" aria-hidden><CountUp value={pct} format={fmtInt} /><small>%</small></span>
           <div className="bar"><span style={{ width: `${(data.collected / Math.max(1, data.expected)) * 100}%` }} /></div>
           <small className="muted">de {money(data.expected)} esperados</small>
         </div>
-        <div className={`kpi ${debt.total ? 'kpi-bad' : ''} ${pend ? 'is-pending' : ''}`}>
+        <div className={`kpi ${debt.total ? 'kpi-bad' : ''}`}>
           <strong><CountUp value={debtShown} format={fmtMoney} /></strong>
-          <small>Deuda vencida{pend && <span className="pend-tag" role="status">Registrando cobro</span>}</small>
+          <small>Deuda vencida</small>
         </div>
         <div className="kpi">
           <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
-          <small>Turnos fijos confirmados</small>
+          {/* PR6-04 Qué cuenta: turnos fijos de la semana con los 4 pagos (la Agenda aclara cuántos de sus turnos son fijos) */}
+          <small>Fijos con 4/4 pagos</small>
           {/* P4-06 Ícono de celda, como marcador */}
           <span className="kpi-ico" aria-hidden><CalendarCheck size={18} /></span>
           {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
@@ -162,13 +213,13 @@ export default function Admin() {
       </div>
 
       <div className="acc-list" ref={list}>
-        <Section id="deben" icon={AlertCircle} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
-          summary={debtorsShown > 0 ? <span className={pend ? 'is-pending' : undefined}><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
-          {debt.debtors.length === 0 ? (
+        <Section ord={openSet.indexOf('deben')} id="deben" icon={AlertCircle} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
+          summary={debtorsShown > 0 ? <span><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
+          {rows.length === 0 ? (
             <p className="empty">Nadie debe nada vencido al día de hoy.</p>
           ) : (
             <ul className={`debtors ${paidRow ? 'busy' : ''}`}>
-              {debt.debtors.map((d) => {
+              {rows.map((d, at) => {
                 const k = `${d.name}|${d.phone}`
                 const total = d.debts.reduce((t, x) => t + x.amount, 0)
                 const one = d.debts.length === 1 ? d.debts[0] : null
@@ -188,7 +239,7 @@ export default function Admin() {
                         href={waLink(d.phone, `Hola ${d.name.split(' ')[0]}, te recordamos que quedó pendiente: ${detalle}. Total: ${money(total)}. ¡Gracias!`)}>
                         <MessageCircle size={18} />
                       </a>}
-                      <button className="btn btn-sm btn-ghost-dark" onClick={() => collect(k, d.debts)}>
+                      <button className="btn btn-sm btn-ghost-dark" onClick={() => collect(k, d, at)}>
                         <Banknote size={16} /> Cobré en efectivo
                       </button>
                     </div>)}
@@ -209,32 +260,32 @@ export default function Admin() {
           )}
         </Section>
 
-        <Section id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
-          summary={<><b>{data.occ.length + data.weekSingles.length}</b> turnos · {weekLabel.toLowerCase()}</>}>
+        <Section ord={openSet.indexOf('agenda')} id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
+          summary={<><b>{data.occ.length + data.weekSingles.length}</b> turnos {weekLabel.toLowerCase()} · <b>{data.live.length}</b> fijos</>}>
           <Agenda ws={ws} occ={data.occ} />
         </Section>
 
-        <Section id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
-          summary={<span className={pend ? 'is-pending' : undefined}>Hoy <b>{money(today.cash + today.mp + (pend?.amount ?? 0))}</b> · {money(today.cash + (pend?.amount ?? 0))} efectivo</span>}>
+        <Section ord={openSet.indexOf('caja')} id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
+          summary={<span>Hoy <b>{money(today.cash + today.mp)}</b> · {money(today.cash)} efectivo</span>}>
           <CashDay />
         </Section>
 
-        <Section id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
+        <Section ord={openSet.indexOf('movimientos')} id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
           summary="Buscador, filtros y descarga">
           <Movements />
         </Section>
 
-        <Section id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
+        <Section ord={openSet.indexOf('grupos')} id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
           summary={<><b>{bookings.length}</b> grupos con turno fijo</>}>
           <Groups />
         </Section>
 
-        <Section id="ocupacion" icon={Flame} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
+        <Section ord={openSet.indexOf('ocupacion')} id="ocupacion" icon={Flame} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
           summary="Qué horarios se llenan y cuáles no">
           <Occupancy />
         </Section>
 
-        <Section id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
+        <Section ord={openSet.indexOf('ajustes')} id="ajustes" icon={Settings2} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
           summary={<><b>{money(settings.pricePerSlot)}</b> el turno<span className="sr-only"> · </span><span className="acc-rule">{/* P4-04 La regla va en su propio renglón, como sello */}{POLICIES[settings.policy].title.toLowerCase()}</span></>}>
           <div className="settings">
           <label className="field">
@@ -311,8 +362,8 @@ function ClassPriceInput({ value }: { value: number }) {
   )
 }
 
-function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children }: {
-  id: string; icon: typeof AlertCircle; title: string; summary: React.ReactNode; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode
+function Section({ id, icon: Icon, title, summary, tone, open, onToggle, children, ord }: {
+  id: string; icon: typeof AlertCircle; title: string; summary: React.ReactNode; tone?: 'bad' | 'ok'; open: boolean; onToggle: () => void; children: React.ReactNode; ord: number
 }) {
   // El contenido se queda montado mientras se cierra, y la altura se anima (sin saltos de lo que está abajo)
   const [mounted, setMounted] = useState(open)
@@ -327,19 +378,34 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
   useLayoutEffect(() => {
     const el = body.current
     if (!el || first.current) return
+    if (desk && !reduced()) {
+      // PR6-02 En escritorio el contenido que se cierra sigue armado durante el viaje (el Flip lo muestra mientras se pliega)
+      if (!open && mounted) { const c = gsap.delayedCall(0.52, () => setMounted(false)); return () => { c.kill() } }
+      return
+    }
+    /* PR6-01 Celular: al abrir, la cabecera sube hasta quedar debajo de la barra pegada (antes quedaba en la mitad de
+     * abajo y el contenido abierto, debajo de la barra de pestañas). Solo si está lejos de arriba o tapada. */
+    let lift = 0
+    if (open && mounted && !desk) {
+      const h = el.closest('.acc')!.getBoundingClientRect().top, gap = topGap()
+      if (h < gap || h > innerHeight * 0.3) lift = h - gap
+      scrollPageTo(scrollY + lift, reduced() ? 0 : 0.42)
+    }
     if (reduced() || desk) { if (!open) setMounted(false); return }
     if (open && mounted) {
       /* PR5-02 Las secciones largas (Movimientos mide ~4000 px en el celular) ya no saltan en el primer cuadro: el alto
        * se anima solo hasta un poco más abajo del borde de la pantalla y el resto, que no se ve, aparece sin animar.
        * El despliegue arranca en el cuadro siguiente al render, así el costo de armar la lista no se come la animación. */
+      /* PR6-05 El tope se calcula con la posición final (después de subir la cabecera) y llega más abajo del borde de la
+       * pantalla: cuando el resto aparece de una, ya no hay nada a la vista que salte. */
       const full = el.scrollHeight
-      const cap = Math.min(full, Math.max(240, window.innerHeight - el.getBoundingClientRect().top + 32))
+      const cap = Math.min(full, Math.max(240, window.innerHeight - (el.getBoundingClientRect().top - lift) + 120))
       const t = gsap.fromTo(el, { height: 0, opacity: 0.4, overflow: 'hidden' }, {
         height: cap, opacity: 1, duration: cap < full ? 0.36 : 0.32, ease: 'power3.out', paused: true,
         onComplete: () => { gsap.set(el, { clearProps: 'height,opacity,overflow' }) },
       })
       const raf = requestAnimationFrame(() => t.play())
-      return () => { cancelAnimationFrame(raf); t.progress(1).kill() }
+      return () => { cancelAnimationFrame(raf); t.progress(1).kill(); if (lift) stopScroll() }
     }
     if (!open && mounted) {
       // PR5-02 Igual al cerrar: lo que queda fuera de la pantalla se corta de una y se pliega solo lo que se ve
@@ -349,7 +415,7 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
     }
   }, [open, mounted])
   return (
-    <section className={`acc card ${open ? 'open' : ''} ${tone ?? ''}`} data-anim>
+    <section className={`acc card ${open ? 'open' : ''} ${tone ?? ''}`} data-anim style={{ '--ord': ord >= 0 ? -1 - ord : 0 } as React.CSSProperties}>
       <h2 className="acc-h">
         <button id={`acc-btn-${id}`} aria-expanded={open} aria-controls={`acc-${id}`} onClick={onToggle}>
           <span className="acc-icon" aria-hidden><Icon size={20} /></span>
@@ -358,7 +424,7 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
         </button>
       </h2>
       <div ref={body} className="acc-body" id={`acc-${id}`} role="region" aria-labelledby={`acc-btn-${id}`} hidden={!open && (!mounted || desk)}>
-        {(open || (mounted && !desk)) && children}
+        {(open || mounted) && children}
       </div>
     </section>
   )

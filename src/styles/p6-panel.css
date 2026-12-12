@@ -1,0 +1,30 @@
+/* Pasada 6: panel (bloques PR6-xx) */
+
+/* PR6-01 Escritorio: lo que abriste va primero en la columna ancha (la más reciente arriba; Admin.tsx pone --ord).
+ * Antes iba al final de la columna y, con dos tarjetas ya abiertas, aterrizaba a 4000 px, fuera de la pantalla. */
+@media (min-width: 900px) {
+  .app .admin .acc-list > .acc { order: var(--ord, 0); }
+  /* Con "reducir movimiento" styles.css da a todo una transición de 0,01 ms y el orden quedaba un cuadro en el valor viejo */
+  .app .admin .acc-list > .acc { transition-property: none; }
+}
+
+/* PR6-02 Escritorio, mientras viajan: la tarjeta que tocaste va arriba de las otras (ya no le pasan por encima del texto).
+ * Al cerrarla, su contenido sigue a la vista recortado y desvaneciéndose mientras se pliega (no queda un marco vacío). */
+@media (min-width: 900px) {
+  .app .admin .acc-list.flipping > .acc { z-index: 1; }
+  .app .admin .acc-list.flipping > .acc.pr6-front { z-index: 3; }
+  .app .admin .acc-list.flipping > .acc.pr6-closing > .acc-body[hidden] { display: block !important; }
+}
+
+/* PR6-06 Filtros de Movimientos que se deslizan: degradé del lado donde sigue habiendo más (los dos lados si hace falta).
+ * Antes cortaba en seco a la izquierda ("ERVAS") y el borde derecho apenas se desvanecía. Lo marca AdminLists.tsx. Lo mismo en los días de la Agenda (AdminOps.tsx). */
+.admin .moves .chips[data-more], .admin .agenda-days[data-more] { --fl: 0px; --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.admin :is(.moves .chips, .agenda-days)[data-more*="l"] { --fl: 44px; }
+.admin :is(.moves .chips, .agenda-days)[data-more*="r"] { --fr: 44px; }
+.admin :is(.moves .chips, .agenda-days)[data-more=""] { -webkit-mask-image: none; mask-image: none; }
+
+/* PR6-07 Escritorio: el navegador no "corrige" el scroll cuando una tarjeta abierta se pone primera (con "reducir
+ * movimiento" no hay viaje, y la corrección mandaba la tarjeta recién abierta 3000 px hacia arriba, fuera de la vista). */
+@media (min-width: 900px) { html:has(.app.v-admin) { overflow-anchor: none; } }

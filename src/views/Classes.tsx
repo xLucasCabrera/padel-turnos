@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Check, CreditCard, Loader2, ShieldCheck, Store, UserMinus } from 'lucide-react'
+import { ArrowRight, Check, CreditCard, Loader2, ShieldCheck, Store, UserMinus } from 'lucide-react'
 import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
+import { MeFields, loadMe, saveMe } from './Join'
 
 const LEVEL_TEXT: Record<Level, string> = {
   Iniciación: 'Para arrancar: golpes básicos y reglas.',
@@ -57,6 +58,8 @@ export default function Classes() {
   // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
   const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
   const mine = myClasses()
+  // PR6-06: el listado cierra con el día siguiente que tiene clases (no queda media pantalla vacía)
+  const nextDay = days.slice(days.indexOf(day) + 1).find((d) => of(d).some((k) => ahead(d, k)))
   const levelsRef = useEdgeFade<HTMLDivElement>()
   const daysRef = useEdgeFade<HTMLDivElement>()
 
@@ -74,11 +77,15 @@ export default function Classes() {
       <div ref={daysRef} className="class-days" role="group" aria-label="Día" data-anim>
         {days.map((d, i) => {
           const n = of(d).length
+          // PR6-04: si hoy ya no queda ninguna clase por empezar, HOY lo dice (por eso Clases abre en el día siguiente)
+          const over = n > 0 && !of(d).some((k) => ahead(d, k))
+          const txt = over ? (n === 1 ? 'Terminó' : 'Terminaron') : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : '—'
           return (
-            <button key={d} className="chip class-day" aria-pressed={day === d} onClick={() => setDay(d)} aria-label={`${fmtDay(d)}, ${n} ${n === 1 ? 'clase' : 'clases'}`}>
+            <button key={d} className={`chip class-day ${over ? 'is-over' : ''}`} aria-pressed={day === d} onClick={() => setDay(d)}
+              aria-label={`${fmtDay(d)}, ${over ? `${n === 1 ? 'la clase ya terminó' : 'las clases ya terminaron'}` : `${n} ${n === 1 ? 'clase' : 'clases'}`}`}>
               <span>{i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : WEEKDAYS[fromIso(d).getDay()]}</span>
               <strong>{fromIso(d).getDate()}</strong>
-              <small>{n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : '—'}</small>
+              <small>{txt}</small>
             </button>
           )
         })}
@@ -93,7 +100,7 @@ export default function Classes() {
           const left = k.capacity - people.length
           const started = slotDate(day, k.time) <= now
           const off = blockAt(store.blocks, k.courtId, day, k.time)
-          const isMine = mine.some((m) => m.startsWith(`${key}~`))
+          const isMine = people.some((p) => mine.includes(`${key}~${p.at}`)) // PR6-02: si te bajaste, deja de decir "Anotado"
           const st = off ? 'off' : started ? 'past' : left === 0 ? 'full' : left === 1 ? 'few' : 'ok'
           return (
             <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''} ${isMine ? 'mine' : ''}`} data-anim>
@@ -113,13 +120,20 @@ export default function Classes() {
                 </div>
                 <small className={`class-left st-${st}`}>{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
                 {!started && !off && (isMine
-                  ? <button className="btn btn-sm btn-ghost-dark" onClick={() => setOpen({ k, date: day })}><Check size={16} /> Anotado</button>
+                  ? <button className="btn btn-sm btn-ghost-dark" onClick={() => setOpen({ k, date: day })} aria-label={`Anotado. Ver tu lugar en la clase de las ${k.time}`}><Check size={16} /> Anotado</button>
                   : <button className="btn btn-sm btn-primary" disabled={left === 0} onClick={() => setOpen({ k, date: day })}>{left === 0 ? 'Completa' : 'Anotarme'}</button>)}
               </div>
             </li>
           )
         })}
       </ul>
+
+      {nextDay && (
+        <button className="class-next" data-anim onClick={() => { setDay(nextDay); requestAnimationFrame(() => daysRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })) }}>
+          <span><small>Siguiente día con clases</small><strong>{fmtDay(nextDay)} · {of(nextDay).length} {of(nextDay).length === 1 ? 'clase' : 'clases'}</strong></span>
+          <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
+        </button>
+      )}
 
       <p className="hint class-foot" data-anim>Las clases se dan en la Cancha 3 (techada). Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
 
@@ -136,19 +150,28 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const [frozen, setFrozen] = useState<typeof live | null>(null)
   const people = frozen ?? live
   const price = classPrice(store.settings)
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
+  // PR6-01: tus datos vienen precargados de este celular
+  const [me] = useState(() => loadMe(store.bookings))
+  const [name, setName] = useState(me.name)
+  const [phone, setPhone] = useState(me.phone)
   const [tried, setTried] = useState(false)
-  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full'>('form')
+  const mine = myClasses()
+  const myIdx = live.findIndex((p) => mine.includes(`${key}~${p.at}`))
+  // PR6-02: si ya estás anotado, la hoja es "Tu lugar" (sin formulario); si se llenó, tampoco hay formulario
+  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left'>(() =>
+    myIdx >= 0 ? 'mine' : live.length >= k.capacity ? 'full' : 'form')
   const [paid, setPaid] = useState(false)
   const [was, setWas] = useState(0) // PR2: cuántos había antes de anotarme, para el marcador
-  const [askLeave, setAskLeave] = useState<number | null>(null)
+  const [askLeave, setAskLeave] = useState(false)
   const okName = !!name.trim(), okPhone = !!normPhone(phone)
-  const mine = myClasses()
+  const nameRef = useRef<HTMLInputElement>(null)
+  const phoneRef = useRef<HTMLInputElement>(null)
 
   const join = (pay: boolean) => {
     setTried(true)
-    if (!okName || !okPhone) { requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus()); return }
+    if (!okName) return nameRef.current?.focus()
+    if (!okPhone) return phoneRef.current?.focus()
+    saveMe({ name, phone })
     const go = () => {
       const before = store.signups[key] ?? []
       setFrozen(before) // congela la lista en el mismo paso en que entra el anotado: no hay cuadro con tu nombre antes del marcador
@@ -162,46 +185,55 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     // flushSync: el anotado nuevo (del store) y el paso "Anotado" entran en el mismo cuadro, no en dos
     if (pay) { setStage('paying'); window.setTimeout(() => flushSync(go), 1100) } else go()
   }
+  const leave = () => { if (myIdx < 0) return; actions.leaveClass(key, myIdx); setAskLeave(false); setStage('left') }
 
-  const title = stage === 'done' ? 'Anotado' : stage === 'full' ? 'Se completó' : 'Anotarme a la clase'
+  const when = `${fmtDay(date)} · ${k.time} a ${classEnd(k)}`
+  const where = COURTS.find((c) => c.id === k.courtId)!.name
+  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : 'Anotarme a la clase'
+  const you = myIdx >= 0 ? live[myIdx] : null
   return (
     <Sheet open onClose={onClose} title={title}>
-      <div className="checkout-amount class-sheet-amount">
-        <small>{k.level} · Profe {k.coach}</small>
-        <strong>{fmtDay(date)} · {k.time} a {classEnd(k)}</strong>
-        <span>{money(price)} la clase · {COURTS.find((c) => c.id === k.courtId)!.name}</span>
-      </div>
+      {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
+      {stage !== 'done' && (
+        <div className="checkout-amount class-sheet-amount">
+          <small>{k.level} · Profe {k.coach}</small>
+          <strong>{when}</strong>
+          <span>{money(price)} la clase · {where}</span>
+        </div>
+      )}
 
-      {stage === 'full' && <p className="note card" role="alert">Justo se ocupó el último lugar. Probá con otro horario o volvé más tarde por si alguien se baja.</p>}
+      {stage === 'full' && <p className="note card" role="alert">{frozen ? 'Justo se ocupó el último lugar.' : 'Esta clase ya tiene sus 4 lugares ocupados.'} Probá con otro horario o volvé más tarde por si alguien se baja.</p>}
+
+      {stage === 'mine' && you && (
+        <>
+          <div className="class-you" role="status">
+            <span className="class-you-k">Tu lugar · {myIdx + 1} de {k.capacity}</span>
+            <strong>{you.name}</strong>
+            {you.payment
+              ? <span className="class-you-st is-paid"><Check size={16} /> Pagado con Mercado Pago</span>
+              : <span className="class-you-st">Pagás {money(price)} en el club antes de empezar</span>}
+          </div>
+          <ClassPeople people={live} cap={k.capacity} me={myIdx} />
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          {askLeave
+            ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
+            : <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => setAskLeave(true)}><UserMinus size={18} /> Bajarme de la clase</button>}
+          <p className="hint center">{askLeave ? 'Tocá de nuevo para confirmar. Tu lugar queda libre para otro.' : 'Si no podés ir, bajate antes de que empiece para que otro tome el lugar.'}</p>
+        </>
+      )}
+
+      {stage === 'left' && (
+        <>
+          <p className="class-left-msg" role="status">Listo, liberaste tu lugar. {k.capacity - live.length === 1 ? 'Queda 1 lugar' : `Quedan ${k.capacity - live.length} lugares`} en la clase.</p>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+        </>
+      )}
 
       {(stage === 'form' || stage === 'paying') && (
         <>
-          {people.length > 0 && (
-            <div className="class-people">
-              <h4 className="label">Ya anotados ({people.length} de {k.capacity})</h4>
-              <ul>
-                {people.map((p, i) => (
-                  <li key={i}>
-                    <span>{p.name}</span>
-                    {p.payment ? <small className="ok-text">Pagó</small> : <small>Paga en el club</small>}
-                    {!mine.includes(`${key}~${p.at}`) ? null : askLeave === i
-                      ? <button className="btn btn-sm btn-due" data-confirm autoFocus onBlur={() => setAskLeave(null)} onClick={() => { actions.leaveClass(key, i); setAskLeave(null) }}>¿Me bajo? Sí</button>
-                      : <button className="icon-btn" onClick={() => setAskLeave(i)} aria-label={`Bajarme de la clase (${p.name})`}><UserMinus size={16} /></button>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <label className="field">
-            <span>Tu nombre</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" enterKeyHint="next" aria-invalid={(tried && !okName) || undefined} />
-            {tried && !okName && <em className="field-err" role="alert">Escribí tu nombre.</em>}
-          </label>
-          <label className="field">
-            <span>Tu WhatsApp</span>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" maxLength={20} autoComplete="tel" enterKeyHint="done" placeholder="Ej: 11 5555 0101" aria-invalid={(tried && !okPhone) || undefined} />
-            {tried && !okPhone && <em className="field-err" role="alert">Escribí tu WhatsApp con código de área (10 números).</em>}
-          </label>
+          {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} />}
+          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
+            hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : undefined} />
           <button className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
             {stage === 'paying' ? <><Loader2 className="spin" size={20} /> Procesando pago…</> : <><CreditCard size={20} /> Anotarme y pagar {money(price)}</>}
           </button>
@@ -212,14 +244,31 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
       {stage === 'done' && (
         <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
-          caption={`Clase · ${fmtDay(date)} · ${k.time} hs`} names={live.map((p) => initials(p.name))}>
-          <h3 className="mo-title">Te esperamos, {name.trim().split(' ')[0]}</h3>
+          caption={`${k.level} · ${when} hs`} names={live.map((p) => initials(p.name))}>
+          <h3 className="mo-title p6-mo">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
-            <p className="muted">{paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde acá para liberar el lugar.</p>
+            <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, tocá «Anotado» en la clase para bajarte.</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
           </div>
         </ScoreMoment>
       )}
     </Sheet>
+  )
+}
+
+/** Quiénes ya están anotados (vos, marcado). */
+function ClassPeople({ people, cap, me }: { people: { name: string; payment?: unknown }[]; cap: number; me: number }) {
+  return (
+    <div className="class-people">
+      <h4 className="label">Ya anotados ({people.length} de {cap})</h4>
+      <ul>
+        {people.map((p, i) => (
+          <li key={i} className={i === me ? 'is-me' : ''}>
+            <span>{p.name}{i === me && <span className="tag">Vos</span>}</span>
+            {p.payment ? <small className="ok-text">Pagó</small> : <small>Paga en el club</small>}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

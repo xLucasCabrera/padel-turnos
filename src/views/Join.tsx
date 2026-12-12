@@ -1,7 +1,55 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
 import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials } from '../ui'
+
+/* ───────── PR6-01 · Quién sos en este celular ─────────
+   Nombre y WhatsApp se guardan en este celular (nexo46-yo) la primera vez que los escribís en Clases o al tomar un lugar,
+   y se precargan la vez siguiente. Si todavía no los escribiste pero reservaste un turno acá, sos su titular. */
+const ME = 'nexo46-yo'
+export type Me = { name: string; phone: string }
+/** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
+export const madeHere = (b: FixedBooking) => /^b\d{10,}$/.test(b.id)
+/** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba. */
+const showPhone = (raw: string) => {
+  const d = normPhone(raw)
+  if (!d) return raw
+  const a = d.startsWith('11') ? 2 : 3 // código de área: 11 (AMBA) o de 3 cifras (351, 221…)
+  return `${d.slice(0, a)} ${d.slice(a, 6)} ${d.slice(6)}`
+}
+export function loadMe(bookings: FixedBooking[] = []): Me {
+  try {
+    const m = JSON.parse(localStorage.getItem(ME) || 'null')
+    if (m && typeof m.name === 'string' && typeof m.phone === 'string' && (m.name || m.phone)) return { name: m.name.slice(0, 30), phone: showPhone(m.phone.slice(0, 20)) }
+  } catch {}
+  const own = bookings.filter(madeHere).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  return own ? { name: own.players[0].name ?? '', phone: showPhone(own.players[0].phone ?? '') } : { name: '', phone: '' }
+}
+export const saveMe = (m: Me) => { try { localStorage.setItem(ME, JSON.stringify({ name: m.name.trim(), phone: normPhone(m.phone) ?? m.phone.trim() })) } catch {} }
+/** ¿Quien mira este grupo es su titular? (lo reservó en este celular o tiene su mismo WhatsApp) */
+export const ownsGroup = (b: FixedBooking, me: Me) => madeHere(b) || (!!normPhone(me.phone) && normPhone(b.players[0].phone ?? '') === normPhone(me.phone))
+
+/**
+ * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
+ * aviso de error). Lo usan Clases y Tomar el lugar.
+ */
+export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nameRef, phoneRef }: {
+  name: string; phone: string; setName: (v: string) => void; setPhone: (v: string) => void; tried: boolean
+  sub?: string; hint?: string; nameRef?: RefObject<HTMLInputElement>; phoneRef?: RefObject<HTMLInputElement>
+}) {
+  const badName = tried && !name.trim(), badPhone = tried && !normPhone(phone)
+  return (
+    <fieldset className="player-row me-row me-fields">
+      <legend>Tus datos {sub && <span className="muted">· {sub}</span>}</legend>
+      <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={30} enterKeyHint="next"
+        aria-label="Tu nombre" aria-invalid={badName || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="name" />
+      <input ref={phoneRef} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Tu WhatsApp" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+        aria-label="Tu WhatsApp" aria-invalid={badPhone || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="tel" />
+      {(badName || badPhone) && <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>}
+      <em className="hint">{hint ?? 'Quedan guardados en este celular para la próxima vez.'}</em>
+    </fieldset>
+  )
+}
 
 /** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
 export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
@@ -68,12 +116,13 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
 export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void }) {
   const left = b.players[idx]
   const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
+  const store = useStore()
+  const [me] = useState(() => loadMe(store.bookings)) // PR6-01: precarga quién sos
+  const [name, setName] = useState(me.name)
+  const [phone, setPhone] = useState(me.phone)
   const [fixed, setFixed] = useState(newSpot)
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(false)
-  const store = useStore()
   // PR2: quiénes juegan esa fecha antes de tomar el lugar, para el marcador
   const [was, setWas] = useState<boolean[]>([])
   const nameRef = useRef<HTMLInputElement>(null)
@@ -84,6 +133,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
     setTried(true)
     if (!name.trim()) return nameRef.current?.focus()
     if (!normPhone(phone)) return phoneRef.current?.focus()
+    saveMe({ name, phone })
     setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
     actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
     setDone(true)
@@ -100,20 +150,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
             <strong>{money(amount)}</strong>
             <span>{newSpot ? 'Te sumás al grupo' : `Tomás el lugar de ${left.name}`} · tu parte (1 de 4)</span>
           </div>
-          <label className="field">
-            <span>Tu nombre</span>
-            <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="name" enterKeyHint="next"
-              aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !name.trim() ? 'err-name' : undefined} />
-            {tried && !name.trim() && <em className="field-err" id="err-name" role="alert">Escribí tu nombre.</em>}
-          </label>
-          <label className="field">
-            <span>Tu WhatsApp</span>
-            <input ref={phoneRef} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="tel" placeholder="11 5555-1234" enterKeyHint="done"
-              aria-invalid={(tried && !normPhone(phone)) || undefined} aria-describedby="hint-phone" />
-            {tried && !normPhone(phone)
-              ? <em className="field-err" id="hint-phone" role="alert">Poné el número con código de área (10 números).</em>
-              : <em className="hint" id="hint-phone">Para que el club y tu grupo te ubiquen.</em>}
-          </label>
+          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
+            hint="Para que el club y tu grupo te ubiquen. Quedan guardados en este celular." />
           <label className="check">
             <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
             <span><strong>Quedarme fijo en el grupo</strong><small>{newSpot ? 'Juego con ellos todas las semanas.' : `Reemplazo a ${left.name} todas las semanas, no solo esta fecha.`}</small></span>

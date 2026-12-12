@@ -13,12 +13,44 @@ const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string }
 
+/**
+ * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
+ * Sin eso Reservar arranca vacío: ningún día tildado y ningún paso con tilde que el cliente no marcó.
+ */
+const fromLink = () => {
+  const m = /^#book-(c\d)-([0-6])-(\d{2})(\d{2})$/.exec(location.hash)
+  if (!m || !COURTS.some((c) => c.id === m[1])) return null
+  const t = `${m[3]}:${m[4]}`
+  return { court: m[1], day: +m[2], time: TIMES.includes(t) ? t : null }
+}
+
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
   const { bookings, settings, singles } = useStore()
-  const [court, setCourt] = useState(COURTS[0].id)
-  const [days, setDays] = useState<number[]>([1, 4])
+  const [link] = useState(fromLink)
+  const [court, setCourt] = useState(link?.court ?? COURTS[0].id)
+  const [days, setDays] = useState<number[]>(link ? [link.day] : [])
   // Horario por día: con "mismo horario" se elige uno para todos; si no, uno por día
-  const [times, setTimes] = useState<Record<number, string>>({})
+  // PR6-02 · El horario del cartel se elige solo si sigue libre (si lo tomaron mientras tanto, queda para elegir)
+  // Ocupado por otro turno fijo, una clase o un turno suelto ya vendido en ese día y horario
+  const takenAt = (c: string, d: number, t: string) => {
+    const today = iso(new Date())
+    return !!slotOwner(bookings, c, d, t) || CLASSES.some((k) => k.courtId === c && k.weekday === d && k.time === t) || singles.some((x) => x.courtId === c && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d)
+  }
+  const [times, setTimes] = useState<Record<number, string>>(() => (link?.time && !takenAt(link.court, link.day, link.time) ? { [link.day]: link.time } : {}))
+  // El link se usa una vez: la dirección vuelve a #book (atrás o recargar ya no repite la elección)
+  useLayoutEffect(() => { if (link) history.replaceState(history.state, '', '#book') }, [link])
+  // Si llega un link así con Reservar ya abierto (la vista no se vuelve a montar), se aplica igual
+  useLayoutEffect(() => {
+    const on = () => {
+      const l = fromLink()
+      if (!l) return
+      history.replaceState(history.state, '', '#book')
+      setCourt(l.court); setDays([l.day]); setSame(true)
+      setTimes(l.time && !takenAt(l.court, l.day, l.time) ? { [l.day]: l.time } : {})
+    }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  })
   const [same, setSame] = useState(true)
   const [active, setActive] = useState(1)
   const [group, setGroup] = useState('')
@@ -48,11 +80,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   const ordered = WEEK_ORDER.filter((d) => days.includes(d))
   const day = ordered.includes(active) ? active : ordered[0]
-  // Ocupado por otro turno fijo o por un turno suelto ya vendido en ese día y horario
-  const takenOn = (d: number, t: string) => {
-    const today = iso(new Date())
-    return !!slotOwner(bookings, court, d, t) || CLASSES.some((k) => k.courtId === court && k.weekday === d && k.time === t) || singles.some((x) => x.courtId === court && x.time === t && x.date >= today && new Date(`${x.date}T00:00`).getDay() === d)
-  }
+  const takenOn = (d: number, t: string) => takenAt(court, d, t)
   const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bookings, singles, court, days, same, day])
@@ -193,7 +221,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <div className={`dock ${ready ? 'show' : ''}`}>
         <div>
           <strong>{dockTitle}</strong>
-          <small>{courtName} · todas las semanas</small>
+          {/* PR6-03 · A 360 "TODAS LAS SEMANAS" no entraba al lado de Continuar: en angosto dice "SEMANAL" */}
+          <small>{courtName} · <span className="pr6-long">todas las semanas</span><span className="pr6-short">semanal</span></small>
         </div>
         <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ready}>
           Continuar<span className="dock-go" aria-hidden><ChevronRight size={20} strokeWidth={3} /></span>

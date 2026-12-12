@@ -2,6 +2,7 @@ import logoDark from './assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Home as HomeIcon, CalendarPlus, Wallet, LayoutDashboard, GraduationCap } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
@@ -69,6 +70,13 @@ const swapView = (apply: () => void) => {
   t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut') })
 }
 
+/* PR6-01 · Inicio queda armado. Volver a Inicio trababa ~100 ms (300 ms con la CPU 4× más lenta): la portada se armaba de
+ * cero (cartel de paletas, historia con pin, cancha) dentro del toque, antes de que pudiera salir la cortina. Ahora la
+ * portada se arma una vez y, al irte a otra pestaña, queda oculta (display: none) con todo puesto; al volver solo se
+ * muestra. Si mientras estaba oculta se recalcularon los ScrollTrigger (cambio de tamaño), se recalculan al volver. */
+let homeStale = false
+ScrollTrigger.addEventListener('refreshInit', () => { if (!document.querySelector('.keep-home:not([hidden])')) homeStale = true })
+
 export default function App() {
   const [view, setView] = useState<View>(() => fromHash().view)
   const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
@@ -82,10 +90,17 @@ export default function App() {
   const viewRef = useRef(view) // la pantalla pedida (se adelanta al render, por si llegan popstate y hashchange juntos)
   const scrollOf = useRef<Partial<Record<View, number>>>({})
   const firstView = useRef(true)
+  // PR6-01 · La portada se arma la primera vez que se la ve y después queda montada
+  const homeKept = useRef(false)
+  if (view === 'home') homeKept.current = true
+  const homeBack = useRef(false) // ya se la vio y se volvió: la entrada del texto es la corta (.hero-again)
   useLayoutEffect(() => {
+    if (view !== 'home' && homeKept.current) homeBack.current = true
     if (firstView.current) { firstView.current = false; return }
+    if (view === 'home' && homeStale) { homeStale = false; ScrollTrigger.refresh() }
     const y = scrollOf.current[view] ?? 0
     window.scrollTo(0, y)
+    if (view === 'home') ScrollTrigger.update() // el pin y la cámara de la cancha toman este scroll ya (aunque no cambie)
     // La portada arma su historia con pin después del primer render: si el alto todavía no alcanzaba, se reintenta
     fixScroll = y ? () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y) } : null
     if (y) requestAnimationFrame(() => fixScroll?.())
@@ -141,7 +156,8 @@ export default function App() {
   const firstRender = useRef(true)
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return }
-    const h1 = document.querySelector<HTMLElement>('main h1')
+    // la portada oculta también tiene su h1: el que va es el de la pantalla visible
+    const h1 = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((e) => e.offsetParent !== null || e.getClientRects().length > 0)
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
   }, [view])
 
@@ -207,7 +223,11 @@ export default function App() {
       </header>
 
       <main>
-        {view === 'home' && <Home go={go} />}
+        {homeKept.current && (
+          <div className={`keep-home${homeBack.current ? ' hero-again' : ''}`} hidden={view !== 'home'}>
+            <Home go={go} />
+          </div>
+        )}
         {view === 'book' && (
           <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', code) }} />
         )}

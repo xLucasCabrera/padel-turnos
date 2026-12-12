@@ -1,8 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRightLeft, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink } from '../ui'
 import { shareLink } from './Pay'
+
+/**
+ * PR6-06 Fila de filtros que se desliza: marca de qué lado sigue habiendo más (data-more = "l", "r", "lr" o "") y
+ * p6-panel.css desvanece ese borde. Lo usan los filtros de Movimientos y los días de la Agenda.
+ */
+export function useEdgeFade<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const mark = () => {
+      const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+      const v = `${l ? 'l' : ''}${r ? 'r' : ''}`
+      if (el.dataset.more !== v) el.dataset.more = v
+    }
+    mark()
+    el.addEventListener('scroll', mark, { passive: true })
+    const ro = new ResizeObserver(mark)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', mark); ro.disconnect() }
+  }, [])
+  return ref
+}
 
 /* ───────────── Movimientos: todo lo que pasó, con filtros ───────────── */
 type DownloadsApi = { save: (r: { filename: string; data: string }) => Promise<unknown> }
@@ -41,6 +64,7 @@ export function Movements() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('7')
   const [limit, setLimit] = useState(40)
   const [note, setNote] = useState('')
+  const chipsRow = useEdgeFade<HTMLDivElement>()
 
   const all = useMemo<Move[]>(() => {
     const byId = new Map(bookings.map((b) => [b.id, b]))
@@ -132,7 +156,7 @@ export function Movements() {
           <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(40) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
         </label>
-        <div className="chips" role="group" aria-label="Tipo de movimiento">
+        <div className="chips" ref={chipsRow} role="group" aria-label="Tipo de movimiento">
           {KINDS.map((k) => (
             <button key={k.id} className="chip" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setLimit(40) }}>{k.label}</button>
           ))}

@@ -1,0 +1,16 @@
+/* Pasada 6: cancha (bloques PR6-xx) */
+
+/* PR6-01 · La portada queda montada y oculta en las otras pestañas (App.tsx): oculta de verdad, gane quien gane */
+.keep-home[hidden] { display: none !important; }
+
+/* PR6-05 · Zócalo EN VIVO que quedaba flotando a media pantalla sobre el césped que se desvanece (al bajar ~500 px).
+   Court3D.tsx pone en la portada --hero-k (0 arriba, 1 cuando la portada ya salió): el zócalo se apaga entre 0,12 y 0,4. */
+.pr1-hero .bug { opacity: clamp(0, calc(1 - (var(--hero-k, 0) - .12) / .28), 1); }
+
+/* PR6-06 · Menos movimiento: la historia "Un turno / Cuatro jugadores / Pagaron los cuatro" se encimaba con la cancha
+   (styles.css fija el alto del texto y el de la cancha después de la regla de reduce). Texto arriba, cancha abajo. */
+@media (prefers-reduced-motion: reduce) {
+  .home .story .story-text { height: auto; }
+  .home .story .story-stage { min-height: auto; margin: 8px 0 20px; }
+  .home .story .story-court { height: auto; width: min(62vw, 300px); max-width: none; }
+}

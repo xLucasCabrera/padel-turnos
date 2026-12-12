@@ -1,0 +1,87 @@
+/* Pasada 6: clases (bloques PR6-xx) */
+
+/* PR6-01 Tus datos: mismo bloque que en Reservar ("Tus datos", nombre y WhatsApp lado a lado), en Clases y en Tomar el lugar.
+   Usa .player-row.me-row de Reservar; acá solo el aire con lo que sigue. A 320 px los dos campos siguen entrando. */
+.sheet .me-fields { margin: 4px 0 18px; }
+.sheet .me-fields > input { min-width: 0; }
+
+/* PR6-02 Clase en la que ya estás anotado: hoja "Tu lugar", sin formulario. Un zócalo negro con tu nombre y cómo pagás. */
+.sheet .class-you {
+  display: grid; gap: 4px; margin: 0 0 16px; padding: 12px 14px 14px; border-radius: 2px;
+  background: var(--night); color: #fff; box-shadow: inset 0 -3px 0 var(--accent);
+}
+.sheet .class-you-k { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.sheet .class-you strong { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; text-transform: uppercase; }
+.sheet .class-you-st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; color: var(--on-night-2); }
+.sheet .class-you-st.is-paid { color: var(--accent); }
+.sheet .class-people li.is-me span { font-weight: 800; }
+.sheet .class-people li .tag { padding: 3px 6px 2px; border-radius: 2px; background: var(--night); color: var(--accent);
+  font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .06em; }
+.sheet .class-people li.is-me { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+.sheet .class-left-msg { margin: 0 0 16px; font-size: 17px; font-weight: 600; color: var(--ink); }
+.sheet .class-sheet-amount + .btn, .sheet .class-you ~ .btn + .btn { margin-top: 8px; }
+
+/* PR6-03 Filas de fichas de Clases (niveles y días): el degradé de PR5-03 no se veía porque la regla del lado (--fr: 40px)
+   perdía contra la que lo ponía en 0. Ahora gana y es un poco más ancho: "AVANZAD" se funde, no queda cortado en seco. */
+.classes .class-levels[data-more*='r'], .classes .class-days[data-more*='r'] { --fr: 56px; }
+.classes .class-levels[data-more*='l'], .classes .class-days[data-more*='l'] { --fl: 40px; }
+
+/* PR6-04 HOY sin clases por empezar: la ficha dice "Terminó" y queda apagada (por eso Clases abre en el día siguiente) */
+.classes .class-day.is-over:not([aria-pressed='true']) { background: transparent; border-style: dashed; }
+.classes .class-day.is-over:not([aria-pressed='true']) :is(span, strong, small) { color: var(--ink-2); }
+.classes .class-day.is-over small { text-decoration: none; }
+
+/* PR6-06 Cierre del listado: el siguiente día con clases, como el pie negro de "Cómo se paga" en Pagar */
+.classes .class-next {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; margin: 4px 0 14px;
+  padding: 10px 10px 10px 16px; border: 0; border-radius: 2px; background: var(--night); color: #fff; text-align: left; cursor: pointer;
+  box-shadow: inset 0 -3px 0 var(--accent); font: inherit;
+}
+.classes .class-next > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.classes .class-next small { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.classes .class-next strong { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.05; text-transform: uppercase; }
+.classes .class-next .dock-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 2px; background: var(--accent); color: var(--night); }
+.classes .class-next:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .classes .class-next:hover { background: var(--night-2); } }
+.classes .class-next:active .dock-go { transform: translateX(4px); transition: transform .06s; }
+@media (min-width: 900px) { .classes .class-next { max-width: 560px; } }
+
+/* PR6-07 Grupo propio en Pagar: la titular no ve "Tomar lugar" en sus lugares libres. Un solo bloque para invitar
+   (secundario, en negro) y el verde queda para pagar. */
+.v-pay .turn-invite { display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.v-pay .turn-invite p { display: grid; gap: 2px; margin: 0; }
+.v-pay .turn-invite strong { font-family: var(--display); font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
+.v-pay .turn-invite small { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.v-pay .turn-invite b { font-family: var(--display); font-weight: 800; letter-spacing: .06em; color: var(--ink); }
+.v-pay .turn-invite + .turn-foot { border-top: 0; padding-top: 4px; }
+
+/* PR6-08 "Pagar con Mercado Pago" (y los otros botones de pago) en verde marca, como todos los botones principales.
+   Antes iban en negro con filete celeste: la acción más importante era la única distinta. */
+.btn.btn-mp { background: var(--court); color: #fff; box-shadow: inset 0 -3px 0 var(--brand-deep) !important; }
+@media (hover: hover) and (pointer: fine) { .btn.btn-mp:hover:not(:disabled) { background: var(--court-2); } }
+:root:root .btn.btn-mp:active:not(:disabled) { box-shadow: inset 0 -6px 0 var(--brand-deep) !important; }
+.btn.btn-mp:disabled { opacity: 1; background: var(--brand-deep); }
+
+/* PR6-09 El marcador del pago (y el de la clase) entra con una cortina de borde a borde: el tablero está entero desde el
+   primer cuadro y una franja negra con filo lima se retira hacia la derecha. Antes entraba recortado (la cancha cortada a la
+   mitad, la "F" partida). Solo en las hojas de Pagar y Clases (marcadas con .p6-mo). */
+.sheet:has(.p6-mo) .mo-board { clip-path: none !important; overflow: hidden; }
+.sheet:has(.p6-mo) .mo-board::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--night);
+  box-shadow: inset 3px 0 0 var(--accent); transform-origin: 100% 50%;
+  animation: p6-cur .34s cubic-bezier(.6, 0, .2, 1) both;
+}
+@keyframes p6-cur { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* PR6-10 Escritorio, #pay: la tarjeta del código ya no se estira al alto de "Cómo se paga" (dejaba ~130 px vacíos entre la
+   ayuda y "Entrar al grupo"). Toma su alto natural, con el botón pegado a la ayuda, y la columna queda alineada arriba. */
+@media (min-width: 900px) {
+  .app .v-pay .pay-entry { align-items: start; }
+  .app .v-pay .pay-entry-main > .code-form { flex: 0 0 auto; }
+  .app .v-pay .pay-entry-main > .code-form > .btn { margin-top: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet:has(.p6-mo) .mo-board::after { animation: none; display: none; }
+  .classes .class-next:active .dock-go { transform: none; }
+}

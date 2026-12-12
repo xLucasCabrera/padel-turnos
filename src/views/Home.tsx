@@ -6,7 +6,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { Flap, PLAYER_COLORS } from '../fx'
 import { lazy, Suspense } from 'react'
 const Court3D = lazy(() => import('../Court3D'))
-import { useStore, share, money, slotOwner, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking } from '../store'
+import { useStore, share, money, slotOwner, iso, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import { reduced } from '../ui'
 import type { View } from '../App'
 
@@ -14,17 +14,21 @@ gsap.registerPlugin(ScrollTrigger)
 
 /** Lo que muestra el marcador: un horario LIBRE para turno fijo por día (primero los de la tarde/noche, que son los más pedidos). */
 const WANTED = ['20:00', '18:30', '21:30', '17:00', '09:30', '11:00', '15:30', '08:00', '12:30', '14:00']
-function freeBoard(bookings: FixedBooking[]) {
-  const out: { day: string; time: string; court: string }[] = []
+// PR6-02 · Libre con la misma regla de Reservar (turno fijo, clase o turno suelto ya vendido ese día y hora): el cartel
+// no puede ofrecer un horario que al tocar el botón aparece OCUPADO
+function freeBoard(bookings: FixedBooking[], singles: Single[]) {
+  const today = iso(new Date())
+  const out: { day: string; time: string; court: string; wd: number; courtId: string }[] = []
   WEEK_ORDER.forEach((wd, n) => {
     // Se va cambiando de horario de un día al otro para que el marcador no repita siempre el mismo
     const order = [...WANTED.slice(n % 3), ...WANTED.slice(0, n % 3)]
     for (const t of order) {
-      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t) && !CLASSES.some((k) => k.courtId === x.id && k.weekday === wd && k.time === t))
-      if (c) { out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time: t, court: c.name }); break }
+      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t) && !CLASSES.some((k) => k.courtId === x.id && k.weekday === wd && k.time === t)
+        && !singles.some((y) => y.courtId === x.id && y.time === t && y.date >= today && new Date(`${y.date}T00:00`).getDay() === wd))
+      if (c) { out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time: t, court: c.name, wd, courtId: c.id }); break }
     }
   })
-  return out.length ? out : [{ day: 'LUNES', time: '20:00', court: '' }]
+  return out.length ? out : [{ day: 'LUNES', time: '20:00', court: '', wd: 1, courtId: '' }]
 }
 
 const SQUAD = ['Martín', 'Juan', 'Nico', 'Fede']
@@ -32,9 +36,9 @@ const SQUAD = ['Martín', 'Juan', 'Nico', 'Fede']
 // La entrada larga de la portada pasa una vez; al volver a Inicio es corta
 let heroSeen = false
 
-export default function Home({ go }: { go: (v: View) => void }) {
-  const { settings, bookings } = useStore()
-  const board = useMemo(() => freeBoard(bookings), [bookings])
+export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
+  const { settings, bookings, singles } = useStore()
+  const board = useMemo(() => freeBoard(bookings, singles), [bookings, singles])
   const boardLen = useRef(board.length); boardLen.current = board.length
   const root = useRef<HTMLDivElement>(null)
   const [k, setK] = useState(0)
@@ -132,6 +136,8 @@ export default function Home({ go }: { go: (v: View) => void }) {
 
   const slot = board[k % board.length]
   const day = slot.day.padEnd(9, ' '), time = slot.time
+  // PR6-02 · El botón cumple lo que promete el cartel: llega a Reservar con esa cancha, ese día y esa hora ya elegidos
+  const toBook = () => (slot.courtId ? go('book', `${slot.courtId}-${slot.wd}-${slot.time.replace(':', '')}`) : go('book'))
 
   return (
     <div ref={root} className={`home${again ? ' hero-again' : ''}`}>
@@ -154,7 +160,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
             Reservás una vez y el turno es tuyo todas las semanas. Pagás el turno entero o lo dividen entre los cuatro desde el celular.
           </p>
           <div className="h-cta">
-            <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
+            <button className="btn btn-ball btn-lg" onClick={toBook}>
               Reservar turno fijo <ArrowRight size={20} />
             </button>
           </div>
@@ -224,7 +230,7 @@ export default function Home({ go }: { go: (v: View) => void }) {
       <section className="finale">
         <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
         <div className="finale-board"><Flap text="NOS VEMOS" size="sm" className="accent" /><Flap text="EN LA CANCHA" size="sm" className="accent" /></div>
-        <button className="btn btn-ball btn-lg" onClick={() => go('book')}>
+        <button className="btn btn-ball btn-lg" onClick={toBook}>
           Ver horarios libres <ArrowRight size={20} />
         </button>
         <p className="finale-more">En el club también hay gimnasio y cafetería.</p>

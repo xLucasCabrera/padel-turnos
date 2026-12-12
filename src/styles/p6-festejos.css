@@ -1,0 +1,53 @@
+/* Pasada 6: festejos (bloques PR6-xx) */
+
+/* PR6-01 Festejos sin parpadeo: mientras GSAP hace entrar el paso nuevo de una hoja o el marcador (Reservar, Pagar,
+   Clase), nada adentro usa transiciones de CSS. La de .btn (opacity .2s) convertía el "arranca oculto" en un fundido
+   de salida: el botón se veía entero, se apagaba y volvía a entrar. Ahora arranca oculto en el mismo cuadro. */
+.is-gsap :is(.btn, .sheet-foot, .sheet-body > *, .mo-rest > *, .sheet-head h3) { transition: none !important; }
+/* (la luz del marcador, el color de los cuartos y el resplandor sí conservan su transición) */
+
+/* PR6-02 Reservar arranca vacío si no viene de la portada (Book.tsx): sin días tildados el paso "Horario" muestra
+   la ayuda. Desde la portada llega con la cancha, el día y la hora del cartel, y la barra Continuar ya arriba. */
+
+/* PR6-03 Textos que no entraban a 360 px.
+   Barra Continuar: "CANCHA 1 · TODAS LAS SEMAN…" se cortaba; en angosto dice "CANCHA 1 · SEMANAL" (Book.tsx).
+   El ticket de escritorio sigue con el texto largo. */
+.v-book .dock .pr6-short { display: none; }
+@media (max-width: 899px) and (max-width: 420px) {
+  .v-book .dock .pr6-long { display: none; }
+  .v-book .dock .pr6-short { display: inline; }
+}
+/* Pie de la hoja: "$ 60.000 EL / TURNO" partía en dos renglones. En angosto, "EL TURNO" va como rótulo arriba del
+   monto (mismo texto y mismo orden para el lector de pantalla) y el monto queda en un renglón. */
+@media (max-width: 380px) {
+  .sheet .book-foot strong { display: flex; flex-direction: column-reverse; gap: 2px; white-space: nowrap; }
+  .sheet .book-foot strong span { font-size: 12px; letter-spacing: .1em; line-height: 1.1; color: var(--ink-2); }
+}
+
+/* PR6-05 Festejo de Reservar en celulares bajos (360x640, 320x640): "Ver mi grupo" quedaba cortado abajo y había que
+   desplazar la hoja. Tablero, código y botones más compactos para que entre todo sin scroll. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .sheet .moment:has(.mo-code) { gap: 10px; }
+  .sheet .moment:has(.mo-code) .mo-board { padding: 10px 12px 12px; gap: 8px; }
+  .sheet .moment:has(.mo-code) .mo-court { max-width: 184px; }
+  .sheet .moment:has(.mo-code) .mo-code { padding: 8px 12px 12px; gap: 6px; }
+  .sheet .moment:has(.mo-code) .mo-code-v { font-size: 34px; }
+  .sheet .moment:has(.mo-code) .mo-title { font-size: 28px; margin: 2px 0 0; }
+  .sheet .moment:has(.mo-code) .mo-rest { gap: 8px; }
+  .sheet .moment:has(.mo-code) .mo-rest p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .sheet .moment:has(.mo-code) .mo-rest .btn-lg { min-height: 50px; padding-block: 10px; }
+}
+
+/* PR6-06 Letrero de la portada a la medida de la palabra. Las fichas sin letra (las 4 de más en LUNES, que son para
+   MIÉRCOLES) ya no se ven: en el celular parecían un renglón roto y a 1366 quedaban montadas sobre el alambrado del 3D.
+   Siguen ocupando su lugar (el bloque no salta al cambiar de día) y, cuando el día nuevo es más largo, la ficha aparece
+   y gira hasta su letra. Al acortarse, la letra que sobra se apaga en un instante. */
+.pr1-hero .h-board .flap-tile.gap { background: transparent !important; box-shadow: none !important; }
+.pr1-hero .h-board .flap-tile.gap::after { display: none !important; }
+.pr1-hero .h-board .flap-tile.gap b { opacity: 0; transition: opacity .18s ease-out; }
+/* (PR6-02) Sin días marcados, el lugar de los horarios es un casillero punteado con la ayuda, no un renglón suelto */
+.v-book .block > p.hint:only-of-type {
+  display: grid; place-items: center; min-height: 132px; margin-top: 4px; padding: 16px; text-align: center;
+  border: 1px dashed color-mix(in oklab, var(--ink) 35%, transparent); border-radius: 2px;
+  font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2);
+}

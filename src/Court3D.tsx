@@ -169,6 +169,18 @@ function meshTexture() {
   return t
 }
 
+/** PR6-03 · Red de pádel: malla cuadrada de hilo negro (celdas de 10 cm). Se dibuja con el hilo en los bordes de la
+ *  celda para que se repita sin costura; con anisotropía, de lejos queda un velo oscuro parejo y no un manchón. */
+function netTexture(maxAniso: number) {
+  const [c, x] = canvas(32, 32)
+  x.fillStyle = 'rgba(255,255,255,1)'
+  x.fillRect(0, 0, 32, 3); x.fillRect(0, 0, 3, 32)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.anisotropy = Math.min(8, maxAniso)
+  return t
+}
+
 function glowTexture() {
   const [c, x] = canvas(128, 128)
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
@@ -270,8 +282,8 @@ function createEngine(): Engine | null {
   const mMetal = new THREE.MeshLambertMaterial({ color: 0x1c201b })
   const mt2 = mt.clone(); mt2.repeat.set(48, 12)
   const mMesh = new THREE.MeshBasicMaterial({ map: mt2, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false, color: 0x8a948a })
-  const netTex = mt.clone(); netTex.repeat.set(60, 5)
-  const mNet = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, color: 0xd8ddd6 })
+  const netTex = netTexture(maxAniso); netTex.repeat.set(100, 9)
+  const mNet = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, color: 0x0b0e0a })
   const mBall = new THREE.MeshBasicMaterial()
   const mGlow = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })
   const mShadow = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false })
@@ -311,12 +323,17 @@ function createEngine(): Engine | null {
   line(HALF_W * 2, 0.05, 0, -SVC)
   line(HALF_W * 2, 0.05, 0, SVC)
   line(0.05, SVC * 2 + 0.2, 0, 0)
+  // PR6-03 · Faja blanca de la red (arriba), bandas a los costados y relinga de abajo: van en la misma malla de las líneas
+  const tape = (w: number, h: number, x: number, y: number) => lineGeos.push(new THREE.BoxGeometry(w, h, 0.018).translate(x, y, 0))
+  tape(HALF_W * 2, 0.065, 0, 0.865)
+  tape(0.05, 0.84, -HALF_W + 0.025, 0.46); tape(0.05, 0.84, HALF_W - 0.025, 0.46)
+  tape(HALF_W * 2, 0.018, 0, 0.04)
   scene.add(new THREE.Mesh(mergeGeometries(lineGeos), mLine))
   lineGeos.forEach((g) => g.dispose())
 
   /* ── Red con su faja blanca y los postes ── */
-  const net = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, 0.86), mNet)
-  net.position.set(0, 0.45, 0)
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 - 0.1, 0.8), mNet)
+  net.position.set(0, 0.44, 0)
   scene.add(net)
 
   /* ── Estructura metálica: postes, travesaños y torres en una sola malla ── */
@@ -477,30 +494,48 @@ function createEngine(): Engine | null {
     return g
   }
   const fuse = (parts: THREE.BufferGeometry[]) => { const g = mergeGeometries(parts); parts.forEach((x) => x.dispose()); return g }
+  // PR6-02 · Cuerpos torneados en vez de cilindros y cajas (a 1366 se leían como maniquíes de bloques): remera, short,
+  // muslos y pantorrillas son perfiles girados (LatheGeometry) con cintura, pecho, gemelo y tobillo; hombros redondos,
+  // codo flexionado con mano, gorra con visera curva y zapatilla redondeada. Siguen siendo las mismas 6 mallas por jugador.
+  const lathe = (pts: number[][], seg = 14) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg)
+  const forearm = (paddle: boolean) => {
+    const parts = [
+      tint(new THREE.CapsuleGeometry(0.047, 0.2, 3, 8).translate(0, -0.12, 0), SKIN), // antebrazo
+      tint(new THREE.SphereGeometry(0.05, 8, 6).scale(0.9, 1.1, 0.8).translate(0, -0.27, 0), SKIN), // mano
+    ]
+    if (paddle) parts.push(
+      tint(new THREE.CylinderGeometry(0.02, 0.024, 0.15, 6).translate(0, -0.36, 0), SHORTS), // mango
+      tint(new THREE.CylinderGeometry(0.135, 0.135, 0.035, 20).rotateX(Math.PI / 2).scale(1, 1.2, 1).translate(0, -0.58, 0), SHORTS), // paleta
+    )
+    // el codo dobla el antebrazo hacia adelante (el frente del cuerpo es -z)
+    return fuse(parts).rotateX(0.5).translate(0, -0.27, 0)
+  }
+  const arm = (paddle: boolean) => fuse([
+    tint(new THREE.SphereGeometry(0.068, 10, 8).scale(1, 1.1, 0.95).translate(0, -0.015, 0), SHIRT), // hombro (manga), medio metido en el torso
+    tint(lathe([[0, 0.02], [0.06, 0], [0.062, -0.08], [0.052, -0.2], [0.045, -0.28], [0, -0.3]], 10), SKIN), // brazo
+    forearm(paddle),
+  ])
   const geo = {
     trunk: fuse([
-      tint(new THREE.CylinderGeometry(0.2, 0.22, 0.26, 10).scale(1, 1, 0.68).translate(0, 0.9, 0), SHORTS), // short
-      tint(new THREE.CylinderGeometry(0.25, 0.18, 0.56, 10).scale(1, 1, 0.6).translate(0, 1.27, 0), SHIRT), // remera
-      tint(new THREE.CapsuleGeometry(0.1, 0.36, 3, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.8).translate(0, 1.49, 0), SHIRT), // hombros
-      tint(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 6).translate(0, 1.6, 0), SKIN), // cuello
-      tint(new THREE.SphereGeometry(0.118, 12, 9).scale(0.95, 1.06, 1).translate(0, 1.72, 0), SKIN), // cabeza
-      tint(new THREE.BoxGeometry(0.2, 0.025, 0.13).translate(0, 1.77, -0.13), SHORTS), // visera
+      // short: cadera redonda que se abre apenas hacia abajo
+      tint(lathe([[0, 0.76], [0.17, 0.765], [0.205, 0.8], [0.212, 0.88], [0.2, 0.97], [0.188, 1.0], [0, 1.0]]).scale(1, 1, 0.66), SHORTS),
+      // remera: cintura, pecho y la caída de los hombros hasta el cuello
+      tint(lathe([[0, 0.97], [0.19, 0.97], [0.186, 1.06], [0.2, 1.18], [0.226, 1.32], [0.238, 1.42], [0.226, 1.5], [0.17, 1.56], [0.08, 1.6], [0, 1.6]]).scale(1, 1, 0.6), SHIRT),
+      tint(new THREE.CylinderGeometry(0.05, 0.058, 0.1, 8).translate(0, 1.62, 0.005), SKIN), // cuello
+      tint(new THREE.SphereGeometry(0.112, 14, 10).scale(0.93, 1.08, 1).translate(0, 1.73, 0.005), SKIN), // cabeza
+      tint(new THREE.SphereGeometry(0.12, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(0.95, 0.95, 1).translate(0, 1.745, 0.01), SHORTS), // gorra
+      tint(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 12, 1, false, Math.PI / 2, Math.PI).scale(0.95, 1, 0.9).translate(0, 1.79, -0.06), SHORTS), // visera
     ]),
-    thigh: tint(new THREE.CapsuleGeometry(0.1, 0.3, 3, 8).translate(0, -0.2, 0), SKIN),
+    thigh: tint(lathe([[0, 0.04], [0.08, 0.03], [0.1, -0.04], [0.096, -0.18], [0.078, -0.36], [0.066, -0.45], [0.05, -0.48], [0, -0.49]], 10), SKIN),
     shin: fuse([
-      tint(new THREE.CapsuleGeometry(0.072, 0.36, 3, 8).translate(0, -0.22, 0), SKIN),
-      tint(new THREE.BoxGeometry(0.13, 0.08, 0.27).translate(0, -0.45, -0.05), SHORTS), // zapatilla
+      tint(lathe([[0, 0.06], [0.05, 0.05], [0.064, 0.02], [0.074, -0.1], [0.064, -0.2], [0.046, -0.34], [0.04, -0.4], [0, -0.42]], 10), SKIN), // rodilla, gemelo y tobillo
+      tint(new THREE.CapsuleGeometry(0.052, 0.17, 3, 8).rotateX(Math.PI / 2).scale(1.15, 0.78, 1).translate(0, -0.45, -0.055), SHORTS), // zapatilla
     ]),
-    // brazo con la paleta (mango y cara) en una pieza
-    armR: fuse([
-      tint(new THREE.CapsuleGeometry(0.058, 0.46, 3, 6).translate(0, -0.26, 0), SKIN),
-      tint(new THREE.CylinderGeometry(0.02, 0.022, 0.16, 6).translate(0, -0.62, 0), SHORTS),
-      tint(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 18).rotateX(Math.PI / 2).scale(1, 1.18, 1).translate(0, -0.84, 0), SHORTS),
-    ]),
-    armL: tint(new THREE.CapsuleGeometry(0.058, 0.46, 3, 6).translate(0, -0.26, 0), SKIN),
+    armR: arm(true),
+    armL: arm(false),
     chapas: mergeGeometries([
-      new THREE.PlaneGeometry(0.22, 0.17).rotateY(Math.PI).translate(0, 1.3, -0.135),
-      new THREE.PlaneGeometry(0.22, 0.17).translate(0, 1.3, 0.135),
+      new THREE.PlaneGeometry(0.2, 0.16).rotateY(Math.PI).translate(0, 1.3, -0.142),
+      new THREE.PlaneGeometry(0.2, 0.16).translate(0, 1.3, 0.142),
     ]),
     blob: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   }
@@ -528,11 +563,11 @@ function createEngine(): Engine | null {
     })
     body.add(new THREE.Mesh(geo.trunk, mPlayer), new THREE.Mesh(geo.chapas, mChapa))
     const arm = new THREE.Group()
-    arm.position.set(0.3, 1.5, 0)
+    arm.position.set(0.235, 1.48, 0)
     arm.add(new THREE.Mesh(geo.armR, mPlayer))
     arm.rotation.set(0.55, 0, 0.2)
     const off = new THREE.Group()
-    off.position.set(-0.3, 1.5, 0)
+    off.position.set(-0.235, 1.48, 0)
     off.add(new THREE.Mesh(geo.armL, mPlayer))
     off.rotation.set(0.35, 0, -0.18)
     body.add(arm, off)
@@ -705,15 +740,30 @@ function createEngine(): Engine | null {
       name: 'Cámara 3 · Cenital',
       // En el celular la cancha se ve solo debajo del texto: la grúa encuadra la mitad de adelante, con los dos
       // jugadores de ese lado y la red; en la compu entra la cancha entera.
+      // PR6-04 · En el celular era casi solo césped (la franja de cancha que se ve bajo el texto es chica y la grúa miraba
+      // la red desde lejos). Ahora es una "spidercam": sigue en picada (62°) a la pareja que va a recibir, desde atrás
+      // y en diagonal (48°): la pareja queda escalonada y entra entera en la franja angosta, con sus sombras y las líneas.
       pos: (t) => {
+        if (baseR > 23) { const v = cenTrack(); return v.set(v.x + 8, v.y + 20 + Math.sin(t * 0.0003) * 0.6, v.z + cenSide * 7.2) }
         const sway = Math.sin(t * 0.00025) * 2.2
-        return baseR > 23 ? tmp.set(sway + pos.x * 0.15, 14.5, 11) : tmp.set(sway + pos.x * 0.15, 21, 12.5)
+        return tmp.set(sway + pos.x * 0.15, 21, 12.5)
       },
-      look: () => (baseR > 23 ? tmpL.set(pos.x * 0.2, 0, 3 + pos.z * 0.08) : tmpL.set(pos.x * 0.2, 0, 1.2 + pos.z * 0.1)),
+      look: () => (baseR > 23 ? tmpL.copy(cenT) : tmpL.set(pos.x * 0.2, 0, 1.2 + pos.z * 0.1)),
       min: CENITAL_MIN, max: CENITAL_MAX,
     },
     { name: 'Cámara 4 · Lateral', pos: () => tmp.set(HALF_W + 9 * (baseR / 23), 6.5, THREE.MathUtils.clamp(pos.z * 0.5, -5, 5)), look: () => tmpL.set(0, 0.8, pos.z * 0.6) },
   ]
+  // PR6-04 · Spidercam del celular: punto que sigue (suavizado) a la pareja que recibe
+  const cenT = new THREE.Vector3()
+  let cenSide = 1
+  const cenGoal = () => {
+    const pair = players.filter((p) => p.side === cenSide)
+    const mx = (pair[0].g.position.x + pair[1].g.position.x) / 2, mz = (pair[0].g.position.z + pair[1].g.position.z) / 2
+    // entre los dos jugadores (corrido medio metro hacia la cámara: la pareja queda arriba del cartel EN VIVO)
+    return tmpL.set(mx + 0.5, 0.5, mz + cenSide * 0.45)
+  }
+  const cenStart = () => { cenSide = (Math.sign(vel.z) || 1) as number; cenT.copy(cenGoal()) }
+  const cenTrack = () => { cenT.lerp(cenGoal(), 0.05); return tmp.copy(cenT) }
   let shot = 0
   let shotT0 = 0 // cuándo empezó el plano actual (para el acercamiento lento)
   let introDone = reduce
@@ -731,9 +781,9 @@ function createEngine(): Engine | null {
     const next = (shot + 1) % SHOTS.length
     host.dispatchEvent(new CustomEvent('shot', { detail: SHOTS[next].name, bubbles: true }))
     // La cámara cambia cuando la cortina ya tapa la imagen (como un corte de transmisión)
-    if (reduce) { shot = next; renderStill() } else {
+    if (reduce) { shot = next; if (next === 2) cenStart(); renderStill() } else {
       cutting = true
-      ctx.add(() => { cutCall = gsap.delayedCall(0.22, () => { shot = next; shotT0 = performance.now(); cutAt = shotT0 + shotMin(next); cutting = false }) })
+      ctx.add(() => { cutCall = gsap.delayedCall(0.22, () => { shot = next; if (next === 2) cenStart(); shotT0 = performance.now(); cutAt = shotT0 + shotMin(next); cutting = false }) })
     }
     return true
   }
@@ -821,11 +871,18 @@ function createEngine(): Engine | null {
   let ready = false
   // Rendimiento: si los primeros segundos de juego van lentos, baja la resolución a 1× (una sola vez)
   let slowFrames = 0, sampled = 0
+  let paused = false
   const tick = (now: number) => {
     const raw = (now - last) / 1000
     const dt = Math.min(raw, 1 / 30)
     last = now
-    if (!visible || document.hidden) return
+    if (!visible || document.hidden) { paused = true; return }
+    if (paused) {
+      // PR6-01 · Vuelve a verse (la portada queda montada y oculta en las otras pestañas): el plano que estaba sigue
+      // un rato antes de cortar, así el primer corte no cae encima de la cortina de la pestaña
+      paused = false
+      if (introDone) cutAt = Math.max(cutAt, now + 1800)
+    }
     if (introDone && dpr > 1 && sampled < 120) {
       sampled++
       if (raw > 1 / 40) slowFrames++
@@ -877,8 +934,11 @@ function createEngine(): Engine | null {
       window.addEventListener('pointermove', onMove)
       resize()
       if (trigger && !reduce) {
-        st = ScrollTrigger.create({ trigger, start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => { scrollCam.k = s.progress } })
-        scrollCam.k = st.progress
+        // PR6-05 · El avance del scroll también va a la portada (--hero-k): el zócalo EN VIVO se apaga al bajar (p6-cancha.css)
+        const heroEl = el.parentElement
+        const setK = (k: number) => { scrollCam.k = k; heroEl?.style.setProperty('--hero-k', k.toFixed(3)) }
+        st = ScrollTrigger.create({ trigger, start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => setK(s.progress) })
+        setK(st.progress)
       }
       if (reduce) {
         // Con "reducir animaciones" no hay movimiento, pero igual se cambia de cámara cada tanto con cuadros quietos.

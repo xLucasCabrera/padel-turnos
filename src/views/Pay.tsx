@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, CreditCard, Loader2, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
-import { CodeEntry, TakeSpot } from './Join'
+import { CodeEntry, TakeSpot, loadMe, ownsGroup } from './Join'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
 export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string }
@@ -112,6 +112,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const copy = () => navigator.clipboard?.writeText(fmtCode(b.code)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) }, () => {})
   const now = new Date()
   const owner = titular(b)
+  // PR6-07: si quien mira es la titular (reservó en este celular o es su WhatsApp), lo suyo con los lugares libres es invitar
+  const iOwn = ownsGroup(b, loadMe(bookings))
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
   const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
@@ -167,6 +169,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         const canPay = st === 'open' || st === 'late'
         const limit = turnLimit(b, d, settings)
         const off = blockAt(store.blocks, b.courtId, d, timeOn(b, d))
+        const free = [0, 1, 2, 3].filter((i) => !playerAt(store, b, d, i) && !payments[payKey(b.id, d, i)]).length
         return (
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
@@ -193,9 +196,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                         <span className="avatar free" aria-hidden>+</span>
                         <div className="pname">
                           <strong>Lugar libre</strong>
-                          <small>{freed ? `${b.players[i].name} no va. ` : ''}Se suma con el código del grupo.</small>
+                          <small>{freed ? `${b.players[i].name} no va. ` : ''}{iOwn && st === 'open' ? 'Para quien invites con el código.' : 'Se suma con el código del grupo.'}</small>
                         </div>
-                        {st === 'open' && <div className="row-actions">
+                        {st === 'open' && !iOwn && <div className="row-actions">
                           <a className="icon-btn" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Pasar el código por WhatsApp"><Share2 size={18} /></a>
                           <button className="btn btn-primary btn-sm" onClick={() => setTake({ b, date: d, idx: i })}>Tomar lugar</button>
                         </div>}
@@ -223,6 +226,12 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     )
                   })}
                 </ul>
+                {iOwn && st === 'open' && free > 0 && (
+                  <div className="turn-invite">
+                    <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Pasales el código <b className="nowrap">{fmtCode(b.code)}</b>: entran, toman su lugar y pagan su parte desde su celular.</small></p>
+                    <a className="btn btn-ghost-dark btn-lg btn-block" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={18} /> Invitar al equipo</a>
+                  </div>
+                )}
                 {canPay && miss.length > 1 && (
                   <div className="turn-foot">
                     <button className="btn btn-mp btn-lg btn-block" onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name })}>
@@ -290,7 +299,7 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
       ) : (
         <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
           names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
-          <h3 className="mo-title">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
+          <h3 className="mo-title p6-mo">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
           <div className="mo-rest">
             <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver</button>

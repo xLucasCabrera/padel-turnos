@@ -23,6 +23,10 @@ import './styles/premium-reserva.css'
 import './styles/premium-cancha2.css'
 import './styles/premium-pagar.css'
 import './styles/premium-panel2.css'
+import './styles/p6-festejos.css'
+import './styles/p6-clases.css'
+import './styles/p6-panel.css'
+import './styles/p6-cancha.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 
