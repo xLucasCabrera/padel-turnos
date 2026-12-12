@@ -1,0 +1,83 @@
+/* Pasada 25: celular (bloques PR25-xx) */
+@media (max-width: 759px) {
+
+  /* PR25-01 Reservar: el selector "Mismo horario / Un horario por día" deja de ser una tira blanca de borde gris y
+     pasa a ser el encabezado de la placa negra de horarios que tiene debajo: noche con juntas finas, el elegido
+     encendido (velo verde, letra lima, barra lima) y el otro apagado en blanco. Queda pegado a la placa. */
+  :root:root .app .v-book .time-mode {
+    background: var(--night) !important;
+    border: 0 !important; border-radius: 2px 2px 0 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important;
+    padding: 0 !important; gap: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  :root:root .app .v-book .time-mode .chip {
+    background: transparent !important; border: 0 !important; border-radius: 0 !important;
+    color: rgba(255, 255, 255, .72) !important;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .12) !important;
+    min-height: 48px;
+  }
+  :root:root .app .v-book .time-mode .chip + .chip { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .1), inset 0 -1px 0 rgba(255, 255, 255, .12) !important; }
+  :root:root .app .v-book .time-mode .chip[aria-pressed='true'] {
+    background: linear-gradient(color-mix(in oklab, var(--accent) 14%, transparent), color-mix(in oklab, var(--accent) 4%, transparent)) !important;
+    color: var(--accent) !important;
+    box-shadow: inset 0 -3px 0 var(--accent), inset 0 0 0 1px color-mix(in oklab, var(--accent) 38%, transparent) !important;
+  }
+  :root:root .app .v-book .time-mode .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* la placa de horarios sigue sin junta, con un filo de 1 px entre las dos piezas */
+  :root:root .app .v-book .time-mode + * { margin-top: 1px !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+
+  /* PR25-02 Pagar: la regla lima de arriba de la caja del código no se veía porque una hoja vieja (PR7-02) anula
+     la sombra con !important y deja el borde de arriba transparente. Va como borde real, lima, y el filo blanco fino
+     queda en los otros tres lados. Dentro de cada fecha abierta, las filas de jugadores dejan la caja de borde gris:
+     planilla con juntas de tinta finas y el filo de la tarjeta en tinta suave, no gris verdoso. */
+  :root:root .app:not(.v-home) main .v-pay .code-form.card {
+    border: 1px solid rgba(255, 255, 255, .08) !important;
+    border-top: 3px solid var(--accent) !important;
+  }
+  :root:root .app:not(.v-home) main .v-pay .turn.is-open {
+    border-left-color: color-mix(in srgb, var(--night) 22%, transparent) !important;
+    border-right-color: color-mix(in srgb, var(--night) 22%, transparent) !important;
+    border-bottom-color: color-mix(in srgb, var(--night) 22%, transparent) !important;
+  }
+  :root:root .app:not(.v-home) main .v-pay .turn.is-open.turn-late { border-left-color: var(--due) !important; }
+  :root:root .app .v-pay .turn.is-open .plist > li { border-color: color-mix(in srgb, var(--night) 10%, transparent) !important; }
+  :root:root .app .v-pay .turn.is-open .plist .paid-chip { letter-spacing: .06em; }
+
+  /* PR25-03 Panel: los controles chicos que se repiten dejan de ser cajas claras de borde gris.
+     - "PAGÓ" de la Agenda: sin caja, rótulo verde marca con una regla de 2 px a la izquierda.
+     - Días de la Agenda (Semana, VIE, SÁB…): pestañas de línea fina, sin caja; el elegido sigue siendo la ficha negra con barra lima.
+     - Campos de Ajustes (precios y plazo): planilla con regla de tinta abajo; al enfocar, regla lima.
+     - Opción de regla sin elegir: sin caja gris, con la misma regla izquierda que la elegida, apagada. */
+  :root:root .app .admin .agenda-item .paid-chip {
+    border: 0 !important; background: transparent !important; border-radius: 0 !important;
+    box-shadow: inset 2px 0 0 var(--brand) !important;
+    padding: 4px 0 4px 10px !important;
+    color: var(--brand) !important; letter-spacing: .06em;
+  }
+  :root:root .app .admin .agenda-days .chip:not([aria-pressed='true']) {
+    background: transparent !important; border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--night) 16%, transparent) !important;
+  }
+  :root:root .app .admin .agenda-days .chip:not([aria-pressed='true']):active { box-shadow: inset 0 -2px 0 var(--night) !important; }
+  :root:root .app .admin .acc :is(.money-input, .field > select) {
+    border: 0 !important; border-radius: 0 !important;
+    background-color: color-mix(in srgb, var(--night) 4%, #fff) !important;
+    box-shadow: inset 0 -2px 0 var(--night) !important;
+  }
+  :root:root .app .admin .acc :is(.money-input:focus-within, .field > select:focus) {
+    box-shadow: inset 0 -3px 0 var(--accent), inset 0 0 0 1px var(--night) !important;
+  }
+  :root:root .app .admin .acc .money-input:has([aria-invalid='true']) { box-shadow: inset 0 -3px 0 var(--due) !important; }
+  :root:root .app .admin .acc .policy-opt:not(.on) {
+    border-color: transparent !important;
+    background-color: color-mix(in srgb, var(--night) 4%, #fff) !important;
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--night) 18%, transparent) !important;
+  }
+
+  /* PR25-04 Íconos parejos: los íconos de línea miden de 14 a 28 px y su trazo variaba de 1,2 a 2,3 px. Con trazo
+     que no escala, todos dibujan la misma línea de 1,9 px, como el resto de los filetes. */
+  :root:root .app :is(main, .topbar, header) svg.lucide:not(.sheet svg) :is(path, circle, rect, line, polyline, polygon, ellipse) {
+    vector-effect: non-scaling-stroke; stroke-width: 1.9px;
+  }
+}

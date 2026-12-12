@@ -1,0 +1,87 @@
+/* Pasada 25: hojas (bloques PR25-xx) */
+
+/* PR25-01 Familia de hojas: todas comparten el mismo cuerpo, la misma luz y el mismo pie.
+ * - Cuerpo: el mint plano pasa a "piso de pista": la cabecera negra proyecta una sombra corta sobre el cuerpo y hay
+ *   una trama de líneas finísimas (como la junta de un piso de cancha), casi invisible, que le saca lo plano.
+ * - Pie: todos los pies son la placa negra con regla lima del pie de Reservar (Turno suelto y Bloquear cancha
+ *   tenían un pie blanco con botón verde oscuro). La acción del pie es el lima plano con barra verde marca.
+ * - Sombra: una sola sombra para todas, fuerte y baja, como una placa que sube encima de la transmisión. */
+:root:root:root body .sheet-wrap .sheet {
+  box-shadow: 0 -1px 0 color-mix(in oklab, var(--accent) 35%, transparent), 0 -24px 60px -12px rgba(0, 0, 0, .55) !important;
+}
+@media (min-width: 760px) {
+  :root:root:root body .sheet-wrap .sheet {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 18%, transparent), 0 40px 90px -20px rgba(0, 0, 0, .7), 0 12px 24px -12px rgba(0, 0, 0, .5) !important;
+  }
+}
+:root:root:root body .sheet-wrap .sheet-body {
+  background:
+    linear-gradient(180deg, rgba(7, 10, 6, .14), rgba(7, 10, 6, 0) 16px) top / 100% 16px no-repeat local,
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--brand) 3.5%, transparent) 0 1px, transparent 1px 28px),
+    var(--glass) !important;
+}
+:root:root:root body .sheet-wrap .sheet-foot {
+  background: var(--night) !important; border-top: 0 !important;
+  box-shadow: inset 0 3px 0 var(--accent), 0 -10px 24px rgba(7, 10, 6, .14) !important; padding-top: 15px !important;
+}
+:root:root:root body .sheet-wrap .sheet-foot > .btn-primary {
+  background: var(--accent) !important; color: var(--night) !important; border: 0 !important; border-radius: 2px !important;
+  box-shadow: inset 0 -3px 0 var(--brand) !important;
+}
+:root:root:root body .sheet-wrap .sheet-foot > .btn-primary svg { color: var(--night) !important; stroke: var(--night) !important; }
+
+/* PR25-02 Hojas sin formulario = escena de transmisión. La hoja de pago y los festejos (reserva, pago 4/4, clase)
+ * pasan a cuerpo negro con luz de estadio que baja desde la cabecera: el marcador queda "en cámara" en vez de ser
+ * una caja negra apoyada sobre un papel claro. Títulos en blanco, textos en blanco apagado (contraste > 7:1),
+ * el lima lleno sigue siendo solo la acción. El botón de línea ("Ver mi grupo", "Anotarme y pagar en el club")
+ * pasa a línea blanca fina. Las hojas con formulario siguen claras (PR25-01). */
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) {
+  --p25-dim: color-mix(in oklab, white 72%, var(--night));
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body {
+  color: white;
+  background:
+    radial-gradient(90% 55% at 50% -8%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 70%) top / 100% 420px no-repeat local,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 28px),
+    var(--night) !important;
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body :is(.hint, .muted, p) {
+  color: var(--p25-dim) !important;
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body .mo-title {
+  color: white !important;
+}
+/* las placas negras ya no se apoyan en papel: se recortan con un filo fino y una sombra que las despega */
+:root:root:root body .sheet-wrap .sheet-body > .checkout-amount,
+:root:root:root body .sheet-wrap .sheet-body > .success.moment :is(.mo-board, .mo-code) {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 -4px 0 var(--accent), 0 18px 36px -18px black !important;
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body .btn-ghost-dark {
+  background: transparent !important; color: white !important; border: 1px solid rgba(255, 255, 255, .55) !important; border-radius: 2px !important;
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body .btn-ghost-dark svg { color: var(--accent) !important; }
+/* en la compu el botón principal de la escena era verde marca (se apagaba sobre el negro): lima plano como en el celular */
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body .btn-primary {
+  background: var(--accent) !important; color: var(--night) !important; border: 0 !important; border-radius: 2px !important;
+  box-shadow: inset 0 -3px 0 var(--brand) !important;
+}
+:root:root:root body .sheet-wrap .sheet:has(> .sheet-body > :is(.checkout-amount, .success.moment)) .sheet-body .btn-primary svg { color: var(--night) !important; }
+/* festejo de Reservar (PR23-03): el filete y el cono de luz pasan a la escena negra (filete blanco, cono tenue) */
+:root:root:root body .sheet .success.moment:has(.js-go-group) .mo-title { color: white !important; }
+:root:root:root body .sheet .success.moment:has(.js-go-group) .mo-title::before { background: white !important; }
+:root:root:root body .sheet .success.moment:has(.js-go-group) .mo-title::after {
+  background: radial-gradient(60% 70% at 30% 45%, rgba(255, 255, 255, .09), transparent 75%) !important; opacity: 1 !important;
+}
+
+/* PR25-03 Festejo de Reservar compacto: PR23-03 lo dejó ~150 px más alto. Sin cambiar el cartel, se aprietan los
+ * aires (placa↔código, título, texto) para que WhatsApp y "Ver mi grupo" entren enteros sin desplazar a 390x700,
+ * y en pantallas bajas el cartel baja un punto. */
+@media (max-width: 759px) {
+  :root:root:root body .sheet .success.moment:has(.js-go-group) .mo-code { margin-top: 10px !important; }
+  :root:root:root body .sheet .success.moment:has(.js-go-group) .mo-title { margin-top: 18px !important; padding-top: 12px !important; }
+  :root:root:root body .sheet .success.moment:has(.js-go-group) .mo-rest > p { margin: 8px 0 12px !important; }
+  :root:root:root body .sheet .success.moment:has(.js-go-group) .mo-rest > .btn + .btn { margin-top: 8px !important; }
+}
+@media (max-width: 759px) and (max-height: 760px) {
+  :root:root:root body .sheet .success.moment:has(.js-go-group) .mo-title { font-size: 38px !important; margin-top: 14px !important; }
+}

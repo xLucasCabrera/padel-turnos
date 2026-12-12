@@ -67,6 +67,8 @@ import './styles/p23-reservar.css'
 import './styles/p23-pagar.css'
 import './styles/p24-panelcel.css'
 import './styles/p24-panelpc.css'
+import './styles/p25-celular.css'
+import './styles/p25-hojas.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 
