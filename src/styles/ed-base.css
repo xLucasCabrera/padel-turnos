@@ -1,0 +1,54 @@
+/* ═════════ ESTÉTICA EDITORIAL NOCHE (12/12, elegida por Lucas) ═════════
+   Va al final de todo: negro, blanco y lima; Anton para títulos y Barlow para texto;
+   lo elegido en lima con el corte en la esquina; botón principal lima en paralelogramo.
+   ED-xx = bloques numerados que se pueden borrar de a uno. */
+
+/* ED-B1 · Paleta oscura para toda la app (las pantallas claras pasan a noche) */
+:root {
+  --display: 'Anton', 'Impact', system-ui, sans-serif;
+  --body: 'Barlow', system-ui, sans-serif;
+  --ed-bg: #000;
+  --ed-panel: #141614;
+  --ed-panel-2: #1c1f1b;
+  --ed-edge: #2a2d29;
+  --ed-ink: #ffffff;
+  --ed-mute: #b4b7af;
+  --ed-lime: var(--accent);
+  --ink: #ffffff;
+  --ink-2: #b4b7af;
+  --glass: #000;
+  --card: #141614;
+  --tint: #0f1a0c;
+  --line: #2a2d29;
+  --line-2: #3a3d38;
+  --ok: #8bd61f;
+  --ok-bg: #16240f;
+  --warn: #ffb347;
+  --warn-bg: #2a1d0a;
+  --r-s: 2px; --r-m: 2px; --r-l: 3px;
+}
+/* Anton tiene un solo peso: que el navegador no le invente negritas */
+* { font-synthesis-weight: none; font-synthesis: none; }
+html, body { background: #000; color: #fff; }
+body { overflow-x: clip; }
+
+/* ED-B2 · Títulos en Anton: sin negrita falsa, interlineado apretado */
+h1, h2, h3, .view-title, .section-title, .sheet-head h3 { font-weight: 400 !important; letter-spacing: .01em; }
+
+/* ED-B3 · Botón principal: lima, Anton, paralelogramo con el corte del Editorial */
+.btn-ball, .btn-primary, .ed-cta {
+  border-radius: 0 !important;
+  background: var(--ed-lime) !important; color: #000 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; letter-spacing: .02em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  box-shadow: none !important;
+}
+.btn-ball:active, .btn-primary:active, .ed-cta:active { transform: translateX(3px); }
+.btn-ball:disabled, .btn-primary:disabled { background: #2a2d29 !important; color: #8a8d86 !important; }
+.btn-ball:focus-visible, .btn-primary:focus-visible, .ed-cta:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+
+/* ED-B4 · Barra de arriba negra en todas las pantallas */
+.topbar, .topbar.scrolled { background: #000 !important; border-bottom: 1px solid #1c1f1b; box-shadow: none !important; }
+.topnav button { font-weight: 400; letter-spacing: .04em; }
+
+:focus-visible { outline-color: var(--ed-lime); }
