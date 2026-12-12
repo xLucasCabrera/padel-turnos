@@ -1,0 +1,206 @@
+/* ═════════ CLASES · EDITORIAL NOCHE (bloques ED-cl-n) ═════════
+   Prefijo largo (:root×3 .app .view.classes) para ganarle a p6…p26 sin tocarlas. */
+
+/* ED-cl-1 · Cabecera sobre negro liso: sin textura, sin sombra, sin barra verde */
+:root:root:root .app .view.classes .view-head {
+  background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+}
+:root:root:root .app .view.classes .view-head::after,
+:root:root:root .app .view.classes .view-head::before { content: none !important; display: none !important; }
+:root:root:root .app .view.classes .view-head .muted { color: #b4b7af !important; }
+
+/* ED-cl-2 · Fichas de nivel: plancha #141614; la elegida en lima con corte */
+:root:root:root .app .view.classes .class-levels { gap: 6px !important; -webkit-mask-image: none !important; mask-image: none !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+:root:root:root .app .view.classes .class-levels .chip {
+  min-height: 44px; padding: 0 16px !important; flex: none;
+  background: #141614 !important; background-image: none !important; color: #fff !important;
+  border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important;
+  font-family: var(--display) !important; font-weight: 400 !important; font-size: 16px !important; letter-spacing: .03em; text-transform: uppercase;
+  clip-path: none;
+}
+:root:root:root .app .view.classes .class-levels .chip::before,
+:root:root:root .app .view.classes .class-levels .chip::after { content: none !important; display: none !important; }
+:root:root:root .app .view.classes .class-levels .chip[aria-pressed='true'] {
+  background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+
+/* ED-cl-3 · Selector de días: mismas fichas; día sin clases o terminado, de línea (texto #b4b7af legible) */
+:root:root:root .app .view.classes .class-days { gap: 6px !important; -webkit-mask-image: none !important; mask-image: none !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+:root:root:root .app .view.classes .class-days .class-day {
+  min-height: 72px; border-radius: 0 !important;
+  background: #141614 !important; background-image: none !important; color: #fff !important;
+  border: 1px solid #2a2d29 !important; box-shadow: none !important; opacity: 1 !important; clip-path: none;
+}
+:root:root:root .app .view.classes .class-days .class-day::before,
+:root:root:root .app .view.classes .class-days .class-day::after { content: none !important; display: none !important; }
+:root:root:root .app .view.classes .class-day span { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; letter-spacing: .03em; }
+:root:root:root .app .view.classes .class-day strong { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+:root:root:root .app .view.classes .class-day small { font-family: var(--body) !important; font-weight: 600 !important; color: #b4b7af !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; }
+:root:root:root .app .view.classes .class-day:is(.p9-none, .is-over):not([aria-pressed='true']) { background: transparent !important; }
+:root:root:root .app .view.classes .class-day:is(.p9-none, .is-over):not([aria-pressed='true']) :is(span, strong) { color: #b4b7af !important; }
+:root:root:root .app .view.classes .class-days .class-day[aria-pressed='true'] {
+  background: var(--accent) !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
+}
+:root:root:root .app .view.classes .class-day[aria-pressed='true'] :is(span, strong, small) { color: #000 !important; }
+/* La flecha de "hay más": casillero negro con flecha lima, sin degradé */
+:root:root:root .app .view.classes .p9-more { background: #000 !important; background-image: none !important; border-left: 1px solid #2a2d29 !important; box-shadow: none !important; color: var(--accent) !important; }
+
+/* ED-cl-4 · Tarjeta de clase en #141614 (antes blanca) con texto blanco y gris legible */
+:root:root:root .app .view.classes .class-list .class-card {
+  background: #141614 !important; background-image: none !important; color: #fff !important;
+  border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; outline: 0;
+}
+:root:root:root .app .view.classes .class-card::before { content: none !important; display: none !important; }
+:root:root:root .app .view.classes .class-card::after {
+  background: transparent !important; color: #b4b7af !important; font-weight: 400 !important; box-shadow: none !important;
+}
+:root:root:root .app .view.classes .class-card .class-time strong { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root .app .view.classes .class-card .class-time small,
+:root:root:root .app .view.classes .class-card .class-info small { color: #b4b7af !important; font-family: var(--body) !important; font-weight: 600 !important; letter-spacing: .02em; }
+:root:root:root .app .view.classes .class-card .class-info h3 { color: #fff !important; font-family: var(--display) !important; }
+:root:root:root .app .view.classes .class-card .class-info p { color: #b4b7af !important; }
+:root:root:root .app .view.classes .class-card .p22-coach {
+  background: #000 !important; color: var(--accent) !important; box-shadow: none !important; border: 1px solid #2a2d29; border-radius: 0 !important;
+  font-family: var(--display) !important; font-weight: 400 !important;
+}
+:root:root:root .app .view.classes .class-card .class-side { border-color: #2a2d29 !important; background: transparent !important; }
+
+/* ED-cl-5 · Nivel: rótulo lima en Anton + medidor de tres barras (lima encendida, #3a3d38 apagada) */
+:root:root:root .app .view.classes .class-card .class-level {
+  --b2: #5a5d57; --b3: #5a5d57;
+  background: transparent !important; color: var(--accent) !important; box-shadow: none !important; border: 0 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; font-size: 15px !important; letter-spacing: .05em; padding: 0 !important;
+}
+:root:root:root .app .view.classes .class-card .class-level::after {
+  content: '' !important; display: block !important; flex: none; width: 22px; height: 10px;
+  background: linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px, var(--b2) 8px 14px, transparent 14px 16px, var(--b3) 16px 22px) !important;
+}
+:root:root:root .app .view.classes .class-card[data-lv='Intermedio'] .class-level::after { --b2: var(--accent) !important; }
+:root:root:root .app .view.classes .class-card[data-lv='Avanzado'] .class-level::after { --b2: var(--accent) !important; --b3: var(--accent) !important; }
+:root:root:root .app .view.classes .class-card[data-lv='Iniciación'] .class-level,
+:root:root:root .app .view.classes .class-card[data-lv='Menores'] .class-level { --b2: #5a5d57 !important; --b3: #5a5d57 !important; }
+
+/* ED-cl-6 · Cupos: 4 marcas; ocupadas lima llenas, libres de línea. Cuenta en blanco y estado en gris/lima */
+:root:root:root .app .view.classes .class-spots { background: transparent !important; box-shadow: none !important; border: 0 !important; gap: 4px !important; padding: 0 !important; align-items: center; }
+:root:root:root .app .view.classes .class-spots i {
+  width: 16px !important; height: 16px !important; border-radius: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: inset 0 0 0 1.5px #5a5d57 !important;
+}
+:root:root:root .app .view.classes .class-spots i.on { background: var(--accent) !important; box-shadow: none !important; }
+:root:root:root .app .view.classes .class-card:is(.full:not(.mine), .past) .class-spots i.on { background: #5a5d57 !important; box-shadow: none !important; }
+:root:root:root .app .view.classes .class-spots .p15-of { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; margin-left: 6px; }
+:root:root:root .app .view.classes .class-left { color: #b4b7af !important; font-family: var(--body) !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; }
+:root:root:root .app .view.classes .class-left:is(.st-ok, .st-few) { color: var(--accent) !important; }
+:root:root:root .app .view.classes .class-left::before { content: none !important; display: none !important; }
+/* Anotado: secundario de borde, no otro lima lleno */
+:root:root:root .app .view.classes .class-card .btn-ghost-dark {
+  background: transparent !important; color: #fff !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; min-height: 44px;
+}
+:root:root:root .app .view.classes .class-card .btn-ghost-dark svg { color: var(--accent) !important; }
+:root:root:root .app .view.classes .class-card .btn-primary { min-height: 44px; }
+
+/* ED-cl-7 · Vacío, "siguiente día" y pie: superficies #141614, flecha sin plancha lima */
+:root:root:root .app .view.classes .occ-empty { background: #141614 !important; color: #b4b7af !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+:root:root:root .app .view.classes .class-next {
+  background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important; min-height: 64px;
+}
+:root:root:root .app .view.classes .class-next small { color: #b4b7af !important; font-family: var(--body) !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+:root:root:root .app .view.classes .class-next strong { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root .app .view.classes .class-next .dock-go { background: transparent !important; color: var(--accent) !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important; }
+:root:root:root .app .view.classes .class-foot { color: #b4b7af !important; }
+
+/* ED-cl-8 · Hoja de inscripción: negra, resumen en #141614, campos oscuros, pago en paralelogramo */
+:root:root:root body .sheet-wrap .sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg)) {
+  background: #000 !important; background-image: none !important; border-top: 1px solid #2a2d29 !important; box-shadow: none !important;
+}
+:root:root:root body .sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg)) .sheet-head { background: #000 !important; border-bottom: 1px solid #2a2d29 !important; box-shadow: none !important; }
+:root:root:root body .sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg)) .sheet-head::after { content: none !important; }
+:root:root:root body .sheet .sheet-body > .class-sheet-amount {
+  background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important;
+}
+:root:root:root body .sheet .class-sheet-amount small { color: var(--accent) !important; font-family: var(--display) !important; font-weight: 400 !important; letter-spacing: .04em; }
+:root:root:root body .sheet .class-sheet-amount strong { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root body .sheet .class-sheet-amount span { color: #b4b7af !important; }
+:root:root:root body .sheet .class-people li { border-color: #2a2d29 !important; background: transparent !important; color: #fff !important; }
+:root:root:root body .sheet .class-people li small { color: #b4b7af !important; }
+:root:root:root body .sheet .class-people li small.ok-text { color: var(--accent) !important; }
+:root:root:root body .sheet .class-people .p15-ini { background: #141614 !important; color: #fff !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root body .sheet .class-people li.is-me .p15-ini { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%); }
+:root:root:root body .sheet:has(.class-sheet-amount) :is(input, select, textarea) {
+  background: #141614 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; min-height: 48px; font-size: 16px;
+}
+:root:root:root body .sheet:has(.class-sheet-amount) :is(input, select, textarea):focus { border-color: var(--accent) !important; outline: 2px solid var(--accent); outline-offset: -2px; }
+:root:root:root body .sheet:has(.class-sheet-amount) input::placeholder { color: #8a8d86 !important; }
+:root:root:root body .sheet:has(.class-sheet-amount) label, :root:root:root body .sheet:has(.class-sheet-amount) .label { color: #fff !important; }
+:root:root:root body .sheet:has(.class-sheet-amount) .label::before, :root:root:root body .sheet:has(.class-sheet-amount) label::before { background: var(--accent) !important; box-shadow: none !important; }
+:root:root:root body .sheet:has(.class-sheet-amount) :is(.hint, .muted) { color: #b4b7af !important; }
+:root:root:root body .sheet:has(.class-sheet-amount) .btn-mp {
+  border-radius: 0 !important; background: var(--accent) !important; background-image: none !important; color: #000 !important; border: 0 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; box-shadow: none !important; min-height: 52px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+:root:root:root body .sheet:has(.class-sheet-amount) .btn-mp:disabled { background: #2a2d29 !important; color: #fff !important; }
+:root:root:root body .sheet:has(:is(.class-sheet-amount, .class-you)) .btn-ghost-dark {
+  background: transparent !important; color: #fff !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; min-height: 52px;
+}
+:root:root:root body .sheet .class-you { background: #141614 !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important; color: #fff !important; }
+:root:root:root body .sheet .class-you-k { color: #b4b7af !important; }
+:root:root:root body .sheet .class-you-st { color: #b4b7af !important; }
+:root:root:root body .sheet .class-you-st.is-paid { color: var(--accent) !important; }
+:root:root:root body .sheet .note.card[role='alert'] { background: #141614 !important; color: #fff !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; }
+
+/* ED-cl-9 · Confirmación (marcador): anotados en #1c1f1b, tu lugar en lima con corte; sin halos */
+:root:root:root body .sheet .moment:has(.p15-clase) { background: transparent !important; background-image: none !important; box-shadow: none !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-board { background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; box-shadow: none !important; border-radius: 0 !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-cap { color: var(--accent) !important; font-weight: 400 !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-court { background: #000 !important; background-image: none !important; box-shadow: inset 0 0 0 1px #3a3d38 !important; border-color: #3a3d38 !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) :is(.mo-net, .mo-mid, .mo-svc) { background: #3a3d38 !important; box-shadow: none !important; border-color: #3a3d38 !important; }
+:root:root:root:root body .sheet .moment:has(.p15-clase) .mo-q.is-on {
+  background: #1c1f1b !important; color: #fff !important; box-shadow: inset 0 0 0 1px #3a3d38 !important; border: 0 !important; border-radius: 0 !important;
+}
+:root:root:root:root body .sheet .moment:has(.p15-clase) .mo-q.is-fresh,
+:root:root:root:root body .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on.is-fresh {
+  background: var(--accent) !important; color: #000 !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-sweep { display: none !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-count :is(.mo-num, .mo-of) { color: #fff !important; text-shadow: none !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-tile { background: #000 !important; color: var(--accent) !important; box-shadow: none !important; text-shadow: none !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-count > :not(.mo-num) { color: #b4b7af !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-title { color: #fff !important; font-weight: 400 !important; }
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-rest .muted { color: #b4b7af !important; }
+
+/* ED-cl-10 · Fondo de la vista: negro liso (fuera el foco blanco radial y la textura del cuerpo) */
+:root:root:root body:has(.view.classes) { background-image: none !important; }
+:root:root:root body .app:has(.view.classes) { background: #000 !important; background-image: none !important; }
+:root:root:root:root body .sheet-wrap .sheet.sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg)) .sheet-body.sheet-body { background: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+/* Botones lima de la pantalla y su hoja: sin la sombra verde de abajo */
+:root:root:root body :is(.view.classes, .sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg))) .btn-primary { box-shadow: none !important; border: 0 !important; }
+:root:root:root:root:root body .app .view.classes .class-card .btn-primary.btn-primary,
+:root:root:root:root:root body .sheet-wrap .sheet:has(:is(.class-sheet-amount, .class-you, .p15-clase, .class-left-msg)) .sheet-body .btn-primary.btn-primary { box-shadow: none !important; border: 0 !important; }
+
+/* ED-cl-11 · Rótulo de nivel y su medidor en una línea también en escritorio */
+:root:root:root .app .view.classes .class-card .class-level { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; }
+
+/* ED-cl-12 · Remates de la hoja: "Pagó" como texto lima (sin pastilla blanca) y tablero sin filo lima abajo */
+:root:root:root:root:root body .sheet .class-people li small.ok-text { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--accent) !important; }
+:root:root:root:root:root body .sheet-wrap .sheet .moment:has(.p15-clase) .mo-board.mo-board { box-shadow: none !important; border: 1px solid #2a2d29 !important; }
+
+/* ED-cl-13 · Tu clase (.mine) no se achica: la regla genérica .mine{max-width:460px} era para Pagar; filo lima a la izquierda */
+:root:root:root .app .view.classes .class-list .class-card.mine { max-width: none !important; box-shadow: inset 4px 0 0 var(--accent) !important; }
+
+/* ED-cl-14 · Medidor de nivel con colores fijos por nivel (p22 pisaba las variables en el ::after) */
+:root:root:root:root .app .view.classes .class-card .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #5a5d57 8px 14px, transparent 14px 16px, #5a5d57 16px 22px) !important; }
+:root:root:root:root .app .view.classes .class-card[data-lv='Intermedio'] .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #8bd61f 8px 14px, transparent 14px 16px, #5a5d57 16px 22px) !important; }
+:root:root:root:root .app .view.classes .class-card[data-lv='Avanzado'] .class-level::after { background: linear-gradient(90deg, #8bd61f 0 6px, transparent 6px 8px, #8bd61f 8px 14px, transparent 14px 16px, #8bd61f 16px 22px) !important; }
+
+/* ED-cl-15 · Celular: los niveles entran todos (dos filas), nada queda cortado ni escondido a la izquierda */
+@media (max-width: 899px) {
+  :root:root:root .app .view.classes .class-levels { flex-wrap: wrap !important; overflow: visible !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
+  :root:root:root .app .view.classes .class-levels .chip { flex: 1 1 auto !important; margin-left: 0 !important; padding: 0 12px !important; }
+  :root:root:root .app .view.classes .class-levels + .p9-more { display: none !important; }
+}

@@ -1,0 +1,112 @@
+/* ═════════ RESERVAR · EDITORIAL NOCHE (bloques ED-re-n) ═════════ */
+/* Selectores con :root repetido + !important: p14/p19/cinco-reservar pisan con :root:root .app .v-book … !important */
+
+/* ED-re-1 · Fondo negro liso: sin dibujo ni degradado en la cabecera ni en la vista */
+:root:root:root:root:root:root .v-book, :root:root:root:root:root:root .v-book .view-head, :root:root:root:root:root:root .v-book .block { background: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+:root:root:root:root:root:root .v-book .view-head::before, :root:root:root:root:root:root .v-book .view-head::after, :root:root:root:root:root:root .v-book .block::before, :root:root:root:root:root:root .v-book .block::after { display: none !important; }
+:root:root:root:root:root:root .v-book .view-title { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; text-transform: uppercase; }
+:root:root:root:root:root:root .v-book .view-head .muted, :root:root:root:root:root:root .v-book .label .muted { color: #b4b7af !important; }
+
+/* ED-re-2 · Rótulos de paso en Anton blanco; la tilde de paso listo en lima sin brillo */
+:root:root:root:root:root:root .v-book .label { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; background: none !important; text-shadow: none !important; }
+:root:root:root:root:root:root .v-book .label::after { background: #2a2d29 !important; background-image: none !important; }
+:root:root:root:root:root:root .v-book .step-ok { background: var(--accent) !important; color: #000 !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* ED-re-3 · Cancha: tres fichas #141614; la elegida en lima con el corte (sin la píldora deslizante) */
+:root:root:root:root:root:root .v-book .seg { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:root:root:root:root:root:root .v-book .seg .seg-pill, :root:root:root:root:root:root .v-book .seg::before, :root:root:root:root:root:root .v-book .seg::after { display: none !important; }
+:root:root:root:root:root:root .v-book .seg button { min-height: 64px; background: #141614 !important; background-image: none !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root .v-book .seg button::before, :root:root:root:root:root:root .v-book .seg button::after { display: none !important; }
+:root:root:root:root:root:root .v-book .seg button * { color: inherit !important; background: none !important; text-shadow: none !important; }
+:root:root:root:root:root:root .v-book .seg button small, :root:root:root:root:root:root .v-book .seg button .seg-k { color: #b4b7af !important; }
+:root:root:root:root:root:root .v-book .seg button[aria-pressed="true"] { background: var(--accent) !important; color: #000 !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+:root:root:root:root:root:root .v-book .seg button[aria-pressed="true"] small, :root:root:root:root:root:root .v-book .seg button[aria-pressed="true"] .seg-k { color: #000 !important; }
+
+/* ED-re-4 · Días: siete fichas #141614 en Anton; el elegido en lima con el corte (antes se veían blancas) */
+:root:root:root:root:root:root .app .v-book .days { display: grid !important; grid-template-columns: repeat(7, 1fr) !important; gap: 4px !important; background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+:root:root:root:root:root:root .app .v-book .day, :root:root:root:root:root:root .app .v-book .day:first-child { min-height: 50px !important; background: #141614 !important; background-image: none !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font: 400 17px var(--display) !important; text-transform: uppercase; letter-spacing: .02em; }
+:root:root:root:root:root:root .app .v-book .day::before, :root:root:root:root:root:root .app .v-book .day::after { display: none !important; }
+:root:root:root:root:root:root .app .v-book .day.on, :root:root:root:root:root:root .app .v-book .day.on:first-child { background: var(--accent) !important; color: #000 !important; box-shadow: none !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+
+/* ED-re-5 · Aviso "marcá un día" y modo de horario: sin cajas blancas */
+:root:root:root:root:root:root .app .v-book .hint { background: none !important; border: 0 !important; box-shadow: none !important; color: #b4b7af !important; padding: 4px 0 !important; }
+:root:root:root:root:root:root .app .v-book .time-mode, :root:root:root:root:root:root .app .v-book .time-days { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:root:root:root:root:root:root .app .v-book .time-mode .chip, :root:root:root:root:root:root .app .v-book .time-day { min-height: 48px; background: #141614 !important; background-image: none !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font-family: var(--display) !important; font-weight: 400 !important; text-transform: uppercase; }
+:root:root:root:root:root:root .app .v-book .time-mode .chip::before, :root:root:root:root:root:root .app .v-book .time-mode .chip::after, :root:root:root:root:root:root .app .v-book .time-day::before, :root:root:root:root:root:root .app .v-book .time-day::after { display: none !important; }
+:root:root:root:root:root:root .app .v-book .time-day * { color: inherit !important; background: none !important; }
+:root:root:root:root:root:root .app .v-book .time-day small { color: #b4b7af !important; font-family: var(--body) !important; }
+:root:root:root:root:root:root .app .v-book .time-mode .chip[aria-pressed="true"], :root:root:root:root:root:root .app .v-book .time-day[aria-pressed="true"] { background: var(--accent) !important; color: #000 !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+:root:root:root:root:root:root .app .v-book .time-day[aria-pressed="true"] small { color: #000 !important; }
+
+/* ED-re-6 · Horarios: fichas #141614 en dos columnas, hora grande en Anton y "hasta" a la derecha */
+:root:root:root:root:root:root .app .v-book .slots { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:root:root:root:root:root:root .app .v-book .slot { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 8px; min-height: 56px !important; padding: 0 14px !important; background: #141614 !important; background-image: none !important; color: #fff !important; border: 1px solid #141614 !important; border-radius: 0 !important; box-shadow: none !important; opacity: 1 !important; }
+:root:root:root:root:root:root .app .v-book .slot::before, :root:root:root:root:root:root .app .v-book .slot::after { display: none !important; }
+:root:root:root:root:root:root .app .v-book .slot .slot-t { font: 400 26px/1 var(--display) !important; color: inherit !important; background: none !important; text-shadow: none !important; letter-spacing: .01em; }
+:root:root:root:root:root:root .app .v-book .slot .slot-s, :root:root:root:root:root:root .app .v-book .slot .slot-s * { font: 500 13px/1.2 var(--body) !important; color: #b4b7af !important; text-transform: none !important; letter-spacing: 0 !important; background: none !important; }
+:root:root:root:root:root:root .app .v-book .slot .slot-s { display: inline-flex !important; align-items: center; gap: 4px; }
+:root:root:root:root:root:root .app .v-book .slot .slot-end::before { content: none !important; }
+/* Elegido: lima, texto negro, corte en la esquina */
+:root:root:root:root:root:root .app .v-book .slot.on { background: var(--accent) !important; border-color: var(--accent) !important; color: #000 !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+:root:root:root:root:root:root .app .v-book .slot.on .slot-s, :root:root:root:root:root:root .app .v-book .slot.on .slot-s * { color: #000 !important; font-weight: 600 !important; }
+/* Ocupado: sin relleno, borde y hora tachada */
+:root:root:root:root:root:root .app .v-book .slot.taken { background: #000 !important; border-color: #2a2d29 !important; cursor: not-allowed; }
+:root:root:root:root:root:root .app .v-book .slot.taken .slot-t { color: #8a8d86 !important; text-decoration: line-through !important; text-decoration-thickness: 3px !important; text-decoration-color: #8a8d86 !important; }
+:root:root:root:root:root:root .app .v-book .slot:not(.taken):not(.on):hover { border-color: #3a3d38 !important; }
+:root:root:root:root:root:root .app .v-book .slot:focus-visible, :root:root:root:root:root:root .app .v-book .day:focus-visible, :root:root:root:root:root:root .v-book .seg button:focus-visible, :root:root:root:root:root:root .app .v-book .chip:focus-visible, :root:root:root:root:root:root .app .v-book .time-day:focus-visible { outline: 3px solid #fff !important; outline-offset: -3px !important; }
+
+/* ED-re-7 · Resumen abajo: negro con filo lima, días y hora en Anton y el botón lima de la base */
+:root:root:root:root:root:root .app .v-book .dock { background: #000 !important; background-image: none !important; border: 0 !important; border-top: 2px solid var(--accent) !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root:root:root:root:root:root .app .v-book .dock::before, :root:root:root:root:root:root .app .v-book .dock::after { display: none !important; }
+:root:root:root:root:root:root .app .v-book .dock strong { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; text-transform: uppercase; }
+:root:root:root:root:root:root .app .v-book .dock small, :root:root:root:root:root:root .app .v-book .dock .dock-wait { color: #b4b7af !important; }
+:root:root:root:root:root:root .app .v-book .dock .dock-go { background: none !important; color: inherit !important; box-shadow: none !important; }
+
+/* ED-re-8 · Hoja "Reservá el turno": negro, campos #141614 con borde, sin degradados */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot), :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) { background: #000 !important; background-image: none !important; border-top: 2px solid var(--accent) !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) :is(.sheet-head, .sheet-body, .sheet-foot), :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) :is(.sheet-head, .sheet-body) { background: #000 !important; background-image: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .sheet-foot { border-top: 1px solid #2a2d29 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .sheet-summary { background: #141614 !important; color: #fff !important; border: 0 !important; border-left: 3px solid var(--accent) !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input { background: #141614 !important; background-image: none !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input::placeholder { color: #8a8d86 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input:focus { border-color: var(--accent) !important; outline: 2px solid var(--accent) !important; outline-offset: -2px; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input[aria-invalid="true"] { border-color: #ff5a4f !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .field-err { color: #ff5a4f !important; background: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) :is(label, .field) > span, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .label { color: #fff !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) :is(.hint, .muted, small) { color: #b4b7af !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .book-foot strong { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .book-foot strong span { color: #b4b7af !important; }
+
+/* ED-re-9 · Tu equipo: cuatro fichas #141614; el lugar cargado con la inicial en lima */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-court { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; aspect-ratio: auto !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-court::before, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-court::after, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot::before, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot::after { display: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot { min-height: 84px; background: #141614 !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important; opacity: 1 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-dot { background: #1c1f1b !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot.on .team-dot { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-name { color: #fff !important; font-family: var(--display) !important; font-weight: 400 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot.editing { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
+/* Editor del invitado: panel #141614 (antes caja blanca) */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor { background: #141614 !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor input { background: #000 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor :is(h4, h5, strong, b, .ie-n, [class*="tag"]) { background: none !important; color: #fff !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor button:not(.btn-primary) { color: #fff !important; background: none !important; }
+
+/* ED-re-10 · Festejo "Turno fijo reservado": tablero y código en fichas lisas, sin brillo ni barrido */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-board, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-code { background: #141614 !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-sweep { display: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .flap-tile { background: #1c1f1b !important; background-image: none !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .flap-tile::before, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .flap-tile::after { display: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .flap-tile b { color: var(--accent) !important; text-shadow: none !important; background: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-court, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q { background-image: none !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-court { background: #000 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q { background: #141614 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q.is-on, :root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q.is-fresh { background: var(--accent) !important; color: #000 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q.is-fresh * { color: #000 !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) :is(.mo-cap, .mo-code-k, .mo-of, .mo-unit) { color: #b4b7af !important; text-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-title { color: #fff !important; font-weight: 400 !important; text-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-title::before { background: var(--accent) !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .js-go-group { background: #000 !important; color: #fff !important; border: 1px solid #2a2d29 !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* ED-re-11 · Nombres del equipo: Barlow chico en mayúsculas para que "Invitar" entre entero en cuatro columnas */
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 6px !important; padding: 10px 2px !important; position: static !important; }
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-name { font: 600 13px/1.1 var(--body) !important; text-transform: uppercase; letter-spacing: .04em; max-width: 100%; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }

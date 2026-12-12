@@ -1,0 +1,98 @@
+/* ═════════ ESTÉTICA EDITORIAL NOCHE (12/12, elegida por Lucas) ═════════
+   Va al final de todo: negro, blanco y lima; Anton para títulos y Barlow para texto;
+   lo elegido en lima con el corte en la esquina; botón principal lima en paralelogramo.
+   ED-xx = bloques numerados que se pueden borrar de a uno. */
+
+/* ED-B1 · Paleta oscura para toda la app (las pantallas claras pasan a noche) */
+:root {
+  --display: 'Anton', 'Impact', system-ui, sans-serif;
+  --body: 'Barlow', system-ui, sans-serif;
+  --ed-bg: #000;
+  --ed-panel: #141614;
+  --ed-panel-2: #1c1f1b;
+  --ed-edge: #2a2d29;
+  --ed-ink: #ffffff;
+  --ed-mute: #b4b7af;
+  --ed-lime: var(--accent);
+  --ink: #ffffff;
+  --ink-2: #b4b7af;
+  --glass: #000;
+  --card: #141614;
+  --tint: #0f1a0c;
+  --line: #2a2d29;
+  --line-2: #3a3d38;
+  --ok: #8bd61f;
+  --ok-bg: #16240f;
+  --warn: #ffb347;
+  --warn-bg: #2a1d0a;
+  --r-s: 2px; --r-m: 2px; --r-l: 3px;
+}
+/* Anton tiene un solo peso: que el navegador no le invente negritas */
+* { font-synthesis-weight: none; font-synthesis: none; }
+html, body { background: #000; color: #fff; }
+body { overflow-x: clip; }
+
+/* ED-B2 · Títulos en Anton: sin negrita falsa, interlineado apretado */
+h1, h2, h3, .view-title, .section-title, .sheet-head h3 { font-weight: 400 !important; letter-spacing: .01em; }
+
+/* ED-B3 · Botón principal: lima, Anton, paralelogramo con el corte del Editorial */
+.btn-ball, .btn-primary, .ed-cta {
+  border-radius: 0 !important;
+  background: var(--ed-lime) !important; color: #000 !important;
+  font-family: var(--display) !important; font-weight: 400 !important; letter-spacing: .02em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  box-shadow: none !important;
+}
+.btn-ball:active, .btn-primary:active, .ed-cta:active { transform: translateX(3px); }
+.btn-ball:disabled, .btn-primary:disabled { background: #2a2d29 !important; color: #8a8d86 !important; }
+.btn-ball:focus-visible, .btn-primary:focus-visible, .ed-cta:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+
+/* ED-B4 · Barra de arriba negra en todas las pantallas */
+.topbar, .topbar.scrolled { background: #000 !important; border-bottom: 1px solid #1c1f1b; box-shadow: none !important; }
+.topnav button { font-weight: 400; letter-spacing: .04em; }
+
+:focus-visible { outline-color: var(--ed-lime); }
+
+/* ED-B5 · Foto de sección (Clases, Pagar). Celular: banda propia arriba, a todo el ancho, sin texto encima
+   (el título apenas pisa el borde que ya fundió a negro). Escritorio: a la derecha, fundida. */
+.ed-head-foto { position: relative; pointer-events: none; width: 100vw; margin-left: calc(50% - 50vw); height: clamp(150px, 25svh, 210px); margin-bottom: -26px; }
+.ed-head-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+  animation: edHeadFoto .6s cubic-bezier(.2,.8,.2,1) backwards; }
+.view-head:has(.ed-head-foto) > :not(.ed-head-foto) { position: relative; }
+.v-pay .ed-head-foto { height: clamp(120px, 19svh, 170px); }
+@keyframes edHeadFoto { from { opacity: 0; transform: scale(1.04); } }
+@media (min-width: 900px) {
+  :root:root:root:root:root:root .view-head:has(.ed-head-foto) { position: relative; overflow: hidden; min-height: 190px; isolation: isolate; }
+  .ed-head-foto, .v-pay .ed-head-foto { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 46%; height: auto; margin: 0; }
+  .ed-head-foto img { opacity: .85;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(transparent, #000 25%, #000 70%, transparent);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(transparent, #000 25%, #000 70%, transparent); mask-composite: intersect; }
+  .view-head:has(.ed-head-foto) > :not(.ed-head-foto) { max-width: 30ch; }
+}
+@media (prefers-reduced-motion: reduce) { .ed-head-foto img { animation: none; } }
+
+/* ED-B6 · Nada se corre de costado en celulares angostos (360 px dentro de Instagram) */
+html, body { overflow-x: clip; }
+
+/* ED-B7 · Texturas de fondo (césped en Reservar, vidrio en el grupo de Pagar, cancha cenital en el Panel): detrás del
+   encabezado, muy bajas, fundidas abajo. Nunca compiten con el texto. */
+:root:root:root:root:root:root .ed-has-tex { position: relative; isolation: isolate; }
+.ed-tex { position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: center / cover no-repeat; opacity: .45; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.ed-tex-cancha { inset: 0; left: auto; width: min(60%, 560px); opacity: .5; background-position: 50% 50%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 50%); mask-image: linear-gradient(90deg, transparent, #000 50%); }
+@media (max-width: 899px) { .ed-tex-cancha { width: 70%; opacity: .35; } }
+
+/* ED-B8 · Franja de la red en Clases (corte de sección) */
+.ed-red { width: 100vw; margin: 10px 0 4px calc(50% - 50vw); height: 56px; overflow: hidden; pointer-events: none; }
+.ed-red img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 30% 40%; opacity: .8;
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+@media (min-width: 900px) { .ed-red { width: auto; margin-left: 0; height: 72px; } }
+
+/* ED-B9 · Turno confirmado: los cuatro chocando las palas, arriba del "¡Turno confirmado!" */
+.ed-amigos { margin: 4px 0 12px; height: 150px; overflow: hidden; }
+.ed-amigos img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
+  -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent);
+  animation: edHeadFoto .6s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+@media (prefers-reduced-motion: reduce) { .ed-amigos img { animation: none; } }
