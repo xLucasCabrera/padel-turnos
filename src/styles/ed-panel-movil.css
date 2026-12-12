@@ -1,0 +1,56 @@
+/* Panel en el celular (pasadas PM). Todo dentro de max-width: 899px: la compu no cambia. */
+@media (max-width: 899px) {
+  /* PM1-1 Cabecera del Panel más baja: título y semana sin aire de sobra */
+  html:root #root .view.admin .admin-bar { padding-top: 10px !important; padding-bottom: 12px !important; margin-bottom: 10px !important; gap: 8px !important; }
+  html:root #root .view.admin .admin-bar .view-title { font-size: 30px !important; line-height: 1 !important; margin: 0 !important; }
+  html:root #root .view.admin .admin-bar p.muted { margin: 2px 0 0 !important; font-size: 13px !important; }
+
+  /* PM1-2 Franja de números en una línea: Cobrado (con %), Deuda vencida, Turnos 4/4. Grupos fijos ya está en su tarjeta */
+  html:root #root .view.admin .kpis { display: grid !important; grid-template-columns: 1.25fr 1fr 0.85fr !important; gap: 0 !important; margin: 0 0 14px !important; padding: 0 !important; }
+  html:root #root .view.admin .kpis > .kpi { display: flex !important; flex-direction: column !important; justify-content: flex-start !important; gap: 2px !important;
+    min-width: 0 !important; padding: 8px 8px 9px 10px !important; margin: 0 !important; border: 0 !important; border-right: 1px solid #2a2d29 !important; box-shadow: none !important; position: relative !important; min-height: 0 !important; background: transparent !important; }
+  html:root #root .view.admin .kpis > .kpi:nth-child(3) { border-right: 0 !important; }
+  html:root #root .view.admin .kpis > .kpi:nth-child(4) { display: none !important; }
+  html:root #root .view.admin .kpis > .kpi-main { border-left: 3px solid var(--accent) !important; }
+  html:root #root .view.admin .kpis > .kpi-bad { border-left: 3px solid #ff5a4f !important; }
+  html:root #root .view.admin .kpis > .kpi > strong { order: 2; font-size: 19px !important; line-height: 1.05 !important; white-space: nowrap !important; letter-spacing: 0 !important; margin: 0 !important; }
+  html:root #root .view.admin .kpis > .kpi > small:not(.muted) { order: 1; font-family: var(--display) !important; font-weight: 400 !important; font-size: 11px !important; line-height: 1.15 !important;
+    text-transform: uppercase !important; letter-spacing: .05em !important; color: #b4b7af !important; margin: 0 !important; padding: 0 !important; }
+  html:root #root .view.admin .kpis > .kpi-main > small:first-child { color: var(--accent) !important; }
+  html:root #root .view.admin .kpis > .kpi-bad > small { color: #ff5a4f !important; }
+  html:root #root .view.admin .kpis > .kpi-bad > small::before, html:root #root .view.admin .kpis > .kpi-bad > small::after { display: none !important; }
+  html:root #root .view.admin .kpis > .kpi:nth-child(3) > small { font-size: 0 !important; }
+  html:root #root .view.admin .kpis > .kpi:nth-child(3) > small::after { content: 'Turnos 4/4'; font-size: 11px; }
+  html:root #root .view.admin .kpis .kpi-of { font-size: .7em !important; }
+  html:root #root .view.admin .kpis .kpi-pct { position: static !important; order: 3; font-size: 13px !important; line-height: 1.1 !important; }
+  html:root #root .view.admin .kpis .kpi-pct small { font-size: 1em !important; }
+  html:root #root .view.admin .kpis .kpi-main > small.muted { display: none !important; }
+  html:root #root .view.admin .kpis .bar { order: 4; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 3px !important; margin: 0 !important; }
+  html:root #root .view.admin .kpis .kpi-line { display: block !important; }
+
+  /* PM1-3 Títulos de grupo chicos: Hoy · Cobros y agenda · Administración */
+  html:root #root .view.admin .pm-group { margin: 14px 0 6px !important; padding: 0 2px !important; background: #000 !important; border: 0 !important;
+    font-family: var(--display); font-weight: 400; font-size: 13px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #b4b7af; }
+  html:root #root .view.admin .pm-hoy > .pm-group:first-child { margin-top: 0 !important; color: var(--accent); }
+  html:root #root .view.admin .acc-list { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html:root #root .view.admin .acc-list > .pm-group:first-child { margin-top: 12px !important; }
+
+  /* PM1-4 Cabeceras compactas: título + una línea de resumen, todo el renglón se toca (≥ 52 px) */
+  html:root #root .view.admin .acc { margin: 0 0 -1px !important; }
+  html:root #root .view.admin .acc-h button { min-height: 54px !important; padding: 8px 10px 8px 12px !important; gap: 10px !important; }
+  html:root #root .view.admin .acc-icon { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; }
+  html:root #root .view.admin .acc-icon svg { width: 17px !important; height: 17px !important; }
+  html:root #root .view.admin .acc-title strong { font-size: 19px !important; line-height: 1.05 !important; }
+  html:root #root .view.admin .acc-title small { font-size: 13px !important; line-height: 1.3 !important; margin-top: 2px !important; }
+  html:root #root .view.admin .acc-chev { width: 18px !important; height: 18px !important; }
+
+  /* PM1-5 Hoy adentro de su tarjeta: sin el marco propio de la compu */
+  html:root #root .view.admin .pm-in { margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; display: block !important; }
+  html:root #root .view.admin .pm-in .mj3-box { margin: 0 !important; border: 0 !important; background: transparent !important; padding: 0 !important; }
+  html:root #root .view.admin .pm-in::before, html:root #root .view.admin .pm-in::after { display: none !important; }
+}
+@media (max-width: 899px) {
+  /* PM1-2b La franja va en una sola fila (otras hojas apilaban las celdas) */
+  html:root #root .view.admin .kpis { display: grid !important; grid-template-columns: 1.3fr 1fr .8fr !important; grid-template-rows: auto !important; grid-auto-flow: column !important; }
+  html:root #root .view.admin .kpis > .kpi { grid-column: auto !important; grid-row: 1 !important; width: auto !important; max-width: none !important; }
+}

@@ -2,7 +2,7 @@ import fotoCancha from '../assets/panel-cancha.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
-import { Banknote, CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, CalendarDays, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
@@ -38,6 +38,13 @@ const scrollPageTo = (y: number, duration: number) => {
   scrollTw = gsap.to(o, { y: to, duration, ease: 'power3.inOut', onUpdate: () => scrollTo(0, o.y) })
 }
 const stopScroll = () => { scrollTw?.kill(); scrollTw = null }
+/* PM1-1 Celular (menos de 900 px): el Panel se arma distinto (Hoy en tarjetas plegables, títulos de grupo). La compu no cambia. */
+const MOB = '(max-width: 899px)'
+function useMobile() {
+  const [m, setM] = useState(() => matchMedia(MOB).matches)
+  useEffect(() => { const q = matchMedia(MOB), f = () => setM(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
+  return m
+}
 
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
@@ -158,6 +165,7 @@ export default function Admin() {
   useEffect(() => () => { flipTl.current?.kill(); stopFollow.current?.(); stopScroll() }, [])
   const setOpen2 = (t: Tab) => setOpenSet((s) => { const n = s.includes(t) ? s.filter((x) => x !== t) : [...s, t]; return n })
   const [week, setWeek] = useState(0)
+  const mob = useMobile()
   // Con el Panel abierto, el tiempo corre: vencimientos, turnos liberados y el día de la caja se actualizan solos
   const [tick, setTick] = useState(0)
   useEffect(() => { const id = window.setInterval(() => setTick((t) => t + 1), 60_000); return () => clearInterval(id) }, [])
@@ -246,7 +254,8 @@ export default function Admin() {
       </header>
 
       {/* MJ3-inicio-2 · Lo de HOY arriba, sin desplegar nada: turnos por cancha y hora, lo que vence pronto y las clases */}
-      <Hoy tick={tick} />
+      {/* PM1-1 En el celular los números van primero, en una franja corta; Hoy pasa a tarjetas plegables debajo */}
+      {!mob && <Hoy tick={tick} />}
 
       <div className="kpis" data-anim>
         <div className="kpi kpi-main">
@@ -277,7 +286,10 @@ export default function Admin() {
         </div>
       </div>
 
+      {mob && <Hoy tick={tick} mob />}
+
       <div className="acc-list" ref={list}>
+        {mob && <p className="pm-group" aria-hidden>Cobros y agenda</p>}
         <Section ord={openSet.indexOf('deben')} id="deben" icon={TriangleAlert} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
           summary={debtorsShown > 0 ? <span><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
           {rows.length === 0 ? (
@@ -330,7 +342,7 @@ export default function Admin() {
         </Section>
 
         <Section ord={openSet.indexOf('agenda')} id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
-          summary={/* PR9-03 Qué hay en el total: fijos (los mismos del /10 de arriba) y sueltos */
+          summary={mob ? <><b>{data.occ.length + data.weekSingles.length}</b> turnos · {data.live.length} fijos, {data.weekSingles.length} sueltos</> : /* PR9-03 Qué hay en el total: fijos (los mismos del /10 de arriba) y sueltos */
             <><b>{data.occ.length + data.weekSingles.length}</b> turnos {weekLabel.toLowerCase()}: <b>{data.live.length}</b> fijos y {data.weekSingles.length} sueltos{data.occ.length > data.live.length ? ` (${data.occ.length - data.live.length} fijo${data.occ.length - data.live.length > 1 ? 's' : ''} liberado${data.occ.length - data.live.length > 1 ? 's' : ''})` : ''}</>}>
           <Agenda ws={ws} occ={data.occ} />
         </Section>
@@ -340,13 +352,14 @@ export default function Admin() {
           <CashDay />
         </Section>
 
+        {mob && <p className="pm-group" aria-hidden>Administración</p>}
         <Section ord={openSet.indexOf('movimientos')} id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
           summary="Buscador, filtros y descarga">
           <Movements />
         </Section>
 
         <Section ord={openSet.indexOf('grupos')} id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
-          summary={<><b>{bookings.length}</b> grupos fijos · juegan {data.occ.length} turnos por semana</>}>
+          summary={mob ? <><b>{bookings.length}</b> grupos fijos · {data.occ.length} turnos por semana</> : <><b>{bookings.length}</b> grupos fijos · juegan {data.occ.length} turnos por semana</>}>
           <Groups />
         </Section>
 
@@ -531,10 +544,13 @@ type HoyRow = {
 }
 
 /* MJ3-inicio-2 · Resumen de hoy: lo que la encargada mira al abrir el club. Cada fila con su acción en una línea. */
-function Hoy({ tick }: { tick: number }) {
+function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
   const store = useStore()
   const [done, setDone] = useState<string | null>(null)
   const [all, setAll] = useState(false)
+  // PM1-2 Tarjetas plegables de Hoy en el celular: arrancan plegadas
+  const [op, setOp] = useState<string[]>([])
+  const tg = (k: string) => setOp((s) => s.includes(k) ? s.filter((x) => x !== k) : [...s, k])
   const now = new Date()
   const t = iso(now)
   const ws = startOfWeek()
@@ -603,13 +619,7 @@ function Hoy({ tick }: { tick: number }) {
   }
   const dayName = `${WEEKDAYS_LONG[now.getDay()]} ${now.getDate()}/${now.getMonth() + 1}`
 
-  return (
-    <section className="mj3-hoy" aria-labelledby="mj3-hoy-h" data-anim>
-      <div className="mj3-hoy-main">
-        <header className="mj3-hoy-head">
-          <h2 id="mj3-hoy-h">Hoy <span>{dayName}</span></h2>
-          <p>{rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · falta cobrar <b className="mj3-due">{money(toCollect)}</b>{overdue ? <>, <b className="mj3-bad">{money(overdue)} vencido</b></> : ''}</> : ' · todo cobrado'}</> : 'Hoy no hay turnos en las canchas'}</p>
-        </header>
+  const turnsJsx = <>
         {shown.length > 0 && (
           <ul className="mj3-turns">
             {shown.map((r) => (
@@ -639,11 +649,8 @@ function Hoy({ tick }: { tick: number }) {
             {all ? 'Ver solo lo pendiente' : `Ver los ${rows.length} turnos de hoy (${hidden} más)`}
           </button>
         )}
-      </div>
-
-      <div className="mj3-hoy-side">
-        <div className="mj3-box">
-          <h3>Vencen en 24 h</h3>
+  </>
+  const soonJsx = <>
           {soon.length === 0 ? <p className="mj3-empty">Nada vence en las próximas 24 h.</p> : (
             <ul>
               {soon.slice(0, 3).map(({ k, b, d, lim, miss }) => (
@@ -658,9 +665,8 @@ function Hoy({ tick }: { tick: number }) {
               {soon.length > 3 && <li className="mj3-more-line"><small>y {soon.length - 3} más (en la Agenda)</small></li>}
             </ul>
           )}
-        </div>
-        <div className="mj3-box">
-          <h3>Clases de hoy</h3>
+  </>
+  const classesJsx = <>
           {classes.length === 0 ? <p className="mj3-empty">Hoy no hay clases.</p> : (
             <ul>
               {classes.map((c) => (
@@ -670,7 +676,51 @@ function Hoy({ tick }: { tick: number }) {
               ))}
             </ul>
           )}
-        </div>
+  </>
+  const head = rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · falta cobrar <b className="mj3-due">{money(toCollect)}</b>{overdue ? <>, <b className="mj3-bad">{money(overdue)} vencido</b></> : ''}</> : ' · todo cobrado'}</> : 'Hoy no hay turnos en las canchas'
+
+  /* PM1-2 Celular: Hoy, Vencen en 24 h y Clases de hoy son tarjetas plegables (arrancan plegadas) con lo importante en
+   * la cabecera. Adentro, lo mismo que en la compu. */
+  if (mob) {
+    const nextRow = rows.find((r) => !r.past && r.tone !== 'off')
+    const cupos = classes.filter((c) => !c.off).reduce((n, c) => n + c.n, 0), cap = classes.filter((c) => !c.off).reduce((n, c) => n + c.k.capacity, 0)
+    const unpaidCls = classes.reduce((n, c) => n + c.unpaid, 0), waitCls = classes.reduce((n, c) => n + c.wait, 0)
+    const first1 = soon[0]
+    return (
+      <div className="pm-hoy">
+        <p className="pm-group" aria-hidden>Hoy · {dayName}</p>
+        <Section id="hoy" icon={CalendarDays} title="Turnos de hoy" ord={-1} tone={overdue ? 'bad' : undefined} open={op.includes('hoy')} onToggle={() => tg('hoy')}
+          summary={<span>{rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · por cobrar <b className={overdue ? 'mj3-bad' : 'mj3-due'}>{money(toCollect)}</b></> : ' · todo cobrado'}{nextRow ? <span className="pm-next"> · sigue {nextRow.time}</span> : ''}</> : 'Hoy no hay turnos en las canchas'}</span>}>
+          <div className="mj3-hoy pm-in">{turnsJsx}</div>
+        </Section>
+        <Section id="vencen" icon={TriangleAlert} title="Vencen en 24 h" ord={-1} open={op.includes('vencen')} onToggle={() => tg('vencen')}
+          summary={soon.length ? <span><b>{soon.length}</b> sin completar · vence {iso(first1.lim) === t ? 'hoy' : fmtDay(iso(first1.lim))} {hhmm(first1.lim)}</span> : 'Nada vence en las próximas 24 h'}>
+          <div className="mj3-hoy pm-in"><div className="mj3-box">{soonJsx}</div></div>
+        </Section>
+        <Section id="clases-hoy" icon={GraduationCap} title="Clases de hoy" ord={-1} open={op.includes('clases-hoy')} onToggle={() => tg('clases-hoy')}
+          summary={classes.length ? <span><b>{classes.length}</b> {classes.length === 1 ? 'clase' : 'clases'} · {cupos}/{cap} cupos{unpaidCls ? <> · <span className="mj3-bad">{unpaidCls} sin pagar</span></> : ''}{waitCls ? ` · ${waitCls} en espera` : ''}</span> : 'Hoy no hay clases'}>
+          <div className="mj3-hoy pm-in"><div className="mj3-box">{classesJsx}</div></div>
+        </Section>
+      </div>
+    )
+  }
+
+  return (
+    <section className="mj3-hoy" aria-labelledby="mj3-hoy-h" data-anim>
+      <div className="mj3-hoy-main">
+        <header className="mj3-hoy-head">
+          <h2 id="mj3-hoy-h">Hoy <span>{dayName}</span></h2>
+          <p>{head}</p>
+        </header>
+{turnsJsx}      </div>
+
+      <div className="mj3-hoy-side">
+        <div className="mj3-box">
+          <h3>Vencen en 24 h</h3>
+{soonJsx}        </div>
+        <div className="mj3-box">
+          <h3>Clases de hoy</h3>
+{classesJsx}        </div>
       </div>
     </section>
   )
