@@ -527,3 +527,12 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.clas
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .p9-more { background: #1d2023 !important; }
 /* Hoja de pago: el monto en panel hundido (no en el gris de la página) */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .checkout-amount { background: #23272b !important; border: 1px solid #3a4046 !important; border-left: 3px solid #8bd61f !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
+
+/* Pagar: "Cómo se paga" en papel claro, como "Cómo funciona" de la portada (elegido por Lucas) */
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a){background:#eceee8!important;color:#000!important;border:0!important;box-shadow:none!important;margin-left:-18px!important;margin-right:-18px!important;padding:32px 18px!important;border-radius:0!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(h2,h3,b,strong,p,li,span){color:#000!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(small,.pay-how-p){color:#4a4c46!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li{border-color:#d3d6cd!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li::before{background:#fff!important;color:#000!important;border:1px solid #c5c9bf!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta{background:#fff!important;border:1px solid #c5c9bf!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta *{color:#000!important}
