@@ -29,10 +29,10 @@ export function ConfirmButton({ className = 'icon-btn', label, yes, onConfirm, c
 }
 
 /* ───────────── Agenda: turnos fijos, sueltos y bloqueos ───────────── */
-export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: string }[] }) {
+export function Agenda({ ws, occ, start = null }: { ws: Date; occ: { b: FixedBooking; date: string }[]; start?: 'single' | 'block' | null }) {
   const store = useStore()
   const { payments, singles, blocks } = store
-  const [sheet, setSheet] = useState<'single' | 'block' | null>(null)
+  const [sheet, setSheet] = useState<'single' | 'block' | null>(start)
   // MJ3-operacion · ficha de un turno fijo o de una clase, abierta desde su renglón
   const [open, setOpen] = useState<{ b: FixedBooking; date: string } | { k: ClassSlot; date: string } | { s: Single } | null>(null)
   const mob = useMob()

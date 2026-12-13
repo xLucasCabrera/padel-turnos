@@ -191,7 +191,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const askWho = !knowsMe(me) && !iOwn && !notIn
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
-  const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
+  // Un turno que ya pasó su hora límite pero todavía no se jugó está en lo vencido: no se repite en los próximos
+  const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now && !late.includes(d)).slice(0, 4)
   const lateShown = pinned && !late.includes(pinned) && !next.includes(pinned) ? [...late, pinned].sort() : late
   const turns = [...lateShown, ...next]
   // PR10-03 · Con qué nombre te ve el grupo (el de la primera fecha en que jugás)

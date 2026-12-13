@@ -1,0 +1,116 @@
+/* ═════════ BOTONES CON LUZ — efectos suaves para toda la web (pública y Panel) ═════════
+   Va última. Solo transform (scale/translate), opacity, filter y box-shadow: nada mueve el diseño.
+   Celular primero: el efecto principal es el TOQUE (:active). :hover solo con mouse real.
+   Especificidad: B = html:root… body + 6 :not(#_b), por encima de las capas grafito. */
+
+/* ── 0. base: sin destello gris del navegador al tocar ── */
+html body :is(button, a, [role='button']) { -webkit-tap-highlight-color: transparent; }
+html body :is(button, [role='button']) { touch-action: manipulation; }
+
+/* ── 1. botón principal lima (.ed-cta, .btn-primary): barrido de luz, filo superior, se hunde al tocar ── */
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) {
+  position: relative; isolation: isolate;
+  transition: scale 200ms cubic-bezier(.23,1,.32,1), filter 200ms ease-out, translate 120ms ease-out,
+              background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease !important;
+}
+/* el barrido: una franja de luz diagonal que cruza una vez al cargar y después cada ~14 s (el clip-path del botón la recorta) */
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b)::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 0 38%, rgba(255,255,255,.42) 48%, rgba(255,255,255,.12) 54%, transparent 64%);
+  translate: -110% 0; opacity: 0;
+  animation: bl-barrido 14s cubic-bezier(.4,0,.2,1) 1.2s infinite;
+}
+@keyframes bl-barrido {
+  0%   { translate: -110% 0; opacity: 0; }
+  1%   { opacity: 1; }
+  7%   { translate: 110% 0; opacity: 1; }
+  7.5%, 100% { translate: 110% 0; opacity: 0; }
+}
+@keyframes bl-barrido-ya {
+  0%   { translate: -110% 0; opacity: 1; }
+  100% { translate: 110% 0; opacity: 1; }
+}
+/* al tocar: se hunde un poco y baja la luz (entra rápido, sale suave) */
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active {
+  scale: .97; transform: none !important; filter: brightness(.9) !important;
+  transition-duration: 120ms !important;
+}
+html:root:root:root:root body .ed-cta:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active { filter: brightness(.9) drop-shadow(rgba(0,0,0,.35) 0 2px 4px) !important; }
+/* la flecha avanza un poco */
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) :is(svg, .dock-go) {
+  transition: translate 200ms cubic-bezier(.23,1,.32,1);
+}
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):is(:active, :focus-visible) > :is(svg, .dock-go) { translate: 4px 0; }
+/* foco con teclado: el clip-path recorta el outline, así que va un anillo interno oscuro (filo lima afuera, línea oscura adentro) */
+html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 3px #8bd61f, inset 0 0 0 5px #1d2023 !important;
+}
+
+/* ── 2. botones secundarios grafito: filo de luz superior que se enciende ── */
+html:root:root:root:root body :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due):not(.btn-link), .icon-btn, .mob-panel, .class-next, .p9-who-chip, .turn-head, .p9-more):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) {
+  transition: scale 200ms cubic-bezier(.23,1,.32,1), filter 200ms ease-out, background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease !important;
+}
+html:root:root:root:root body :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due):not(.btn-link), .icon-btn, .mob-panel, .class-next, .p9-who-chip, .p9-more):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active {
+  scale: .96; transform: none !important; filter: brightness(1.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(139,214,31,.35) !important;
+  transition-duration: 120ms !important;
+}
+/* la cabecera de un turno (fila ancha) no se achica: solo enciende el filo */
+html:root:root:root:root body .turn-head:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active {
+  filter: brightness(1.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important; transition-duration: 120ms !important;
+}
+
+/* ── 3. enlaces y botones de texto (Volver, Clases con profe, Esta semana…): se apagan un toque al tocar ── */
+html:root:root:root:root body :is(.ed-sec, .p12-back, .head-link, .week-pick, .mj3-more, .btn-link, .class-pill):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) {
+  transition: scale 200ms cubic-bezier(.23,1,.32,1), opacity 200ms ease, color 200ms ease, background-color 200ms ease, border-color 200ms ease !important;
+}
+html:root:root:root:root body :is(.ed-sec, .p12-back, .head-link, .week-pick, .mj3-more, .btn-link):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active {
+  scale: .97; opacity: .72; transition-duration: 120ms !important;
+}
+html:root:root:root:root body .ed-sec:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) svg { transition: translate 200ms cubic-bezier(.23,1,.32,1); }
+html:root:root:root:root body .ed-sec:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):is(:active, :focus-visible) svg { translate: 4px 0; }
+
+/* ── 4. fichas elegibles (días, horarios, canchas, niveles, opciones): se hunden al tocar y el filo lima destella al elegirse ── */
+html:root:root:root:root body :is(.day, .slot:not(.taken), .chip, .class-day, .seg button, .policy-opt, .time-day):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active {
+  scale: .96; transform: none !important; transition-duration: 120ms !important;
+}
+html:root:root:root:root body :is(.day, .slot, .chip, .class-day, .seg button, .policy-opt, .time-day):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) {
+  transition-property: scale, transform, translate, background-color, border-color, color, box-shadow, opacity, outline-color, outline-offset !important;
+  transition-duration: 200ms !important; transition-timing-function: cubic-bezier(.23,1,.32,1) !important;
+}
+html:root:root:root:root body :is(.day, .slot, .chip, .class-day, .seg button, .policy-opt, .time-day):is([aria-pressed='true'], .on):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(:focus-visible) {
+  animation: bl-destello 650ms ease-out both;
+}
+@keyframes bl-destello {
+  0%   { outline: 2px solid rgba(139,214,31,.8); outline-offset: 0; }
+  45%  { outline: 2px solid rgba(139,214,31,.45); outline-offset: 3px; }
+  100% { outline: 2px solid rgba(139,214,31,0); outline-offset: 6px; }
+}
+
+/* ── 5. solo con mouse real: hover ── */
+@media (hover: hover) and (pointer: fine) {
+  html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover { filter: brightness(1.06); }
+  html:root:root:root:root body .ed-cta:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover { filter: brightness(1.06) drop-shadow(rgba(0,0,0,.4) 0 6px 12px); }
+  html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover::after {
+    animation: bl-barrido-ya 650ms cubic-bezier(.4,0,.2,1) 1 both;
+  }
+  html:root:root:root:root body :is(.ed-cta, .btn-primary):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover > :is(svg, .dock-go) { translate: 4px 0; }
+  html:root:root:root:root body :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due):not(.btn-link), .icon-btn, .mob-panel, .class-next, .p9-who-chip, .turn-head, .p9-more):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover:not(:active) {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 0 rgba(0,0,0,.3) !important; filter: brightness(1.06);
+  }
+  html:root:root:root:root body .ed-sec:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover svg { translate: 4px 0; }
+}
+
+/* ── 6. foco con teclado visible en todo lo demás ── */
+html:root:root:root:root body :is(button, a, [role='button']):not(.ed-cta):not(.btn-primary):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):focus-visible {
+  outline: 2px solid #8bd61f !important; outline-offset: 2px !important;
+}
+
+/* ── 7. movimiento reducido: sin barridos, sin achicar ni mover; quedan solo cambios de color/luz ── */
+@media (prefers-reduced-motion: reduce) {
+  html:root:root:root:root body :is(.ed-cta, .btn-primary):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b)::after { animation: none !important; opacity: 0 !important; }
+  html:root:root:root:root body :is(.day, .slot, .chip, .class-day, .seg button, .policy-opt, .time-day):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) { animation: none !important; }
+  html:root:root:root:root body :is(button, a, [role='button']):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active,
+  html:root:root:root:root body :is(button, a, [role='button']):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) :is(svg, .dock-go) { scale: none !important; translate: none !important; }
+}

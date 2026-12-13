@@ -2,15 +2,15 @@ import fotoCancha from '../assets/panel-cancha.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
-import { Banknote, CalendarDays, FileText, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, CalendarDays, FileText, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, Sun, CalendarPlus, Ban, ClipboardList, LayoutGrid, Search, X, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
   COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
-  RULES_LEAD_H, priceOn, WEEKDAYS_LONG, type FixedBooking,
+  RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
-import { CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
+import { Sheet, CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements, useMob } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 import { Reports } from './AdminReport'
@@ -56,6 +56,7 @@ export default function Admin() {
   // Secciones abiertas: se recuerdan en este dispositivo
   // Pedido de Lucas: el Panel abre siempre con todas las tarjetas plegadas (no recuerda cuáles quedaron abiertas)
   const [openSet, setOpenSet] = useState<Tab[]>([])
+  const toolRef = useRef<string | null>(null)
   const isOpen = (t: Tab) => openSet.includes(t)
   /* ADMIN-5 · Ctrl+P (o el menú del navegador): con Reportes abierta sale solo el reporte, como con su botón; si no,
    * una copia prolija del Panel, en blanco, sin barras ni botones (estilos en ed-panel.css, html.pan-print) */
@@ -63,7 +64,7 @@ export default function Admin() {
     const h = document.documentElement
     const before = () => {
       if (h.classList.contains('rep-on')) return // ya lo armó el botón "Imprimir o guardar PDF"
-      if (openSet.includes('reportes') && document.querySelector('.rep-print .rep-sheet')) h.classList.add('rep-on', 'rep-ctrlp')
+      if (toolRef.current === 'reportes' && document.querySelector('.rep-print .rep-sheet')) h.classList.add('rep-on', 'rep-ctrlp')
       else h.classList.add('pan-print')
     }
     const after = () => { if (h.classList.contains('rep-ctrlp')) h.classList.remove('rep-on', 'rep-ctrlp'); h.classList.remove('pan-print') }
@@ -252,144 +253,7 @@ export default function Admin() {
   const pct = Math.min(100, Math.round((data.collected / Math.max(1, data.expected)) * 100))
   const weekLabel = week === 0 ? 'Esta semana' : week === -1 ? 'Semana pasada' : week === 1 ? 'Semana que viene' : `Semana del ${fmtDay(iso(ws))}`
 
-  return (
-    <div ref={ref} className="view admin">
-      <header className="admin-bar ed-has-tex" data-anim>
-        <div className="ed-tex ed-tex-cancha" aria-hidden style={{ backgroundImage: `url(${fotoCancha})` }} />
-        <div>
-          <h1 className="view-title" tabIndex={-1}>Panel</h1>
-          <p className="muted">Del {fmtDay(iso(ws))} al {fmtDay(iso(addDays(ws, 6)))}</p>
-        </div>
-        <div className="week-nav compact">
-          <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft size={20} /></button>
-          <WeekPicker week={week} onChange={setWeek} />
-          <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight size={20} /></button>
-        </div>
-      </header>
-
-      {/* MJ3-inicio-2 · Lo de HOY arriba, sin desplegar nada: turnos por cancha y hora, lo que vence pronto y las clases */}
-      {/* PM1-1 En el celular los números van primero, en una franja corta; Hoy pasa a tarjetas plegables debajo */}
-      {!mob && <Hoy tick={tick} />}
-
-      <div className="kpis" data-anim>
-        <div className="kpi kpi-main">
-          <small>Cobrado de turnos</small>
-          <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
-          {/* P3-01 Porcentaje cobrado, como marcador */}
-          <span className="kpi-pct" aria-hidden><CountUp value={pct} format={fmtInt} /><small>%</small></span>
-          <div className="bar"><span style={{ ['--p' as string]: Math.min(1, data.collected / Math.max(1, data.expected)) }} /></div>{/* PR18-03 · escala, no ancho */}
-          <small className="muted">de {money(data.expected)} esperados · fijos y sueltos de la semana, sin clases</small>
-        </div>
-        <div className={`kpi ${debt.total ? 'kpi-bad' : ''}`}>
-          <strong><CountUp value={debtShown} format={fmtMoney} /></strong>
-          <small>Deuda vencida</small>
-        </div>
-        <div className="kpi">
-          <strong><CountUp value={data.complete} format={fmtInt} /><span className="kpi-of">/{data.live.length}</span></strong>
-          {/* PR6-04 Qué cuenta: turnos fijos de la semana con los 4 pagos (la Agenda aclara cuántos de sus turnos son fijos) */}
-          {/* PR9-03 La unidad es el turno (no el grupo): "6/10" son turnos de esta semana, no grupos */}
-          <small>Turnos fijos con 4/4 pagos</small>
-          {/* PR7-02 Sin ícono decorativo en la celda: el número es el ancla */}
-          {/* P3-02 Filete de avance: cuántos de los turnos fijos ya están confirmados */}
-          <div className="bar kpi-line" aria-hidden><span style={{ ['--p' as string]: Math.min(1, data.complete / Math.max(1, data.live.length)) }} /></div>
-        </div>
-        <div className="kpi">
-          <strong><CountUp value={bookings.length} format={fmtInt} /></strong>
-          {/* PR9-03 Grupos ≠ turnos: un grupo puede jugar más de un día. La segunda línea une este número con el /10 */}
-          <small>Grupos fijos<span className="kpi-sep"> · </span><span className="kpi-sub">juegan {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</span></small>
-        </div>
-      </div>
-
-      {mob && <Hoy tick={tick} mob />}
-
-      <div className="acc-list" ref={list}>
-        {mob && <p className="pm-group" aria-hidden>Cobros y agenda</p>}
-        <Section ord={openSet.indexOf('deben')} id="deben" icon={TriangleAlert} title="Quién debe" tone={debt.debtors.length ? 'bad' : 'ok'} open={isOpen('deben')} onToggle={() => toggle('deben')}
-          summary={debtorsShown > 0 ? <span><b>{debtorsShown}</b> {debtorsShown === 1 ? 'persona' : 'personas'} · <b>{money(debtShown)}</b> vencido</span> : 'Nada vencido al día de hoy'}>
-          {rows.length === 0 ? (
-            <p className="empty">Nadie debe nada vencido al día de hoy.</p>
-          ) : (
-            <>
-            {/* PR16-02 Rótulos de columna de la planilla (solo compu; p16-panel.css los esconde en el celular) */}
-            <div className="p16-cols" aria-hidden><span>Jugador · qué debe</span><span>Vencido</span><span>Recordar · cobrar</span></div>
-            <ul className={`debtors ${paidRow ? 'busy' : ''}`}>
-              {rows.map((d, at) => {
-                const k = `${d.name}|${d.phone}`
-                const total = d.debts.reduce((t, x) => t + x.amount, 0)
-                const one = d.debts.length === 1 ? d.debts[0] : null
-                const detalle = d.debts.map((x) => `${debtText(x)}${d.debts.length > 1 && x.kind !== 'suelto' ? ` de ${x.group}` : ''}`).join(', ')
-                const done = paidRow === k
-                return (
-                  <li key={k} className={`card ${done ? 'collected' : ''}`}>
-                    <span className="avatar" data-i={d.i}>{initials(d.name)}</span>
-                    <button className="pname debtor-toggle" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>
-                      <strong>{d.name}</strong>
-                      <small>{one ? `${one.group} · ${debtText(one)}` : `${d.debts.length} deudas: ${detalle}`}</small>
-                    </button>
-                    <strong className="owe">{money(total)}</strong>
-                    {done ? <p className="collected-msg" role="status"><Check size={18} /> Cobrado en efectivo: {money(total)}</p> : (
-                    <div className="row-actions">
-                      {d.phone && <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${d.name}`}
-                        href={waLink(d.phone, `Hola ${d.name.split(' ')[0]}, te recordamos que quedó pendiente: ${detalle}. Total: ${money(total)}. ¡Gracias!`)}>
-                        <MessageCircle size={18} />
-                      </a>}
-                      <button className="btn btn-sm btn-ghost-dark" onClick={() => collect(k, d, at)}>
-                        <Banknote size={16} /> Cobré en efectivo
-                      </button>
-                    </div>)}
-                    {open === k && d.debts.length > 1 && !done && (
-                      <ul className="debt-detail">
-                        {d.debts.map((x) => (
-                          <li key={x.id}>
-                            <span>{x.group} · {debtText(x)}</span>
-                            <button className="btn btn-sm btn-ghost-dark" onClick={() => { if (document.body.classList.contains('tap-shield')) return; actions.collect(x); shieldTaps() }}>Cobrar {money(x.amount)}</button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-            </>
-          )}
-        </Section>
-
-        <Section ord={openSet.indexOf('agenda')} id="agenda" icon={CalendarDays} title="Agenda" open={isOpen('agenda')} onToggle={() => toggle('agenda')}
-          summary={mob ? <><b>{data.occ.length + data.weekSingles.length}</b> turnos · {data.live.length} fijos, {data.weekSingles.length} sueltos</> : /* PR9-03 Qué hay en el total: fijos (los mismos del /10 de arriba) y sueltos */
-            <><b>{data.occ.length + data.weekSingles.length}</b> turnos {weekLabel.toLowerCase()}: <b>{data.live.length}</b> fijos y {data.weekSingles.length} sueltos{data.occ.length > data.live.length ? ` (${data.occ.length - data.live.length} fijo${data.occ.length - data.live.length > 1 ? 's' : ''} liberado${data.occ.length - data.live.length > 1 ? 's' : ''})` : ''}</>}>
-          <Agenda ws={ws} occ={data.occ} />
-        </Section>
-
-        <Section ord={openSet.indexOf('caja')} id="caja" icon={Wallet} title="Caja del día" open={isOpen('caja')} onToggle={() => toggle('caja')}
-          summary={<span>Hoy <b>{money(today.cash + today.mp)}</b> · {money(today.cash)} efectivo</span>}>
-          <CashDay />
-        </Section>
-
-        {mob && <p className="pm-group" aria-hidden>Administración</p>}
-        <Section ord={openSet.indexOf('movimientos')} id="movimientos" icon={ListChecks} title="Movimientos" open={isOpen('movimientos')} onToggle={() => toggle('movimientos')}
-          summary="Buscador, filtros y descarga">
-          <Movements />
-        </Section>
-
-        <Section ord={openSet.indexOf('grupos')} id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
-          summary={mob ? <><b>{bookings.length}</b> {bookings.length === 1 ? 'grupo fijo' : 'grupos fijos'} · {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</> : <><b>{bookings.length}</b> {bookings.length === 1 ? 'grupo fijo' : 'grupos fijos'} · {bookings.length === 1 ? 'juega' : 'juegan'} {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</>}>
-          <Groups />
-        </Section>
-
-        <Section ord={openSet.indexOf('ocupacion')} id="ocupacion" icon={ChartNoAxesColumn} title="Ocupación" open={isOpen('ocupacion')} onToggle={() => toggle('ocupacion')}
-          summary="Qué horarios se llenan y cuáles no">
-          <Occupancy />
-        </Section>
-
-        {/* Reportes semanal/mensual para imprimir (PDF) o bajar a Excel · estilos en ed-reportes.css */}
-        <Section ord={openSet.indexOf('reportes')} id="reportes" icon={FileText} title="Reportes" open={isOpen('reportes')} onToggle={() => toggle('reportes')}
-          summary="Semana o mes, en PDF o Excel">
-          <Reports />
-        </Section>
-
-        <Section ord={openSet.indexOf('ajustes')} id="ajustes" icon={SlidersHorizontal} title="Ajustes" open={isOpen('ajustes')} onToggle={() => toggle('ajustes')}
-          summary={<><b>{money(settings.pricePerSlot)}</b> el turno<span className="sr-only"> · </span><span className="acc-rule">{/* P4-04 La regla va en su propio renglón, como sello */}{POLICIES[settings.policy].title.toLowerCase()}</span></>}>
+  const ajustes = (
           <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
@@ -442,14 +306,223 @@ export default function Admin() {
             <ConfirmButton className="btn btn-ghost-dark" yes="¿Borrar todo y reiniciar? Sí" onConfirm={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</ConfirmButton>
           </div>
           </div>
-        </Section>
+  )
+  /* ORG-C · Lista de pendientes + barra lateral. El centro es una sola lista de lo que hay que hacer, ordenada por
+   * urgencia y escrita en criollo; todo lo demás son herramientas en la barra (compu) o en el menú Herramientas (celular). */
+  const pend = useMemo(() => {
+    const s = store, now = new Date(), t = iso(now), cw = startOfWeek()
+    const out: Pend[] = []
+    debt.debtors.forEach((d) => {
+      const total = d.debts.reduce((n, x) => n + x.amount, 0)
+      const one = d.debts.length === 1 ? d.debts[0] : null
+      const detalle = d.debts.map((x) => `${debtText(x)}${d.debts.length > 1 && x.kind !== 'suelto' ? ` de ${x.group}` : ''}`).join(', ')
+      const bk = d.debts.find((x) => x.bookingId)
+      out.push({
+        k: `d|${d.name}|${d.phone}`, tone: 'bad', title: `Cobrarle ${money(total)} a ${d.name}`,
+        sub: one ? `${one.group} · ${debtText(one)}` : `${d.debts.length} deudas: ${detalle}`, amount: total,
+        phone: d.phone, msg: `Hola ${first(d.name)}, te recordamos que quedó pendiente: ${detalle}. Total: ${money(total)}. ¡Gracias!`,
+        collect: () => d.debts.forEach((x) => actions.collect(x)),
+        view: bk ? { tool: 'grupos', q: bk.group } : { tool: 'agenda' }, find: `${d.name} ${d.phone} ${d.debts.map((x) => x.group).join(' ')}`,
+      })
+    })
+    const soon: Pend[] = []
+    for (const b of s.bookings) for (const d of [...allOccurrencesInWeek(b, cw), ...allOccurrencesInWeek(b, addDays(cw, 7))]) {
+      if (turnStatus(s, b, d, now) !== 'open') continue
+      const lim = turnLimit(b, d, s.settings), miss = missingParts(s.payments, b, d)
+      if (+lim - +now > 24 * 3600_000 || !miss.length) continue
+      const tit = titular(b), owe = miss.length * shareOn(s.settings, d)
+      soon.push({
+        k: `v|${b.id}|${d}`, tone: 'due', sort: +lim,
+        title: `Vence ${iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} ${hhmm(lim)}: ${b.group}, ${miss.length === 4 ? 'nadie pagó' : miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}`,
+        sub: `Juegan ${d === t ? 'hoy' : fmtDay(d)} ${timeOn(b, d)} · ${courtName(b.courtId)} · titular ${tit.name}`, amount: owe,
+        phone: tit.phone, msg: `Hola ${first(tit.name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`} (${money(owe)}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`,
+        collect: () => actions.payParts(b.id, d, miss, 'efectivo', tit.name), view: { tool: 'grupos', q: b.group }, find: `${b.group} ${b.code} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`,
+      })
+    }
+    for (const x of s.singles) {
+      if (x.date !== t || x.payment || blockAt(s.blocks, x.courtId, x.date, x.time) || slotDate(x.date, x.time) < now) continue
+      soon.push({
+        k: `s|${x.id}`, tone: '', sort: +slotDate(x.date, x.time), title: `Turno suelto ${x.time} sin cobrar`,
+        sub: `${x.name} · ${courtName(x.courtId)} · paga ${money(x.price)} en el club`, amount: x.price,
+        phone: x.phone, msg: `Hola ${first(x.name)}, te esperamos hoy a las ${x.time} en la ${COURTS.find((c) => c.id === x.courtId)?.name}. El turno sale ${money(x.price)} y se paga en el club. ¡Gracias!`,
+        collect: () => actions.paySingle(x.id, 'efectivo'), view: { tool: 'agenda' }, find: `${x.name} ${x.phone}`,
+      })
+    }
+    for (const k of CLASSES.filter((c) => c.weekday === now.getDay())) {
+      const key = classKey(k.id, t), list = s.signups[key] ?? []
+      const un = list.filter((p) => !p.payment).length
+      if (!un || blockAt(s.blocks, k.courtId, t, k.time) || slotDate(t, k.time) < now) continue
+      soon.push({ k: `c|${key}`, tone: '', sort: +slotDate(t, k.time), title: `Clase ${k.time} de ${k.level.toLowerCase()}: ${un} sin pagar`, sub: `con ${k.coach} · ${list.length}/${k.capacity} anotados`, view: { tool: 'hoy' }, find: `clase ${k.level} ${k.coach} ${list.map((p) => `${p.name} ${p.phone}`).join(' ')}` })
+    }
+    soon.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+    return [...out, ...soon]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, debt, tick])
+  const [gone, setGone] = useState<{ p: Pend; at: number } | null>(null)
+  const cobrarP = (p: Pend, at: number) => {
+    if (gone || !p.collect || document.body.classList.contains('tap-shield')) return
+    setGone({ p, at }); p.collect(); shieldTaps()
+    if (navigator.vibrate && !reduced()) try { navigator.vibrate(10) } catch {}
+    window.setTimeout(() => setGone(null), reduced() ? 500 : 1300)
+  }
+  const [tool, setTool] = useState<Tool | null>(null)
+  const [gq, setGq] = useState('')
+  const [menu, setMenu] = useState(false)
+  const [q, setQ] = useState('')
+  const go = (t: Tool | null, query = '') => { setTool(t); setGq(query); setMenu(false); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true })) }
+  useEffect(() => { toolRef.current = tool }, [tool])
+  const nq = normQ(q.trim()), dq = q.replace(/\D/g, '')
+  const match = (txt: string) => !!nq && (normQ(txt).includes(nq) || (dq.length >= 4 && txt.replace(/\D/g, '').includes(dq)))
+  const shownP = useMemo(() => {
+    const r = q.trim() ? pend.filter((p) => match(`${p.title} ${p.sub} ${p.find ?? ''}`)) : [...pend]
+    if (gone && !r.some((p) => p.k === gone.p.k)) r.splice(Math.min(gone.at, r.length), 0, gone.p)
+    return r
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pend, gone, q])
+  const found = useMemo(() => !nq ? [] : [
+    ...bookings.filter((b) => match(`${b.group} ${b.code} ${b.code.replace(/[^A-Z0-9]/gi, '')} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`))
+      .map((b) => ({ k: b.id, title: b.group, sub: `Turno fijo · ${courtDays(b)} ${b.time} · ${courtName(b.courtId)} · código ${b.code} · titular ${titular(b).name}`, view: { tool: 'grupos' as Tool, q: b.group } })),
+    ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${x.payment ? ' · pagó' : ''}`, view: { tool: 'agenda' as Tool, q: '' } })),
+  ].slice(0, 8), [nq, dq, bookings, store.singles]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string }[] = [
+    { id: 'hoy', icon: Sun, label: 'Hoy', hint: 'Turnos y clases del día' },
+    { id: 'agenda', icon: CalendarDays, label: 'Agenda', hint: 'La semana, cancha por cancha' },
+    { id: 'caja', icon: Wallet, label: 'Caja', hint: `Hoy ${money(today.cash + today.mp)}` },
+    { id: 'movimientos', icon: ListChecks, label: 'Movimientos', hint: 'Todo lo que pasó' },
+    { id: 'grupos', icon: Users, label: 'Grupos', hint: `${bookings.length} fijos` },
+    { id: 'ocupacion', icon: ChartNoAxesColumn, label: 'Ocupación', hint: 'Qué horarios se llenan' },
+    { id: 'reportes', icon: FileText, label: 'Reportes', hint: 'PDF o Excel' },
+    { id: 'ajustes', icon: SlidersHorizontal, label: 'Ajustes', hint: `${money(settings.pricePerSlot)} el turno` },
+    { id: 'suelto', icon: CalendarPlus, label: 'Turno suelto', hint: 'Anotar uno nuevo' },
+    { id: 'bloquear', icon: Ban, label: 'Bloquear', hint: 'Cerrar una cancha' },
+  ]
+  const cur = TOOLS.find((x) => x.id === tool)
+  const weekNav = (
+    <div className="week-nav compact">
+      <button className="icon-btn" onClick={() => setWeek((w) => w - 1)} aria-label="Semana anterior"><ChevronLeft size={20} /></button>
+      <WeekPicker week={week} onChange={setWeek} />
+      <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight size={20} /></button>
+    </div>
+  )
+  const nav = (
+    <nav className="tz-nav" aria-label="Herramientas del Panel">
+      <button className="tz-nav-i tz-nav-home" aria-current={tool === null ? 'page' : undefined} onClick={() => go(null)}>
+        <ClipboardList size={19} aria-hidden /><span>Pendientes</span>{pend.length > 0 && <em className="tz-count">{pend.length}</em>}
+      </button>
+      <p className="tz-nav-sep">Herramientas</p>
+      {TOOLS.map(({ id, icon: I, label, hint }) => (
+        <button key={id} className="tz-nav-i" aria-current={tool === id ? 'page' : undefined} onClick={() => go(id)}>
+          <I size={19} aria-hidden /><span>{label}<small>{hint}</small></span>
+        </button>
+      ))}
+    </nav>
+  )
+
+  const screen = tool && cur && (
+    <div className="tz-screen" key={`${tool}|${gq}`}>
+      <header className="tz-screen-h">
+        <button className="btn btn-sm btn-ghost-dark tz-back" onClick={() => go(null)}><ChevronLeft size={18} aria-hidden /> Volver</button>
+        <h2 tabIndex={-1}><cur.icon size={20} aria-hidden /> {cur.label}</h2>
+        {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && weekNav}
+      </header>
+      {tool === 'hoy' ? <Hoy tick={tick} mob={mob} /> : (
+        <section className="acc card open tz-panel"><div className="acc-body">
+          {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && <Agenda ws={ws} occ={data.occ} start={tool === 'suelto' ? 'single' : tool === 'bloquear' ? 'block' : null} />}
+          {tool === 'caja' && <CashDay />}
+          {tool === 'movimientos' && <Movements />}
+          {tool === 'grupos' && <Groups initialQ={gq} />}
+          {tool === 'ocupacion' && <Occupancy />}
+          {tool === 'reportes' && <Reports />}
+          {tool === 'ajustes' && ajustes}
+        </div></section>
+      )}
+    </div>
+  )
+
+  return (
+    <div ref={ref} className={`view admin tz ${tool ? 'tz-in-tool' : 'tz-at-home'}`}>
+      <div className="tz-shell">
+        <aside className="tz-side">{nav}</aside>
+        <div className="tz-main">
+          {screen || (
+            <div className="tz-home">
+              <header className="tz-home-h">
+                <div>
+                  <h1 className="view-title" tabIndex={-1}>Panel</h1>
+                  <p className="muted">{WEEKDAYS_LONG[new Date().getDay()]} {new Date().getDate()}/{new Date().getMonth() + 1} · {pend.length ? `${pend.length} ${pend.length === 1 ? 'cosa' : 'cosas'} por hacer` : 'todo al día'}</p>
+                </div>
+                <button className="btn btn-ghost-dark tz-tools-btn" onClick={() => setMenu(true)} aria-haspopup="dialog"><LayoutGrid size={18} aria-hidden /> Herramientas</button>
+              </header>
+              <label className="tz-search">
+                <Search size={18} aria-hidden />
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona, grupo, código o teléfono" aria-label="Buscar persona, grupo, código o teléfono"
+                  enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} />
+                {q && <button className="tz-clear" onClick={() => setQ('')} aria-label="Borrar búsqueda"><X size={16} /></button>}
+              </label>
+              {!q && (
+                <div className="tz-nums">
+                  <div className="tz-num">
+                    <strong>{money(data.collected)} <em>{pct}%</em></strong>
+                    <small>cobrado esta semana de {money(data.expected)}</small>
+                    <div className="bar"><span style={{ ['--p' as string]: Math.min(1, data.collected / Math.max(1, data.expected)) }} /></div>
+                  </div>
+                  <div className={`tz-num ${debt.total ? 'bad' : ''}`}><strong>{money(debt.total)}</strong><small>{debt.total ? `deuda vencida · ${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'}` : 'nadie debe nada vencido'}</small></div>
+                  <div className="tz-num"><strong>{data.complete}<span>/{data.live.length}</span></strong><small>turnos fijos de la semana con los 4 pagos</small></div>
+                </div>
+              )}
+              <section className="tz-list" aria-labelledby="tz-pend-h">
+                <h2 id="tz-pend-h" className="tz-list-h">{q ? 'Lo que encontré' : 'Pendientes'}{!q && pend.length > 0 && <span> · lo más urgente primero</span>}</h2>
+                {shownP.length === 0 && !q && (
+                  <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer. Lo de hoy está en <button className="tz-link" onClick={() => go('hoy')}>Hoy</button>.</small></div></div>
+                )}
+                {shownP.length > 0 && (
+                  <ul className="tz-items">
+                    {shownP.map((p, at) => {
+                      const done = gone?.p.k === p.k
+                      return (
+                        <li key={p.k} className={`tz-item ${p.tone} ${done ? 'done' : ''}`}>
+                          <span className="tz-dot" aria-hidden />
+                          <div className="tz-txt"><strong>{p.title}</strong><small>{p.sub}</small></div>
+                          {done ? <p className="tz-ok" role="status"><Check size={18} aria-hidden /> Cobrado {p.amount ? money(p.amount) : ''}</p> : (
+                            <div className="tz-acts">
+                              {p.collect && <button className="btn btn-sm btn-primary" onClick={() => cobrarP(p, at)} aria-label={`Cobré en efectivo ${p.amount ? money(p.amount) : ''}: ${p.title}`}><Banknote size={16} aria-hidden /> Cobré</button>}
+                              {p.phone && p.msg && <a className="btn btn-sm btn-ghost-dark" target="_blank" rel="noreferrer" href={waLink(p.phone, p.msg)} aria-label={`Recordar por WhatsApp: ${p.title}`}><MessageCircle size={16} aria-hidden /> Recordar</a>}
+                              {p.view && <button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(p.view!.tool, p.view!.q)} aria-label={`Ver: ${p.title}`}>Ver <ChevronRight size={16} aria-hidden /></button>}
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                {q && found.length > 0 && (
+                  <ul className="tz-items tz-found">
+                    {found.map((f) => (
+                      <li key={f.k} className="tz-item">
+                        <span className="tz-dot" aria-hidden />
+                        <div className="tz-txt"><strong>{f.title}</strong><small>{f.sub}</small></div>
+                        <div className="tz-acts"><button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(f.view.tool, f.view.q)}>Ver <ChevronRight size={16} aria-hidden /></button></div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {q && !shownP.length && !found.length && <p className="tz-none">No encontré nada con “{q}”. Probá con otra parte del nombre o los últimos números del teléfono.</p>}
+              </section>
+            </div>
+          )}
+        </div>
       </div>
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Herramientas">{nav}</Sheet>
     </div>
   )
 }
-
-
-/** Precio con validación: se aplica recién cuando es un número razonable (múltiplo de 4 para dividir parejo). */
+type Tool = 'hoy' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes' | 'suelto' | 'bloquear'
+type Pend = {
+  k: string; tone: 'bad' | 'due' | ''; title: string; sub: string; amount?: number; phone?: string; msg?: string; sort?: number
+  collect?: () => void; view?: { tool: Tool; q?: string }; find?: string
+}
+const normQ = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 function PriceInput({ value }: { value: number }) {
   const [draft, setDraft] = useState<number | ''>(value)
   const n = draft === '' ? 0 : draft

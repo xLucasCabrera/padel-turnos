@@ -256,10 +256,10 @@ export function Movements() {
 type GFilter = 'todos' | 'deuda' | 'libres' | 'aldia'
 const digits = (t: string) => t.replace(/\D/g, '')
 
-export function Groups() {
+export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
   const store = useStore()
   const { bookings, payments, settings } = store
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(initialQ)
   const [f, setF] = useState<GFilter>('todos')
   const [open, setOpen] = useState<string | null>(null)
   const gMob = useMob()
