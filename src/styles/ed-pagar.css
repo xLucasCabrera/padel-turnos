@@ -213,3 +213,6 @@ body:has(.v-pay) { background: #000 !important; background-image: none !importan
 
 /* MJ-paid-swap · Aviso de lugar pago reemplazable entre ellos */
 :root:root:root .app .v-pay .mj-paid-swap { color: #b4b7af !important; font-size: 14px; line-height: 1.45; margin: 10px 0 0; }
+
+/* QA2-jugador-1 · "Sí, no voy" con el mismo aspecto rojo de antes (sin .btn-due, que el filtro global de doble toque frenaba) */
+#root .v-pay .btn.qa2-confirm { background: transparent !important; color: #ff5a4f !important; border: 1px solid #ff5a4f !important; border-radius: 2px !important; min-height: 44px; white-space: normal; line-height: 1.15; text-align: center; clip-path: none !important; }

@@ -130,3 +130,6 @@
 /* MJ2-accesibilidad-3 · Con letra agrandada (200%) los días bajan a otra fila en vez de salirse de la pantalla */
 :root:root:root:root:root:root .app .v-book .days { grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.5em), 1fr)) !important; }
 :root:root:root:root:root:root .app .v-book .seg button { min-width: 0; overflow-wrap: anywhere; }
+
+/* QA2-jugador-3 · Aviso de fechas suspendidas por el club antes del primer turno */
+#root ~ * .sheet .qa2-skip, .sheet .qa2-skip { color: #fff; font-size: 14px; line-height: 1.4; border-left: 3px solid #8bd61f; padding: 2px 0 2px 10px; margin: 8px 0 12px; }

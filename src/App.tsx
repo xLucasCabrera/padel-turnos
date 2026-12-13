@@ -180,9 +180,12 @@ export default function App() {
   }, [])
 
   // Al cambiar de vista, el foco va al título (lectores de pantalla y teclado)
-  const firstRender = useRef(true)
+  // (se compara con la vista anterior: en StrictMode el efecto corre dos veces al montar y el primer Tab
+  // de la portada saltaba la barra de arriba)
+  const prevView = useRef(view)
   useEffect(() => {
-    if (firstRender.current) { firstRender.current = false; return }
+    if (prevView.current === view) return
+    prevView.current = view
     // la portada oculta también tiene su h1: el que va es el de la pantalla visible
     const h1 = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((e) => e.offsetParent !== null || e.getClientRects().length > 0)
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
@@ -204,7 +207,7 @@ export default function App() {
     let lastBtnAt = 0
     const on = (e: MouseEvent) => {
       const now = e.timeStamp
-      const quick = now - last < 500
+      const quick = now - last < 300
       last = now
       if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation(); return }
       // MJ2-celular-2 · Doble toque en un botón principal (Reservar, Pagar, Continuar, Anotarme): cuenta uno solo

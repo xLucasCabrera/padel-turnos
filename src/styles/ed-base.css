@@ -140,7 +140,7 @@ html.kb-open :root:root:root body .sheet-wrap .sheet-grip { display: none; }
 /* ED-B10 · Acceso al Panel en el celular: a la derecha de la barra, discreto (borde, no lima lleno) */
 .mob-panel { display: none; }
 @media (max-width: 899px) {
-  :root:root:root .app .topbar .mob-panel { display: inline-flex; align-items: center; gap: 6px; order: 10; margin-left: auto; min-height: 40px; min-width: 44px; padding: 0 12px;
+  :root:root:root .app .topbar .mob-panel { display: inline-flex; align-items: center; gap: 6px; order: 10; margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 12px;
     border: 1px solid #2a2d29; background: #141614; color: #fff; border-radius: 0; font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
   :root:root:root .app .topbar .mob-panel svg { color: var(--accent); flex: none; }
   :root:root:root .app:not(.v-home) .topbar .mob-panel span { display: none; }

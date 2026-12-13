@@ -66,7 +66,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
       <div className="agenda-days" ref={daysRow} role="group" aria-label="Día">
         <button className="chip" aria-pressed={day === 'all'} onClick={() => { setPick('all'); setMore('') }}>Semana</button>
         {days.map((d, i) => (
-          <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => { setPick(d); setMore('') }} aria-label={`${fmtDay(d)}, ${countOn(d)} turnos`}>
+          <button key={d} className="chip agenda-daychip" aria-pressed={day === d} onClick={() => { setPick(d); setMore('') }} aria-label={`${fmtDay(d)}, ${countOn(d)} ${countOn(d) === 1 ? 'turno' : 'turnos'}`}>
             {WEEKDAYS[WEEK_ORDER[i]]} <small>{fromIso(d).getDate()}</small>
           </button>
         ))}
@@ -76,7 +76,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
         const date = iso(addDays(ws, (wd + 6) % 7))
         if (day !== 'all' && day !== date) return null
         const items = [
-          ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), k: `f${o.b.id}`, el: (
+          ...occ.filter((o) => o.date === date).map((o) => ({ t: timeOn(o.b, o.date), c: courtName(o.b.courtId), k: `f${o.b.id}`, el: (
             <div key={`f${o.b.id}`} className={`agenda-item card ${turnStatus(store, o.b, o.date) === 'late' ? 'due' : ''}`}>
               <span className="time">{timeOn(o.b, o.date)}</span>
               <div className="pname"><strong>{o.b.group}</strong><small>{courtName(o.b.courtId)} · turno fijo · titular {titular(o.b).name}</small>{/* P4-03 Aviso de vencido en su propio renglón, como sello rojo */}{turnStatus(store, o.b, o.date) === 'late' && <span className="due-text due-tag">Vencido, lo debe el titular</span>}</div>
@@ -86,7 +86,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
               </button>
             </div>
           ) })),
-          ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, k: x.id, el: (
+          ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, c: courtName(x.courtId), k: x.id, el: (
             <div key={x.id} className={`agenda-item card single ${!x.payment && slotDate(x.date, x.time) <= new Date() ? 'due' : ''}`}>
               <span className="time">{x.time}</span>
               <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto<span className="ag-sep"> · </span>{/* PR9-05 el monto en su propio renglón en el celular */}<span className="ag-cash">{x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</span></small></div>
@@ -109,7 +109,7 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
             const owe = people.filter((p) => !p.payment).length
             const late = owe > 0 && slotDate(date, k.time) <= new Date()
             const wait = waitlistFor(classKey(k.id, date)).length
-            return { t: k.time, k: `k${k.id}`, el: (
+            return { t: k.time, c: courtName(k.courtId), k: `k${k.id}`, el: (
               <div key={`k${k.id}`} className={`agenda-item card class-row ${late ? 'due' : ''}`}>
                 <span className="time">{k.time}</span>
                 <div className="pname"><strong>Clase de {k.level.toLowerCase()}</strong><small>{courtName(k.courtId)} · profe {k.coach} · {people.length}/{k.capacity} anotados{owe ? <> · <span className={late ? 'due-text' : ''}>{owe} sin pagar</span></> : ''}{wait ? ` · ${wait} en espera` : ''}</small></div>
@@ -120,14 +120,14 @@ export function Agenda({ ws, occ }: { ws: Date; occ: { b: FixedBooking; date: st
               </div>
             ) }
           }),
-          ...blocks.filter((x) => x.date === date).map((x) => ({ t: x.times[0], k: x.id, el: (
+          ...blocks.filter((x) => x.date === date).map((x) => ({ t: x.times[0], c: COURTS.find((c) => c.id === x.courtIds[0])?.name ?? '', k: x.id, el: (
             <div key={x.id} className="agenda-item card blocked">
               <span className="time"><Lock size={16} /></span>
               <div className="pname"><strong>{x.reason}</strong><small>{blockText(x).split(' · ')[0].replace(`, ${fmtDay(x.date)}`, '')}</small></div>
               <ConfirmButton label={`Quitar el bloqueo: ${x.reason}`} yes="¿Quitar? Sí" onConfirm={() => actions.removeBlock(x.id)}><Trash2 size={18} /></ConfirmButton>
             </div>
           ) })),
-        ].sort((a, b) => a.t.localeCompare(b.t))
+        ].sort((a, b) => a.t.localeCompare(b.t) || (a.c ?? '').localeCompare(b.c ?? '')) // ADMIN-6 a la misma hora, por cancha (igual que Hoy)
         if (!items.length) return day === date ? <p key={wd} className="empty">No hay turnos este día.</p> : null
         // PM2-1 En el celular: 8 filas del día (3 por día en "Semana") y el resto con "Ver más"
         const cap = !mob || more === date ? items.length : 8
@@ -324,18 +324,19 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
     if (slotAt(store, court, date, t)) { setTime(''); focusFirstError(); return }
     const x = { courtId: court, date, time: t, name: name.trim(), phone: phone.trim(), price, payment }
     actions.addSingle(x)
-    if (x.phone) setDone({ ...x, id: '', createdAt: '' }); else onClose()
+    // ADMIN-3 · siempre confirma lo guardado (con o sin WhatsApp)
+    setDone({ ...x, id: '', createdAt: '' })
   }
 
   if (done) return (
     <Sheet open onClose={onClose} title="Turno guardado" footer={
       <div className="mj3-op-foot">
-        <button className="btn btn-ghost-dark btn-lg" onClick={onClose}>Listo</button>
-        <a className="btn btn-primary btn-lg" href={waLink(done.phone, singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(onClose, 300)}><MessageCircle size={20} /> Confirmar por WhatsApp</a>
+        <button className={`btn btn-lg ${done.phone ? 'btn-ghost-dark' : 'btn-primary btn-block'}`} onClick={onClose} autoFocus={!done.phone}>Listo</button>
+        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(onClose, 300)}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {courtName(done.courtId)}, {fmtDay(done.date)} a las {done.time}.</p>
-      <p className="hint">Si querés, mandale la confirmación por WhatsApp. El mensaje ya está escrito.</p>
+      <p className="hint">{done.phone ? 'Si querés, mandale la confirmación por WhatsApp. El mensaje ya está escrito.' : done.payment ? `Cobrado: ${money(done.price)}.` : `A cobrar: ${money(done.price)}. Lo cobrás desde la Agenda.`}</p>
     </Sheet>
   )
 

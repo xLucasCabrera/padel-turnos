@@ -154,7 +154,7 @@ export function Movements() {
     // MJ3-listas: totales del filtro al pie, para que el Excel cierre igual que la pantalla
     rows.push([])
     if (owed) rows.push(['', '', 'Total adeudado', '', '', '', String(owed)])
-    else rows.push(['', '', 'Total cobrado', '', '', '', String(mp + cash)], ['', '', 'Mercado Pago', '', '', '', String(mp)], ['', '', 'Efectivo', '', '', '', String(cash)])
+    else rows.push(['', '', 'Entró en caja', '', '', '', String(mp + cash)], ['', '', 'Mercado Pago', '', '', '', String(mp)], ['', '', 'Efectivo', '', '', '', String(cash)])
     const csv = '﻿' + rows.map((r) => r.map((c) => `"${(/^[=+\-@\t\r]/.test(c) ? `'${c}` : c).replace(/"/g, '""')}"`).join(';')).join('\r\n')
     const filename = `nexo46-${kind === 'deuda' ? 'deudas' : 'movimientos'}-${kind === 'deuda' ? '' : `${norm(periodLabel).replace(/\s+/g, '-')}-`}${iso(new Date())}.csv`
     setNote('')
@@ -210,7 +210,7 @@ export function Movements() {
           <strong>{list.length} {list.length === 1 ? 'movimiento' : 'movimientos'}</strong>
           {kind === 'deuda'
             ? <small>Deben en total <b className="mj3-owed">{money(owed)}</b> · todas las fechas</small>
-            : <small>{periodLabel}: cobrado {money(mp + cash)} · Mercado Pago {money(mp)} · Efectivo {money(cash)}</small>}
+            : <small>{periodLabel}: entró en caja {money(mp + cash)} · Mercado Pago {money(mp)} · Efectivo {money(cash)}</small>}
         </div>
         <button className="btn btn-sm btn-ghost-dark" onClick={download} disabled={!list.length}><Download size={16} /> Descargar Excel</button>
       </div>

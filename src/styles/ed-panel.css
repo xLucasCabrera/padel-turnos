@@ -330,3 +330,26 @@ html:root #root .view.admin .group-detail .plist li .pname, html:root #root .vie
 
 /* MJ3-inicio-4 · Hoy sin pendientes: lo dice en vez de quedar vacío */
 .mj3-empty { margin: 0; padding: 14px 16px; color: #b4b7af; font-size: 15px; border-top: 1px solid #2a2d29; }
+
+/* ADMIN-5 · Ctrl+P en el Panel sin Reportes abierta: copia en blanco, sin barras ni botones (la clase la pone Admin.tsx;
+   tantos :root para ganarle a las reglas de pantalla con !important) */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  :root:root:root:root:root:root:root.pan-print, :root:root:root:root:root:root:root.pan-print body { background: #fff !important; color: #000 !important; }
+  :root:root:root:root:root:root:root.pan-print body::before, :root:root:root:root:root:root:root.pan-print body::after, :root:root:root:root:root:root:root.pan-print .app::before, :root:root:root:root:root:root:root.pan-print .app::after { display: none !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .topbar, :root:root:root:root:root:root:root.pan-print .tr-cortina, :root:root:root:root:root:root:root.pan-print .toast, :root:root:root:root:root:root:root.pan-print .ed-tex, :root:root:root:root:root:root:root.pan-print .week-nav,
+  :root:root:root:root:root:root:root.pan-print .acc-icon, :root:root:root:root:root:root:root.pan-print .acc-chev, :root:root:root:root:root:root:root.pan-print .agenda-actions, :root:root:root:root:root:root:root.pan-print .row-actions, :root:root:root:root:root:root:root.pan-print .sheet-wrap,
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin button:not(.acc-h button), :root:root:root:root:root:root:root.pan-print #root#root .view.admin a.btn, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .icon-btn,
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin input, :root:root:root:root:root:root:root.pan-print #root#root .view.admin select { display: none !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .app, :root:root:root:root:root:root:root.pan-print #root#root main, :root:root:root:root:root:root:root.pan-print #root#root .view.admin { background: #fff !important; padding-top: 0 !important; margin-top: 0 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin, :root:root:root:root:root:root:root.pan-print #root#root .view.admin * { color: #000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important;
+    border-color: #999 !important; opacity: 1 !important; transform: none !important; filter: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .mj3-bad, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .due-text, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .kpi-bad strong { font-weight: 700; text-decoration: underline; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .acc-h button { pointer-events: none; padding: 6px 0 !important; min-height: 0 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .card, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .kpi, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .acc { break-inside: avoid; border: 1px solid #999 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .bar { border: 1px solid #000 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .bar span { background: #4f8a10 !important; }
+  :root:root:root:root:root:root:root.pan-print #boot { display: none !important; }
+  :root:root:root:root:root:root:root.pan-print, :root:root:root:root:root:root:root.pan-print body, :root:root:root:root:root:root:root.pan-print #root, :root:root:root:root:root:root:root.pan-print #root#root .app, :root:root:root:root:root:root:root.pan-print #root#root main, :root:root:root:root:root:root:root.pan-print #root#root .view.admin { min-height: 0 !important; height: auto !important; padding-bottom: 0 !important; margin-bottom: 0 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin h1 { padding-top: 4px !important; }
+}

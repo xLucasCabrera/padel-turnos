@@ -2,7 +2,7 @@ import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtWhen, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
 import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
@@ -13,7 +13,7 @@ const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x 
 const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
-type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string; start: string | null; limit: string | null }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string; start: string | null; limit: string | null; price: number; note: string | null }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
@@ -119,6 +119,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     }
   }
   const ready = ordered.length > 0 && ordered.every((d) => times[d])
+  // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
+  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: Object.fromEntries(ordered.map((d) => [d, times[d]])), group: '', players: [], createdAt: new Date().toISOString() }, settings) : null
+  const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
   // Pedido de Lucas: como se paga turno por turno, el turno fijo es de UN día por semana (elegir otro día reemplaza al anterior)
   const toggleDay = (d: number) => {
     const on = days.includes(d)
@@ -166,6 +169,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     setBooked({
       start: ft ? `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs` : null,
       limit: ft ? `${fmtWhen(ft.limit)} hs` : null,
+      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: skipNote(ft),
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
       caption: `${courtName} · ${dockTitle} hs`,
       names: players.map((p) => initials(p.name)), filled,
@@ -281,7 +285,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`}
-        price={settings.pricePerSlot} hours={settings.deadlineHours}
+        price={price} hours={settings.deadlineHours} note={skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
         tried={tried}
@@ -292,12 +296,20 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   )
 }
 
+/** QA2-jugador-3 · Una línea si el club suspendió fechas de ese horario antes del primer turno. */
+function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
+  if (!ft?.skipped.length) return null
+  const d = ft.skipped.map((x) => fmtDay(x.date).toLowerCase()).join(', ')
+  const why = ft.skipped[0].reason?.trim()
+  return `El club suspendió ese horario el ${d}${why ? ` (${why})` : ''}. Tu primer turno es el ${fmtDay(ft.date).toLowerCase()}.`
+}
+
 type Contact = { name?: string[]; tel?: string[] }
 type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<Contact[]> } }
 const contactsApi = () => (navigator as ContactsNav).contacts
 
 function BookSheet(p: {
-  open: boolean; onClose: () => void; summary: string; price: number; hours: number
+  open: boolean; onClose: () => void; summary: string; price: number; hours: number; note: string | null
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; canBook: boolean; onConfirm: () => void
@@ -338,6 +350,7 @@ function BookSheet(p: {
   }
 
   const bk = p.booked
+  const bkEach = bk ? Math.round(bk.price / 4) : 0
   if (bk) return (
     <Sheet open={p.open} onClose={p.onClose} title="Reserva">
       <ScoreMoment lit={[false, false, false, false]} fresh={bk.filled} names={bk.names} unit="Juegan" celebrate={false} caption={bk.caption}
@@ -349,10 +362,11 @@ function BookSheet(p: {
           {bk.start && (
             <dl className="mj1-next">
               <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
-              <div><dt>Pagás</dt><dd>{money(p.price)} <span>o {money(each)} cada uno</span></dd></div>
+              <div><dt>Pagás</dt><dd>{money(bk.price)} <span>o {money(bkEach)} cada uno</span></dd></div>
               <div><dt>Hasta</dt><dd>{bk.limit}</dd></div>
             </dl>
           )}
+          {bk.note && <p className="qa2-skip">{bk.note}</p>}
           {bk.start && (
             <p className="mj1-rule">Si a esa hora nadie pagó nada, la fecha se libera. Lo que falte lo cubrís vos como titular.</p>
           )}
@@ -370,6 +384,7 @@ function BookSheet(p: {
       </div>
     }>
       <p className="sheet-summary">{p.summary}</p>
+      {p.note && <p className="qa2-skip">{p.note}</p>}
       <label className="field">
         <span>Nombre del grupo</span>
         <input value={p.group} onChange={(e) => p.setGroup(e.target.value)} placeholder="Ej: Los del Lunes" maxLength={40} enterKeyHint="next"

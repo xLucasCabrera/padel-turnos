@@ -7,7 +7,7 @@ import fotoRed from '../assets/clases-red.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
-  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
+  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
@@ -21,7 +21,8 @@ const LEVEL_TEXT: Record<Level, string> = {
 }
 
 const MINE = 'nexo46-mis-clases'
-const myClasses = (): string[] => { try { return JSON.parse(localStorage.getItem(MINE) || '[]') } catch { return [] } }
+// R2-clases · CB-6: si la clave guarda algo que no es una lista (o trae basura adentro), se ignora en vez de romper Clases
+const myClasses = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...new Set([...myClasses(), id])].slice(-30))) } catch {} }
 
 /**
@@ -231,7 +232,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const mine = myClasses()
   const myIdx = live.findIndex((p) => mine.includes(`${key}~${p.at}`))
   // PR6-02: si ya estás anotado, la hoja es "Tu lugar" (sin formulario); si se llenó, tampoco hay formulario
-  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left' | 'waiting'>(() =>
+  const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left' | 'waiting' | 'started'>(() =>
     myIdx >= 0 ? 'mine' : live.length >= k.capacity ? (normPhone(me.phone) && waitlistFor(key).some((w) => w.phone === normPhone(me.phone)) ? 'waiting' : 'full') : 'form')
   const [waitPos, setWaitPos] = useState(() => { const ph = normPhone(me.phone); const i = ph ? waitlistFor(key).findIndex((w) => w.phone === ph) : -1; return i + 1 })
   const [paid, setPaid] = useState(false)
@@ -240,18 +241,57 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const okName = !nameIssue(name), okPhone = !phoneIssue(phone) // MJ2-accesibilidad · mismas reglas que muestra MeFields
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
+  // R2-clases · CB-2: ese WhatsApp ya tiene un lugar en esta clase
+  const [dup, setDup] = useState(false)
+  // R2-clases · CB-5: cuando cambia la etapa, el foco va al título nuevo de la hoja (no se pierde en <body>)
+  const mark = useRef<HTMLSpanElement>(null)
+  const firstStage = useRef(true)
+  useEffect(() => {
+    if (firstStage.current) { firstStage.current = false; return }
+    if (stage === 'paying') return
+    const panel = mark.current?.closest('.sheet')
+    const a = document.activeElement
+    if (!panel || (a && a !== document.body && panel.contains(a) && a.isConnected)) return
+    const t = panel.querySelector<HTMLElement>('.sheet-head h3')
+    if (t) { if (!t.hasAttribute('tabindex')) t.tabIndex = -1; t.focus({ preventScroll: true }) }
+  }, [stage])
+  // R2-clases · CB-5: Tab y Shift+Tab dan la vuelta dentro de la hoja (no pasan por <body> ni por la página de atrás)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.defaultPrevented) return
+      const panel = mark.current?.closest('.sheet')
+      if (!panel) return
+      const all = [...panel.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null || x.getClientRects().length)
+      if (!all.length) return
+      const first = all[0], last = all[all.length - 1], a = document.activeElement as HTMLElement | null
+      const inside = !!a && panel.contains(a)
+      if (e.shiftKey ? (!inside || a === first) : (!inside || a === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   const join = (pay: boolean) => {
     setTried(true)
     if (!okName) return nameRef.current?.focus()
     if (!okPhone) return phoneRef.current?.focus()
     saveMe({ name, phone })
+    // R2-clases · CB-2/CB-4: antes de cobrar, se mira si ya empezó o si ese WhatsApp ya está anotado
+    const pre = classJoinIssue(k.id, date, normPhone(phone)!)
+    if (pre === 'started') return setStage('started')
+    if (pre === 'dup') { setDup(true); return phoneRef.current?.focus() }
+    setDup(false)
     const go = () => {
       const before = store.signups[key] ?? []
       setFrozen(before) // congela la lista en el mismo paso en que entra el anotado: no hay cuadro con tu nombre antes del marcador
       setWas(before.length)
       const ok = actions.signUp(k.id, date, { name: name.trim(), phone: normPhone(phone)! }, pay ? 'mercadopago' : undefined)
-      if (!ok) { setFrozen(null); return setStage('full') }
+      if (!ok) {
+        setFrozen(null)
+        const why = classJoinIssue(k.id, date, normPhone(phone)!)
+        if (why === 'dup') { setDup(true); return setStage('form') }
+        return setStage(why === 'started' ? 'started' : 'full')
+      }
       rememberClass(`${key}~${ok}`)
       setPaid(pay)
       setStage('done')
@@ -265,6 +305,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     if (!okName) return nameRef.current?.focus()
     if (!okPhone) return phoneRef.current?.focus()
     saveMe({ name, phone })
+    if (classJoinIssue(k.id, date, normPhone(phone)!) === 'started') return setStage('started') // R2-clases · CB-4
     setWaitPos(joinWaitlist(key, { name: name.trim(), phone: normPhone(phone)! }))
     setStage('waiting')
   }
@@ -273,10 +314,11 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
   const when = `${fmtDay(date)} · ${k.time} a ${classEnd(k)}`
   const where = COURTS.find((c) => c.id === k.courtId)!.name
-  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : 'Anotarme a la clase'
+  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
     <Sheet open onClose={onClose} title={title}>
+      <span ref={mark} hidden />
       {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
       {stage !== 'done' && (
         <div className="checkout-amount class-sheet-amount">
@@ -286,13 +328,20 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
         </div>
       )}
 
-      {stage === 'full' && (
+      {stage === 'started' && (
         <>
+          <p className="class-left-msg" role="alert">Esta clase ya empezó y no se puede anotar nadie más. Elegí otra clase de la lista.</p>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Ver otras clases</button>
+        </>
+      )}
+
+      {stage === 'full' && (
+        <form className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); wait() }}>
           <p className="note card" role="alert">{frozen ? 'Justo se ocupó el último lugar.' : `Los ${k.capacity} lugares están ocupados.`} Dejá tus datos y te avisamos por WhatsApp si alguien se baja.</p>
           <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />
-          <button className="btn btn-primary btn-lg btn-block" onClick={wait}><Bell size={18} /> Avisame si se libera</button>
+          <button type="submit" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
           <p className="hint center">No pagás nada hasta tener el lugar.</p>
-        </>
+        </form>
       )}
 
       {stage === 'waiting' && (
@@ -329,16 +378,18 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       )}
 
       {(stage === 'form' || stage === 'paying') && (
-        <>
+        // R2-clases · CB-8: es un formulario: Enter (o "Ir" del teclado del celular) en el último campo anota pagando en el club
+        <form className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join(false) }}>
           {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} />}
-          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
+          <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
-          <button className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
+          {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o escribile al club.</p>}
+          <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
             {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
           </button>
-          <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => join(false)} disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
+          <button type="submit" className="btn btn-ghost-dark btn-lg btn-block class-later" disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
           <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
-        </>
+        </form>
       )}
 
       {stage === 'done' && (

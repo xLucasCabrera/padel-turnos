@@ -29,6 +29,14 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const { bookings, payments, settings } = store
   const [openDate, setOpenDate] = useState<string | null>(null)
   const [askFree, setAskFree] = useState<string | null>(null)
+  // QA2-jugador-1 · "Sí, no voy": se cancela al tocar afuera (o Tab a otro lado / Escape); un doble toque pegado al "No voy" no cuenta
+  const askAt = useRef(0)
+  useEffect(() => {
+    if (!askFree) return
+    const out = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('[data-confirm]')) setAskFree(null) }
+    document.addEventListener('pointerdown', out, true)
+    return () => document.removeEventListener('pointerdown', out, true)
+  }, [askFree])
   const [target, setTarget] = useState<Target | null>(null)
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -301,8 +309,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                         {pay ? <span className="paid-chip"><Check size={16} /> Pagó</span> : canPay && (
                           <div className="row-actions">
                             {st === 'open' && i > 0 && who && (iOwn || i === mi) && (askFree === key
-                              ? <button className="btn btn-sm btn-due" data-confirm autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, d, i); setAskFree(null) }}>{i === mi ? 'Sí, no voy' : `Sí, no va`}</button>
-                              : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAskFree(key)} aria-label={i === mi ? `No voy el ${fmtDay(d)}` : `${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> {i === mi ? 'No voy' : 'No va'}</button>)}
+                              ? <button className="btn btn-sm qa2-confirm" data-confirm autoFocus onBlur={(e) => { if (e.relatedTarget) setAskFree(null) }} onKeyDown={(e) => { if (e.key === 'Escape') setAskFree(null) }} onClick={(e) => { if (e.detail > 0 && Date.now() - askAt.current < 300) return; actions.free(b.id, d, i); setAskFree(null) }}>{i === mi ? 'Sí, no voy' : `Sí, no va`}</button>
+                              : <button className="btn btn-sm btn-ghost-dark" onClick={() => { askAt.current = Date.now(); setAskFree(key) }} aria-label={i === mi ? `No voy el ${fmtDay(d)}` : `${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> {i === mi ? 'No voy' : 'No va'}</button>)}
                             {i === mi
                               ? <button className="btn btn-primary btn-sm" onClick={() => startPay({ b, date: d, idxs: [i], name, mine: true })}>Pagar mi parte</button>
                               : <button className="btn btn-ghost-dark btn-sm p9-other" onClick={() => startPay({ b, date: d, idxs: [i], name })} aria-label={`Pagar la parte de ${name}`}>Pagar parte</button>}

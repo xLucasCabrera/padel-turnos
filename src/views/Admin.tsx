@@ -57,6 +57,19 @@ export default function Admin() {
   // Pedido de Lucas: el Panel abre siempre con todas las tarjetas plegadas (no recuerda cuáles quedaron abiertas)
   const [openSet, setOpenSet] = useState<Tab[]>([])
   const isOpen = (t: Tab) => openSet.includes(t)
+  /* ADMIN-5 · Ctrl+P (o el menú del navegador): con Reportes abierta sale solo el reporte, como con su botón; si no,
+   * una copia prolija del Panel, en blanco, sin barras ni botones (estilos en ed-panel.css, html.pan-print) */
+  useEffect(() => {
+    const h = document.documentElement
+    const before = () => {
+      if (h.classList.contains('rep-on')) return // ya lo armó el botón "Imprimir o guardar PDF"
+      if (openSet.includes('reportes') && document.querySelector('.rep-print .rep-sheet')) h.classList.add('rep-on', 'rep-ctrlp')
+      else h.classList.add('pan-print')
+    }
+    const after = () => { if (h.classList.contains('rep-ctrlp')) h.classList.remove('rep-on', 'rep-ctrlp'); h.classList.remove('pan-print') }
+    addEventListener('beforeprint', before); addEventListener('afterprint', after)
+    return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after); after() }
+  }, [openSet])
   const list = useRef<HTMLDivElement>(null)
   const flip = useRef<{ state: ReturnType<typeof Flip.getState>; h: number; t: Tab; opening: boolean; w: number } | null>(null)
   const flipTl = useRef<gsap.core.Timeline | null>(null)
@@ -183,7 +196,7 @@ export default function Admin() {
     const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd)
     const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
     // Un turno liberado no se espera cobrar (si se vende, entra como turno suelto)
-    const live = occ.filter((o) => turnStatus(store, o.b, o.date) !== 'released')
+    const live = occ.filter((o) => { const st = turnStatus(store, o.b, o.date); return st !== 'released' && st !== 'suspended' }) // ADMIN-4 mismo criterio que Reportes
     const expected = live.reduce((n, o) => n + 4 * shareOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
     return { occ, live, collected: collected + singlesCollected, expected, weekSingles, complete: live.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -260,12 +273,12 @@ export default function Admin() {
 
       <div className="kpis" data-anim>
         <div className="kpi kpi-main">
-          <small>Cobrado</small>
+          <small>Cobrado de turnos</small>
           <strong><CountUp value={data.collected} format={fmtMoney} /></strong>
           {/* P3-01 Porcentaje cobrado, como marcador */}
           <span className="kpi-pct" aria-hidden><CountUp value={pct} format={fmtInt} /><small>%</small></span>
           <div className="bar"><span style={{ ['--p' as string]: Math.min(1, data.collected / Math.max(1, data.expected)) }} /></div>{/* PR18-03 · escala, no ancho */}
-          <small className="muted">de {money(data.expected)} esperados</small>
+          <small className="muted">de {money(data.expected)} esperados · fijos y sueltos de la semana, sin clases</small>
         </div>
         <div className={`kpi ${debt.total ? 'kpi-bad' : ''}`}>
           <strong><CountUp value={debtShown} format={fmtMoney} /></strong>
@@ -360,7 +373,7 @@ export default function Admin() {
         </Section>
 
         <Section ord={openSet.indexOf('grupos')} id="grupos" icon={Users} title="Grupos" open={isOpen('grupos')} onToggle={() => toggle('grupos')}
-          summary={mob ? <><b>{bookings.length}</b> grupos fijos · {data.occ.length} turnos por semana</> : <><b>{bookings.length}</b> grupos fijos · juegan {data.occ.length} turnos por semana</>}>
+          summary={mob ? <><b>{bookings.length}</b> {bookings.length === 1 ? 'grupo fijo' : 'grupos fijos'} · {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</> : <><b>{bookings.length}</b> {bookings.length === 1 ? 'grupo fijo' : 'grupos fijos'} · {bookings.length === 1 ? 'juega' : 'juegan'} {data.occ.length} {data.occ.length === 1 ? 'turno' : 'turnos'} por semana</>}>
           <Groups />
         </Section>
 
@@ -663,7 +676,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
             <ul>
               {soon.slice(0, 3).map(({ k, b, d, lim, miss }) => (
                 <li key={k}>
-                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(b.courtId)} · {miss === 4 ? 'nadie pagó' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
+                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(b.courtId)} · {miss === 4 ? 'nadie pagó' : miss === 1 ? 'falta 1' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
                   <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${titular(b).name}`} title="Recordar por WhatsApp"
                     href={waLink(titular(b).phone, `Hola ${first(titular(b).name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes`} (${money(miss * shareOn(store.settings, d))}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`)}>
                     <MessageCircle size={18} />

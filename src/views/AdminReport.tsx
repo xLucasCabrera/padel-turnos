@@ -12,8 +12,8 @@ const periodLabel = (r: Report) => r.kind === 'mes' ? monthLabel(r.from.slice(0,
 const owedText = (r: Report) => r.debts.map((d) => ({ who: d.name, what: d.kind === 'turno' ? `${d.group} · ${d.dates.length} ${d.dates.length === 1 ? 'fecha' : 'fechas'}` : `${d.group} · ${fmtDay(d.dates[0])}`, amount: d.amount }))
 
 const NOTES = [
-  'Cobrado: la plata que entró en el período, por día de cobro (incluye pagos adelantados o atrasados de otros turnos).',
-  'Esperado y % cobrado: lo que valen los turnos, sueltos y clases con fecha en el período, y cuánto de eso ya está pago.',
+  'Entró en caja: la plata que entró en el período, por día de cobro (incluye pagos adelantados o atrasados de otros turnos y clases). Es lo que da Movimientos.',
+  'Esperado y % pagado: lo que valen los turnos, sueltos y clases con fecha en el período, y cuánto de eso ya está pago. "Turnos" es la misma cifra que "Cobrado de turnos" del Panel.',
   'Deuda vencida al cierre: todo lo vencido e impago a la fecha de cierre, también de períodos anteriores.',
 ]
 const dmy = (d: string) => d.split('-').reverse().join('/')
@@ -31,8 +31,9 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
       </header>
 
       <section className="rep-kpis" aria-label="Resumen">
-        <div><small>Cobrado</small><strong>{money(r.total)}</strong><span>{money(r.cash)} efectivo · {money(r.mp)} Mercado Pago</span></div>
-        <div><small>Esperado del período</small><strong>{money(r.expected)}</strong><span>{pct(r.collectedOfExpected, r.expected)}% ya cobrado ({money(r.collectedOfExpected)})</span></div>
+        <div><small>Entró en caja</small><strong>{money(r.total)}</strong><span>{money(r.cash)} efectivo · {money(r.mp)} Mercado Pago</span></div>
+        <div><small>Esperado del período</small><strong>{money(r.expected)}</strong><span>{pct(r.collectedOfExpected, r.expected)}% ya pagado ({money(r.collectedOfExpected)})</span>
+          <span className="rep-split">Turnos: {money(r.turns.collected)} de {money(r.turns.expected)} · Clases: {money(r.classes.amount)} de {money(r.classesExpected)}</span></div>
         <div className={r.debtTotal ? 'rep-bad' : ''}><small>Deuda vencida al cierre</small><strong>{money(r.debtTotal)}</strong><span>{r.debts.length} {r.debts.length === 1 ? 'deuda' : 'deudas'}</span></div>
       </section>
 
@@ -99,8 +100,9 @@ function toCsv(r: Report, issued: string) {
   const rows: (string | number)[][] = [
     ['Nexo 46', `Reporte ${r.kind === 'semana' ? 'semanal' : 'mensual'}`], ['Período', periodLabel(r)], ['Desde', dmy(r.from)], ['Hasta', dmy(r.to)], ['Emitido', dmy(iso(new Date()))], [],
     ['RESUMEN DE PLATA'], ['Concepto', 'Monto ($)'],
-    ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Cobrado total', r.total], [],
-    ['Esperado del período', r.expected], ['Cobrado de lo esperado', r.collectedOfExpected], ['% cobrado', pct(r.collectedOfExpected, r.expected)],
+    ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Entró en caja', r.total], [],
+    ['Esperado del período', r.expected], ['Pagado de lo esperado', r.collectedOfExpected], ['% pagado', pct(r.collectedOfExpected, r.expected)],
+    ['Turnos fijos y sueltos: esperado', r.turns.expected], ['Turnos fijos y sueltos: pagado', r.turns.collected], ['Clases: esperado', r.classesExpected], ['Clases: pagado', r.classes.amount],
     ['Deuda vencida al cierre', r.debtTotal], [],
     ['TURNOS, CLASES Y OCUPACIÓN'], ['Concepto', 'Cantidad'],
     ['Turnos fijos (fechas)', r.fixed.total], ['Jugados', r.fixed.played], ['Pagos 4/4', r.fixed.full], ['Con deuda del titular', r.fixed.late], ['A tiempo de pagar', r.fixed.open], ['Liberados', r.fixed.released], ['Suspendidos', r.fixed.suspended],

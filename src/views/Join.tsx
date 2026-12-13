@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, badCodeChars, cleanCode, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -173,15 +173,16 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
   const code = cleanCode(input)
-  const bad = badCodeChars(code)
+  const extra = codeExtra(input) // QA2-jugador-5 · sobran letras: se avisa, no se corta en silencio
+  const bad = badCodeChars(extra ? input.toUpperCase().replace(/[^A-Z0-9]/g, '') : code)
   const short = tried && code.length < 6
   const notFound = tried && code.length === 6 && !bad.length && !findByCode(bookings, code)
-  const err = bad.length > 0 || short || notFound
+  const err = bad.length > 0 || extra > 0 || short || notFound
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    const b = code.length === 6 && findByCode(bookings, code)
+    const b = !extra && code.length === 6 && findByCode(bookings, code)
     if (b) onFound(b)
     else inputRef.current?.focus()
   }
@@ -213,9 +214,10 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             onChange={(e) => {
               setTried(false)
               const pasted = e.target.value.length > 8 // pegó el link o el mensaje entero
+              const over = codeExtra(e.target.value)
               const c = codeFromText(e.target.value)
-              setInput(c.length > 3 ? fmtCode(c) : c)
-              const b = pasted && c.length === 6 && findByCode(bookingsNow(), c)
+              setInput(over ? e.target.value.toUpperCase().replace(/[^A-Z0-9-\s]/g, '').slice(0, 20) : c.length > 3 ? fmtCode(c) : c)
+              const b = !over && pasted && c.length === 6 && findByCode(bookingsNow(), c)
               if (b) onFound(b)
             }}
             placeholder="ABC-123"
@@ -223,7 +225,9 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             enterKeyHint="go"
             aria-invalid={err || undefined} aria-describedby={err ? 'err-code' : 'hint-code'}
           />
-          {bad.length > 0
+          {extra > 0
+            ? <em className="field-err" id="err-code" role="alert">{extra === 1 ? 'Sobra 1' : `Sobran ${extra}`}: el código tiene 6 letras y números, como <span className="nowrap">K7P-2QM</span>. Revisá que no se haya pegado algo de más.</em>
+            : bad.length > 0
             ? <em className="field-err" id="err-code" role="alert">Los códigos no usan {bad.map((x) => `«${x}»`).join(' ni ')} (no llevan O, 0, I, 1 ni L). Revisá esa letra en el mensaje que te pasaron.</em>
             : short
             ? <em className="field-err" id="err-code" role="alert">{code.length ? `${6 - code.length === 1 ? "Falta 1" : `Faltan ${6 - code.length}`}: el código tiene 6 letras y números` : 'Escribí el código: 6 letras y números'}, como <span className="nowrap">K7P-2QM</span>.</em>
@@ -293,7 +297,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
           names={[0, 1, 2, 3].map((i) => i === idx ? initials(name) : initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
           <h3 className="mo-title">Listo, {first}</h3>
           <div className="mo-rest">
-            <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
+            {/* QA2-jugador-4 · Sin servidor el lugar tomado no le llega a nadie más: se dice tal cual y se manda a avisar por WhatsApp */}
+            <p className="muted">Por ahora el lugar figura a tu nombre solo en este celular: avisale al grupo por WhatsApp. Podés pagar ahora o más tarde con el código del grupo.</p>
             <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
             <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
             <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
