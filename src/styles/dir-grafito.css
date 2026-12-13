@@ -1,0 +1,449 @@
+/* ═════════ DIRECCIÓN B · GRAFITO (Panel) — remapeo de colores de ed-panel, ed-panel-movil y ed-reportes a carbón (solo declaraciones de color) + capa de profundidad ═════════ */
+
+/* ── remapeo de ed-panel.css ── */
+html:root:root:root #root .view.admin { background: #1d2023 !important; color: #eceff1; }
+html:root:root:root #root .view.admin .admin-bar {
+  background: #1d2023 !important;
+  border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .view-title { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .admin-bar :is(small, p, span):not(.sr-only) { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .week-nav { background: #2b3035 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .week-nav button { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .week-nav svg { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .kpis { background: #2b3035 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .kpi { background: #2b3035 !important; border-color: #3a4046 !important; }
+html:root:root:root #root .view.admin .kpi-main { border-left: 4px solid var(--accent) !important; }
+html:root:root:root #root .view.admin .kpi-bad { border-left: 4px solid #ff857d !important; }
+html:root:root:root #root .view.admin .kpi-main strong { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .kpi-pct,
+html:root:root:root #root .view.admin .kpi-pct * { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .kpi-bad strong,
+html:root:root:root #root .view.admin .kpi-bad .kpi-sub b { color: #ff857d !important; }
+html:root:root:root #root .view.admin .kpi :is(small, .kpi-sub, .kpi-of, span) { color: #b6bdc4; }
+html:root:root:root #root .view.admin .kpi-main > small:first-child { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .bar { background: #3a4046 !important; }
+html:root:root:root #root .view.admin .bar > * { background: var(--accent) !important; }
+html:root:root:root #root .view.admin .kpi-sep { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .acc { background: #2b3035 !important; border: 1px solid #3a4046 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc.bad { border-left: 4px solid #ff857d !important; }
+html:root:root:root #root .view.admin .acc-h { background: #2b3035 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc.open > .acc-h,
+html:root:root:root #root .view.admin .acc-h[aria-expanded="true"] { border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .acc-h:hover { background: #33393f !important; }
+html:root:root:root #root .view.admin .acc-title,
+html:root:root:root #root .view.admin .acc-h strong:first-child { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc-h :is(small, span, p) { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .acc-h b { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .acc.bad .acc-h b { color: #ff857d !important; }
+html:root:root:root #root .view.admin .acc-icon { color: var(--accent) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .acc.bad .acc-icon { color: #ff857d !important; border-color: #ff857d !important; }
+html:root:root:root #root .view.admin .acc-chev { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .acc-rule { background: #3a4046 !important; }
+html:root:root:root #root .view.admin .acc-body { background: #2b3035 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc-body :is(p, small, .muted, .hint, .meta, .move-meta, .time) { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .acc-body :is(h3, h4, strong, b, .pname, label) { color: #eceff1; }
+html:root:root:root #root .view.admin .acc-body :is(.card, .debtors li, .agenda-item, .group-row, .move, .class-row, .note) {
+  background: #33393f !important; border: 1px solid #3a4046 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .agenda-item.due,
+html:root:root:root #root .view.admin .debtors li:not(.collected) { border-left: 3px solid #ff857d !important; }
+html:root:root:root #root .view.admin .debtors li.collected { border-left: 3px solid var(--accent) !important; }
+html:root:root:root #root .view.admin :is(.owe, .due-text, .due-tag, .bad, .move-amount.bad, .k-late .move-amount) { color: #ff857d !important; }
+html:root:root:root #root .view.admin :is(.ok, .paid-chip) { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .avatar { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .avatar.free { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .move-icon { background: #1d2023 !important; color: var(--accent) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .k-efectivo .move-icon,
+html:root:root:root #root .view.admin .k-mp .move-icon { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .move-amount { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .moves-day,
+html:root:root:root #root .view.admin .cash-h { color: #b6bdc4 !important; border-bottom: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .p16-cols { color: #b6bdc4 !important; border-color: #3a4046 !important; }
+html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) { background: #1d2023 !important; border: 1px solid #3a4046 !important; border-top: 2px solid var(--accent) !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum, .cash-main) :is(strong, b) { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .cash-main strong { color: var(--accent) !important; }
+html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) :is(small, span) { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .cash-diff.ok { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .cash-diff.bad { color: #ff857d !important; }
+html:root:root:root #root .view.admin .cash-closed { background: #33393f !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .heat { background: #1d2023 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .heat-head span,
+html:root:root:root #root .view.admin .heat-time { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .heat-cell {
+  background: color-mix(in srgb, #8bd61f calc(var(--p) * 0.6), #23272b) !important;
+  color: #eceff1 !important; }
+html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(var(--p) * 1), #23272b) !important; color: #000 !important; }
+html:root:root:root #root .view.admin .heat-legend { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .heat-legend i { background: linear-gradient(90deg, #23272b, #8bd61f) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) { color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) svg { color: var(--accent) !important; }
+html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary)):hover { border-color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .btn-due { color: #ff857d !important; border: 1px solid #ff857d !important; clip-path: none !important; }
+html:root:root:root #root .view.admin .icon-btn { color: var(--accent) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .chip { background: #2b3035 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .acc-body .chip { background: #1d2023 !important; }
+html:root:root:root #root .view.admin :is(.chip[aria-pressed="true"], .chip.on, .seg-plain [aria-pressed="true"], .policy-opt.on) {
+  background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+html:root:root:root #root .view.admin :is(.chip[aria-pressed="true"], .policy-opt.on) :is(*, small, span, p, b, strong) { color: #000 !important; }
+html:root:root:root #root .view.admin .seg-plain { background: #1d2023 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .seg-plain button { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .badge { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .pay-dots i { box-shadow: inset 0 0 0 1px #b6bdc4 !important; }
+html:root:root:root #root .view.admin .pay-dots i.on { background: var(--accent) !important; }
+html:root:root:root #root .view.admin .pay-dots i.due { box-shadow: inset 0 0 0 1px #ff857d !important; }
+html:root:root:root #root .view.admin :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .search, .money-input, .field input) {
+  background-color: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin :is(input, textarea)::placeholder { color: #a3abb3 !important; }
+html:root:root:root #root .view.admin :is(input, select, textarea):focus-visible { outline: 2px solid var(--accent) !important; border-color: var(--accent) !important; }
+html:root:root:root #root .view.admin .search svg,
+html:root:root:root #root .view.admin .money-input > span { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .field label,
+html:root:root:root #root .view.admin .field > span,
+html:root:root:root #root .view.admin label > span { color: #b6bdc4; }
+html:root:root:root #root .view.admin input[type="radio"] { accent-color: var(--accent); background: #1d2023 !important; }
+html:root:root:root #root .view.admin .policy-opt { background: #1d2023 !important; border: 1px solid #3a4046 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .policy-opt :is(small, p, span) { color: #b6bdc4; }
+html:root:root:root #root .view.admin .note { background: #1d2023 !important; color: #b6bdc4 !important; border-left: 3px solid var(--accent) !important; }
+html:root:root:root #root .view.admin .warn-note { background: #2a1d0a !important; color: #ffb347 !important; border: 1px solid #5a3d12 !important; }
+html:root:root:root #root .view.admin .field-err { color: #ff857d !important; }
+html:root:root:root #root .view.admin .empty-box,
+html:root:root:root #root .view.admin .empty { background: #1d2023 !important; color: #b6bdc4 !important; border: 1px dashed #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet { background: #2b3035 !important; color: #eceff1 !important; border-top: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.sheet-head, .sheet-foot, footer, header) { background: #2b3035 !important; border-color: #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(h2, h3) { color: #eceff1 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(p, small, label, .hint, .muted) { color: #b6bdc4 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .money-input) { background-color: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .chip { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .chip[aria-pressed="true"] { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+html:root:root body:has(.view.admin) #root ~ * .sheet .btn-due { color: #ff857d !important; border: 1px solid #ff857d !important; clip-path: none !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.icon-btn, .sheet-close, button[aria-label="Cerrar"]) { color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet-bg { background: rgba(12,14,16,.72) !important; }
+html:root:root:root #root .view.admin .acc-h > button {
+  background: #2b3035 !important; color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc-h > button:hover { background: #33393f !important; }
+html:root:root:root #root .view.admin .acc-h > button[aria-expanded="true"] { border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .acc-title strong { color: #eceff1 !important; }
+html:root:root:root #root .view.admin .acc-title small { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .acc-title small b { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .acc.bad .acc-title small b { color: #ff857d !important; }
+html:root:root:root #root .view.admin .acc-h > button:focus-visible { outline: 2px solid var(--accent) !important; }
+html:root:root:root #root .view.admin .kpi .kpi-of { color: #b6bdc4 !important; }
+html:root:root body:has(.app.v-admin) { background: #1d2023 !important; }
+html:root:root:root #root .view.admin .btn-primary:disabled,
+html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:disabled { background: #33393f !important; color: #b6bdc4 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(40% + var(--p) * 0.6), #23272b) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt :is(span, small, strong, b) { color: #eceff1 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt.on { background: var(--accent) !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
+html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt.on :is(span, small, strong, b) { color: #000 !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet input[type="radio"] { accent-color: #1d2023; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .sheet-grip { background: #4a525a !important; }
+html:root:root:root #root .view.admin .pay-dots b { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .pay-dots.full b { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .mj3-hoy { color: #eceff1; }
+
+html:root:root:root #root .view.admin :is(.mj3-hoy-main, .mj3-box) { background: #2b3035; border: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .mj3-hoy-main { border-top: 2px solid var(--accent); }
+html:root:root:root #root .view.admin .mj3-hoy-head { border-bottom: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .mj3-hoy-head h2 { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-hoy-head h2 span { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-hoy-head p { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-hoy b { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-hoy :is(b.mj3-bad, .mj3-bad) { color: #ff857d; }
+html:root:root:root #root .view.admin .mj3-turns > .mj3h-row { border-bottom: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .mj3h-row.next { box-shadow: inset 3px 0 0 var(--accent) !important; }
+html:root:root:root #root .view.admin .mj3-time { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-court { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-who strong { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-who small { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-state { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3h-row.ok .mj3-state { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3h-row.bad .mj3-state { color: #ff857d; }
+html:root:root:root #root .view.admin .mj3h-row.off .mj3-state { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3h-row.past :is(.mj3-time, .mj3-who strong) { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-hoy .icon-btn.wa { border: 1px solid #3a4046; background: #1d2023; color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-hoy .icon-btn.wa:hover { border-color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-more { border-top: 1px solid #3a4046; color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-box h3 { border-bottom: 1px solid #3a4046; color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-box li { border-bottom: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .mj3-box li strong { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-box li small { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-box li.past strong { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-box .mj3-full { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-empty { color: #b6bdc4; }
+
+html:root:root:root #root .view.admin .mj3-hoy b.mj3-due { color: #eceff1; }
+html:root:root:root #root .view.admin .settings .hint b,
+html:root:root:root #root .view.admin .note b { color: #eceff1; }
+html:root:root:root #root .view.admin .note .mj3-pend { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-op-open { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-op-open:hover { border-color: #3a4046; }
+html:root:root:root #root .view.admin .mj3-op-open:focus-visible { outline: 2px solid var(--accent); }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sub { color: #b6bdc4; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-h { color: #eceff1; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list { border: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list > li { border-top: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list .pname small { color: #b6bdc4; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list .paid-chip { color: #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-av { background: #33393f; border: 1px solid #3a4046; color: #eceff1; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-ok { color: #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug { background: #2b3035; color: #eceff1; border: 1px solid #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug strong { color: #eceff1; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug span { color: #8bd61f; }
+html:root:root:root #root .view.admin .mj3-clear { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-clear:focus-visible { outline: 2px solid var(--accent); }
+html:root:root:root #root .view.admin .mj3-owed,
+html:root:root:root #root .view.admin .move.k-deuda .move-amount,
+html:root:root:root #root .view.admin .move.k-deuda .move-icon { color: #ff857d !important; }
+html:root:root:root #root .view.admin .mj3-holder { border: 1px solid #3a4046; border-left: 3px solid var(--accent); background: #2b3035; }
+html:root:root:root #root .view.admin .mj3-holder.bad { border-left-color: #ff857d; }
+html:root:root:root #root .view.admin .mj3-holder small { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-holder strong { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-debt,
+html:root:root:root #root .view.admin .mj3-miss { color: #ff857d !important; }
+html:root:root:root #root .view.admin .mj3-ok { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-h { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-note { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-hist th { color: #b6bdc4; border-bottom: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .mj3-hist td { color: #eceff1; border-bottom: 1px solid #33393f; }
+html:root:root:root #root .view.admin .mj3-hist tr.st-late td:last-child,
+html:root:root:root #root .view.admin .mj3-hist tr.st-released td:last-child { color: #ff857d; }
+html:root:root:root #root .view.admin .mj3-hist tr.st-confirmed td:last-child { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-danger { color: #ff857d !important; border-color: #ff857d !important; }
+html:root:root:root #root .view.admin .mj3-confirm { border: 1px solid #ff857d; background: #2b3035; color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-confirm ul { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-confirm li.bad { color: #ff857d; }
+html:root:root:root #root .view.admin .mj3-done { color: var(--accent); }
+html:root:root:root #root .view.admin .mj3-class-h strong { color: #eceff1; }
+html:root:root:root #root .view.admin .mj3-class-h small { color: #b6bdc4; }
+html:root:root:root #root .view.admin .mj3-classes .mj3-hit { outline: 1px solid var(--accent); }
+html:root:root:root #root .view.admin .groups > .mj3-done { border: 1px solid var(--accent); background: #2b3035; }
+
+html:root:root body:has(.view.admin) .mj3-empty { color: #b6bdc4; border-top: 1px solid #3a4046; }
+/* ── remapeo de ed-panel-movil.css ── */
+@media (max-width: 899px) {
+html:root:root:root #root .view.admin .kpis > .kpi { border-right: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .kpis > .kpi-main { border-left: 3px solid var(--accent) !important; }
+html:root:root:root #root .view.admin .kpis > .kpi-bad { border-left: 3px solid #ff857d !important; }
+html:root:root:root #root .view.admin .kpis > .kpi > small:not(.muted) { color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin .kpis > .kpi-main > small:first-child { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .kpis > .kpi-bad > small { color: #ff857d !important; }
+html:root:root:root #root .view.admin .pm-group { background: #1d2023 !important; color: #b6bdc4; }
+html:root:root:root #root .view.admin .pm-hoy > .pm-group:first-child { color: var(--accent); }
+}
+
+@media (max-width: 899px) {
+html:root:root:root #root .view.admin .agenda-days { background: #2b3035 !important; border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .agenda-item .pm-tag { color: var(--accent); border: 1px solid #3a4046; }
+html:root:root:root #root .view.admin .agenda-item.due .pm-tag { color: #ff857d; border-color: #ff857d; }
+html:root:root:root #root .view.admin .mj3-hist tr { border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .mj3-hist td:nth-child(3) { color: #b6bdc4 !important; }
+}
+
+
+@media (max-width: 899px) {
+html:root:root:root #root .view.admin .pm-weekday { border-bottom: 1px solid #3a4046; color: #eceff1; }
+html:root:root:root #root .view.admin .pm-weekday span { color: #b6bdc4; }
+html:root:root:root #root .view.admin .pm-weekday svg { color: var(--accent); }
+}
+html:root:root:root #pm3g#pm3g .acc-body :is(h3, h4, strong, b, .pname, label) { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .avatar { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #pm3g#pm3g .avatar.free { color: var(--accent) !important; }
+html:root:root:root #pm3g#pm3g :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) { color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #pm3g#pm3g :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) svg { color: var(--accent) !important; }
+html:root:root:root #pm3g#pm3g :is(.btn-ghost-dark, .btn:not(.btn-primary)):hover { border-color: #b6bdc4 !important; }
+html:root:root:root #pm3g#pm3g .icon-btn { color: var(--accent) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #pm3g#pm3g .badge { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #pm3g#pm3g :is(.mj3-hoy-main, .mj3-box) { background: #2b3035; border: 1px solid #3a4046; }
+html:root:root:root #pm3g#pm3g .mj3-hoy :is(b.mj3-bad, .mj3-bad) { color: #ff857d; }
+html:root:root:root #pm3g#pm3g .mj3-turns > .mj3h-row { border-bottom: 1px solid #3a4046; }
+html:root:root:root #pm3g#pm3g .mj3-time { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-court { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-who strong { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-who small { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-state { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3h-row.ok .mj3-state { color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3h-row.bad .mj3-state { color: #ff857d; }
+html:root:root:root #pm3g#pm3g .mj3h-row.off .mj3-state { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3h-row.past :is(.mj3-time, .mj3-who strong) { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-hoy .icon-btn.wa { border: 1px solid #3a4046; background: #1d2023; color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-hoy .icon-btn.wa:hover { border-color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-more { border-top: 1px solid #3a4046; color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-box h3 { border-bottom: 1px solid #3a4046; color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-box li { border-bottom: 1px solid #3a4046; }
+html:root:root:root #pm3g#pm3g .mj3-box li strong { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-box li small { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-box li.past strong { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-box .mj3-full { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-empty { color: #b6bdc4; }
+
+html:root:root:root #pm3g#pm3g .mj3-hoy b.mj3-due { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .note .mj3-pend { color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-clear { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-clear:focus-visible { outline: 2px solid var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-owed { color: #ff857d !important; }
+html:root:root:root #pm3g#pm3g .mj3-holder { border: 1px solid #3a4046; border-left: 3px solid var(--accent); background: #2b3035; }
+html:root:root:root #pm3g#pm3g .mj3-holder.bad { border-left-color: #ff857d; }
+html:root:root:root #pm3g#pm3g .mj3-holder small { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-holder strong { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-debt,
+html:root:root:root #pm3g#pm3g .mj3-miss { color: #ff857d !important; }
+html:root:root:root #pm3g#pm3g .mj3-ok { color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-h { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-note { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-hist th { color: #b6bdc4; border-bottom: 1px solid #3a4046; }
+html:root:root:root #pm3g#pm3g .mj3-hist td { color: #eceff1; border-bottom: 1px solid #33393f; }
+html:root:root:root #pm3g#pm3g .mj3-hist tr.st-late td:last-child,
+html:root:root:root #pm3g#pm3g .mj3-hist tr.st-released td:last-child { color: #ff857d; }
+html:root:root:root #pm3g#pm3g .mj3-hist tr.st-confirmed td:last-child { color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-danger { color: #ff857d !important; border-color: #ff857d !important; }
+html:root:root:root #pm3g#pm3g .mj3-confirm { border: 1px solid #ff857d; background: #2b3035; color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-confirm ul { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-confirm li.bad { color: #ff857d; }
+html:root:root:root #pm3g#pm3g .mj3-done { color: var(--accent); }
+html:root:root:root #pm3g#pm3g .mj3-class-h strong { color: #eceff1; }
+html:root:root:root #pm3g#pm3g .mj3-class-h small { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .mj3-classes .mj3-hit { outline: 1px solid var(--accent); }
+html:root:root:root #pm3g#pm3g .groups > .mj3-done { border: 1px solid var(--accent); background: #2b3035; }
+
+
+@media (max-width: 899px) {
+html:root:root:root #pm3g#pm3g .mj3-hist tr { border-bottom: 1px solid #3a4046 !important; }
+html:root:root:root #pm3g#pm3g .mj3-hist td:nth-child(3) { color: #b6bdc4 !important; }
+}
+@media (max-width: 899px) {
+html:root:root body:has(.view.admin) .pm3-gsub { color: #b6bdc4; }
+html:root:root:root #pm3g#pm3g .group-stats > div { border: 1px solid #3a4046 !important; }
+html:root:root body:has(.view.admin) .pm3-more-btn { color: #8bd61f; }
+}
+/* ── remapeo de ed-reportes.css ── */
+html:root:root body:has(.view.admin) .rep-seg { border: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) .rep-seg button { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-seg button.on { background: #8bd61f; color: #000; }
+html:root:root body:has(.view.admin) .rep-nav button { background: #33393f; color: #eceff1; border: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) .rep-nav span { color: #eceff1; }
+html:root:root body:has(.view.admin) .rep-nav small { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-btn {
+  background: #33393f; color: #eceff1; border: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) .rep-btn.rep-main { background: #8bd61f; color: #000; border-color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-btn:focus-visible,
+html:root:root body:has(.view.admin) .rep-seg button:focus-visible,
+html:root:root body:has(.view.admin) .rep-nav button:focus-visible { outline: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-note { border-left: 3px solid #8bd61f; background: #2b3035; color: #eceff1; }
+html:root:root body:has(.view.admin) .rep-preview { border: 1px solid #3a4046; background: #2b3035; }
+html:root:root body:has(.view.admin) .rep-sheet { color: #eceff1; }
+html:root:root body:has(.view.admin) .rep-head { border-bottom: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-head p { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-head p b { color: #eceff1; }
+html:root:root body:has(.view.admin) .rep-kpis > div { border: 1px solid #3a4046; border-top: 3px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-kpis small { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-kpis span { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-kpis .rep-bad { border-top-color: #ff857d; }
+html:root:root body:has(.view.admin) .rep-kpis .rep-bad strong { color: #ff857d; }
+html:root:root body:has(.view.admin) .rep-sheet h4 { color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-t td,
+html:root:root body:has(.view.admin) .rep-t th { border-bottom: 1px solid #3a4046; }
+html:root:root body:has(.view.admin) .rep-t th { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-t tfoot td { border-top: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-t small { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-empty { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-foot { color: #b6bdc4; border-top: 1px solid #3a4046; }
+
+html:root:root body:has(.view.admin) html.rep-tab,
+html:root:root body:has(.view.admin) html.rep-tab body { background: #fff; }
+html:root:root body:has(.view.admin) .rep-t tr.rep-total td { color: #eceff1; border-top: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-debts tr.rep-total td:nth-child(2) { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-kpis > div:first-child strong { color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-notes ul { color: #b6bdc4; }
+html:root:root body:has(.view.admin) .rep-notes h4 { color: #b6bdc4 !important; }
+html:root:root body:has(.view.admin) .rep-tabnote { border-left: 3px solid #4f8a10; color: #000; background: #f2f7ea; }
+
+
+/* ═════════ GRAFITO · capa propia: profundidad, cabeceras y foco ═════════
+   Escalones: página #1d2023 → tarjeta #2b3035 → cabecera #31373d → fila/hover #33393f; campos hundidos #23272b.
+   Elevación: filete superior más claro (#4a535b) + sombra corta y muy suave. Lima solo en acción y cifras positivas. */
+:root:has(.app.v-admin) { --g-bg:#1d2023; --g-sink:#23272b; --g-card:#2b3035; --g-head:#31373d; --g-row:#33393f; --g-line:#3a4046; --g-hi:#4a535b;
+  --g-tx:#eceff1; --g-tx2:#b6bdc4; --g-red:#ff857d; --g-elev: 0 1px 0 rgba(0,0,0,.28), 0 6px 16px -6px rgba(0,0,0,.45); color-scheme: dark; }
+body:has(.app.v-admin) { background: var(--g-bg) !important; }
+html:root:root:root body:has(.app.v-admin) .app.v-admin { background: var(--g-bg) !important; }
+/* Barra de arriba solo en el Panel: mismo carbón, filete fino */
+html:root:root:root body:has(.app.v-admin) #root .topbar { background: rgba(29,32,35,.94) !important; background-image: none !important; border-bottom: 1px solid var(--g-line) !important; box-shadow: none !important; }
+
+/* Tarjetas con elevación: KPIs, Hoy, cajas laterales, desplegables */
+html:root:root:root #root .view.admin :is(.kpis, .acc, .mj3-hoy-main, .mj3-box, .week-nav) {
+  border: 1px solid var(--g-line) !important; border-top-color: var(--g-hi) !important; box-shadow: var(--g-elev) !important; border-radius: 4px !important;
+}
+html:root:root:root #root .view.admin .kpis { background: var(--g-card) !important; overflow: hidden; }
+html:root:root:root #root .view.admin .kpi { background: transparent !important; border-color: var(--g-line) !important; box-shadow: none !important; }
+html:root:root:root #root .view.admin .kpi-main { border-left: 3px solid var(--accent) !important; background: linear-gradient(90deg, rgba(139,214,31,.07), transparent 60%) !important; }
+html:root:root:root #root .view.admin .kpi-bad { border-left: 3px solid var(--g-red) !important; }
+html:root:root:root #root .view.admin .kpi :is(small):first-child { letter-spacing: .06em; text-transform: uppercase; font-size: 12px; font-weight: 600; }
+html:root:root:root #root .view.admin :is(.kpi strong, .mj3-time, .move-amount, .cash-totals strong) { font-variant-numeric: tabular-nums; }
+html:root:root:root #root .view.admin .bar { background: var(--g-sink) !important; box-shadow: inset 0 0 0 1px var(--g-line) !important; height: 6px; border-radius: 3px !important; overflow: hidden; }
+html:root:root:root #root .view.admin .bar > * { border-radius: 3px !important; }
+
+/* Desplegables: cabecera un escalón más clara que el cuerpo, cuerpo liso */
+html:root:root:root #root .view.admin .acc { background: var(--g-card) !important; overflow: hidden; }
+html:root:root:root #root .view.admin .acc.bad { border-left: 3px solid var(--g-red) !important; }
+html:root:root:root #root .view.admin :is(.acc-h, .acc-h > button) { background: var(--g-head) !important; }
+html:root:root:root #root .view.admin :is(.acc-h:hover, .acc-h > button:hover) { background: #383f46 !important; }
+html:root:root:root #root .view.admin .acc-h > button[aria-expanded="true"] { border-bottom: 1px solid var(--g-line) !important; box-shadow: 0 1px 0 rgba(0,0,0,.25) !important; }
+html:root:root:root #root .view.admin .acc-body { background: var(--g-card) !important; }
+html:root:root:root #root .view.admin .acc-icon { background: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 4px !important; }
+html:root:root:root #root .view.admin .acc-chev { color: var(--g-tx2) !important; }
+html:root:root:root #root .view.admin .acc-h > button[aria-expanded="true"] .acc-chev { color: var(--accent) !important; }
+
+/* Hoy: cabecera diferenciada, filas con hover suave */
+html:root:root:root #root .view.admin :is(.mj3-hoy-main, .mj3-box) { background: var(--g-card) !important; overflow: hidden; }
+html:root:root:root #root .view.admin .mj3-hoy-main { border-top: 2px solid var(--accent) !important; }
+html:root:root:root #root .view.admin .mj3-hoy-head, html:root:root:root #root .view.admin .mj3-box h3 { background: var(--g-head) !important; border-bottom: 1px solid var(--g-line) !important; }
+html:root:root:root #root .view.admin .mj3-turns > .mj3h-row:hover, html:root:root:root #root .view.admin .mj3-box li:hover { background: rgba(255,255,255,.025); }
+html:root:root:root #root .view.admin .mj3h-row.next { background: linear-gradient(90deg, rgba(139,214,31,.08), transparent 55%) !important; }
+html:root:root:root #root .view.admin .mj3-hoy .icon-btn.wa { background: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 4px; }
+
+/* Resúmenes de caja / movimientos / ocupación: panel hundido, número grande */
+html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) { background: var(--g-sink) !important; border: 1px solid var(--g-line) !important; border-top: 2px solid var(--accent) !important; border-radius: 4px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.25) !important; }
+html:root:root:root #root .view.admin .heat { background: var(--g-sink) !important; border-radius: 4px !important; }
+
+/* Filas internas */
+html:root:root:root #root .view.admin .acc-body :is(.card, .agenda-item, .group-row, .class-row) { background: var(--g-row) !important; border-color: var(--g-line) !important; border-radius: 3px !important; }
+html:root:root:root #root .view.admin .acc-body :is(.agenda-item, .group-row):hover { background: #384046 !important; }
+
+/* Campos: hundidos un escalón por debajo de la tarjeta */
+html:root:root:root #root .view.admin :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .search, .money-input) { background-color: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 3px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; }
+html:root:root:root #root .view.admin :is(.search input, .money-input input) { box-shadow: none !important; background: transparent !important; }
+html:root:root:root #root .view.admin :is(input, select, textarea):hover { border-color: var(--g-hi) !important; }
+
+/* Botones y chips: secundarios grafito con relieve; principal lima */
+html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due), .icon-btn) { background: #353b41 !important; border: 1px solid var(--g-hi) !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; color: var(--g-tx) !important; }
+html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due), .icon-btn):hover { background: #3d444b !important; border-color: #5a646d !important; }
+html:root:root:root #root .view.admin .icon-btn { color: var(--accent) !important; }
+html:root:root:root #root .view.admin .btn-primary:not(:disabled), html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:not(:disabled) { box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 0 0 1px rgba(139,214,31,.35) !important; border-radius: 3px !important; }
+html:root:root:root #root .view.admin .chip:not([aria-pressed="true"]):not(.on) { background: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 3px !important; color: var(--g-tx) !important; }
+html:root:root:root #root .view.admin .chip:not([aria-pressed="true"]):not(.on):hover { border-color: var(--g-hi) !important; }
+html:root:root:root #root .view.admin :is(.chip[aria-pressed="true"], .chip.on, .policy-opt.on) { clip-path: none !important; border-radius: 3px !important; }
+html:root:root:root #root .view.admin .avatar, html:root:root:root #root .view.admin .move-icon { background: var(--g-head) !important; border-color: var(--g-hi) !important; border-radius: 50% !important; }
+
+/* Foco visible en todo el Panel y sus hojas */
+html:root:root:root #root .view.admin :is(button, a, [tabindex], .chip):focus-visible,
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
+
+/* Hojas: tarjeta flotante con cabecera diferenciada */
+html:root:root body:has(.view.admin) #root ~ * .sheet { background: var(--g-card) !important; border: 1px solid var(--g-line) !important; border-top-color: var(--g-hi) !important; border-radius: 6px 6px 0 0 !important; box-shadow: 0 -12px 40px rgba(0,0,0,.5) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.sheet-head, header) { background: var(--g-head) !important; border-bottom: 1px solid var(--g-line) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.sheet-foot, footer) { background: var(--g-head) !important; border-top: 1px solid var(--g-line) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .money-input) { background-color: var(--g-sink) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; border-radius: 3px !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .chip:not([aria-pressed="true"]), html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt:not(.on) { background: var(--g-sink) !important; border-radius: 3px !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.chip[aria-pressed="true"], .policy-opt.on) { clip-path: none !important; border-radius: 3px !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due), .icon-btn, .sheet-close) { background: #353b41 !important; border: 1px solid var(--g-hi) !important; border-radius: 3px !important; color: var(--g-tx) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list { background: var(--g-sink); border-radius: 4px; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-av { background: var(--g-head) !important; border-radius: 50% !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet-bg { background: rgba(12,14,16,.66) !important; backdrop-filter: blur(2px) !important; }
+
+/* Grafito · restos de negro de hojas viejas (var(--night)) dentro del Panel */
+html:root:root:root #root .view.admin .acc-body .agenda-day h3 { background: var(--g-head) !important; color: var(--g-tx) !important; border-bottom: 2px solid var(--accent) !important; border-radius: 3px 3px 0 0; }
+html:root:root body:has(.view.admin) .toast { background: #353b41 !important; color: var(--g-tx) !important; border: 1px solid var(--g-hi) !important; box-shadow: 0 8px 24px rgba(0,0,0,.45) !important; }
+html:root:root:root #root .view.admin .acc-title small :is(span, em, i) { background: transparent !important; }
+/* La foto de cancha de la cabecera queda como textura apagada, en el mismo gris */
+html:root:root body:has(.app.v-admin) .view.admin .ed-tex { opacity: .22 !important; filter: grayscale(1) contrast(.9) !important; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .sheet-body { background: var(--g-card) !important; color: var(--g-tx) !important; }

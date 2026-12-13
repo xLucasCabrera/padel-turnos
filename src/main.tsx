@@ -132,3 +132,4 @@ function installable() {
 }
 const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
 if (idle) idle(installable, { timeout: 1500 }); else setTimeout(installable, 300)
+import './styles/dir-grafito.css'
