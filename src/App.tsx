@@ -274,6 +274,7 @@ export default function App() {
             <span className="lg-sh" style={{ ['--logo' as string]: `url(${logoDark})` }} />
             <i className="lg-onda" /><i className="lg-rayos" />
             {SPARKS.map((v, i) => <i key={i} className="lg-ch" style={v} />)}
+            <span className="lg-bp"><span className="lg-ball" /></span>
           </span>
         </button>
         {/* Pedido de Lucas: en el celular también se entra al Panel (él y la clienta lo usan desde el teléfono) */}

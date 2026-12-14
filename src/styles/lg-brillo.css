@@ -31,3 +31,28 @@
 @keyframes lg-onda { 0%, 45% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.6); } }
 @keyframes lg-rayos { 0%, 42% { opacity: 0; transform: scale(.4) rotate(0); } 52% { opacity: 1; transform: scale(1) rotate(8deg); } 100% { opacity: 0; transform: scale(1.25) rotate(30deg); } }
 @keyframes lg-chispa { 0%, 46% { opacity: 0; transform: translate(0, 0) scale(1); } 52% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
+
+/* LG-P · Pelota que pica (pedido de Lucas, opción "Pique"): cae desde arriba, pica sobre el logo justo cuando
+   estalla y se va picando hacia la derecha por la página. .lg-bp mueve en x y .lg-ball en y (parábolas).
+   El origen (-14 px, -10 px) es la esquina de la barra: las medidas son las de la maqueta elegida. */
+.brand .lg-fx > .lg-bp { left: -14px; top: -10px; width: 0; height: 0; opacity: 1; }
+.brand .lg-ball { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 35% 30%, #f4ffd6 0 12%, #c8f05a 30%, #8bd61f 62%, #5f9a12 100%); box-shadow: 0 0 10px rgba(139, 214, 31, .8); }
+.brand .lg-ball::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1.5px solid transparent;
+  border-top-color: rgba(255, 255, 255, .8); border-left-color: rgba(255, 255, 255, .8); }
+@media (prefers-reduced-motion: no-preference) {
+  .brand.lg-go .lg-bp { animation: lg-px 1.1s linear both; }
+  .brand.lg-go .lg-ball { animation: lg-py 1.1s both; }
+  .brand.lg-go .lg-ball::before { animation: lg-gira .25s linear infinite; }
+}
+@keyframes lg-px { 0% { transform: translateX(70px); } 33% { transform: translateX(84px); } 100% { transform: translateX(420px); } }
+@keyframes lg-py {
+  0% { opacity: 1; transform: translateY(-20px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  33% { transform: translateY(30px) scale(1.25, .75); animation-timing-function: cubic-bezier(0, .5, .5, 1); }
+  36% { transform: translateY(28px) scale(1); }
+  60% { transform: translateY(-14px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  82% { transform: translateY(120px) scale(1.2, .8); animation-timing-function: cubic-bezier(0, .5, .5, 1); }
+  99% { opacity: 1; transform: translateY(80px); }
+  100% { opacity: 0; transform: translateY(80px); }
+}
+@keyframes lg-gira { to { transform: rotate(360deg); } }
