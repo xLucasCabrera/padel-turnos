@@ -1,0 +1,28 @@
+/* TR · Cortina entre pantallas, pulida (pedido de Lucas: la misma cortina, más fluida).
+   1. Más tiempo y una curva que arranca rápido y frena largo: 0,34 s → 0,48 s.
+   2. La pantalla vieja se corre un poco hacia atrás y se apaga mientras la cortina la tapa (sensación de cámara).
+   3. La barra de arriba ya no cambia de golpe ni tapa el título nuevo: la cortina la cruza junto con la pantalla.
+   4. La entrada de la cabecera nueva arranca cuando la cortina ya la descubrió. */
+:root { --tr-d: .48s; --tr-e: cubic-bezier(.55, 0, .15, 1); }
+
+html.vt-run::view-transition-new(root) { animation: tr-descubre var(--tr-d) var(--tr-e) both; }
+html.vt-run::view-transition-old(root) { animation: tr-atras var(--tr-d) var(--tr-e) both; }
+html.vt-run::view-transition-new(tr-cortina) { animation: tr-cruza var(--tr-d) var(--tr-e) both; }
+@keyframes tr-atras { from { transform: none; filter: brightness(1); } to { transform: translateX(-4%); filter: brightness(.6); } }
+
+/* Barra de arriba: ya no es una capa aparte (cambiaba de golpe y la vieja, más alta, tapaba el título nuevo hasta el
+   final). Ahora va con la pantalla y la cortina la cruza también, por encima. */
+html.vt-run .topbar { view-transition-name: none !important; }
+html.vt-run .tr-cortina { z-index: 1000 !important; }
+
+/* La entrada de la pantalla nueva acompaña a la cortina (antes empezaba debajo de ella y se perdía) */
+html.vt-in main .view-head, html.vt-in main .admin-bar { animation-duration: .3s; animation-delay: .16s; }
+html.vt-in main .view-head > *, html.vt-in main .admin-bar > * { animation-duration: .28s; animation-delay: .22s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar) { animation-duration: .3s; animation-delay: .18s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(3) { animation-delay: .22s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(4) { animation-delay: .26s; }
+html.vt-in main [data-anim]:not(.view-head):not(.admin-bar):nth-child(n+5) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) {
+  html.vt-in main .view-head, html.vt-in main .admin-bar, html.vt-in main .view-head > *, html.vt-in main .admin-bar > *,
+  html.vt-in main [data-anim] { animation: none; }
+}
