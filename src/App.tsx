@@ -95,18 +95,7 @@ const holdCourt = (on: boolean) => window.dispatchEvent(new CustomEvent('court-h
 ScrollTrigger.addEventListener('refreshInit', () => { if (!document.querySelector('.keep-home:not([hidden])')) homeStale = true })
 
 /** Brillo del logo: se vuelve a disparar en cada toque (quitar la clase, forzar el estilo y volver a ponerla) */
-const shine = (el: HTMLElement) => {
-  el.classList.remove('lg-go'); void el.offsetWidth; el.classList.add('lg-go')
-  // La pelota pica solo dentro de la barra de arriba (pedido de Lucas): sale del centro del logo y rebota en el piso de la barra
-  const bar = el.closest('.topbar') as HTMLElement | null
-  const court = bar?.querySelector<HTMLElement>('.lg-cancha')
-  if (!bar || !court) return
-  const b = bar.getBoundingClientRect(), l = el.getBoundingClientRect()
-  court.style.setProperty('--bx', `${Math.round(l.left - b.left + l.width / 2)}px`)
-  court.style.setProperty('--by', `${Math.round(l.top - b.top + 8)}px`)
-  court.style.setProperty('--bh', `${Math.round(b.height)}px`)
-  court.classList.remove('lg-go'); void court.offsetWidth; court.classList.add('lg-go')
-}
+const shine = (el: HTMLElement) => { el.classList.remove('lg-go'); void el.offsetWidth; el.classList.add('lg-go') }
 const SPARKS = Array.from({ length: 10 }, (_, i) => {
   const a = (i / 10) * Math.PI * 2 + 0.3, r = 36 + (i % 3) * 11
   return { ['--x' as string]: `${Math.round(Math.cos(a) * r * 1.4)}px`, ['--y' as string]: `${Math.round(Math.sin(a) * r * 0.8)}px` } as React.CSSProperties
@@ -278,7 +267,6 @@ export default function App() {
             <ArrowLeft size={20} aria-hidden /><span>Volver</span>
           </button>
         )}
-        <span className="lg-cancha" aria-hidden><span className="lg-bp"><span className="lg-ball" /></span></span>
         <button className="brand" onClick={(e) => { shine(e.currentTarget); go('home') }} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
           {/* Pedido de Lucas: el logo brilla al tocarlo (carga, estalla y suelta onda, rayos y chispas; ver lg-brillo.css) */}
