@@ -1,0 +1,33 @@
+/* LG · Brillo del logo al tocarlo (pedido de Lucas, variante C5 "onda, rayos y chispas").
+   El halo verde se carga mientras el logo se encoge apenas, estalla en blanco con un latido y suelta un anillo lima,
+   rayos que giran y chispas. Solo se ve al tocar (clase .lg-go que pone App.tsx). Con menos movimiento: nada. */
+.app .topbar .brand { position: relative; overflow: visible; }
+.brand .lg-fx { position: absolute; inset: 0; pointer-events: none; display: block; }
+.brand .lg-fx > * { position: absolute; opacity: 0; display: block; }
+.brand .lg-sh { left: 50%; top: 50%; width: 100px; height: 44px; margin: -22px 0 0 -50px; background: #fff;
+  -webkit-mask: var(--logo) center / 100% 100% no-repeat; mask: var(--logo) center / 100% 100% no-repeat; }
+.brand .lg-onda, .brand .lg-rayos, .brand .lg-ch { left: 50%; top: 50%; }
+.brand .lg-onda { width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 2px solid #8bd61f;
+  box-shadow: 0 0 12px #8bd61f, inset 0 0 8px rgba(139, 214, 31, .6); }
+.brand .lg-rayos { width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(139, 214, 31, .55) 0 4deg, transparent 4deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 68%); mask: radial-gradient(circle, #000 10%, transparent 68%); }
+.brand .lg-ch { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #e4ffb8; box-shadow: 0 0 6px #8bd61f; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand.lg-go .brand-logo { animation: lg-carga .75s cubic-bezier(.3, 0, .2, 1) both; }
+  .brand.lg-go .lg-sh { animation: lg-flash .75s cubic-bezier(.3, 0, .2, 1) both; }
+  .brand.lg-go .lg-onda { animation: lg-onda .75s cubic-bezier(.1, .7, .3, 1) both; }
+  .brand.lg-go .lg-rayos { animation: lg-rayos .85s cubic-bezier(.2, .8, .2, 1) both; }
+  .brand.lg-go .lg-ch { animation: lg-chispa .75s cubic-bezier(.1, .7, .3, 1) both; }
+}
+@keyframes lg-carga {
+  0% { transform: scale(1); filter: none; }
+  35% { transform: scale(.97); filter: drop-shadow(0 0 6px rgba(139, 214, 31, .9)) drop-shadow(0 0 12px rgba(139, 214, 31, .4)); }
+  48% { transform: scale(1.06); filter: drop-shadow(0 0 9px rgba(139, 214, 31, 1)) drop-shadow(0 0 20px rgba(139, 214, 31, .6)) brightness(1.25); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(139, 214, 31, 0)); }
+}
+@keyframes lg-flash { 0% { opacity: 0; transform: scale(1); } 35% { opacity: 0; transform: scale(.97); } 48% { opacity: .9; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes lg-onda { 0%, 45% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes lg-rayos { 0%, 42% { opacity: 0; transform: scale(.4) rotate(0); } 52% { opacity: 1; transform: scale(1) rotate(8deg); } 100% { opacity: 0; transform: scale(1.25) rotate(30deg); } }
+@keyframes lg-chispa { 0%, 46% { opacity: 0; transform: translate(0, 0) scale(1); } 52% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
