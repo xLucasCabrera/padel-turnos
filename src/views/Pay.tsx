@@ -259,10 +259,11 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         // PR9-03 · Tu fila lleva el botón principal; las de los demás, el secundario. Sin saber quién sos, el único principal
         // es pagar el turno entero (antes había hasta cinco botones verdes en una tarjeta)
         const mi = seat(d)
-        const myDue = mi >= 0 && miss.includes(mi)
         const inside = mi >= 0 || iOwn || member
         // De afuera con un lugar libre: lo tuyo es tomar el lugar (verde); pagar el turno entero queda secundario
-        const wholeMain = !myDue && !(st === 'open' && !inside && free > 0 && !askWho)
+        // Pedido de Lucas: "Pagar el turno entero" va en verde siempre, salvo para alguien de afuera con un lugar libre
+        // (ahí lo suyo es tomar el lugar)
+        const wholeMain = !(st === 'open' && !inside && free > 0 && !askWho)
         return (
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
