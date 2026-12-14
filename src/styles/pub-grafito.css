@@ -536,3 +536,6 @@ html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol 
 html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li::before{background:#fff!important;color:#000!important;border:1px solid #c5c9bf!important}
 html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta{background:#fff!important;border:1px solid #c5c9bf!important}
 html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta *{color:#000!important}
+
+/* Clases: sin la foto de la red (pedido de Lucas), las clases arrancan cerca de los días */
+html body .view.classes .class-days:not(#_g):not(#_g):not(#_g) { margin-bottom: 18px !important; }

@@ -3,7 +3,6 @@ import fotoProfe from '../assets/clases-profe.webp'
 import fotoIni from '../assets/clases-iniciacion.webp'
 import fotoAva from '../assets/clases-avanzado.webp'
 import fotoMen from '../assets/clases-menores.webp'
-import fotoRed from '../assets/clases-red.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
@@ -154,7 +153,6 @@ export default function Classes() {
       </div>
       <MoreCue row={daysRef} cue={daysCue} />
       {/* ED-F3 · Franja de la red: corte entre el selector y la lista de clases */}
-      <div className="ed-red" aria-hidden><img src={fotoRed} alt="" width={900} height={305} decoding="async" loading="lazy" /></div>
 
       {/* MJ2-accesibilidad · Título (oculto a la vista) entre "Clases" y cada profe, y el cambio de día se anuncia */}
       <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : ` · ${level}`}: {list.length === 0 ? 'ninguna' : list.length}</h2>
