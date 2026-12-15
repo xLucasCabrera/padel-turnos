@@ -1,0 +1,100 @@
+/* ═════════ ORG-C · Pendientes + barra lateral (Grafito). Solo el Panel. ═════════ */
+html:root:root:root #root .view.admin.tz { --tz-1: #1d2023; --tz-2: #2b3035; --tz-3: #33393f; --tz-line: #3a4046; --tz-tx: #eceff1; --tz-mut: #b6bdc4; --tz-bad: #ff857d; }
+html:root:root:root #root .view.admin.tz .tz-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; }
+html:root:root:root #root .view.admin.tz .tz-side { position: sticky; top: calc(var(--topbar-h, 64px) + 12px); }
+html:root:root:root #root .view.admin.tz .tz-main { min-width: 0; }
+
+/* Barra lateral (y el mismo menú dentro de la hoja en el celular) */
+html:root:root:root .tz-nav { display: flex; flex-direction: column; gap: 2px; background: #2b3035; border: 1px solid #3a4046; border-radius: 12px; padding: 8px; }
+html:root:root:root .tz-nav-sep { margin: 10px 10px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8d959d !important; }
+html:root:root:root .tz-nav-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #eceff1; text-align: left; font: inherit; cursor: pointer; }
+html:root:root:root .tz-nav-i svg { color: var(--accent); flex: none; }
+html:root:root:root .tz-nav-i span { display: flex; flex-direction: column; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.2; }
+html:root:root:root .tz-nav-i small { font-weight: 400; font-size: 12px; color: #b6bdc4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root:root:root .tz-nav-i:hover { background: #33393f; }
+html:root:root:root .tz-nav-i:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+html:root:root:root .tz-nav-i[aria-current="page"] { background: #1d2023; box-shadow: inset 3px 0 0 var(--accent); }
+html:root:root:root .tz-nav-home span { flex: 1; }
+html:root:root:root .tz-count { font-style: normal; font-weight: 700; font-size: 12px; min-width: 22px; padding: 2px 7px; border-radius: 99px; background: #ff857d; color: #1d2023; text-align: center; }
+
+/* Inicio */
+html:root:root:root #root .view.admin.tz .tz-home-h { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+html:root:root:root #root .view.admin.tz .tz-home-h .view-title { margin: 0; color: #eceff1 !important; }
+html:root:root:root #root .view.admin.tz .tz-home-h p { margin: 2px 0 0; color: #b6bdc4 !important; }
+html:root:root:root #root .view.admin.tz .tz-home-h p::first-letter { text-transform: uppercase; }
+html:root:root:root #root .view.admin.tz .tz-tools-btn { display: none; }
+html:root:root:root #root .view.admin.tz .tz-search { display: flex; align-items: center; gap: 10px; background: #2b3035; border: 1px solid #3a4046; border-radius: 12px; padding: 0 12px; min-height: 50px; }
+html:root:root:root #root .view.admin.tz .tz-search:focus-within { border-color: var(--accent); }
+html:root:root:root #root .view.admin.tz .tz-search svg { color: #b6bdc4; flex: none; }
+html:root:root:root #root .view.admin.tz .tz-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #eceff1; font: inherit; font-size: 16px; padding: 12px 0; }
+html:root:root:root #root .view.admin.tz .tz-search input::placeholder { color: #8d959d; }
+html:root:root:root #root .view.admin.tz .tz-clear { background: transparent; border: 0; color: #b6bdc4; width: 36px; height: 36px; cursor: pointer; }
+html:root:root:root #root .view.admin.tz .tz-nums { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 1px; margin-top: 14px; background: #3a4046; border: 1px solid #3a4046; border-radius: 12px; overflow: hidden; }
+html:root:root:root #root .view.admin.tz .tz-num { background: #2b3035; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html:root:root:root #root .view.admin.tz .tz-num strong { font-size: 24px; line-height: 1.1; color: #eceff1; font-variant-numeric: tabular-nums; }
+html:root:root:root #root .view.admin.tz .tz-num strong em, html:root:root:root #root .view.admin.tz .tz-num strong span { font-style: normal; font-size: 15px; color: var(--accent); }
+html:root:root:root #root .view.admin.tz .tz-num strong span { color: #b6bdc4; }
+html:root:root:root #root .view.admin.tz .tz-num small { color: #b6bdc4; font-size: 13px; }
+html:root:root:root #root .view.admin.tz .tz-num.bad strong { color: #ff857d; }
+html:root:root:root #root .view.admin.tz .tz-num .bar { height: 4px; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+html:root:root:root #root .view.admin.tz .tz-num .bar span { display: block; height: 100%; transform-origin: left; transform: scaleX(var(--p)); }
+
+html:root:root:root #root .view.admin.tz .tz-list { margin-top: 22px; }
+html:root:root:root #root .view.admin.tz .tz-list-h { font-size: 18px; margin: 0 0 10px; color: #eceff1; }
+html:root:root:root #root .view.admin.tz .tz-list-h span { font-weight: 400; font-size: 14px; color: #b6bdc4; }
+html:root:root:root #root .view.admin.tz .tz-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+html:root:root:root #root .view.admin.tz .tz-found { margin-top: 8px; }
+html:root:root:root #root .view.admin.tz .tz-item { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; background: #2b3035; border: 1px solid #3a4046; border-radius: 12px; padding: 12px 14px; }
+html:root:root:root #root .view.admin.tz .tz-dot { width: 10px; height: 10px; border-radius: 50%; background: #5b636b; }
+html:root:root:root #root .view.admin.tz .tz-item.bad { border-left: 3px solid #ff857d; }
+html:root:root:root #root .view.admin.tz .tz-item.bad .tz-dot { background: #ff857d; }
+html:root:root:root #root .view.admin.tz .tz-item.due .tz-dot { background: transparent; border: 2px solid #ff857d; }
+html:root:root:root #root .view.admin.tz .tz-item.done { border-left: 3px solid var(--accent); }
+html:root:root:root #root .view.admin.tz .tz-item.done .tz-dot { background: var(--accent); }
+html:root:root:root #root .view.admin.tz .tz-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html:root:root:root #root .view.admin.tz .tz-txt strong { color: #eceff1; font-size: 16px; line-height: 1.3; }
+html:root:root:root #root .view.admin.tz .tz-txt small { color: #b6bdc4; font-size: 13px; line-height: 1.35; }
+html:root:root:root #root .view.admin.tz .tz-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+html:root:root:root #root .view.admin.tz .tz-acts .btn { min-height: 40px; white-space: nowrap; }
+html:root:root:root #root .view.admin.tz .tz-ok { margin: 0; color: var(--accent) !important; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+html:root:root:root #root .view.admin.tz .tz-done { display: flex; gap: 14px; align-items: center; background: #2b3035; border: 1px solid #3a4046; border-left: 3px solid var(--accent); border-radius: 12px; padding: 18px; }
+html:root:root:root #root .view.admin.tz .tz-done > svg { color: var(--accent); flex: none; }
+html:root:root:root #root .view.admin.tz .tz-done div { display: flex; flex-direction: column; gap: 2px; }
+html:root:root:root #root .view.admin.tz .tz-done strong { font-size: 18px; color: #eceff1; }
+html:root:root:root #root .view.admin.tz .tz-done small, html:root:root:root #root .view.admin.tz .tz-none { color: #b6bdc4; }
+html:root:root:root #root .view.admin.tz .tz-link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Pantalla de herramienta */
+html:root:root:root #root .view.admin.tz .tz-screen-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+html:root:root:root #root .view.admin.tz .tz-screen-h h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; color: #eceff1; flex: 1; }
+html:root:root:root #root .view.admin.tz .tz-screen-h h2 svg { color: var(--accent); }
+html:root:root:root #root .view.admin.tz .tz-screen-h h2:focus { outline: none; }
+html:root:root:root #root .view.admin.tz .tz-back { min-height: 40px; }
+html:root:root:root #root .view.admin.tz .tz-panel { margin: 0; border-radius: 12px; overflow: visible; }
+html:root:root:root #root .view.admin.tz .tz-panel > .acc-body { display: block !important; height: auto !important; padding: 16px; border-radius: 12px; }
+
+/* Celular: sin barra lateral, botón Herramientas arriba, cada herramienta a pantalla completa con Volver */
+@media (max-width: 899px) {
+  html:root:root:root #root .view.admin.tz .tz-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html:root:root:root #root .view.admin.tz .tz-side { display: none; }
+  html:root:root:root #root .view.admin.tz .tz-tools-btn { display: inline-flex; min-height: 44px; }
+  html:root:root:root #root .view.admin.tz .tz-nums { grid-template-columns: 1fr 1fr; }
+  html:root:root:root #root .view.admin.tz .tz-nums .tz-num:first-child { grid-column: 1 / -1; }
+  html:root:root:root #root .view.admin.tz .tz-num strong { font-size: 21px; }
+  html:root:root:root #root .view.admin.tz .tz-item { grid-template-columns: 10px minmax(0, 1fr); padding: 12px; }
+  html:root:root:root #root .view.admin.tz .tz-acts, html:root:root:root #root .view.admin.tz .tz-ok { grid-column: 2; justify-content: flex-start; }
+  html:root:root:root #root .view.admin.tz .tz-acts .btn { flex: 1 1 auto; justify-content: center; }
+  html:root:root:root #root .view.admin.tz .tz-panel > .acc-body { padding: 12px; }
+  html:root:root:root #root .view.admin.tz .tz-screen-h .week-nav { width: 100%; }
+  html:root:root:root .sheet .tz-nav { border: 0; padding: 0; background: transparent; }
+}
+html:root:root:root #root .view.admin.tz .tz-search input[type="search"] { border: 0 !important; background: transparent !important; box-shadow: none !important; padding-left: 0 !important; min-height: 0 !important; }
+html:root:root:root #root .view.admin.tz .tz-screen-h h2 { font-weight: 700; }
+@media (max-width: 899px) {
+  html:root:root:root #root .view.admin.tz .tz-acts { flex-wrap: nowrap; }
+  html:root:root:root #root .view.admin.tz .tz-acts .tz-ver { flex: 0 0 auto; padding-inline: 12px; }
+  html:root:root:root #root .view.admin.tz .tz-acts:has(.btn-primary) .tz-ver { font-size: 0; gap: 0; }
+  html:root:root:root #root .view.admin.tz .tz-acts:has(.btn-primary) .tz-ver svg { width: 20px; height: 20px; }
+}
+html:root:root:root #root .view.admin.tz .tz-search input[type="search"]::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+html:root:root:root #root .view.admin.tz .tz-search input[type="search"]:focus, html:root:root:root #root .view.admin.tz .tz-search input[type="search"]:focus-visible { outline: none !important; box-shadow: none !important; }

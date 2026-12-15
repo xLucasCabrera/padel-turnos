@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, cleanCode, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -110,26 +110,62 @@ export function WhoLine({ name, onChange }: { name: string | null; onChange: () 
  * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
  * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
  */
+/* MJ2-accesibilidad · Validación con mensajes claros: nombre y apellido (la inicial del apellido alcanza) y un WhatsApp
+   argentino escrito como venga (11 2345-6789, +54 9 11 2345 6789, 011 15 2345-6789…). Devuelven '' si está bien. */
+export function nameIssue(raw: string): string {
+  const w = raw.trim().split(/\s+/).filter(Boolean)
+  if (!w.length) return 'Escribí tu nombre y apellido.'
+  if (/[\d@#$%&*_=+<>{}[\]|\\/]/.test(raw)) return 'El nombre va solo con letras, como Lucía Pérez.'
+  if (w[0].replace(/[^\p{L}]/gu, '').length < 2) return 'Escribí tu nombre completo, no solo la inicial: ej. Lucía Pérez.'
+  if (w.length < 2) return 'Sumá tu apellido (alcanza con la inicial, ej. Lucía P.): así el club te ubica.'
+  return ''
+}
+export function phoneIssue(raw: string): string {
+  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área, ej. 11 2345-6789.'
+  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números, ej. 11 2345-6789.'
+  const ok = normPhone(raw)
+  // Los códigos de área argentinos empiezan con 11, 2 o 3: "15 2345 6789" es un celular sin código de área
+  if (ok && /^(11|2|3)/.test(ok)) return ''
+  let d = raw.replace(/\D/g, '')
+  if (d.startsWith('54')) d = d.slice(2)
+  if (d.startsWith('0')) d = d.slice(1)
+  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10) ) return 'Falta el código de área: ej. 11 2345-6789 (con o sin 15, con o sin +54 9).'
+  if (d.length === 10) return 'Revisá el código de área: en Argentina empieza con 11, 2 o 3 (ej. 11 2345-6789 o 351 234-5678).'
+  return d.length < 10
+    ? `Faltan números: el WhatsApp con código de área tiene 10 (escribiste ${d.length}). Ej. 11 2345-6789.`
+    : 'Sobran números: escribilo como 11 2345-6789 o +54 9 11 2345-6789.'
+}
+
+/**
+ * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado).
+ * PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
+ * MJ2-accesibilidad · Cada campo con su propio aviso (qué pasó y cómo seguir), atado al campo con aria-describedby.
+ */
 export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nameRef, phoneRef }: {
   name: string; phone: string; setName: (v: string) => void; setPhone: (v: string) => void; tried: boolean
   sub?: string; hint?: string; nameRef?: RefObject<HTMLInputElement>; phoneRef?: RefObject<HTMLInputElement>
 }) {
-  const badName = tried && !name.trim(), badPhone = tried && !normPhone(phone)
+  const nErr = tried ? nameIssue(name) : '', pErr = tried ? phoneIssue(phone) : ''
   return (
     <fieldset className="player-row me-row me-fields p10-pair">
       <legend>Tus datos {sub && <span className="muted">· {sub}</span>}</legend>
-      <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía P." maxLength={30} enterKeyHint="next"
-        aria-label="Tu nombre" aria-invalid={badName || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="name" />
+      <HouseInput label="Nombre y apellido" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía Pérez" maxLength={30} enterKeyHint="next"
+        aria-label="Tu nombre y apellido" aria-invalid={!!nErr || undefined} aria-describedby={nErr ? 'err-me-name' : undefined} autoComplete="name" />
       <HouseInput label="WhatsApp" inputRef={phoneRef} value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))}
-        placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
-        aria-label="Tu WhatsApp" aria-invalid={badPhone || undefined} aria-describedby={badName || badPhone ? 'err-me' : undefined} autoComplete="tel" />
-      {(badName || badPhone) && <em className="field-err" id="err-me" role="alert">Completá tu nombre y tu WhatsApp con código de área (10 números).</em>}
+        placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+        aria-label="Tu WhatsApp, con código de área" aria-invalid={!!pErr || undefined} aria-describedby={pErr ? 'err-me-phone' : undefined} autoComplete="tel" />
+      <div role="alert" className="mj2-errs">
+        {nErr && <em className="field-err" id="err-me-name">{nErr}</em>}
+        {pErr && <em className="field-err" id="err-me-phone">{pErr}</em>}
+      </div>
       <em className="hint">{hint ?? 'Quedan guardados en este celular para la próxima vez.'}</em>
     </fieldset>
   )
 }
 
-/** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes. */
+/** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes.
+    MJ1-pagar · Acepta el código como venga (minúsculas, espacios, sin guion), el link o el mensaje de WhatsApp pegado entero;
+    avisa las letras que los códigos no usan y, si falta algo, cuánto. Tus grupos guardados van primero. */
 export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const { bookings } = useStore()
   const [input, setInput] = useState('')
@@ -137,42 +173,24 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
   const code = cleanCode(input)
-  const notFound = tried && code.length === 6 && !findByCode(bookings, code)
+  const extra = codeExtra(input) // QA2-jugador-5 · sobran letras: se avisa, no se corta en silencio
+  const bad = badCodeChars(extra ? input.toUpperCase().replace(/[^A-Z0-9]/g, '') : code)
+  const short = tried && code.length < 6
+  const notFound = tried && code.length === 6 && !bad.length && !findByCode(bookings, code)
+  const err = bad.length > 0 || extra > 0 || short || notFound
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    const b = findByCode(bookings, code)
+    const b = !extra && code.length === 6 && findByCode(bookings, code)
     if (b) onFound(b)
     else inputRef.current?.focus()
   }
 
   return (
     <>
-      <form className="code-form card" onSubmit={submit} data-anim noValidate>
-        <label className="field">
-          <span>Código del grupo</span>
-          <input
-            ref={inputRef}
-            className="code-input"
-            value={input}
-            onChange={(e) => { setTried(false); const c = cleanCode(e.target.value); setInput(c.length > 3 ? fmtCode(c) : c) }}
-            placeholder="ABC-123"
-            autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
-            enterKeyHint="go" maxLength={7}
-            aria-invalid={notFound || undefined} aria-describedby={notFound ? 'err-code' : 'hint-code'}
-          />
-          {notFound
-            ? <em className="field-err" id="err-code" role="alert">No encontramos ese código en este celular. Abrí el link que te pasó tu grupo, o probá con <span className="nowrap">K7P-2QM</span>.</em>
-            : <em className="hint" id="hint-code">Te lo pasa quien reservó el turno. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
-        </label>
-        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={code.length < 6}>
-          Entrar al grupo <ArrowRight size={20} />
-        </button>
-      </form>
-
       {mine.length > 0 && (
-        <section className="mine" data-anim>
+        <section className="mine mj1-mine" data-anim>
           <h2 className="label">Tus grupos en este celular</h2>
           <ul>
             {mine.map((b) => (
@@ -186,6 +204,41 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
           </ul>
         </section>
       )}
+      <form className="code-form card" onSubmit={submit} data-anim noValidate>
+        <label className="field">
+          <span>{mine.length ? 'Otro grupo: código' : 'Código del grupo'}</span>
+          <input
+            ref={inputRef}
+            className="code-input"
+            value={input}
+            onChange={(e) => {
+              setTried(false)
+              const pasted = e.target.value.length > 8 // pegó el link o el mensaje entero
+              const over = codeExtra(e.target.value)
+              const c = codeFromText(e.target.value)
+              setInput(over ? e.target.value.toUpperCase().replace(/[^A-Z0-9-\s]/g, '').slice(0, 20) : c.length > 3 ? fmtCode(c) : c)
+              const b = !over && pasted && c.length === 6 && findByCode(bookingsNow(), c)
+              if (b) onFound(b)
+            }}
+            placeholder="ABC-123"
+            autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
+            enterKeyHint="go"
+            aria-invalid={err || undefined} aria-describedby={err ? 'err-code' : 'hint-code'}
+          />
+          {extra > 0
+            ? <em className="field-err" id="err-code" role="alert">{extra === 1 ? 'Sobra 1' : `Sobran ${extra}`}: el código tiene 6 letras y números, como <span className="nowrap">K7P-2QM</span>. Revisá que no se haya pegado algo de más.</em>
+            : bad.length > 0
+            ? <em className="field-err" id="err-code" role="alert">Los códigos no usan {bad.map((x) => `«${x}»`).join(' ni ')} (no llevan O, 0, I, 1 ni L). Revisá esa letra en el mensaje que te pasaron.</em>
+            : short
+            ? <em className="field-err" id="err-code" role="alert">{code.length ? `${6 - code.length === 1 ? "Falta 1" : `Faltan ${6 - code.length}`}: el código tiene 6 letras y números` : 'Escribí el código: 6 letras y números'}, como <span className="nowrap">K7P-2QM</span>.</em>
+            : notFound
+            ? <em className="field-err" id="err-code" role="alert">Ese grupo todavía no está en este celular. Abrí el link que te mandaron por WhatsApp (trae el grupo adentro) o pegalo acá. Para probar: <span className="nowrap">K7P-2QM</span>.</em>
+            : <em className="hint" id="hint-code">Te lo pasa quien reservó. Podés escribirlo o pegar el link de WhatsApp. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
+        </label>
+        <button className="btn btn-primary btn-lg btn-block" type="submit">
+          Entrar al grupo <ArrowRight size={20} />
+        </button>
+      </form>
     </>
   )
 }
@@ -209,8 +262,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    if (!name.trim()) return nameRef.current?.focus()
-    if (!normPhone(phone)) return phoneRef.current?.focus()
+    if (nameIssue(name)) return nameRef.current?.focus()
+    if (phoneIssue(phone)) return phoneRef.current?.focus()
     saveMe({ name, phone })
     // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
     leaveStep(e.currentTarget as Element, () => {
@@ -244,7 +297,8 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
           names={[0, 1, 2, 3].map((i) => i === idx ? initials(name) : initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
           <h3 className="mo-title">Listo, {first}</h3>
           <div className="mo-rest">
-            <p className="muted">El lugar queda a tu nombre y se confirma cuando pagás. Podés pagar ahora o más tarde, entrando con el código del grupo.</p>
+            {/* QA2-jugador-4 · Sin servidor el lugar tomado no le llega a nadie más: se dice tal cual y se manda a avisar por WhatsApp */}
+            <p className="muted">Por ahora el lugar figura a tu nombre solo en este celular: avisale al grupo por WhatsApp. Podés pagar ahora o más tarde con el código del grupo.</p>
             <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
             <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
             <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>

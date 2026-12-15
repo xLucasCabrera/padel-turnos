@@ -71,6 +71,14 @@ import './styles/p25-celular.css'
 import './styles/p25-hojas.css'
 import './styles/p26-celular.css'
 import './styles/p26-compu.css'
+import './styles/ed-base.css'
+import './styles/ed-portada.css'
+import './styles/ed-reservar.css'
+import './styles/ed-pagar.css'
+import './styles/ed-clases.css'
+import './styles/ed-panel.css'
+import './styles/ed-panel-movil.css'
+import './styles/ed-reportes.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 
@@ -124,3 +132,9 @@ function installable() {
 }
 const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
 if (idle) idle(installable, { timeout: 1500 }); else setTimeout(installable, 300)
+import './styles/dir-grafito.css'
+import './styles/org-tareas.css'
+import './styles/pub-grafito.css'
+import './styles/botones-luz.css'
+import './styles/tr-corte.css'
+import './styles/lg-brillo.css'

@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import fotoAmigos from '../assets/pagar-amigos.webp'
+import texVidrio from '../assets/pagar-vidrio.webp'
+import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
-import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, type TurnStatus, type FixedBooking } from '../store'
+import { COURTS, actions, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
 import { CodeEntry, TakeSpot, WhoAmI, WhoLine, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
 
@@ -26,6 +29,14 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const { bookings, payments, settings } = store
   const [openDate, setOpenDate] = useState<string | null>(null)
   const [askFree, setAskFree] = useState<string | null>(null)
+  // QA2-jugador-1 · "Sí, no voy": se cancela al tocar afuera (o Tab a otro lado / Escape); un doble toque pegado al "No voy" no cuenta
+  const askAt = useRef(0)
+  useEffect(() => {
+    if (!askFree) return
+    const out = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('[data-confirm]')) setAskFree(null) }
+    document.addEventListener('pointerdown', out, true)
+    return () => document.removeEventListener('pointerdown', out, true)
+  }, [askFree])
   const [target, setTarget] = useState<Target | null>(null)
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -131,6 +142,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   if (!b) return (
     <div ref={ref} className="view v-pay">
       <header className="view-head" data-anim>
+        <div className="ed-head-foto" aria-hidden><img src={fotoPalas} alt="" width={600} height={750} decoding="async" /></div>
         <h1 className="view-title">Pagá tu turno</h1>
         <p className="muted">Entrá con el código de tu grupo: ves qué falta pagar de cada turno, pagás tu parte o el turno entero.</p>
       </header>
@@ -179,12 +191,14 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const askWho = !knowsMe(me) && !iOwn && !notIn
   // Lo vencido con partes sin pagar (queda a nombre del titular) y los próximos turnos
   const late = lateTurns(store, b, now)
-  const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now).slice(0, 4)
+  // Un turno que ya pasó su hora límite pero todavía no se jugó está en lo vencido: no se repite en los próximos
+  const next = turnDates(b, startOfWeek(now), 5).filter((d) => slotDate(d, timeOn(b, d)) > now && !late.includes(d)).slice(0, 4)
   const lateShown = pinned && !late.includes(pinned) && !next.includes(pinned) ? [...late, pinned].sort() : late
   const turns = [...lateShown, ...next]
   // PR10-03 · Con qué nombre te ve el grupo (el de la primera fecha en que jugás)
   const myDate = turns.find((d) => seat(d) >= 0)
   const mySeat = myDate ? seat(myDate) : -1
+  const member = !!myDate // MJ1-pagar: jugás en alguna fecha (aunque en esta dijiste "no voy")
   const myName = myDate ? (playerAt(store, b, myDate, mySeat)?.name ?? b.players[mySeat].name ?? null) : null
   const startPay = (t: Target) => {
     setOpenDate(t.date)
@@ -206,7 +220,8 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
   return (
     <div ref={ref} className="view v-pay">
-      <header className="view-head group-head" data-anim>
+      <header className="view-head group-head ed-has-tex" data-anim>
+        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texVidrio})` }} />
         <button className="head-link" onClick={() => setBookingRef(null)}><ChevronLeft size={16} /> Cambiar de grupo</button>
         <h1 className="view-title">{b.group}</h1>
         <p className="muted">{court.name} · {scheduleText(b)}&nbsp;hs · titular: {owner.name.replace(/ (?=\S+$)/, '\u00a0')}</p>{/* PR7-05 la inicial no queda sola */}
@@ -214,7 +229,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <span className="code-strip-label">Código</span>
           <strong className="code">{fmtCode(b.code)}</strong>
           <button className="icon-btn on-dark" onClick={copy} aria-label="Copiar código">{copied ? <Check size={18} /> : <Copy size={18} />}</button>
-          <a className="icon-btn on-dark" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Compartir código por WhatsApp"><Share2 size={18} /></a>
+          <a className="icon-btn on-dark" href={shareLink(b, shareOn(settings, next[0] ?? iso(now)))} target="_blank" rel="noreferrer" aria-label="Compartir código por WhatsApp"><Share2 size={18} /></a>
           <span className="sr-only" aria-live="polite">{copied ? 'Código copiado' : ''}</span>
         </div>
       </header>
@@ -244,10 +259,11 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         // PR9-03 · Tu fila lleva el botón principal; las de los demás, el secundario. Sin saber quién sos, el único principal
         // es pagar el turno entero (antes había hasta cinco botones verdes en una tarjeta)
         const mi = seat(d)
-        const myDue = mi >= 0 && miss.includes(mi)
-        const inside = mi >= 0 || iOwn
+        const inside = mi >= 0 || iOwn || member
         // De afuera con un lugar libre: lo tuyo es tomar el lugar (verde); pagar el turno entero queda secundario
-        const wholeMain = !myDue && !(st === 'open' && !inside && free > 0 && !askWho)
+        // Pedido de Lucas: "Pagar el turno entero" va en verde siempre, salvo para alguien de afuera con un lugar libre
+        // (ahí lo suyo es tomar el lugar)
+        const wholeMain = !(st === 'open' && !inside && free > 0 && !askWho)
         return (
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
@@ -274,10 +290,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                         <span className="avatar free" aria-hidden>+</span>
                         <div className="pname">
                           <strong>Lugar libre</strong>
-                          <small>{freed ? `${b.players[i].name} no va. ` : ''}{inside && st === 'open' ? 'Para quien invites con el código.' : 'Se suma con el código del grupo.'}</small>
+                          <small>{freed ? `${b.players[i].name} no va. ` : ''}{inside && st === 'open' ? 'Para quien invites por WhatsApp.' : 'Se suma con el código del grupo.'}</small>
                         </div>
                         {st === 'open' && !inside && <div className="row-actions">
-                          <a className="icon-btn" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Pasar el código por WhatsApp"><Share2 size={18} /></a>
+                          <a className="icon-btn" href={shareLink(b, shareOn(settings, next[0] ?? iso(now)))} target="_blank" rel="noreferrer" aria-label="Pasar el código por WhatsApp"><Share2 size={18} /></a>
                           <button className={`btn btn-sm ${askWho ? 'btn-ghost-dark' : 'btn-primary'}`} onClick={() => setTake({ b, date: d, idx: i })}>Tomar lugar</button>
                         </div>}
                       </li>
@@ -294,9 +310,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                         </div>
                         {pay ? <span className="paid-chip"><Check size={16} /> Pagó</span> : canPay && (
                           <div className="row-actions">
-                            {st === 'open' && i > 0 && who && (askFree === key
-                              ? <button className="btn btn-sm btn-due" data-confirm autoFocus onBlur={() => setAskFree(null)} onClick={() => { actions.free(b.id, d, i); setAskFree(null) }}>¿No va? Sí</button>
-                              : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAskFree(key)} aria-label={`${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> No va</button>)}
+                            {st === 'open' && i > 0 && who && (iOwn || i === mi) && (askFree === key
+                              ? <button className="btn btn-sm qa2-confirm" data-confirm autoFocus onBlur={(e) => { if (e.relatedTarget) setAskFree(null) }} onKeyDown={(e) => { if (e.key === 'Escape') setAskFree(null) }} onClick={(e) => { if (e.detail > 0 && Date.now() - askAt.current < 300) return; actions.free(b.id, d, i); setAskFree(null) }}>{i === mi ? 'Sí, no voy' : `Sí, no va`}</button>
+                              : <button className="btn btn-sm btn-ghost-dark" onClick={() => { askAt.current = Date.now(); setAskFree(key) }} aria-label={i === mi ? `No voy el ${fmtDay(d)}` : `${name} no va el ${fmtDay(d)}`}><UserMinus size={16} /> {i === mi ? 'No voy' : 'No va'}</button>)}
                             {i === mi
                               ? <button className="btn btn-primary btn-sm" onClick={() => startPay({ b, date: d, idxs: [i], name, mine: true })}>Pagar mi parte</button>
                               : <button className="btn btn-ghost-dark btn-sm p9-other" onClick={() => startPay({ b, date: d, idxs: [i], name })} aria-label={`Pagar la parte de ${name}`}>Pagar parte</button>}
@@ -306,18 +322,24 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     )
                   })}
                 </ul>
-                {iOwn && st === 'open' && free > 0 && (
+                {/* Decisión de Lucas: un lugar ya pagado no lo maneja el club; si ese jugador no puede ir, manda a otro y lo arreglan entre ellos */}
+                {b.players.some((_, i) => payments[payKey(b.id, d, i)]) && (
+                  <p className="hint mj-paid-swap">{b.players.every((_, i) => payments[payKey(b.id, d, i)]) ? 'Turno pago.' : 'Los lugares pagos ya son de quien pagó.'} Si alguien no puede ir, puede mandar a otra persona en su lugar: lo arreglan entre ustedes, sin pasar por el club.</p>
+                )}
+                {inside && st === 'open' && free > 0 && (
                   <div className="turn-invite">
-                    <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Pasales el código <b className="nowrap">{fmtCode(b.code)}</b>: entran, toman su lugar y pagan su parte desde su celular.</small></p>
-                    <a className="btn btn-ghost-dark btn-lg btn-block" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={18} /> Invitar al equipo</a>
+                    <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Mandá el link por WhatsApp: entran, toman el lugar y pagan su parte. Si nadie lo toma, esa parte la paga {owner.name}, titular.</small></p>
+                    <a className="btn btn-ghost-dark btn-lg btn-block" href={shareLink(b, each)} target="_blank" rel="noreferrer"><Share2 size={18} /> Buscar reemplazo por WhatsApp</a>
                   </div>
                 )}
-                {canPay && miss.length > 1 && (
+                {canPay && (
                   <div className="turn-foot">
-                    <button className={`btn btn-lg btn-block ${wholeMain ? 'btn-mp' : 'btn-ghost-dark p9-whole'}`} onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name, mine: mi === 0 })}>
+                    {miss.length > 1 && <button className={`btn btn-lg btn-block ${wholeMain ? 'btn-mp' : 'btn-ghost-dark p9-whole'}`} onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name, mine: mi === 0 })}>
                       {miss.length === 4 ? 'Pagar el turno entero' : 'Pagar todo lo que falta'} · {money(miss.length * each)}
-                    </button>
-                    <p className="hint">{st === 'open' ? `Lo que falte ${limitText(limit, now)} queda a nombre de ${owner.name}, titular del turno.` : `Esta fecha ya venció: lo que falta está a nombre de ${owner.name}.`}</p>
+                    </button>}
+                    <p className="hint mj1-rule">{st !== 'open' ? `Esta fecha ya venció: lo que falta está a nombre de ${owner.name}, titular.`
+                      : miss.length === 4 && rulesFor(settings, b, d).policy === 'release' ? `Si ${limitText(limit, now)} nadie pagó nada, el club libera la cancha esa fecha. Si paga al menos uno, se juega y lo que falte lo debe ${owner.name}, titular.`
+                      : `Lo que no esté pago ${limitText(limit, now)} queda a nombre de ${owner.name}, titular del turno.`}</p>
                   </div>
                 )}
               </>
@@ -368,6 +390,9 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
     })), 1300)
   }
   const left = 4 - paidCount(store.payments, b, date)
+  const limit = turnLimit(b, date, store.settings)
+  const late = limit <= new Date()
+  const owner = titular(b).name
 
   return (
     <Sheet open onClose={close} title={stage === 'done' ? 'Pago' : whole ? 'Pagar el turno' : idxs.length > 1 ? 'Pagar lo que falta' : mine ? 'Pagar mi parte' : `Pagar la parte de ${first}`}>
@@ -386,10 +411,13 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
       ) : (
         <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)}\u00a0hs`}
           names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
+          {left === 0 && <div className="ed-amigos" aria-hidden><img src={fotoAmigos} alt="" width={640} height={464} decoding="async" /></div>}
           <h3 className="mo-title p6-mo">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
           <div className="mo-rest">
-            <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.' : left === 1 ? 'Falta 1 parte para confirmar el turno.' : `Faltan ${left} partes para confirmar el turno.`}</p>
-            <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver</button>
+            <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.'
+              : `${left === 1 ? 'Falta 1 parte' : `Faltan ${left} partes`} (${money(left * each)}) para confirmar el turno. ${late ? `Esta fecha ya venció: lo que falta lo debe ${owner}, titular.` : `Se pagan hasta ${limitText(limit, new Date())}; si no, lo que falte lo debe ${owner}, titular.`}`}</p>
+            {left > 0 && !late && <a className="btn btn-ghost-dark btn-lg btn-block mj1-tell" href={wa(`Ya pagué ${mine ? 'mi parte' : whole ? 'el turno' : idxs.length > 1 ? `${idxs.length} partes` : `la parte de ${first}`} del ${fmtDay(date)} a las ${timeOn(b, date)} hs. ${left === 1 ? 'Falta 1 parte' : `Faltan ${left} partes`} de ${money(each)}, se paga hasta ${limitText(limit, new Date())}. Pagá la tuya acá: ${joinUrl(b)}`)} target="_blank" rel="noreferrer"><Share2 size={18} /> Avisar al grupo</a>}
+            <button className={`btn btn-lg btn-block ${left > 0 && !late ? 'btn-link' : 'btn-primary'}`} onClick={close}>{left === 0 ? 'Listo' : 'Volver al grupo'}</button>
           </div>
         </ScoreMoment>
       )}
@@ -463,5 +491,10 @@ const appUrl = () => location.href.split('#')[0]
 /** El link lleva el grupo adentro: así abre también en un celular que nunca lo vio. */
 export const joinUrl = (b: FixedBooking) => `${appUrl()}#pay-${b.code}~${packGroup(b)}`
 /** WhatsApp sin destinatario: el grupo elige a quién mandarle el código. */
-export const shareLink = (b: FixedBooking) =>
-  `https://wa.me/?text=${encodeURIComponent(`¡Sumate a jugar con ${b.group} en Nexo 46! Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${joinUrl(b)}`)}`
+/** MJ1-pagar · Mensaje claro para el grupo: cuándo y dónde se juega, cuánto paga cada uno, el link y el código por si no abre. */
+export const shareLink = (b: FixedBooking, each?: number) => wa(
+  `Jugamos al pádel en Nexo 46 con ${b.group}: ${scheduleText(b)} hs, ${COURTS.find((c) => c.id === b.courtId)?.name ?? ''}.\n` +
+  `${each ? `Cada uno paga su parte (${money(each)})` : 'Cada uno paga su parte'} desde el celular, sin registrarse.\n` +
+  `Entrá acá, elegí tu nombre y pagá: ${joinUrl(b)}\n` +
+  `Si el link no abre, en Pagar poné el código ${fmtCode(b.code)}.`)
+const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`

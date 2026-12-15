@@ -1,0 +1,27 @@
+/* TR-C · "Corte de cámara nítido" entre pantallas (elegido por Lucas, reemplaza la cortina diagonal PR2-02).
+   Con View Transitions: la pantalla vieja se acerca y se apaga, un destello blanco con borde lima la "quema",
+   una franja lima y blanca cruza en diagonal y la nueva entra con un golpe de zoom (de 1,12 a 1) que frena suave.
+   Todo con transform y opacity (sin filtros ni mezclas): liviano en celulares de gama media. Total ≈ 0,4 s.
+   La barra de arriba va dentro de la pantalla (sin capa propia): cambia tapada por el destello.
+   La capa .tr-cortina es el destello y su <i> la franja; cada una es una capa propia de la transición. */
+html.vt-run .topbar { view-transition-name: none !important; }
+
+html.vt-run .tr-cortina:not(#_c) { z-index: 1000; background: none; }
+html.vt-cut .tr-cortina:not(#_c) { background: radial-gradient(120% 70% at 62% 38%, #fff 0 35%, rgba(139, 214, 31, .75) 100%); }
+html.vt-run .tr-cortina i:not(#_c) { view-transition-name: tr-banda; left: 0; width: 55%; top: -15%; bottom: -15%; transform: none;
+  background: linear-gradient(90deg, transparent, rgba(139, 214, 31, .85) 38%, #fff 47% 53%, rgba(139, 214, 31, .85) 62%, transparent); }
+html.vt-run::view-transition-old(tr-banda) { display: none; }
+html.vt-run::view-transition-group(tr-banda) { animation: none; }
+
+html.vt-run::view-transition-old(root) { animation: trc-sale .18s cubic-bezier(.5, 0, 1, 1) both; }
+html.vt-run::view-transition-new(root) { animation: trc-entra .3s cubic-bezier(.15, .85, .25, 1) .1s both; }
+html.vt-run::view-transition-new(tr-cortina) { animation: trc-destello .36s linear both; }
+html.vt-run::view-transition-new(tr-banda) { animation: trc-banda .26s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes trc-sale { to { transform: scale(1.07); opacity: 0; } }
+@keyframes trc-entra { from { transform: scale(1.12); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes trc-destello { 0% { opacity: 0; } 38% { opacity: .82; } 100% { opacity: 0; } }
+@keyframes trc-banda { from { transform: translateX(-210%) skewX(-16deg); } to { transform: translateX(310%) skewX(-16deg); } }
+
+/* La pantalla nueva entra con el golpe de zoom: sin la entrada aparte de la cabecera (se pisaban) */
+html.vt-in main .view-head, html.vt-in main .admin-bar, html.vt-in main .view-head > *, html.vt-in main .admin-bar > *,
+html.vt-in main [data-anim] { animation: none !important; }

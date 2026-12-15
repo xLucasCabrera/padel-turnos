@@ -108,8 +108,6 @@
   :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { border-color: rgba(255, 255, 255, .16) !important; }
   :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { color: #fff; }
   :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) :is(small, .kpi-of) { color: var(--on-night-2); }
-  :root:root .app .admin .kpis .kpi .kpi-ico { border-color: var(--accent); color: var(--accent); }
-  :root:root .app .admin .kpis .kpi .kpi-ico svg { color: var(--accent); }
   :root:root .app .admin .kpis .kpi .kpi-line { background: rgba(255, 255, 255, .14); }
   :root:root .app .admin .kpis .kpi .kpi-line span { background: var(--accent); }
   :root:root .app .admin .kpis .kpi-main .bar { background: rgba(255, 255, 255, .14); }

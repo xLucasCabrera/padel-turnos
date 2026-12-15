@@ -1,0 +1,142 @@
+/* Panel · Reportes (AdminReport.tsx): selector de período, vista previa y hoja de impresión */
+
+/* RP-1 Barra: Semana/Mes y flechas */
+.rep { display: grid; gap: 14px; min-width: 0; }
+.rep-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.rep-seg { display: inline-flex; border: 1px solid #2a2d29; border-radius: 2px; }
+.rep-seg button { min-height: 44px; min-width: 88px; padding: 0 16px; background: transparent; color: #b4b7af; border: 0; font: 600 15px/1 Barlow, sans-serif; cursor: pointer; border-radius: 0; }
+.rep-seg button.on { background: #8bd61f; color: #000; }
+.rep-nav { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 260px; justify-content: flex-end; }
+.rep-nav button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: #1c1f1b; color: #fff; border: 1px solid #2a2d29; border-radius: 2px; cursor: pointer; }
+.rep-nav span { flex: 1; text-align: center; color: #fff; font: 600 15px/1.25 Barlow, sans-serif; min-width: 0; }
+.rep-nav small { color: #b4b7af; font-weight: 400; }
+
+/* RP-2 Botones de imprimir y Excel */
+.rep-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.rep-btn { min-height: 44px; flex: 1 1 200px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  background: #1c1f1b; color: #fff; border: 1px solid #2a2d29; border-radius: 2px; font: 600 15px/1 Barlow, sans-serif; cursor: pointer; }
+.rep-btn.rep-main { background: #8bd61f; color: #000; border-color: #8bd61f; }
+.rep-btn:focus-visible, .rep-seg button:focus-visible, .rep-nav button:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+.rep-note { margin: 0; padding: 10px 12px; border-left: 3px solid #8bd61f; background: #141614; color: #fff; font-size: 14px; }
+
+/* RP-3 Vista previa en pantalla (misma hoja que se imprime, en oscuro) */
+.rep-preview { border: 1px solid #2a2d29; background: #141614; padding: 16px; min-width: 0; overflow: hidden; }
+.rep-sheet { color: #fff; font-family: Barlow, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.rep-sheet > *, .rep-head > div { min-width: 0; }
+.rep-head { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #8bd61f; padding-bottom: 10px; }
+.rep-logo { width: 96px; height: auto; filter: invert(1) hue-rotate(180deg); }
+.rep-head h3 { margin: 0; font: 400 24px/1.1 Anton, sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.rep-head p { margin: 4px 0 0; color: #b4b7af; font-size: 14px; }
+.rep-head p b { color: #fff; }
+.rep-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; }
+.rep-kpis > div { border: 1px solid #2a2d29; border-top: 3px solid #8bd61f; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.rep-kpis small { color: #b4b7af; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.rep-kpis strong { font: 400 26px/1.1 Anton, sans-serif; }
+.rep-kpis span { color: #b4b7af; font-size: 13px; }
+.rep-kpis .rep-bad { border-top-color: #ff5a4f; }
+.rep-kpis .rep-bad strong { color: #ff5a4f; }
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.rep-sheet h4 { margin: 0 0 6px; font: 400 16px/1.2 Anton, sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #8bd61f; }
+.rep-grid h4 + table + h4, .rep-grid table + h4 { margin-top: 12px; }
+.rep-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rep-t td, .rep-t th { padding: 6px 6px; border-bottom: 1px solid #2a2d29; text-align: left; vertical-align: top; }
+.rep-t td:last-child, .rep-t th:last-child { text-align: right; white-space: nowrap; }
+.rep-t th { color: #b4b7af; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.rep-t tfoot td { font-weight: 700; border-top: 2px solid #8bd61f; border-bottom: 0; }
+.rep-t small { color: #b4b7af; }
+.rep-wide td:not(:first-child), .rep-wide th:not(:first-child) { text-align: right; white-space: nowrap; }
+.rep-debts td:nth-child(2), .rep-debts th:nth-child(2) { text-align: left; white-space: normal; }
+.rep-empty { margin: 0; color: #b4b7af; font-size: 14px; }
+.rep-foot { color: #b4b7af; font-size: 12px; border-top: 1px solid #2a2d29; padding-top: 8px; }
+@media (max-width: 899px) {
+  .rep-preview { padding: 10px; }
+  .rep-nav { flex-basis: 100%; }
+  .rep-t { font-size: 13px; }
+  .rep-t td, .rep-t th { padding: 6px 4px; }
+  .rep-wide th { font-size: 11px; letter-spacing: 0; }
+  .rep-wide td, .rep-wide th { padding: 6px 3px; }
+  .rep-wide { font-size: 12px; }
+  .rep-head { flex-wrap: wrap; }
+  .rep-head h3 { font-size: 20px; }
+  .rep-logo { width: 72px; }
+}
+
+/* RP-4 Copia para imprimir: invisible en pantalla, salvo en la pestaña aparte */
+.rep-print { display: none; }
+html.rep-tab, html.rep-tab body { background: #fff; }
+html.rep-tab .rep-print { display: block; max-width: 800px; margin: 0 auto; padding: 24px; }
+
+/* RP-5 Impresión: solo el reporte, A4 vertical, blanco y negro con acento verde */
+@media print {
+  @page { size: A4 portrait; margin: 14mm 12mm; }
+  html.rep-on, html.rep-on body { background: #fff !important; color: #000 !important; }
+  html.rep-on body > *:not(.rep-print) { display: none !important; }
+  html.rep-on .rep-print { display: block !important; padding: 0; max-width: none; margin: 0; background: #fff !important; color: #000 !important; }
+  html.rep-on body { background-image: none !important; }
+  html.rep-on body::before, html.rep-on body::after { display: none !important; }
+  html.rep-on .rep-print * { color: #000 !important; background: transparent !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rep-print .rep-sheet { gap: 12px; font-size: 11pt; }
+  html.rep-on .rep-print .rep-logo { filter: none !important; width: 110px; }
+  .rep-print .rep-head { border-bottom: 2px solid #4f8a10; }
+  .rep-print .rep-head h3 { font-size: 20pt; }
+  .rep-print .rep-head p { color: #333 !important; }
+  .rep-print .rep-sheet h4 { color: #2f5d06 !important; font-size: 12pt; }
+  .rep-print .rep-kpis { grid-template-columns: repeat(3, 1fr); }
+  .rep-print .rep-kpis > div { border: 1px solid #999; border-top: 3px solid #4f8a10; break-inside: avoid; }
+  .rep-print .rep-kpis .rep-bad { border-top-color: #000; }
+  .rep-print .rep-kpis strong { font-size: 18pt; }
+  .rep-print .rep-kpis small, .rep-print .rep-kpis span, .rep-print .rep-t small, .rep-print .rep-t th, .rep-print .rep-foot, .rep-print .rep-empty { color: #444 !important; }
+  .rep-print .rep-grid { grid-template-columns: 1fr 1fr; }
+  .rep-print .rep-grid > section, .rep-print .rep-t tr { break-inside: avoid; }
+  .rep-print .rep-t { font-size: 10pt; }
+  .rep-print .rep-t td, .rep-print .rep-t th { border-bottom: 1px solid #bbb; padding: 4px 6px; }
+  .rep-print .rep-t thead { display: table-header-group; }
+  .rep-print .rep-t tfoot td { border-top: 2px solid #4f8a10; }
+  .rep-print .rep-block h4 { break-after: avoid; }
+  .rep-print .rep-foot { border-top: 1px solid #bbb; }
+}
+
+/* RP-6 Pasada de revisión: totales destacados, notas de criterio, aviso en la pestaña aparte */
+.rep-t tr.rep-total td { font-weight: 700; color: #fff; border-top: 2px solid #8bd61f; border-bottom: 0; }
+.rep-debts tr.rep-total td:nth-child(2) { color: #b4b7af; font-weight: 400; }
+.rep-kpis > div:first-child strong { color: #8bd61f; }
+.rep-notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: #b4b7af; font-size: 13px; line-height: 1.35; }
+.rep-notes h4 { color: #b4b7af !important; }
+.rep-preview { max-height: none; }
+.rep-actions .rep-btn { font-size: 16px; min-height: 48px; }
+.rep-tabnote { max-width: 800px; margin: 12px auto 0; padding: 10px 12px; border-left: 3px solid #4f8a10; font: 14px/1.35 Barlow, sans-serif; color: #000; background: #f2f7ea; }
+@media print {
+  @page { @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Barlow, sans-serif; color: #555; } }
+  .rep-tabnote { display: none !important; }
+  .rep-print .rep-sheet { gap: 9px; font-size: 10pt; }
+  .rep-print .rep-head { padding-bottom: 6px; }
+  .rep-print .rep-head h3 { font-size: 18pt; }
+  .rep-print .rep-kpis > div { padding: 6px 10px; }
+  .rep-print .rep-kpis strong { font-size: 17pt; }
+  .rep-print .rep-kpis > div:first-child { border-width: 2px; border-color: #4f8a10; }
+  .rep-print .rep-kpis span, .rep-print .rep-kpis small { font-size: 8.5pt; }
+  .rep-print .rep-t { font-size: 9pt; }
+  .rep-print .rep-t td, .rep-print .rep-t th { padding: 2.5px 6px; }
+  .rep-print .rep-t th { font-size: 7.5pt; }
+  .rep-print .rep-t tr.rep-total td { font-weight: 700; font-size: 10pt; border-top: 2px solid #4f8a10; border-bottom: 0; padding-top: 4px; }
+  .rep-print .rep-notes { break-inside: avoid; }
+  .rep-print .rep-notes h4 { color: #444 !important; font-size: 9pt; margin-bottom: 2px; }
+  .rep-print .rep-notes ul { font-size: 8pt; gap: 1px; color: #444 !important; }
+  .rep-print .rep-notes li { color: #444 !important; }
+  .rep-print .rep-foot { font-size: 8pt; padding-top: 4px; }
+}
+@media print {
+  @page { margin: 11mm 12mm 12mm; }
+  html.rep-on body, html.rep-on .rep-print, html.rep-on #root { border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+  .rep-print .rep-t td, .rep-print .rep-t th { padding: 1.5px 6px; line-height: 1.3; }
+  .rep-print .rep-sheet h4 { margin-bottom: 3px; }
+  .rep-print .rep-grid h4 + table + h4, .rep-print .rep-grid table + h4 { margin-top: 6px; }
+}
+/* RP-7 Celular: la tabla de cobros por día entra en 360 (sin la columna Pagos, que sigue en PDF y Excel) */
+@media (max-width: 480px) {
+  .rep-preview .rep-wide:not(.rep-debts) td:nth-child(5), .rep-preview .rep-wide:not(.rep-debts) th:nth-child(5) { display: none; }
+  .rep-preview .rep-wide:not(.rep-debts) td:first-child { white-space: normal; }
+  .rep-preview .rep-wide:not(.rep-debts) { font-size: 11.5px; }
+  .rep-preview .rep-wide td, .rep-preview .rep-wide th { padding: 6px 2px; }
+  .rep-preview { padding: 8px; }
+}

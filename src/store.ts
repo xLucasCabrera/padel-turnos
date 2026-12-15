@@ -638,10 +638,12 @@ export const actions = {
     const k = CLASSES.find((c) => c.id === classId)
     const key = classKey(classId, date)
     const list = state.signups[key] ?? []
-    if (!k || list.length >= k.capacity) return false
+    // R2-clases · CB-2/CB-4: no se anota si la clase ya empezó ni si ese WhatsApp ya tiene lugar (el motivo lo da classJoinIssue)
+    if (!k || classJoinIssue(classId, date, who.phone)) return false
     const at = new Date().toISOString()
     const p: Signup = { ...who, at, ...(method ? { payment: { paidAt: at, method, amount: classPrice(state.settings), name: who.name } } : {}) }
     set({ ...state, signups: { ...state.signups, [key]: [...list, p] }, log: addLog({ kind: 'reserva', date, text: `${who.name} se anotó a la clase de ${k.level.toLowerCase()} del ${fmtDay(date)} ${k.time}` }) })
+    leaveWaitlist(key, who.phone) // R2-clases · CB-3: si estaba esperando, ya tiene el lugar
     return at
   },
   payClass(key: string, idx: number, method: Payment['method'] = 'mercadopago') {
@@ -656,7 +658,11 @@ export const actions = {
     const list = state.signups[key]
     if (!list?.[idx]) return
     const [classId, date] = key.split('|'); const k = CLASSES.find((c) => c.id === classId)
-    set({ ...state, signups: { ...state.signups, [key]: list.filter((_, i) => i !== idx) }, log: addLog({ kind: 'baja', date, text: `${list[idx].name} se bajó de la clase${k ? ` de ${k.level.toLowerCase()}` : ''} del ${fmtDay(date)}` }) })
+    const who = list[idx], pay = who.payment
+    // R2-clases · CB-1: si había pagado, el pago no se borra: pasa a `${key}|baja` (sigue en caja e ingresos) y el registro avisa que queda a resolver
+    const gone = pay ? { [leftKey(key)]: [...(state.signups[leftKey(key)] ?? []), who] } : {}
+    const extra = pay ? ` con ${money(pay.amount ?? classPrice(state.settings))} pagado (${pay.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'}): queda a resolver en el club` : ''
+    set({ ...state, signups: { ...state.signups, [key]: list.filter((_, i) => i !== idx), ...gone }, log: addLog({ kind: 'baja', date, text: `${who.name} se bajó de la clase${k ? ` de ${k.level.toLowerCase()}` : ''} del ${fmtDay(date)}${extra}` }) })
   },
   /** Cobra una deuda del Panel (lo que le falta a un titular, o un turno suelto). */
   collect(d: Debt, method: Payment['method'] = 'efectivo') {
@@ -771,7 +777,7 @@ export const findBooking = (bookings: FixedBooking[], ref: string | null) =>
 
 /* Grupos que se abrieron en este celular, para entrar sin volver a escribir el código */
 const MINE = 'nexo46-mis-grupos'
-export const myCodes = (): string[] => { try { return JSON.parse(localStorage.getItem(MINE) || '[]') } catch { return [] } }
+export const myCodes = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [] } catch { return [] } } // QA2-jugador · clave rota: se ignora
 export const rememberCode = (code: string) => {
   try { localStorage.setItem(MINE, JSON.stringify([code, ...myCodes().filter((c) => c !== code)].slice(0, 5))) } catch {}
 }
@@ -826,4 +832,203 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
       players: names.map((n: string) => ({ name: n.slice(0, 30), phone: '' })), createdAt: at,
     }
   } catch { return null }
+}
+
+/** MJ1-reservar · Primera fecha de un turno fijo recién reservado y hasta cuándo se paga (para la confirmación). */
+export function firstTurnOf(b: FixedBooking, settings: Settings, now = new Date()) {
+  // QA2-jugador-3 · Las fechas que el club suspendió (bloqueo del Panel) no cuentan como primer turno: se saltean y se informan
+  const blocks = Array.isArray(state?.blocks) ? state.blocks : []
+  const skipped: { date: string; reason: string }[] = []
+  for (let w = 0; w < 8; w++) for (const d of turnDates(b, addDays(startOfWeek(now), 7 * w), 1)) {
+    if (slotDate(d, timeOn(b, d)).getTime() <= now.getTime()) continue
+    const bl = blockAt(blocks, b.courtId, d, timeOn(b, d))
+    if (bl) { skipped.push({ date: d, reason: bl.reason }); continue }
+    return { date: d, time: timeOn(b, d), limit: turnLimit(b, d, settings), skipped }
+  }
+  return null
+}
+/** MJ1-reservar · Fecha y hora cortas para textos: "Lun 15/12 20:00". */
+export const fmtWhen = (d: Date) => `${fmtDay(iso(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+
+
+/* ───────────── MJ1-clases · Lista de espera de clases ─────────────
+ * Si una clase está completa, la persona deja nombre y WhatsApp para que el club le avise si se libera un lugar.
+ * Va en su propia clave de localStorage (no cambia la forma del estado ni los datos de demo). */
+export type WaitEntry = { name: string; phone: string; at: string }
+const WAIT = 'nexo46-espera'
+const readWait = (): Record<string, WaitEntry[]> => { try { return JSON.parse(localStorage.getItem(WAIT) || '{}') || {} } catch { return {} } }
+/** Quiénes esperan un lugar en una clase (clave de classKey). */
+export const waitlistFor = (key: string): WaitEntry[] => readWait()[key] ?? []
+/** Sumarse a la lista de espera de una clase. Si ese WhatsApp ya estaba, no lo repite. Devuelve el puesto (1, 2, …). */
+export function joinWaitlist(key: string, who: { name: string; phone: string }): number {
+  const all = readWait()
+  const list = all[key] ?? []
+  const i = list.findIndex((w) => w.phone === who.phone)
+  if (i >= 0) return i + 1
+  const next = [...list, { ...who, at: new Date().toISOString() }]
+  try { localStorage.setItem(WAIT, JSON.stringify({ ...all, [key]: next })) } catch {}
+  return next.length
+}
+/** Salir de la lista de espera de una clase. */
+export function leaveWaitlist(key: string, phone: string) {
+  const all = readWait()
+  const list = (all[key] ?? []).filter((w) => w.phone !== phone)
+  try { localStorage.setItem(WAIT, JSON.stringify({ ...all, [key]: list })) } catch {}
+}
+
+/* ───────── MJ1-pagar · Código pegado o mal escrito ─────────
+ * Lo que la persona escribe o pega en "Código del grupo": el código solo ("k7p 2qm"), el link de WhatsApp o el mensaje
+ * entero. Si trae el link con el grupo adentro, lo suma a este celular (igual que abrir el link). */
+export function codeFromText(raw: string): string {
+  const link = raw.match(/#(?:pay|join)-([A-Za-z0-9]{6})(?:~([\w-]+))?/)
+  if (link) {
+    const code = cleanCode(link[1])
+    if (link[2]) { const b = unpackGroup(code, link[2]); if (b) actions.importBooking(b) }
+    return code
+  }
+  const said = raw.match(/c[oó]digo[^A-Za-z0-9]{0,20}([A-Za-z0-9]{3})[\s-]?([A-Za-z0-9]{3})(?![A-Za-z0-9])/i)
+  if (said) return cleanCode(said[1] + said[2])
+  return cleanCode(raw)
+}
+/** Letras y números que los códigos nunca usan (se confunden entre sí): O 0 I 1 L. */
+export const badCodeChars = (code: string) => [...new Set(code.replace(new RegExp(`[${CODE_CHARS}]`, 'g'), '').split(''))].filter(Boolean)
+/** MJ1-pagar · Los grupos de este celular en este momento (justo después de sumar uno desde un link pegado). */
+export const bookingsNow = () => state.bookings
+
+/* ───────── MJ3-listas · Grupos desde el Panel: cambiar de titular y dar de baja el turno fijo ───────── */
+/** Pasa el turno a otro jugador del grupo como titular (responde por la deuda desde ahora). */
+export function changeTitular(bookingId: string, idx: number) {
+  const b = state.bookings.find((x) => x.id === bookingId)
+  if (!b || idx <= 0 || !b.players[idx]?.name) return
+  const players = [...b.players]; [players[0], players[idx]] = [players[idx], players[0]]
+  set({ ...state, bookings: state.bookings.map((x) => (x.id === bookingId ? { ...x, players } : x)), log: addLog({ kind: 'ajuste', bookingId, text: `${b.group}: el titular pasa de ${b.players[0].name} a ${b.players[idx].name}` }) })
+}
+/** Da de baja un turno fijo: libera el horario desde hoy. Los pagos de fechas que vienen se borran (se devuelven en el club);
+ *  lo ya jugado queda en Movimientos. Si `collectDebt`, antes cobra en efectivo lo que debe el titular. */
+export function cancelBooking(bookingId: string, collectDebt: boolean) {
+  const b = state.bookings.find((x) => x.id === bookingId)
+  if (!b) return
+  if (collectDebt) for (const d of debtsOf(state).filter((d) => d.bookingId === bookingId)) actions.collect(d, 'efectivo')
+  const today = iso(new Date())
+  const keep = (k: string) => !k.startsWith(`${bookingId}|`) || k.split('|')[1] < today
+  const payments = Object.fromEntries(Object.entries(state.payments).filter(([k]) => keep(k)))
+  const subsNext = Object.fromEntries(Object.entries(state.subs).filter(([k]) => keep(k)))
+  const freed = Object.fromEntries(Object.entries(state.freed).filter(([k]) => keep(k))) as State['freed']
+  try { localStorage.setItem(GONE, JSON.stringify([...goneBookings().filter((x) => x.id !== b.id), b])) } catch {}
+  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), payments, subs: subsNext, freed, log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group} (${courtLabel(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
+}
+const GONE = 'nexo46-bajas'
+/** Turnos fijos dados de baja (para que sus pagos viejos sigan apareciendo en Movimientos con el nombre del grupo). */
+export const goneBookings = (): FixedBooking[] => { try { return JSON.parse(localStorage.getItem(GONE) || '[]') || [] } catch { return [] } }
+
+/* ───────────── Reportes semanal y mensual (Panel · Reportes) ───────────── */
+export type ReportKind = 'semana' | 'mes'
+export type ReportDay = { date: string; cash: number; mp: number; count: number }
+export type Report = {
+  kind: ReportKind; from: string; to: string; cutoff: string
+  cash: number; mp: number; total: number; expected: number; collectedOfExpected: number
+  fixed: { total: number; played: number; full: number; released: number; suspended: number; late: number; open: number }
+  singles: { count: number; paid: number; amount: number }
+  classes: { sessions: number; students: number; paid: number; amount: number }
+  courts: { id: string; name: string; used: number; slots: number }[]
+  debts: Debt[]; debtTotal: number
+  days: ReportDay[]
+  /** ADMIN-4 · lo mismo que la franja del Panel (turnos fijos y sueltos) y, aparte, las clases */
+  turns: { expected: number; collected: number }; classesExpected: number
+}
+/** Rango de fechas (ISO) de una semana (lunes a domingo) o de un mes. */
+export function reportRange(kind: ReportKind, anchor: string) {
+  if (kind === 'semana') { const ws = startOfWeek(fromIso(anchor)); return { from: iso(ws), to: iso(addDays(ws, 6)) } }
+  const ym = anchor.slice(0, 7); const [y, m] = ym.split('-').map(Number)
+  return { from: `${ym}-01`, to: iso(new Date(y, m, 0)) }
+}
+/** Todo lo del período con los datos guardados: cobros (por día de cobro), turnos, clases, ocupación y deuda al cierre. */
+export function buildReport(s: State, kind: ReportKind, anchor: string, now = new Date()): Report {
+  const { from, to } = reportRange(kind, anchor)
+  const inR = (d: string) => d >= from && d <= to
+  const endDay = fromIso(to); endDay.setHours(23, 59, 59, 999)
+  const cutoff = endDay < now ? endDay : now
+  const dayMap = new Map<string, ReportDay>()
+  for (let d = fromIso(from); iso(d) <= to; d = addDays(d, 1)) dayMap.set(iso(d), { date: iso(d), cash: 0, mp: 0, count: 0 })
+  const addPay = (p: Payment | undefined, amount: number) => {
+    if (!p) return
+    const day = dayMap.get(iso(new Date(p.paidAt))); if (!day) return
+    if (p.method === 'efectivo') day.cash += amount; else day.mp += amount
+    day.count++
+  }
+  let expected = 0, collectedOfExpected = 0, classesExpected = 0
+  const fixed = { total: 0, played: 0, full: 0, released: 0, suspended: 0, late: 0, open: 0 }
+  const used: Record<string, number> = {}
+  const weeks = Math.ceil((fromIso(to).getTime() - startOfWeek(fromIso(from)).getTime()) / (7 * 86400_000)) + 1
+  for (const b of s.bookings) {
+    for (const d of turnDates(b, startOfWeek(fromIso(from)), weeks)) {
+      if (!inR(d)) continue
+      fixed.total++
+      const st = turnStatus(s, b, d, cutoff)
+      if (st === 'suspended') { fixed.suspended++; continue }
+      if (st === 'released') { fixed.released++; continue }
+      if (st === 'confirmed') fixed.full++; else if (st === 'late') fixed.late++; else fixed.open++
+      if (slotDate(d, timeOn(b, d)) <= cutoff) fixed.played++
+      used[b.courtId] = (used[b.courtId] ?? 0) + 1
+      expected += priceOn(s.settings, d)
+      for (let i = 0; i < 4; i++) { const p = s.payments[payKey(b.id, d, i)]; if (p) collectedOfExpected += paidAmount(p, s.settings) }
+    }
+  }
+  // Pagos de turnos fijos por día de cobro (aunque el turno sea de otro período)
+  for (const p of Object.values(s.payments)) addPay(p, paidAmount(p, s.settings))
+  const singles = { count: 0, paid: 0, amount: 0 }
+  for (const x of s.singles) {
+    addPay(x.payment, x.payment?.amount ?? x.price)
+    if (!inR(x.date)) continue
+    singles.count++; used[x.courtId] = (used[x.courtId] ?? 0) + 1; expected += x.price
+    if (x.payment) { singles.paid++; singles.amount += x.payment.amount ?? x.price; collectedOfExpected += x.payment.amount ?? x.price }
+  }
+  const classes = { sessions: 0, students: 0, paid: 0, amount: 0 }
+  const cp = classPrice(s.settings)
+  for (const [key, list] of Object.entries(s.signups ?? {})) {
+    const date = key.split('|')[1]
+    for (const p of list) addPay(p.payment, p.payment?.amount ?? cp)
+    if (!inR(date) || key.endsWith('|baja')) continue // quien se bajó con pago: la plata cuenta en caja, pero no es alumno
+    classes.students += list.length; expected += list.length * cp; classesExpected += list.length * cp
+    for (const p of list) if (p.payment) { classes.paid++; classes.amount += p.payment.amount ?? cp; collectedOfExpected += p.payment.amount ?? cp }
+  }
+  for (let d = fromIso(from); iso(d) <= to; d = addDays(d, 1)) for (const k of CLASSES) if (k.weekday === d.getDay() && !blockAt(s.blocks, k.courtId, iso(d), k.time)) {
+    classes.sessions++; used[k.courtId] = (used[k.courtId] ?? 0) + 1
+  }
+  const nDays = dayMap.size
+  const courts = COURTS.map((c) => ({ id: c.id, name: c.name, used: used[c.id] ?? 0, slots: nDays * TIMES.length }))
+  const days = [...dayMap.values()]
+  const cash = days.reduce((n, d) => n + d.cash, 0), mp = days.reduce((n, d) => n + d.mp, 0)
+  const debts = debtsOf(s, cutoff)
+  return { kind, from, to, cutoff: cutoff.toISOString(), cash, mp, total: cash + mp, expected, collectedOfExpected, fixed, singles, classes, courts, debts, debtTotal: debts.reduce((n, d) => n + d.amount, 0), days,
+    turns: { expected: expected - classesExpected, collected: collectedOfExpected - classes.amount }, classesExpected }
+}
+
+/* ───────── QA2-jugador · Código con caracteres de más ───────── */
+/** Si lo escrito o pegado es un código suelto (sin link ni "código: …") con más de 6 letras y números, devuelve cuántos sobran.
+ *  Así se avisa en vez de cortar en silencio (un código mal copiado podría llevar a otro grupo). */
+export function codeExtra(raw: string): number {
+  if (/#(?:pay|join)-[A-Za-z0-9]{6}/.test(raw) || /c[oó]digo[^A-Za-z0-9]{0,20}[A-Za-z0-9]{3}[\s-]?[A-Za-z0-9]{3}(?![A-Za-z0-9])/i.test(raw)) return 0
+  return Math.max(0, raw.replace(/[^A-Za-z0-9]/g, '').length - 6)
+}
+
+/* ───────── R2-clases · Reglas para anotarse y bajas con pago ───────── */
+/** Por qué no se puede anotar alguien a una clase: ya empezó, ese WhatsApp ya tiene lugar, o está completa. null si puede. */
+export function classJoinIssue(classId: string, date: string, phone: string): 'started' | 'dup' | 'full' | null {
+  const k = CLASSES.find((c) => c.id === classId)
+  if (!k) return 'full'
+  if (slotDate(date, k.time) <= new Date()) return 'started'
+  const list = state.signups[classKey(classId, date)] ?? []
+  const ph = normPhone(phone)
+  if (ph && list.some((p) => normPhone(p.phone) === ph)) return 'dup'
+  return list.length >= k.capacity ? 'full' : null
+}
+/** Dónde quedan los que se bajaron de una clase ya pagada (el pago sigue contando en caja). */
+export const leftKey = (key: string) => `${key}|baja`
+/** Bajas con pago a resolver (devolución, saldo o cambio de clase: lo decide el club). */
+export function paidClassLeaves() {
+  return Object.entries(state.signups).filter(([k]) => k.endsWith('|baja')).flatMap(([k, list]) => {
+    const [classId, date] = k.split('|')
+    return list.map((p) => ({ classKey: classKey(classId, date), klass: CLASSES.find((c) => c.id === classId), date, name: p.name, phone: p.phone, payment: p.payment }))
+  })
 }

@@ -4,12 +4,10 @@
    App.tsx la ubica con --ind-x / --ind-w / --ind-y según el botón activo. Solo se mueve con transform. */
 .nav-ind { position: absolute; left: 0; top: 0; width: var(--ind-w, 0); height: 3px; background: var(--ball); pointer-events: none; }
 .nav-ind[data-on] { transition: transform .26s cubic-bezier(.2, .8, .2, 1), width .26s cubic-bezier(.2, .8, .2, 1); }
-.tab-ind { transform: translateX(var(--ind-x, 0)); view-transition-name: tr-tab-ind; }
 .topnav { position: relative; }
 .top-ind { transform: translate(var(--ind-x, 0), calc(var(--ind-y, 0px) - 3px)); view-transition-name: tr-top-ind; }
 /* Las rayas propias de cada botón se apagan: queda la que se desliza */
-.tabbar button[aria-current='page'], .topnav button[aria-current='page'] { box-shadow: none; }
-@media (max-width: 899px) { .tabbar button[aria-current='page'] { box-shadow: none; } }
+.topnav button[aria-current='page'] { box-shadow: none; }
 /* Durante la cortina la raya la desliza el navegador (View Transitions): sin transición propia para no duplicarla */
 html.vt-run .nav-ind { transition: none; }
 

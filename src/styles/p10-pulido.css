@@ -3,9 +3,6 @@
 /* PR10-01 Primera ida a Inicio desde otra pestaña (con Home.tsx): el texto entra con la cortina (entrada corta de
  * .hero-again) y el cartel EN VIVO también termina su barrido antes de que la cancha 3D empiece a armarse (0,52 s): su
  * barrido no lo hace la tarjeta gráfica, así que si lo agarraba la traba quedaba cortado a medias ~1 s. */
-@media (prefers-reduced-motion: no-preference) {
-  .home.p10-late .pr1-hero .bug { animation-delay: .1s; animation-duration: .36s; }
-}
 
 /* PR10-02 Agenda a 320 px: el turno suelto sin cobrar medía 134 px porque × y COBRAR no entraban al lado del nombre y
  * bajaban a un renglón propio. Ahora, igual que a 360-390 (PR9-05): hora, nombre y botones en la primera línea; cancha y

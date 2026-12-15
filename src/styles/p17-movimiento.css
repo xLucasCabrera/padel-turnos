@@ -4,9 +4,6 @@
    Antes cada pieza tenía su propio toque (0,94 en días, 0,96 en horarios, 0,97 en botones, 0,985 en filas): en las tiras
    pegadas la casilla se achicaba y abría las juntas (un cuadro negro suelto a mitad del barrido). Ahora apretar es un
    corte seco: entra en el mismo cuadro y se suelta en 0,12 s. Sin escalas, sin rebotes, sin animar medidas. */
-:root:root:root :is(.btn, .icon-btn, .tabbar button, .topnav button, .day, .slot, .chip, .time-day, .week-pick, .tabs button,
-  .policy-opt, .seg button, .week-list button, .acc-h button, .group-row, .mine-item, .debtor-toggle, .check, .join-cta,
-  .team-spot, .pay-how-cta):active { scale: none; transform: none !important; }
 
 /* Botones (lima plano, Mercado Pago, línea fina): la tecla baja 1 px y la tinta se oscurece; el filo de abajo queda fino. */
 :root:root:root .btn { transition: translate .12s ease-out, filter .12s ease-out, background-color .12s ease-out, box-shadow .12s ease-out, opacity .2s !important; }
@@ -22,7 +19,6 @@
 /* La elegida, apretada de nuevo: su raya lima de abajo se apaga un instante (en vez de encogerse) */
 :root:root:root :is(.slot.on, .day.on, .chip[aria-pressed='true'], .time-day[aria-pressed='true']):active { filter: brightness(.8); }
 /* Filas y tarjetas que se tocan enteras: la fila se entinta apenas, de golpe */
-:root:root:root :is(.mine-item, .group-row, .debtor-toggle, .join-cta, .week-pick):active { filter: brightness(.94); }
 :root:root:root .icon-btn:active { background-color: color-mix(in srgb, currentColor 12%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {

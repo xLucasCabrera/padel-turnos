@@ -1,0 +1,541 @@
+/* ═════════ GRAFITO PÚBLICO (maqueta) — portada, Reservar, Pagar, Clases y sus hojas ═════════
+   Misma paleta que dir-grafito.css (Panel): página #1d2023 → hundido #23272b → tarjeta #2b3035 → cabecera #31373d → fila #33393f;
+   bordes #3a4046, filo de luz #4a535b, texto #eceff1 / #b6bdc4, lima #8bd61f, rojo deuda #ff857d.
+   Tres partes: (1) base a mano, (2) remapeo automático de los colores de ed-portada/ed-reservar/ed-pagar/ed-clases
+   (solo declaraciones de color, misma regla con +3 ids de especificidad), (3) capa de profundidad (+4 ids).
+   Nada de esto toca el Panel: todo va con :not(:has(.app.v-admin)) o con selectores de vistas públicas. */
+
+/* ── (1) base ── */
+:root:not(:has(.app.v-admin)) {
+  --night: #1d2023 !important;
+  --g-bg:#1d2023; --g-sink:#23272b; --g-card:#2b3035; --g-head:#31373d; --g-row:#33393f; --g-line:#3a4046; --g-hi:#4a535b;
+  --g-tx:#eceff1; --g-tx2:#b6bdc4; --g-red:#ff857d;
+  --g-elev: 0 1px 0 rgba(0,0,0,.28), 0 8px 18px -8px rgba(0,0,0,.55);
+  --ed-bg:#1d2023; --ed-panel:#2b3035; --ed-panel-2:#31373d; --ed-edge:#3a4046; --ed-ink:#eceff1; --ed-mute:#b6bdc4;
+  --ink:#eceff1; --ink-2:#b6bdc4; --glass:#1d2023; --card:#2b3035; --line:#3a4046; --line-2:#4a535b; --ok-bg:#2a3524;
+  color-scheme: dark;
+}
+html:not(:has(.app.v-admin)), html:not(:has(.app.v-admin)) body { background: #1d2023 !important; color: #eceff1; }
+
+/* ── remapeo de ed-portada.css ── */
+.ed-home:not(#_g):not(#_g):not(#_g) { background: #1d2023
+}
+.ed-hero:not(#_g):not(#_g):not(#_g)::before { background: linear-gradient(90deg, rgba(29,32,35,.55), transparent 60%)
+}
+.ed-slot:not(#_g):not(#_g):not(#_g) { color: #c9cfd5
+}
+.ed-lead:not(#_g):not(#_g):not(#_g) { color: #c9cfd5
+}
+.ed-ticker:not(#_g):not(#_g):not(#_g) { background: #1d2023
+}
+/* "Cómo funciona" y el precio de la portada quedan en papel claro (pedido de Lucas) */
+.ed-p-split i:not(#_g):not(#_g):not(#_g) { background: #1d2023
+}
+.ed-finale:not(#_g):not(#_g):not(#_g) { background: #1d2023
+}
+.ed-finale .finale-more:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+
+/* ── remapeo de ed-reservar.css ── */
+:root:root:root:root:root:root .v-book:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .v-book .view-head:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .v-book .block:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root .v-book .view-head .muted:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .v-book .label .muted:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root .v-book .label:not(#_g):not(#_g):not(#_g)::after { background: #3a4046 !important
+}
+:root:root:root:root:root:root .v-book .seg button:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root .v-book .seg button small:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .v-book .seg button .seg-k:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root .app .v-book .day:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .app .v-book .day:first-child:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root .app .v-book .hint:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root .app .v-book .time-mode .chip:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .app .v-book .time-day:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root .app .v-book .time-day small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root .app .v-book .slot:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #2b3035 !important
+}
+:root:root:root:root:root:root .app .v-book .slot .slot-s:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .app .v-book .slot .slot-s *:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root .app .v-book .slot.taken:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border-color: #3a4046 !important
+}
+:root:root:root:root:root:root .app .v-book .slot.taken .slot-t:not(#_g):not(#_g):not(#_g) { color: #9aa2aa !important; text-decoration-color: #9aa2aa !important
+}
+:root:root:root:root:root:root .app .v-book .slot:not(.taken):not(.on):hover:not(#_g):not(#_g):not(#_g) { border-color: #4a535b !important
+}
+:root:root:root:root:root:root .app .v-book .dock:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root .app .v-book .dock small:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root .app .v-book .dock .dock-wait:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot):not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group):not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) :is(.sheet-head:not(#_g):not(#_g):not(#_g), .sheet-body:not(#_g):not(#_g):not(#_g), .sheet-foot):not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) :is(.sheet-head:not(#_g):not(#_g):not(#_g), .sheet-body):not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .sheet-foot:not(#_g):not(#_g):not(#_g) { border-top: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .sheet-summary:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input:not(#_g):not(#_g):not(#_g)::placeholder { color: #9aa2aa !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) input[aria-invalid="true"]:not(#_g):not(#_g):not(#_g) { border-color: #ff857d !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .field-err:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) :is(.hint:not(#_g):not(#_g):not(#_g), .muted:not(#_g):not(#_g):not(#_g), small):not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .book-foot strong span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-spot:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .team-dot:not(#_g):not(#_g):not(#_g) { background: #31373d !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.book-foot) .invite-editor input:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-board:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-code:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .flap-tile:not(#_g):not(#_g):not(#_g) { background: #31373d !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-court:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mo-q:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) :is(.mo-cap:not(#_g):not(#_g):not(#_g), .mo-code-k:not(#_g):not(#_g):not(#_g), .mo-of:not(#_g):not(#_g):not(#_g), .mo-unit):not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .js-go-group:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body .v-book .mj1-clash:not(#_g):not(#_g):not(#_g) { background: #2b3035; border-left: 3px solid #ff857d
+}
+:root:root:root:root:root:root body .v-book .mj1-full:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next:not(#_g):not(#_g):not(#_g) { background: #3a4046; border: 1px solid #3a4046
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next > div:not(#_g):not(#_g):not(#_g) { background: #2b3035
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dt:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-next dd span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root:root:root:root body .sheet-wrap .sheet:has(.js-go-group) .mj1-rule:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+
+/* ── remapeo de ed-pagar.css ── */
+body:has(.v-pay):not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+.app:has(.v-pay):not(#_g):not(#_g):not(#_g),
+#root .view.v-pay:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+#root .v-pay .view-head:not(#_g):not(#_g):not(#_g) {
+  background: #1d2023 !important; border-bottom: 1px solid #3a4046 !important
+}
+#root .v-pay .view-head .muted:not(#_g):not(#_g):not(#_g),
+#root .v-pay .muted:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .head-link:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .code-form:not(#_g):not(#_g):not(#_g),
+#root .v-pay .pay-how:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important;
+  border: 1px solid #3a4046 !important
+}
+#root .v-pay .code-form .field > span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .code-input:not(#_g):not(#_g):not(#_g) {
+  background: #1d2023 !important;
+  border: 1px solid #3a4046 !important
+}
+#root .v-pay .code-input:not(#_g):not(#_g):not(#_g)::placeholder { color: #9aa2aa !important
+}
+#root .v-pay .code-input[aria-invalid="true"]:not(#_g):not(#_g):not(#_g) { border-color: #ff857d !important; box-shadow: inset 0 0 0 1px #ff857d !important
+}
+#root .v-pay .code-form .hint:not(#_g):not(#_g):not(#_g),
+#root .v-pay .hint:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .field-err:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .field-err:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+#root .v-pay .code-form .btn-primary:disabled:not(#_g):not(#_g):not(#_g) { background: #31373d !important; color: #9aa2aa !important
+}
+#root .v-pay .pay-how-p:not(#_g):not(#_g):not(#_g),
+#root .v-pay .pay-how ol small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .pay-how ol li:not(#_g):not(#_g):not(#_g) { border-color: #3a4046 !important
+}
+#root .v-pay .pay-how ol li:not(#_g):not(#_g):not(#_g)::before { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .pay-how-cta:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .pay-how-cta small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .pay-how-cta .dock-go:not(#_g):not(#_g):not(#_g) { border: 1px solid #3a4046 !important
+}
+#root .v-pay .parts-court .pc-bg:not(#_g):not(#_g):not(#_g) { fill: #1d2023
+}
+#root .v-pay .parts-court .pc-l:not(#_g):not(#_g):not(#_g) { stroke: #4a535b
+}
+#root .v-pay .mine .mine-item:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .mine .label:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .code-strip:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .code-strip-label:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .icon-btn:not(#_g):not(#_g):not(#_g),
+#root .v-pay .icon-btn.on-dark:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .turn-alert:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important; border-left: 4px solid #ff857d !important; color: #b6bdc4 !important
+}
+#root .v-pay .turn-alert strong:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+#root .v-pay .turn-alert strong:not(#_g):not(#_g):not(#_g)::before,
+#root .v-pay .turn-alert:not(#_g):not(#_g):not(#_g)::before { background: #ff857d !important
+}
+#root .v-pay .p9-who:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .p9-who-p:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .p9-who-chip:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .p9-who-chip:hover:not(#_g):not(#_g):not(#_g) { border-color: #4a535b !important
+}
+#root .v-pay .p9-who-ini:not(#_g):not(#_g):not(#_g) { background: #31373d !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .p9-who-chip[aria-pressed="true"] .p9-who-ini:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border-color: #1d2023 !important
+}
+#root .v-pay .p10-who-line:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important; border-color: #3a4046 !important
+}
+#root .v-pay .turn:not(#_g):not(#_g):not(#_g),
+#root .v-pay .turn.is-open:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important;
+  border: 1px solid #3a4046 !important
+}
+#root .v-pay .turn.turn-late:not(#_g):not(#_g):not(#_g) { border-left: 4px solid #ff857d !important
+}
+#root .v-pay .turn.is-open:not(#_g):not(#_g):not(#_g) { border-color: #4a535b !important
+}
+#root .v-pay .turn.turn-late.is-open:not(#_g):not(#_g):not(#_g) { border-left-color: #ff857d !important
+}
+#root .v-pay .turn.is-open .turn-head:not(#_g):not(#_g):not(#_g) { border-bottom: 1px solid #3a4046 !important
+}
+#root .v-pay .turn-sub:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .turn-late .turn-sub:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+#root .v-pay .badge:not(#_g):not(#_g):not(#_g)::before { background: #ff857d !important
+}
+#root .v-pay .badge.bad:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+#root .v-pay .turn-suspended .badge:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .turn-suspended .badge:not(#_g):not(#_g):not(#_g)::before { background: #b6bdc4 !important
+}
+#root .v-pay .pcourt:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .pq.is-due:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; color: #ff857d !important; border: 1px solid #ff857d !important
+}
+#root .v-pay .pcourt.is-late .pq.is-due:not(#_g):not(#_g):not(#_g) { background: #ff857d !important
+}
+#root .v-pay .plist li:not(#_g):not(#_g):not(#_g) { border-color: #3a4046 !important
+}
+#root .v-pay .plist li + li:not(#_g):not(#_g):not(#_g) { border-top: 1px solid #3a4046 !important
+}
+#root .v-pay .plist .pname small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .plist .pname small.due-text:not(#_g):not(#_g):not(#_g) { color: #ff857d !important
+}
+#root .v-pay .avatar:not(#_g):not(#_g):not(#_g) { background: #31373d !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .avatar.free:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .tag:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important; border: 1px solid #3a4046 !important
+}
+#root .v-pay .plist li.p9-me:not(#_g):not(#_g):not(#_g) { background: #31373d !important
+}
+#root .v-pay .btn-mp:disabled:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .btn-mp:disabled:not(#_g):not(#_g):not(#_g) { background: #3a4046 !important; color: #b6bdc4 !important
+}
+#root .v-pay .btn-ghost-dark:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .btn-ghost-dark:not(#_g):not(#_g):not(#_g) {
+  border: 1px solid #3a4046 !important
+}
+#root .v-pay .btn-ghost-dark:hover:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .btn-ghost-dark:hover:not(#_g):not(#_g):not(#_g) { border-color: #b6bdc4 !important
+}
+#root .v-pay .btn-due:not(#_g):not(#_g):not(#_g) { color: #ff857d !important; border: 1px solid #ff857d !important
+}
+#root .v-pay .turn-foot:not(#_g):not(#_g):not(#_g),
+#root .v-pay .turn-invite:not(#_g):not(#_g):not(#_g) { border-top: 1px solid #3a4046 !important
+}
+#root .v-pay .turn-invite small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .occ-empty:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important; color: #b6bdc4 !important
+}
+#root .v-pay .note.card:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important; border-left: 4px solid #ff857d !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet-bg:not(#_g):not(#_g):not(#_g) { background: rgba(29,32,35,.78) !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet-grip:not(#_g):not(#_g):not(#_g) { background: #4a535b !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet-head:not(#_g):not(#_g):not(#_g) { border-bottom: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .sheet-close:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount small:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .checkout-amount span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .hint:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .muted:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet input:not([type="checkbox"]):not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet input[aria-invalid="true"]:not(#_g):not(#_g):not(#_g) { border-color: #ff857d !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet input:not(#_g):not(#_g):not(#_g)::placeholder { color: #9aa2aa !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet legend:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body:has(.v-pay) .sheet .p10-l:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-board:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-cap:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-court:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border-color: #4a535b !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-q:not(#_g):not(#_g):not(#_g) { background: #31373d !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-tile:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important
+}
+:root:root:root:root:root:root body:has(.v-pay) .sheet .mo-of:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .field-err:not(#_g):not(#_g):not(#_g) { border-left: 3px solid #ff857d !important
+}
+:root:root:root .app .v-pay .mj-paid-swap:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+#root .v-pay .btn.qa2-confirm:not(#_g):not(#_g):not(#_g) { color: #ff857d !important; border: 1px solid #ff857d !important
+}
+
+/* ── remapeo de ed-clases.css ── */
+:root:root:root .app .view.classes .view-head .muted:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-levels .chip:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important;
+  border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-days .class-day:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important;
+  border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-day small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-day:is(.p9-none:not(#_g):not(#_g):not(#_g), .is-over):not([aria-pressed='true']) :is(span:not(#_g):not(#_g):not(#_g), strong):not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .p9-more:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border-left: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-list .class-card:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important;
+  border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-card:not(#_g):not(#_g):not(#_g)::after { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-card .class-time small:not(#_g):not(#_g):not(#_g),
+:root:root:root .app .view.classes .class-card .class-info small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-card .class-info p:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-card .p22-coach:not(#_g):not(#_g):not(#_g) {
+  background: #1d2023 !important; border: 1px solid #3a4046
+}
+:root:root:root .app .view.classes .class-card .class-side:not(#_g):not(#_g):not(#_g) { border-color: #3a4046 !important
+}
+:root:root:root .app .view.classes .class-left:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-card .btn-ghost-dark:not(#_g):not(#_g):not(#_g) { border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .occ-empty:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; color: #b6bdc4 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-next:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-next small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root .app .view.classes .class-next .dock-go:not(#_g):not(#_g):not(#_g) { border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .class-foot:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet-wrap .sheet:has(:is(.class-sheet-amount:not(#_g):not(#_g):not(#_g), .class-you:not(#_g):not(#_g):not(#_g), .p15-clase:not(#_g):not(#_g):not(#_g), .class-left-msg)):not(#_g):not(#_g):not(#_g) {
+  background: #1d2023 !important; border-top: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet:has(:is(.class-sheet-amount:not(#_g):not(#_g):not(#_g), .class-you:not(#_g):not(#_g):not(#_g), .p15-clase:not(#_g):not(#_g):not(#_g), .class-left-msg)) .sheet-head:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; border-bottom: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .sheet-body > .class-sheet-amount:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .class-sheet-amount span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet .class-people li:not(#_g):not(#_g):not(#_g) { border-color: #3a4046 !important
+}
+:root:root:root body .sheet .class-people li small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet .class-people .p15-ini:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet:has(.class-sheet-amount) :is(input:not(#_g):not(#_g):not(#_g), select:not(#_g):not(#_g):not(#_g), textarea):not(#_g):not(#_g):not(#_g) {
+  background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet:has(.class-sheet-amount) input:not(#_g):not(#_g):not(#_g)::placeholder { color: #9aa2aa !important
+}
+:root:root:root body .sheet:has(.class-sheet-amount) :is(.hint:not(#_g):not(#_g):not(#_g), .muted):not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet:has(.class-sheet-amount) .btn-mp:disabled:not(#_g):not(#_g):not(#_g) { background: #3a4046 !important
+}
+:root:root:root body .sheet:has(:is(.class-sheet-amount:not(#_g):not(#_g):not(#_g), .class-you)) .btn-ghost-dark:not(#_g):not(#_g):not(#_g) { border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .class-you:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .class-you-k:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet .class-you-st:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet .note.card[role='alert']:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-board:not(#_g):not(#_g):not(#_g) { background: #2b3035 !important; border: 1px solid #3a4046 !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-court:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important; box-shadow: inset 0 0 0 1px #4a535b !important; border-color: #4a535b !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) :is(.mo-net:not(#_g):not(#_g):not(#_g), .mo-mid:not(#_g):not(#_g):not(#_g), .mo-svc):not(#_g):not(#_g):not(#_g) { background: #4a535b !important; border-color: #4a535b !important
+}
+:root:root:root:root body .sheet .moment:has(.p15-clase) .mo-q.is-on:not(#_g):not(#_g):not(#_g) {
+  background: #31373d !important; box-shadow: inset 0 0 0 1px #4a535b !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-tile:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-count > :not(.mo-num):not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .sheet .moment:has(.p15-clase) .mo-rest .muted:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+:root:root:root body .app:has(.view.classes):not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root body .sheet-wrap .sheet.sheet:has(:is(.class-sheet-amount:not(#_g):not(#_g):not(#_g), .class-you:not(#_g):not(#_g):not(#_g), .p15-clase:not(#_g):not(#_g):not(#_g), .class-left-msg)) .sheet-body.sheet-body:not(#_g):not(#_g):not(#_g) { background: #1d2023 !important
+}
+:root:root:root:root:root body .sheet-wrap .sheet .moment:has(.p15-clase) .mo-board.mo-board:not(#_g):not(#_g):not(#_g) { border: 1px solid #3a4046 !important
+}
+:root:root:root .app .view.classes .mj1-mine h2:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root .app .view.classes .mj1-mine button:not(#_g):not(#_g):not(#_g) {
+  background: #2b3035; border: 1px solid #3a4046
+}
+:root:root:root .app .view.classes .mj1-mine button small:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root .app .view.classes .mj1-lv:not(#_g):not(#_g):not(#_g) { color: #b6bdc4
+}
+:root:root:root .app .view.classes .mj1-lv ul:not(#_g):not(#_g):not(#_g) { background: #2b3035; border: 1px solid #3a4046
+}
+:root:root:root:root:root:root body .class-day.is-over > span:not(#_g):not(#_g):not(#_g),
+:root:root:root:root:root:root body .class-day.p9-none > span:not(#_g):not(#_g):not(#_g) { color: #b6bdc4 !important
+}
+
+/* ── (3) capa de profundidad ── */
+/* Barra de arriba: grafito translúcido con filete fino */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .topbar { background: rgba(29,32,35,.92) !important; backdrop-filter: blur(10px) saturate(1.1) !important; -webkit-backdrop-filter: blur(10px) saturate(1.1) !important; border-bottom: 1px solid #3a4046 !important; box-shadow: 0 6px 18px -10px rgba(0,0,0,.6) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .topbar :is(.mob-panel, .icon-btn) { background: #2b3035 !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
+/* Fotos: el negro de la foto pasa al grafito de la página (las luces quedan intactas) */
+html:not(:has(.app.v-admin)) body :is(.ed-foto, .ed-head-foto img, .ed-red img, .ed-amigos img) { mix-blend-mode: lighten; }
+html:not(:has(.app.v-admin)) body .ed-tex { filter: grayscale(1); opacity: .3 !important; mix-blend-mode: lighten; }
+/* Botón principal: lima, con un apoyo de sombra (sigue siendo el único lleno) */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.btn-ball, .btn-primary, .ed-cta):not(:disabled) { filter: drop-shadow(0 6px 12px rgba(0,0,0,.4)); }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.btn-ball, .btn-primary):disabled { background: #31373d !important; color: #9aa2aa !important; }
+
+/* Tarjetas: tarjeta #2b3035 + filete de luz arriba + sombra corta */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-form, .v-pay .pay-how, .v-pay .turn, .v-pay .p9-who, .v-pay .turn-alert, .classes .class-card, .p15-clase, .v-book .invite-editor) {
+  background: #2b3035 !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; box-shadow: 0 1px 0 rgba(0,0,0,.28), 0 8px 18px -8px rgba(0,0,0,.55) !important; border-radius: 4px !important; }
+/* Deuda: conserva su filo rojo a la izquierda */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is(.turn-alert, .turn.is-over, .turn-late, .turn:has(.turn-late)) { border-left: 3px solid #ff857d !important; }
+/* Campos: hundidos un escalón */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-input, .sheet-wrap .sheet input:not([type=radio]):not([type=checkbox]), .sheet-wrap .sheet select, .sheet-wrap .sheet textarea) {
+  background: #23272b !important; border: 1px solid #3a4046 !important; border-radius: 3px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-input, .sheet-wrap .sheet input:not([type=radio]):not([type=checkbox])):focus { border-color: #8bd61f !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35), 0 0 0 1px #8bd61f !important; }
+
+/* Reservar: fichas de cancha, días, modo, horarios = tarjeta con relieve; lo elegido = ficha oscura con filo lima */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book :is(.seg button, .day, .time-mode .chip, .time-day, .slot:not(.taken)) {
+  background: linear-gradient(#2e3338, #2b3035) !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3), 0 4px 10px -6px rgba(0,0,0,.5) !important; color: #eceff1 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body:not(#_g) .v-book :is(.seg button[aria-pressed="true"], .day.on, .time-mode .chip[aria-pressed="true"], .time-day[aria-pressed="true"], .slot.on) {
+  background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f, 0 0 0 0 transparent, 0 6px 16px -8px rgba(139,214,31,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book :is(.seg button[aria-pressed="true"], .time-day[aria-pressed="true"]) :is(small, .seg-k) { color: #b6bdc4 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.on :is(.slot-s, .slot-s *) { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.taken { background: #23272b !important; border: 1px solid #33393f !important; border-radius: 3px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.taken .slot-t { color: #959da5 !important; text-decoration-color: #959da5 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot:not(.taken):not(.on):hover { border-color: #5a646d !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .step-ok { background: transparent !important; color: #8bd61f !important; box-shadow: inset 0 0 0 1.5px #8bd61f !important; border-radius: 50% !important; }
+/* Resumen de abajo: barra flotante grafito, filo lima arriba */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .dock { background: rgba(43,48,53,.96) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; border-top: 2px solid #8bd61f !important; box-shadow: 0 -10px 28px -8px rgba(0,0,0,.6) !important; }
+
+/* Hojas (reservar, festejo, pago, clase): tarjeta flotante con cabecera un escalón más clara */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet { background: #2b3035 !important; background-image: none !important; border: 1px solid #3a4046 !important; border-top: 2px solid #8bd61f !important; border-radius: 6px 6px 0 0 !important; box-shadow: 0 -14px 40px rgba(0,0,0,.55) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-body { background: #2b3035 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.sheet-head, .sheet-foot) { background: #31373d !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-head { border-bottom: 1px solid #3a4046 !important; border-radius: 5px 5px 0 0; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-foot { border-top: 1px solid #3a4046 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet-bg { background: rgba(12,14,16,.66) !important; backdrop-filter: blur(2px) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-summary { background: #23272b !important; border-radius: 3px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-spot { background: #33393f !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-dot { background: #23272b !important; border-color: #4a535b !important; border-radius: 50% !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-spot.on .team-dot { background: #23272b !important; color: #8bd61f !important; border-color: #8bd61f !important; }
+/* Festejo: tablero y código hundidos; las partes cargadas con filo lima, no llenas */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-board, .mo-code, .mj1-next) { background: #23272b !important; border: 1px solid #3a4046 !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .mj1-next > div { background: #2b3035 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) { background: #33393f !important; color: #8bd61f !important; box-shadow: inset 0 0 0 1.5px #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) * { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.btn-ghost-dark, .js-go-group, .btn:not(.btn-primary):not(.btn-due):not(.btn-mp), .sheet-close) { background: #353b41 !important; border: 1px solid #4a535b !important; border-radius: 3px !important; color: #eceff1 !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
+
+/* Pagar: cabecera con el código en ficha hundida; botones secundarios grafito con relieve */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is(.btn-ghost-dark, .icon-btn, .btn:not(.btn-primary):not(.btn-due):not(.btn-mp):not(.btn-link)) { background: #353b41 !important; border: 1px solid #4a535b !important; border-radius: 3px !important; color: #eceff1 !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay .icon-btn { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay .turn-head { background: #31373d !important; border-bottom: 1px solid #3a4046 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is(.plist > li, .p9-who-chip) { background: #33393f !important; border-color: #3a4046 !important; border-radius: 3px !important; }
+
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .ed-finale { background: #1d2023 !important; box-shadow: inset 0 1px 0 #3a4046; }
+
+/* Foco */
+html:not(:has(.app.v-admin)) body :is(.v-book, .v-pay, .classes, .ed-home, .sheet-wrap) :is(button, a, input):focus-visible { outline: 2px solid #8bd61f !important; outline-offset: 2px !important; }
+
+/* Clases: nivel y día elegidos = ficha oscura con filo lima (antes lima lleno); fichas con relieve */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes :is(.class-levels .chip, .class-days .class-day:not(.p9-none):not(.is-over)) { background: linear-gradient(#2e3338, #2b3035) !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3), 0 4px 10px -6px rgba(0,0,0,.5) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-days .class-day:is(.p9-none, .is-over) { border-radius: 3px !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body:not(#_g) .view.classes :is(.class-levels .chip[aria-pressed='true'], .class-days .class-day[aria-pressed='true']) { background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f, 0 6px 16px -8px rgba(139,214,31,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-day[aria-pressed='true'] :is(span, strong) { color: #fff !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-day[aria-pressed='true'] small { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .p9-more { background: #1d2023 !important; }
+/* Hoja de pago: el monto en panel hundido (no en el gris de la página) */
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .checkout-amount { background: #23272b !important; border: 1px solid #3a4046 !important; border-left: 3px solid #8bd61f !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
+
+/* Pagar: "Cómo se paga" en papel claro, como "Cómo funciona" de la portada (elegido por Lucas) */
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a){background:#eceee8!important;color:#000!important;border:0!important;box-shadow:none!important;margin-left:-18px!important;margin-right:-18px!important;padding:32px 18px!important;border-radius:0!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(h2,h3,b,strong,p,li,span){color:#000!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(small,.pay-how-p){color:#4a4c46!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li{border-color:#d3d6cd!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li::before{background:#fff!important;color:#000!important;border:1px solid #c5c9bf!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta{background:#fff!important;border:1px solid #c5c9bf!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta *{color:#000!important}
+
+/* Clases: sin la foto de la red (pedido de Lucas), las clases arrancan cerca de los días */
+html body .view.classes .class-days:not(#_g):not(#_g):not(#_g) { margin-bottom: 18px !important; }

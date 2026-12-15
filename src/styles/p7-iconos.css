@@ -13,7 +13,6 @@ svg.lucide {
 svg.lucide :is(path, line, polyline, polygon, rect, circle, ellipse) { vector-effect: non-scaling-stroke; }
 svg.lucide rect { rx: 0; ry: 0; }
 /* La pestaña activa de la barra de abajo, un punto más firme (el relleno lima suave es de PR5-05) */
-.app .tabbar button[aria-current='page'] svg.lucide { stroke-width: 2.5px !important; }
 
 /* PR7-03 Tamaños fijos por lugar (antes había 14, 16, 18, 20 y 22 mezclados): 18 en botones, 20 en los casilleros del Panel,
  * 16 en botones chicos y sellos, 20 en las flechas del panel, 22 en la barra de abajo. */

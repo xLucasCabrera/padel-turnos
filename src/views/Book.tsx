@@ -1,9 +1,10 @@
+import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, fmtCode, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
 import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
-import { HouseInput, MeFields, fmtPhone, typedPhone } from './Join'
+import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -12,7 +13,7 @@ const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x 
 const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
-type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string; start: string | null; limit: string | null; price: number; note: string | null }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
@@ -77,6 +78,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [group, setGroup] = useState('')
   const [players, setPlayers] = useState<Player[]>(empty)
   const [tried, setTried] = useState(false)
+  // MJ1-reservar-1 · Si otro reservó el mismo horario mientras completabas los datos, se avisa arriba de los horarios
+  const [clash, setClash] = useState('')
   const [open, setOpen] = useState(false)
   const [booked, setBooked] = useState<Booked | null>(null)
   const ref = useReveal<HTMLDivElement>()
@@ -116,16 +119,16 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     }
   }
   const ready = ordered.length > 0 && ordered.every((d) => times[d])
+  // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
+  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: Object.fromEntries(ordered.map((d) => [d, times[d]])), group: '', players: [], createdAt: new Date().toISOString() }, settings) : null
+  const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
+  // Pedido de Lucas: como se paga turno por turno, el turno fijo es de UN día por semana (elegir otro día reemplaza al anterior)
   const toggleDay = (d: number) => {
     const on = days.includes(d)
-    setDays((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d].sort()))
-    setTimes((x) => {
-      const n = { ...x }
-      if (on) delete n[d]
-      else if (same) { const shared = x[ordered[0]]; if (shared && !takenOn(d, shared)) n[d] = shared; else for (const k of Object.keys(n)) delete n[+k] }
-      return n
-    })
-    if (!on && !same) setActive(d)
+    const prev = times[ordered[0]]
+    setDays(on ? [] : [d])
+    setTimes(on || !prev || takenOn(d, prev) ? {} : { [d]: prev })
+    setSame(true)
   }
   const setMode = (v: boolean) => {
     setSame(v)
@@ -138,7 +141,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
-  const valid = group.trim() && players[0].name.trim() && normPhone(players[0].phone)
+  const valid = group.trim() && !nameIssue(players[0].name) && !phoneIssue(players[0].phone)
   const courtName = COURTS.find((c) => c.id === court)!.name
 
   const confirm = () => {
@@ -148,13 +151,25 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus())
       return
     }
+    // MJ1-reservar-1 · Último control antes de guardar: el horario elegido tiene que seguir libre
+    const lost = ordered.filter((d) => takenAt(court, d, times[d]))
+    if (lost.length) {
+      setClash(`Alguien reservó ${lost.map((d) => `el ${WEEKDAYS_LONG[d]} a las ${times[d]}`).join(' y ')} mientras completabas los datos. Elegí otro horario: tus datos quedan cargados.`)
+      setTimes((x) => { const n = { ...x }; for (const d of lost) delete n[d]; return n })
+      setOpen(false)
+      return
+    }
     const first = times[ordered[0]]
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
     const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) })
     // PR5: la reserva tiene su momento en la misma hoja (marcador + código). Recién con "Ver mi grupo" se pasa a Pagar
     const filled = players.map((p, i) => (p.name.trim() ? i : -1)).filter((i) => i >= 0)
     const link = `${location.href.split('#')[0]}#pay-${b.code}~${packGroup(b)}`
+    const ft = firstTurnOf(b, settings)
     setBooked({
+      start: ft ? `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs` : null,
+      limit: ft ? `${fmtWhen(ft.limit)} hs` : null,
+      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: skipNote(ft),
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
       caption: `${courtName} · ${dockTitle} hs`,
       names: players.map((p) => initials(p.name)), filled,
@@ -181,26 +196,28 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   return (
     <div ref={ref} className="view v-book">
-      <header className="view-head" data-anim>
+      <header className="view-head ed-has-tex" data-anim>
+        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texCesped})` }} />
         <h1 className="view-title">Elegí tu horario</h1>
-        <p className="muted">Se repite todas las semanas en los días que marques.</p>
+        <p className="muted">Se repite todas las semanas, el mismo día y a la misma hora.</p>
       </header>
 
       <h2 className="label label-court is-done" data-anim><StepOk />Cancha</h2>
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
         <div className="seg-pill" />
         {COURTS.map((c) => (
-          <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}) }}>
+          <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}); setClash('') }}>
             <span className="seg-k">Cancha</span>{' '}<strong>{c.name.replace(/^Cancha\s*/, '')}</strong>{' '}<small>{c.kind}</small>
           </button>
         ))}
       </div>
 
       <div className="block" data-anim>
-        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Días de la semana</h2>
-        <div className="days">
+        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Día de la semana</h2>
+        {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
+        <div className="days" role="group" aria-label="Día de la semana (uno solo)">
           {WEEK_ORDER.map((d) => (
-            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)}>
+            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={WEEKDAYS_LONG[d]} onClick={() => toggleDay(d)}>
               {WEEKDAYS[d]}
             </button>
           ))}
@@ -224,8 +241,12 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
             ))}
           </div>
         )}
+        {clash && <p className="mj1-clash" role="alert">{clash}</p>}
+        {days.length > 0 && slots.every((x) => x.taken) && (
+          <p className="hint mj1-full" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Un horario por día»' : ''} u otro día.</p>
+        )}
         {days.length === 0 ? (
-          <p className="hint">Marcá al menos un día para ver los horarios libres.</p>
+          <p className="hint">Elegí el día que juegan todas las semanas para ver los horarios libres.</p>
         ) : (
           <div className="slots" ref={grid}>
             {slots.map(({ t, taken }) => (
@@ -234,7 +255,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
                 className={`slot ${taken ? 'taken' : ''} ${current === t ? 'on' : ''}`}
                 disabled={taken}
                 aria-pressed={current === t}
-                onClick={() => pick(t)}
+                onClick={() => { pick(t); setClash('') }}
                 aria-label={taken ? `${t} ocupado` : `${t} libre, hasta ${endOf(t)}`}
               >
                 <span className="slot-t">{t}</span>
@@ -249,7 +270,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         <div>
           {/* PR8-02 Ticket de escritorio en espera: el texto ahora está en la página (antes era content del CSS y el lector
             * de pantalla no lo leía). En el celular el dock está oculto sin horario y este texto no se muestra (p8-escritorio.css). */}
-          {!ready && <p className="dock-wait">Elegí días y horario para ver tu turno</p>}
+          {!ready && <p className="dock-wait">Elegí día y horario para ver tu turno</p>}
           <strong>{dockTitle}</strong>
           {/* PR6-03 · A 360 "TODAS LAS SEMANAS" no entraba al lado de Continuar: en angosto dice "SEMANAL" */}
           <small>{courtName} · <span className="pr6-long">todas las semanas</span><span className="pr6-short">semanal</span></small>
@@ -264,7 +285,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`}
-        price={settings.pricePerSlot}
+        price={price} hours={settings.deadlineHours} note={skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
         tried={tried}
@@ -275,12 +296,20 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   )
 }
 
+/** QA2-jugador-3 · Una línea si el club suspendió fechas de ese horario antes del primer turno. */
+function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
+  if (!ft?.skipped.length) return null
+  const d = ft.skipped.map((x) => fmtDay(x.date).toLowerCase()).join(', ')
+  const why = ft.skipped[0].reason?.trim()
+  return `El club suspendió ese horario el ${d}${why ? ` (${why})` : ''}. Tu primer turno es el ${fmtDay(ft.date).toLowerCase()}.`
+}
+
 type Contact = { name?: string[]; tel?: string[] }
 type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<Contact[]> } }
 const contactsApi = () => (navigator as ContactsNav).contacts
 
 function BookSheet(p: {
-  open: boolean; onClose: () => void; summary: string; price: number
+  open: boolean; onClose: () => void; summary: string; price: number; hours: number; note: string | null
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; canBook: boolean; onConfirm: () => void
@@ -321,6 +350,7 @@ function BookSheet(p: {
   }
 
   const bk = p.booked
+  const bkEach = bk ? Math.round(bk.price / 4) : 0
   if (bk) return (
     <Sheet open={p.open} onClose={p.onClose} title="Reserva">
       <ScoreMoment lit={[false, false, false, false]} fresh={bk.filled} names={bk.names} unit="Juegan" celebrate={false} caption={bk.caption}
@@ -328,8 +358,20 @@ function BookSheet(p: {
         <h3 className="mo-title">Turno fijo reservado</h3>
         <div className="mo-rest">
           <p className="muted">Queda a tu nombre, {bk.first}. Pasale el código a tu equipo: con él cada uno ve el turno y paga su parte.</p>
+          {/* MJ1-reservar-2 · Qué sigue, con fecha: primer turno, cuánto y hasta cuándo se paga, y qué pasa si nadie paga */}
+          {bk.start && (
+            <dl className="mj1-next">
+              <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
+              <div><dt>Pagás</dt><dd>{money(bk.price)} <span>o {money(bkEach)} cada uno</span></dd></div>
+              <div><dt>Hasta</dt><dd>{bk.limit}</dd></div>
+            </dl>
+          )}
+          {bk.note && <p className="qa2-skip">{bk.note}</p>}
+          {bk.start && (
+            <p className="mj1-rule">Si a esa hora nadie pagó nada, la fecha se libera. Lo que falte lo cubrís vos como titular.</p>
+          )}
           <a className="btn btn-primary btn-lg btn-block js-wa" href={bk.wa} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Pasar el código por WhatsApp</a>
-          <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={p.onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
+          <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={p.onGroup}>Pagar o ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
         </div>
       </ScoreMoment>
     </Sheet>
@@ -337,11 +379,12 @@ function BookSheet(p: {
   return (
     <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
       <div className="book-foot">
-        <div><strong>{money(p.price)} <span>el turno</span></strong><small>Se paga antes de cada fecha · o {money(each)} cada uno</small></div>
+        <div><strong>{money(p.price)} <span>el turno</span></strong><small>Se paga fecha por fecha, hasta {p.hours} h antes · o {money(each)} cada uno</small></div>
         <button className="btn btn-primary btn-lg" onClick={reserve}><Check size={20} /> Reservar</button>
       </div>
     }>
       <p className="sheet-summary">{p.summary}</p>
+      {p.note && <p className="qa2-skip">{p.note}</p>}
       <label className="field">
         <span>Nombre del grupo</span>
         <input value={p.group} onChange={(e) => p.setGroup(e.target.value)} placeholder="Ej: Los del Lunes" maxLength={40} enterKeyHint="next"
@@ -392,21 +435,27 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
     const id = requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     return () => cancelAnimationFrame(id)
   }, [])
-  const ok = !!name.trim() && !!normPhone(phone)
+  // MJ2-accesibilidad · Un invitado puede ir con nombre solo, pero no con una letra; el WhatsApp con los mismos avisos
+  const nErr = tried ? (name.trim().replace(/[^\p{L}]/gu, '').length < 2 ? 'Escribí su nombre (no solo la inicial).' : '') : ''
+  const pErr = tried ? phoneIssue(phone).replace('tu WhatsApp', 'su WhatsApp') : ''
+  const ok = name.trim().replace(/[^\p{L}]/gu, '').length >= 2 && !phoneIssue(phone)
   const save = () => { setTried(true); if (ok) onSave({ name: name.trim(), phone: normPhone(phone)! }) }
   return (
     <div ref={boxRef} className="invite-editor" role="group" aria-label={`Jugador ${n}`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
       {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se ve como 11 5555 6666 */}
-      <span className="p10-inv-t">Jugador {n}</span>
+      <span className="p10-inv-t" aria-hidden>Jugador {n}</span>
       <div className="player-row p10-pair">
         <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`}
-          aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
-        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 5555 6666" type="tel" inputMode="tel" maxLength={20}
-          aria-label={`WhatsApp jugador ${n}`} aria-invalid={(tried && !normPhone(phone)) || undefined} aria-describedby={tried && !ok ? `err-inv-${n}` : undefined} autoComplete="off" enterKeyHint="done"
+          aria-invalid={!!nErr || undefined} aria-describedby={nErr ? `err-inv-n-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
+        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20}
+          aria-label={`WhatsApp jugador ${n}`} aria-invalid={!!pErr || undefined} aria-describedby={pErr ? `err-inv-p-${n}` : undefined} autoComplete="off" enterKeyHint="done"
           onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>
-      {tried && !ok && <em className="field-err" id={`err-inv-${n}`} role="alert">Nombre y WhatsApp con código de área (10 números).</em>}
+      <div role="alert" className="mj2-errs">
+        {nErr && <em className="field-err" id={`err-inv-n-${n}`}>{nErr}</em>}
+        {pErr && <em className="field-err" id={`err-inv-p-${n}`}>{pErr}</em>}
+      </div>
       <div className="invite-actions">
         {player.name ? <button type="button" className="btn btn-link" onClick={onRemove}>Quitar</button> : <button type="button" className="btn btn-link" onClick={onCancel}>Cancelar</button>}
         <button type="button" className="btn btn-primary btn-sm" onClick={save}>Listo</button>

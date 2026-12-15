@@ -1,16 +1,23 @@
 import logoDark from './assets/logo-dark.webp'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
 import Book from './views/Book'
 import Pay from './views/Pay'
-import Admin from './views/Admin'
 import Classes from './views/Classes'
 import { actions, cleanCode, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
+
+/* MJ3-inicio-1 · Carga diferida del Panel: la portada (link de Instagram) no descarga el Panel (Admin, AdminOps, AdminLists,
+ * Flip, la foto de cancha). Se pide al apuntar/enfocar "Panel" o al ir a #admin; la cortina espera a que esté listo, así
+ * la pantalla nueva nunca sale vacía. En el archivo único (build:single) queda adentro y carga igual. */
+const loadAdmin = () => import('./views/Admin')
+let adminReady = false
+const preloadAdmin = () => loadAdmin().then(() => { adminReady = true })
+const Admin = lazy(loadAdmin)
 
 export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
 // PR12-01 · La barra de pestañas de abajo era solo para probar: se fue. En el celular se navega con el logo (Inicio) y con
@@ -87,6 +94,13 @@ let homeStale = false
 const holdCourt = (on: boolean) => window.dispatchEvent(new CustomEvent('court-hold', { detail: on }))
 ScrollTrigger.addEventListener('refreshInit', () => { if (!document.querySelector('.keep-home:not([hidden])')) homeStale = true })
 
+/** Brillo del logo: se vuelve a disparar en cada toque (quitar la clase, forzar el estilo y volver a ponerla) */
+const shine = (el: HTMLElement) => { el.classList.remove('lg-go'); void el.offsetWidth; el.classList.add('lg-go') }
+const SPARKS = Array.from({ length: 10 }, (_, i) => {
+  const a = (i / 10) * Math.PI * 2 + 0.3, r = 36 + (i % 3) * 11
+  return { ['--x' as string]: `${Math.round(Math.cos(a) * r * 1.4)}px`, ['--y' as string]: `${Math.round(Math.sin(a) * r * 0.8)}px` } as React.CSSProperties
+})
+
 export default function App() {
   const [view, setView] = useState<View>(() => fromHash().view)
   const [bookingId, setBookingIdState] = useState<string | null>(() => fromHash().booking)
@@ -127,8 +141,10 @@ export default function App() {
       if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
-      if (reduced()) { apply(); return } // menos movimiento: cambio instantáneo
-      swapView(apply)
+      const run = () => { if (reduced()) apply(); else swapView(apply) } // menos movimiento: cambio instantáneo
+      // MJ3-inicio-1 · Al Panel se entra con su código ya cargado (si en el medio se pidió otra pantalla, no se pisa)
+      if (h.view === 'admin' && !adminReady) { preloadAdmin().then(() => { if (viewRef.current === 'admin') run() }, run); return }
+      run()
     }
     window.addEventListener('hashchange', on)
     window.addEventListener('popstate', on)
@@ -171,9 +187,12 @@ export default function App() {
   }, [])
 
   // Al cambiar de vista, el foco va al título (lectores de pantalla y teclado)
-  const firstRender = useRef(true)
+  // (se compara con la vista anterior: en StrictMode el efecto corre dos veces al montar y el primer Tab
+  // de la portada saltaba la barra de arriba)
+  const prevView = useRef(view)
   useEffect(() => {
-    if (firstRender.current) { firstRender.current = false; return }
+    if (prevView.current === view) return
+    prevView.current = view
     // la portada oculta también tiene su h1: el que va es el de la pantalla visible
     const h1 = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((e) => e.offsetParent !== null || e.getClientRects().length > 0)
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
@@ -191,11 +210,17 @@ export default function App() {
   // Las confirmaciones en rojo ("¿No va…? Sí") aparecen justo debajo del dedo: un segundo toque pegado al primero no cuenta
   useEffect(() => {
     let last = 0
+    let lastBtn: Element | null = null
+    let lastBtnAt = 0
     const on = (e: MouseEvent) => {
       const now = e.timeStamp
-      const quick = now - last < 500
+      const quick = now - last < 300
       last = now
-      if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation() }
+      if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation(); return }
+      // MJ2-celular-2 · Doble toque en un botón principal (Reservar, Pagar, Continuar, Anotarme): cuenta uno solo
+      const btn = (e.target as HTMLElement | null)?.closest?.('.btn-primary, .btn-lg, .btn-ball') ?? null
+      if (btn && btn === lastBtn && now - lastBtnAt < 400) { e.preventDefault(); e.stopPropagation(); return }
+      lastBtn = btn; lastBtnAt = now
     }
     document.addEventListener('click', on, true)
     return () => document.removeEventListener('click', on, true)
@@ -242,12 +267,25 @@ export default function App() {
             <ArrowLeft size={20} aria-hidden /><span>Volver</span>
           </button>
         )}
-        <button className="brand" onClick={() => go('home')} aria-label="Nexo 46, ir al inicio">
+        <button className="brand" onClick={(e) => { shine(e.currentTarget); go('home') }} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
+          {/* Pedido de Lucas: el logo brilla al tocarlo (carga, estalla y suelta onda, rayos y chispas; ver lg-brillo.css) */}
+          <span className="lg-fx" aria-hidden>
+            <span className="lg-sh" style={{ ['--logo' as string]: `url(${logoDark})` }} />
+            <i className="lg-onda" /><i className="lg-rayos" />
+            {SPARKS.map((v, i) => <i key={i} className="lg-ch" style={v} />)}
+          </span>
         </button>
+        {/* Pedido de Lucas: en el celular también se entra al Panel (él y la clienta lo usan desde el teléfono) */}
+        {view !== 'admin' && (
+          <button className="mob-panel" onClick={() => go('admin')} onPointerDown={preloadAdmin} aria-label="Panel del club">
+            <LayoutDashboard size={18} aria-hidden /><span>Panel</span>
+          </button>
+        )}
         <nav className="topnav" aria-label="Secciones">
           {NAV.map(({ id, label }) => (
-            <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
+            <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}
+              onPointerEnter={id === 'admin' ? preloadAdmin : undefined} onFocus={id === 'admin' ? preloadAdmin : undefined}>{label}</button>
           ))}
           <span ref={topInd} className="nav-ind top-ind" aria-hidden />
         </nav>
@@ -264,7 +302,7 @@ export default function App() {
         )}
         {view === 'pay' && <Pay bookingRef={bookingId} setBookingRef={setBookingId} />}
         {view === 'clases' && <Classes />}
-        {view === 'admin' && <Admin />}
+        {view === 'admin' && <Suspense fallback={<div className="view admin" aria-busy="true" />}><Admin /></Suspense>}
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>
