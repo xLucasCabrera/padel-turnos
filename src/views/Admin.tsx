@@ -5,7 +5,6 @@ import fotoCerrar from '../assets/panel-cerrar.webp'
 import fotoSemana from '../assets/panel-semana.webp'
 import fotoClases from '../assets/panel-clases.webp'
 import fotoNumeros from '../assets/panel-numeros.webp'
-import fotoAjustes from '../assets/panel-ajustes.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -555,7 +554,7 @@ export default function Admin() {
                       </button>
                     ))}
                   </nav>
-                  <button className="pc-aj" style={{ backgroundImage: `url(${fotoAjustes})` }} onClick={() => go('ajustes')}>
+                  <button className="pc-aj" onClick={() => go('ajustes')}>
                     <SlidersHorizontal size={24} aria-hidden />
                     <span><strong>Ajustes</strong><small>Precio del turno y de la clase, plazo para pagar y qué pasa si no pagan</small></span>
                     <ChevronRight size={20} aria-hidden />
