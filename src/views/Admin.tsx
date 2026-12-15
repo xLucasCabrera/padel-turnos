@@ -382,6 +382,17 @@ export default function Admin() {
   const [q, setQ] = useState('')
   const go = (t: Tool | null, query = '') => { setTool(t); setGq(query); setMenu(false); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true })) }
   useEffect(() => { toolRef.current = tool }, [tool])
+  // R1-VISUAL-8 · En el celular queda un solo "Volver" (el de la barra): dentro de una subpantalla del Panel vuelve al Panel, no sale
+  const backTo = useRef<() => void>(() => {})
+  useEffect(() => {
+    if (!tool) return
+    const onBack = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest?.('.topbar .p12-back')) return
+      e.preventDefault(); e.stopPropagation(); backTo.current()
+    }
+    window.addEventListener('click', onBack, true)
+    return () => window.removeEventListener('click', onBack, true)
+  }, [tool])
   const nq = normQ(q.trim()), dq = q.replace(/\D/g, '')
   const match = (txt: string) => !!nq && (normQ(txt).includes(nq) || (dq.length >= 4 && txt.replace(/\D/g, '').includes(dq)))
   const shownP = useMemo(() => {
@@ -450,6 +461,7 @@ export default function Admin() {
   }, [pend, gone])
   const back = cur?.parent ?? null
   const backLabel = back ? TOOLS.find((x) => x.id === back)!.label : 'Inicio'
+  backTo.current = () => go(back)
   const subs = TOOLS.filter((x) => x.parent === 'numeros')
 
   const screen = tool && cur && (
@@ -473,9 +485,11 @@ export default function Admin() {
       ) : tool === 'numeros' ? (
         <div className="pc-sub">
           <div className="pc-sub-nums">
-            <div><strong>{money(data.collected)}</strong><small>cobrado esta semana ({pct}% de {money(data.expected)})</small></div>
+            <div><strong>{money(data.collected)}</strong><small>pagado de los turnos de esta semana ({pct}% de {money(data.expected)})</small></div>
             <div><strong>{data.complete}/{data.live.length}</strong><small>turnos fijos con los 4 pagos</small></div>
           </div>
+          {/* R3-QA-3 · No es lo mismo que "Entró en caja" del reporte: se explica la diferencia */}
+          <p className="hint fx-nota">Es lo pagado de los turnos con fecha en esta semana. “Entró en caja”, en el reporte, es la plata que entró cada día (con clases y pagos de otras semanas).</p>
           <ul className="pc-sublist">
             {subs.map(({ id, icon: I, label, hint }) => (
               <li key={id}><button className="pc-subbtn" onClick={() => go(id)}><I size={20} aria-hidden /><span><strong>{label}</strong><small>{hint}</small></span><ChevronRight size={18} aria-hidden /></button></li>

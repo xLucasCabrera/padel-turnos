@@ -1,0 +1,24 @@
+/* Recorrido 2026-12-15 · agente B (Panel y Clases): solo arreglos. No toca esquinas, letras, fotos ni animaciones. */
+
+/* R1-CELULAR-6 / R2-CELULAR-3 · Ver, Cobré, Recordar y demás botones chicos del Panel: al menos 44 px de alto */
+html:root body #root .view.admin .btn-sm:not(#_fx), html:root body #root .view.admin a.btn-sm:not(#_fx) { min-height: 44px !important; }
+
+/* R1-VISUAL-8 · En el celular queda solo el "Volver" de la barra (lleva a la pantalla de arriba del Panel) */
+@media (max-width: 899px) {
+  html:root body #root .view.admin .tz-screen-h .tz-back:not(#_fx) { display: none !important; }
+}
+
+/* R3-VERIF3-2 · Clase completa: cuadritos llenos de verdad (borde lima + relleno lima suave). El gris queda para las pasadas */
+html:root:root:root:root body .app .view.classes .class-spots.fx-full i:not(#_fx) { background: rgba(139, 214, 31, .25) !important; border: 1px solid var(--accent, #8bd61f) !important; box-sizing: border-box; }
+html:root:root:root:root body .app .view.classes .class-left.st-full:not(#_fx) { color: #b6bdc4 !important; }
+
+/* R1-QA-2/3 · Aviso de anotados al mover o borrar una clase */
+html body #root .view.admin .pc-form .pc-warn { color: #eceff1; border-left: 3px solid var(--accent, #8bd61f); padding-left: 10px; }
+
+/* R3-QA-4 · Nombre del profe editable en su fila (mismo aspecto que el texto, con una raya para que se vea editable) */
+html body #root .view.admin.pc .pc-prow .pc-pname { all: unset; box-sizing: border-box; width: 100%; min-height: 32px; font: inherit; font-weight: 700; color: var(--g-tx, #eceff1); border-bottom: 1px dashed #3a4046; }
+html body #root .view.admin.pc .pc-prow .pc-pname:focus-visible { border-bottom-color: var(--accent, #8bd61f); }
+html body #root .view.admin.pc .pc-prow .field-err { font-style: normal; font-size: 14px; }
+
+/* R3-QA-3 · Nota de Números */
+html body #root .view.admin .pc-sub .fx-nota { margin: 6px 0 12px; }

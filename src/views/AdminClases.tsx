@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, actions, classPrice, money, saveClasses, saveCoaches, useStore, type ClassSlot, type Level } from '../store'
+import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, actions, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, slotOwner, useStore, type ClassSlot, type Level } from '../store'
 import { MoneyInput } from '../ui'
 
 /* PANEL-C · Clases: lista por día, editar profe/día/horario/nivel/cupo/cancha, agregar y borrar; profes y precio. */
@@ -17,10 +17,10 @@ export function ClassesAdmin() {
     setIsNew(true)
     setEdit({ id: `k${Date.now().toString(36)}`, weekday, time: '18:30', level: 'Iniciación', coach: COACHES[0]?.name ?? '', courtId: 'c3', capacity: 4 })
   }
-  const save = (k: ClassSlot) => { saveClasses(isNew ? [...CLASSES, k] : CLASSES.map((x) => (x.id === k.id ? k : x))); setEdit(null) }
-  const del = (id: string) => { saveClasses(CLASSES.filter((x) => x.id !== id)); setEdit(null) }
-  const signed = (id: string) => Object.entries(store.signups).filter(([key, l]) => key.startsWith(`${id}|`) && l.length).length
-  const form = edit && <ClassForm key={edit.id} k={edit} isNew={isNew} onSave={save} onCancel={() => setEdit(null)} onDelete={() => del(edit.id)} signed={signed(edit.id)} />
+  // R1-QA-2/3 · Mover pasa los anotados futuros a la fecha nueva; borrar libera los futuros y deja las deudas vencidas en Cobrar
+  const save = (k: ClassSlot) => { if (isNew) saveClasses([...CLASSES, k]); else moveClass(k); setEdit(null) }
+  const del = (id: string) => { deleteClass(id); setEdit(null) }
+  const form = edit && <ClassForm key={edit.id} k={edit} isNew={isNew} onSave={save} onCancel={() => setEdit(null)} onDelete={() => del(edit.id)} />
 
   return (
     <div className="pc-cls">
@@ -66,14 +66,33 @@ export function ClassesAdmin() {
   )
 }
 
-function ClassForm({ k, isNew, onSave, onCancel, onDelete, signed }: { k: ClassSlot; isNew: boolean; onSave: (k: ClassSlot) => void; onCancel: () => void; onDelete: () => void; signed: number }) {
+function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isNew: boolean; onSave: (k: ClassSlot) => void; onCancel: () => void; onDelete: () => void }) {
+  const store = useStore()
   const [f, setF] = useState(k)
   const [sure, setSure] = useState(false)
-  const up = (p: Partial<ClassSlot>) => setF((x) => ({ ...x, ...p }))
+  const [sureMove, setSureMove] = useState(false)
+  const up = (p: Partial<ClassSlot>) => { setF((x) => ({ ...x, ...p })); setSureMove(false) }
   const clash = CLASSES.find((x) => x.id !== f.id && x.weekday === f.weekday && x.time === f.time && x.courtId === f.courtId)
+  // R1-QA-1 · El mismo control de choques que Reservar: turno fijo, turno suelto futuro o bloqueo futuro en esa cancha, día y hora
+  const today = iso(new Date())
+  const moved = isNew || f.weekday !== k.weekday || f.time !== k.time || f.courtId !== k.courtId
+  const sameSlot = (date: string, c: string, t: string) => c === f.courtId && t === f.time && date >= today && fromIso(date).getDay() === f.weekday
+  const fixed = moved ? slotOwner(store.bookings, f.courtId, f.weekday, f.time) : undefined
+  const single = moved ? store.singles.find((x) => sameSlot(x.date, x.courtId, x.time)) : undefined
+  const block = moved ? store.blocks.find((b) => b.date >= today && fromIso(b.date).getDay() === f.weekday && b.courtIds.includes(f.courtId) && b.times.includes(f.time)) : undefined
+  const taken = fixed ? `Ahí juega el turno fijo de ${fixed.group}.` : single ? `Hay un turno suelto de ${single.name} el ${fmtDay(single.date)}.` : block ? `La cancha está bloqueada el ${fmtDay(block.date)} (${block.reason}).` : ''
+  // R1-QA-2/3/5 · Anotados en fechas futuras (las pasadas no cuentan)
+  const fut = isNew ? [] : futureSignups(k)
+  const nFut = fut.reduce((n, x) => n + x.list.length, 0)
+  const owe = fut.flatMap((x) => x.list.filter((p) => !p.payment).map(() => classPriceOn(store.settings, x.date)))
+  const who = nFut ? `Tiene ${nFut} ${nFut === 1 ? 'anotado' : 'anotados'} en ${fut.length === 1 ? `la clase del ${fmtDay(fut[0].date)}` : `${fut.length} fechas`}${owe.length ? `; ${owe.length} ${owe.length === 1 ? 'debe' : 'deben'} ${money(owe.reduce((a, b) => a + b, 0))}` : ''}` : ''
+  const minCap = Math.max(1, ...fut.map((x) => x.list.length))
+  const posChanged = !isNew && (f.weekday !== k.weekday || f.time !== k.time)
+  const needsSure = posChanged && nFut > 0
+  const blocked = !!clash || !!taken || !f.coach || f.capacity < minCap
   const coaches = COACHES.some((c) => c.name === f.coach) || !f.coach ? COACHES : [...COACHES, { name: f.coach, phone: '' }]
   return (
-    <form className="pc-form card" onSubmit={(e) => { e.preventDefault(); if (!clash && f.coach) onSave(f) }}>
+    <form className="pc-form card" onSubmit={(e) => { e.preventDefault(); if (blocked) return; if (needsSure && !sureMove) { setSureMove(true); return } onSave(f) }}>
       <div className="pc-form-h">
         <h3>{isNew ? 'Clase nueva' : `Clase del ${WEEKDAYS_LONG[k.weekday]} ${k.time}`}</h3>
         <button type="button" className="icon-btn" onClick={onCancel} aria-label="Cerrar sin guardar"><X size={18} /></button>
@@ -90,18 +109,21 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete, signed }: { k: ClassS
         <label className="field"><span>Cancha</span>
           <select value={f.courtId} onChange={(e) => up({ courtId: e.target.value })}>{COURTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="field"><span>Cupos</span>
-          <select value={f.capacity} onChange={(e) => up({ capacity: Number(e.target.value) })}>{[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n} personas</option>)}</select></label>
+          <select value={f.capacity} onChange={(e) => up({ capacity: Number(e.target.value) })}>{[1, 2, 3, 4, 5, 6, 8].filter((n) => n >= minCap || n === f.capacity).map((n) => <option key={n} value={n}>{n} personas</option>)}</select></label>
       </div>
       {clash && <p className="field-err">Ese día y horario la {court(f.courtId)} ya tiene la clase de {clash.level.toLowerCase()}. Elegí otro horario o cancha.</p>}
+      {!clash && taken && <p className="field-err">{taken} Elegí otro horario o cancha.</p>}
+      {f.capacity < minCap && <p className="field-err">Hay {minCap} anotados en una fecha que viene: el cupo no puede ser menor.</p>}
       {!f.coach && <p className="field-err">Primero agregá un profe en “Profes y precio de la clase”.</p>}
+      {sureMove && <p className="hint pc-warn" role="alert">{who}. Pasan a la clase del {WEEKDAYS_LONG[f.weekday]} {f.time} de esa misma semana: avisales. Tocá otra vez para confirmar.</p>}
       <div className="pc-form-acts">
-        <button className="btn btn-primary" type="submit" disabled={!!clash || !f.coach}>{isNew ? 'Agregar la clase' : 'Guardar los cambios'}</button>
+        <button className="btn btn-primary" type="submit" disabled={blocked}>{isNew ? 'Agregar la clase' : sureMove ? 'Sí, moverla' : 'Guardar los cambios'}</button>
         <button className="btn btn-ghost-dark" type="button" onClick={onCancel}>Cancelar</button>
         {!isNew && (sure
           ? <button className="btn btn-ghost-dark pc-del" type="button" onClick={onDelete}><Trash2 size={16} aria-hidden /> Sí, borrarla</button>
-          : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => setSure(true)}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
+          : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => { setSure(true); setSureMove(false) }}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
       </div>
-      {sure && <p className="hint">{signed ? `Tiene gente anotada en ${signed} ${signed === 1 ? 'fecha' : 'fechas'}: avisales antes de borrarla.` : 'Nadie está anotado. Se deja de ofrecer desde ya.'}</p>}
+      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se les libera el lugar: avisales antes.` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
     </form>
   )
 }
@@ -112,7 +134,24 @@ function Profes() {
   const [phone, setPhone] = useState('')
   const [price, setPrice] = useState<number | ''>(classPrice(store.settings))
   const used = (n: string) => CLASSES.filter((k) => k.coach === n).length
-  const add = () => { const n = name.trim(); if (!n || COACHES.some((c) => c.name.toLowerCase() === n.toLowerCase())) return; saveCoaches([...COACHES, { name: n, phone: phone.trim() }]); setName(''); setPhone('') }
+  const [bad, setBad] = useState<Record<number, string>>({})
+  // R3-QA-4 · Renombrar un profe: cambia también en sus clases
+  const rename = (i: number, raw: string) => {
+    const n = raw.trim(), old = COACHES[i].name
+    if (!n || n === old) return
+    if (COACHES.some((c, j) => j !== i && c.name.toLowerCase() === n.toLowerCase())) { setBad((b) => ({ ...b, [i]: `Ya hay un profe que se llama ${n}.` })); return }
+    saveCoaches(COACHES.map((x, j) => (j === i ? { ...x, name: n } : x)))
+    if (CLASSES.some((k) => k.coach === old)) saveClasses(CLASSES.map((k) => (k.coach === old ? { ...k, coach: n } : k)))
+  }
+  const fixPhone = (i: number, raw: string) => {
+    if (!raw.trim()) { setBad((b) => ({ ...b, [i]: '' })); return }
+    const ph = normPhone(raw)
+    if (!ph) { setBad((b) => ({ ...b, [i]: 'Ese WhatsApp no parece válido (ej. 11 5555-0101).' })); return }
+    setBad((b) => ({ ...b, [i]: '' }))
+    saveCoaches(COACHES.map((x, j) => (j === i ? { ...x, phone: ph } : x)))
+  }
+  const newPhoneBad = phone.trim() && !normPhone(phone)
+  const add = () => { const n = name.trim(); if (!n || newPhoneBad || COACHES.some((c) => c.name.toLowerCase() === n.toLowerCase())) return; saveCoaches([...COACHES, { name: n, phone: phone.trim() ? normPhone(phone) || '' : '' }]); setName(''); setPhone('') }
   const pErr = price === '' || price < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
   return (
     <div className="pc-profes">
@@ -122,10 +161,12 @@ function Profes() {
       </label>
       <ul className="pc-plist">
         {COACHES.map((c, i) => (
-          <li key={c.name} className="pc-row">
-            <span><b>{c.name}</b><small>{c.phone || 'sin WhatsApp'} · {used(c.name)} {used(c.name) === 1 ? 'clase' : 'clases'}</small></span>
-            <input className="pc-phone" value={c.phone} inputMode="tel" placeholder="WhatsApp" aria-label={`WhatsApp de ${c.name}`}
-              onChange={(e) => saveCoaches(COACHES.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))} />
+          <li key={`${i}-${c.name}`} className="pc-row pc-prow">
+            <span><input className="pc-pname" defaultValue={c.name} aria-label={`Nombre de ${c.name}`} onBlur={(e) => { rename(i, e.target.value); if (!e.target.value.trim()) e.target.value = c.name }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+              <small>{c.phone || 'sin WhatsApp'} · {used(c.name)} {used(c.name) === 1 ? 'clase' : 'clases'}</small>
+              {bad[i] && <em className="field-err">{bad[i]}</em>}</span>
+            <input className="pc-phone" defaultValue={c.phone} key={c.phone} inputMode="tel" placeholder="WhatsApp" aria-label={`WhatsApp de ${c.name}`} aria-invalid={!!bad[i] || undefined}
+              onBlur={(e) => fixPhone(i, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
             <button className="icon-btn" disabled={used(c.name) > 0} title={used(c.name) ? 'Tiene clases: cambiales el profe primero' : 'Sacar'} aria-label={`Sacar a ${c.name}`}
               onClick={() => saveCoaches(COACHES.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
           </li>
@@ -134,8 +175,9 @@ function Profes() {
       <div className="pc-add">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del profe" aria-label="Nombre del profe nuevo" />
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" inputMode="tel" aria-label="WhatsApp del profe nuevo" />
-        <button className="btn btn-ghost-dark" onClick={add} disabled={!name.trim()}><Plus size={16} aria-hidden /> Agregar profe</button>
+        <button className="btn btn-ghost-dark" onClick={add} disabled={!name.trim() || !!newPhoneBad}><Plus size={16} aria-hidden /> Agregar profe</button>
       </div>
+      {newPhoneBad && <p className="field-err">Ese WhatsApp no parece válido (ej. 11 5555-0101).</p>}
     </div>
   )
 }

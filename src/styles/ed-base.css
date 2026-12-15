@@ -113,7 +113,7 @@ button, .btn, [role='button'] { touch-action: manipulation; }
   :root:root:root:root:root:root body .sheet-wrap .sheet-grip { display: none; }
   :root:root:root:root:root:root body .sheet-wrap .sheet-head { padding-top: 6px; padding-bottom: 6px; min-height: 0; }
   :root:root:root:root:root:root body .sheet-wrap .sheet-head h3 { font-size: 22px; }
-  :root:root:root:root:root:root body .sheet-wrap .sheet-foot { padding-top: 8px !important; padding-bottom: 8px; }
+  :root:root:root:root:root:root body .sheet-wrap .sheet-foot { padding-top: 8px !important; padding-bottom: calc(8px + var(--safe-b, env(safe-area-inset-bottom, 0px))); } /* R2-CELULAR-2 · acostado, el botón no toca la barra de inicio del iPhone */
   :root:root:root:root:root:root body .sheet-wrap .sheet-foot .btn-lg { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
   :root:root:root:root:root:root body .sheet-wrap .book-foot small { display: none; }
   :root:root:root:root:root:root body .sheet-wrap .book-foot strong { font-size: 22px; }

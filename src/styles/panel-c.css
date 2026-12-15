@@ -139,9 +139,13 @@ html body #root .view.admin.pc .pc-act.pc-foto:active .pc-line, html body #root 
   html body #root .view.admin.pc .pc-acts .pc-act, html body #root .view.admin.pc .pc-aj { animation: pc-cae .6s cubic-bezier(.2,.9,.25,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
   html body #root .view.admin.pc .pc-act.pc-foto .pc-ph { animation: pc-enfoca 1.1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
   /* A · barrido de luz lima, una tarjeta detrás de otra, cada 7 s */
-  html body #root .view.admin.pc .pc-act.pc-foto::after, html body #root .view.admin.pc .pc-aj::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(217,255,138,.22) 45%, rgba(255,255,255,.35) 50%, rgba(217,255,138,.22) 55%, transparent); transform: skewX(-18deg); animation: pc-barre 7s cubic-bezier(.4,0,.2,1) infinite; animation-delay: calc(var(--i, 0) * 120ms + 1s); pointer-events: none; z-index: 0; }
+  html body #root .view.admin.pc .pc-act.pc-foto::after, html body #root .view.admin.pc .pc-aj::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(217,255,138,.22) 45%, rgba(255,255,255,.35) 50%, rgba(217,255,138,.22) 55%, transparent); transform: skewX(-18deg); animation: pc-barre 7s cubic-bezier(.4,0,.2,1) infinite; animation-delay: calc(var(--i, 0) * 120ms + 1s); pointer-events: none; z-index: 0; will-change: transform; }
+  /* R1-CELULAR-4 · fuera de pantalla el barrido se pausa (App.tsx marca .pc-fuera con IntersectionObserver) */
+  html body #root .view.admin.pc .pc-act.pc-foto.pc-fuera::after, html body #root .view.admin.pc .pc-aj.pc-fuera::after { animation-play-state: paused; }
   html body #root .view.admin.pc .pc-aj { overflow: hidden; }
 }
 @keyframes pc-cae { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes pc-enfoca { from { transform: scale(1.25); filter: brightness(1.8); } to { transform: none; filter: none; } }
-@keyframes pc-barre { 0% { left: -60%; } 18%, 100% { left: 130%; } }
+/* R1-CELULAR-4 · el mismo recorrido (left −60 % → 130 % del ancho de la tarjeta) con transform, sin relayout por cuadro:
+   190 % de la tarjeta = 190 / 45 del ancho del brillo (45 %). El skew va después para que quede igual que antes. */
+@keyframes pc-barre { 0% { transform: translateX(0) skewX(-18deg); } 18%, 100% { transform: translateX(calc(190% / .45)) skewX(-18deg); } }

@@ -33,6 +33,8 @@ export type Settings = {
   rulesHistory?: { at: string; policy: UnpaidPolicy; deadlineHours: number }[]
   /** Precio de una clase por persona. */
   classPrice?: number
+  /** R1-QA-4 · Desde qué fecha rige cada precio de la clase (como priceHistory). */
+  classPriceHistory?: { since: string; price: number }[]
 }
 /** `month`: si se pagó junto con el resto del mes ("2026-12"), para mostrarlo como un solo pago. */
 export type Payment = { paidAt: string; method: 'mercadopago' | 'efectivo'; amount?: number; name?: string; month?: string; batch?: string }
@@ -97,6 +99,53 @@ export function saveCoaches(list: Coach[]) {
 }
 export const classKey = (classId: string, date: string) => `${classId}|${date}`
 export const classPrice = (s: Settings) => s.classPrice ?? 15000
+/** R1-QA-4 · Precio de la clase en una fecha (las fechas anteriores al cambio conservan el precio de antes). */
+export const classPriceOn = (s: Settings, date: string) => {
+  const h = s.classPriceHistory
+  if (!h?.length) return classPrice(s)
+  let price = h[0].price
+  for (const e of h) if (e.since <= date) price = e.price
+  return price
+}
+/* R1-QA-3 · Clases borradas: se guardan aparte para que las deudas vencidas de sus anotados sigan en Cobrar. */
+const CLS_GONE = 'nexo46-clases-bajas'
+const goneClasses = (): ClassSlot[] => { try { const v = JSON.parse(localStorage.getItem(CLS_GONE) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+export const classById = (id: string) => CLASSES.find((c) => c.id === id) ?? goneClasses().find((c) => c.id === id)
+/** Anotados a fechas que todavía no empezaron (para avisar antes de mover o borrar). */
+export function futureSignups(k: ClassSlot, now = new Date()) {
+  return Object.entries(state.signups).filter(([key, l]) => key.startsWith(`${k.id}|`) && !key.endsWith('|baja') && l.length && slotDate(key.split('|')[1], k.time) > now)
+    .map(([key, list]) => ({ key, date: key.split('|')[1], list }))
+}
+/** R1-QA-3 · Borrar una clase: se va de la grilla; los anotados futuros se liberan; las deudas ya vencidas quedan para cobrar. */
+export function deleteClass(id: string) {
+  const k = CLASSES.find((c) => c.id === id)
+  if (!k) return
+  const fut = new Set(futureSignups(k).map((x) => x.key))
+  try { localStorage.setItem(CLS_GONE, JSON.stringify([...goneClasses().filter((c) => c.id !== id), k])) } catch {}
+  CLASSES.splice(0, CLASSES.length, ...CLASSES.filter((c) => c.id !== id))
+  try { localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)) } catch {}
+  const signups = Object.fromEntries(Object.entries(state.signups).filter(([key]) => !fut.has(key)))
+  set({ ...state, signups })
+}
+/** R1-QA-2 · Mover una clase (día u horario): los anotados de fechas futuras pasan a la fecha nueva de esa misma semana en adelante. */
+export function moveClass(next: ClassSlot) {
+  const old = CLASSES.find((c) => c.id === next.id)
+  if (!old) return saveClasses([...CLASSES, next])
+  const shift = (next.weekday - old.weekday + 7) % 7
+  const fut = futureSignups(old)
+  const wait = readWait()
+  const signups = { ...state.signups }
+  for (const x of fut) delete signups[x.key]
+  for (const x of fut) {
+    const nk = classKey(next.id, iso(addDays(fromIso(x.date), shift)))
+    signups[nk] = [...(signups[nk] ?? []), ...x.list]
+    if (wait[x.key] && nk !== x.key) { wait[nk] = wait[x.key]; delete wait[x.key] }
+  }
+  try { localStorage.setItem(WAIT, JSON.stringify(wait)) } catch {}
+  CLASSES.splice(0, CLASSES.length, ...CLASSES.map((c) => (c.id === next.id ? next : c)).sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time)))
+  try { localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)) } catch {}
+  set({ ...state, signups })
+}
 /** La clase que ocupa una cancha en una fecha y horario (si hay). */
 export const classAt = (courtId: string, date: string, time: string) =>
   CLASSES.find((k) => k.courtId === courtId && k.time === time && k.weekday === fromIso(date).getDay())
@@ -164,7 +213,7 @@ function seed(): State {
   const t = new Date()
   const since = new Date(t.getFullYear(), t.getMonth() - 1, 1).toISOString()
   const bookings: FixedBooking[] = [
-    { id: 'b1', code: 'K7P2QM', courtId: 'c1', weekdays: [1, 4], time: '20:00', group: 'Los del Lunes', createdAt: since, players: [P('Martín R.', '11 5555-0101'), P('Juan P.', '11 5555-0102'), P('Nico G.', '11 5555-0103'), P('Fede L.', '11 5555-0104')] },
+    { id: 'b1', code: 'K7P2QM', courtId: 'c1', weekdays: [1], time: '20:00', group: 'Los del Lunes', createdAt: since, players: [P('Martín R.', '11 5555-0101'), P('Juan P.', '11 5555-0102'), P('Nico G.', '11 5555-0103'), P('Fede L.', '11 5555-0104')] },
     { id: 'b2', code: 'LN4R8X', courtId: 'c2', weekdays: [2, 5], time: '18:30', group: 'Chicas del Martes', createdAt: since, players: [P('Sofi M.', '11 5555-0201'), P('Caro D.', '11 5555-0202'), P('Lu B.', '11 5555-0203'), P('Agus T.', '11 5555-0204')] },
     { id: 'b3', code: 'AF9T3W', courtId: 'c1', weekdays: [3], time: '21:30', group: 'After Office', createdAt: since, players: [P('Pablo S.', '11 5555-0301'), P('Diego A.', '11 5555-0302'), P('Tomi V.', '11 5555-0303'), P('Rama C.', '11 5555-0304')] },
     { id: 'b4', code: 'M2H6YD', courtId: 'c3', weekdays: [1, 3, 5], time: '09:30', group: 'Mañaneros', createdAt: since, players: [P('Ricardo F.', '11 5555-0401'), P('Hugo M.', '11 5555-0402'), P('Carlos E.', '11 5555-0403'), P('Jorge Z.', '11 5555-0404')] },
@@ -348,9 +397,9 @@ export function debtsOf(s: State, now = new Date()): Debt[] {
     out.push({ id: x.id, name: x.name, phone: x.phone, i: 0, kind: 'suelto', singleId: x.id, group: 'Turno suelto', dates: [x.date], parts: 4, amount: x.price })
   }
   for (const [key, list] of Object.entries(s.signups ?? {})) {
-    const [classId, date] = key.split('|'); const k = CLASSES.find((c) => c.id === classId)
+    const [classId, date] = key.split('|'); const k = classById(classId)
     if (!k || slotDate(date, k.time) > now || blockAt(s.blocks, k.courtId, date, k.time)) continue
-    list.forEach((p, i) => { if (!p.payment) out.push({ id: `${key}|${i}`, name: p.name, phone: p.phone, i: 0, kind: 'clase', classKey: key, group: `Clase de ${k.level.toLowerCase()}`, dates: [date], parts: 1, amount: classPrice(s.settings) }) })
+    list.forEach((p, i) => { if (!p.payment) out.push({ id: `${key}|${i}`, name: p.name, phone: p.phone, i: 0, kind: 'clase', classKey: key, group: `Clase de ${k.level.toLowerCase()}`, dates: [date], parts: 1, amount: classPriceOn(s.settings, date) }) })
   }
   return out
 }
@@ -497,7 +546,7 @@ function demoBlocks(): Block[] {
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'nexo46-demo-v10'
+const KEY = 'nexo46-demo-v11' // R2-QA-5 · v11: Los del Lunes juega solo los lunes
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 /** Los turnos sueltos de ejemplo que ya se jugaron quedan cobrados en recepción (los cargados a mano no se tocan). */
@@ -545,6 +594,13 @@ export function useStore() {
 }
 // Si la demo está abierta en dos pestañas, la otra se actualiza sola
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  // R1-QA-7 · También clases, profes y lista de espera (la lista se lee al dibujar: alcanza con avisar)
+  if (e.key === CLS_KEY || e.key === PROF_KEY) {
+    const arr: (ClassSlot | Coach)[] = e.key === CLS_KEY ? CLASSES : COACHES
+    try { const v = JSON.parse(e.newValue || 'null'); arr.splice(0, arr.length, ...(Array.isArray(v) ? v : e.key === CLS_KEY ? DEFAULT_CLASSES.map((k) => ({ ...k })) : DEFAULT_COACHES.map((c) => ({ ...c })))) } catch {}
+    state = { ...state }; subs.forEach((f) => f()); return
+  }
+  if (e.key === WAIT) { state = { ...state }; subs.forEach((f) => f()); return }
   if (e.key !== KEY) return
   state = load()
   subs.forEach((f) => f())
@@ -563,8 +619,9 @@ export const priceOn = (s: Settings, date: string) => {
 export const shareOn = (s: Settings, date: string) => Math.round(priceOn(s, date) / 4)
 
 export const actions = {
-  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>) {
-    const nb = { ...b, id: `b${Date.now()}`, createdAt: new Date().toISOString(), code: newCode(state.bookings) }
+  /** R1-QA-9 · `startAt`: si la primera fecha ya la ocupa un turno suelto, el fijo arranca después (la semana siguiente). */
+  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>, startAt?: string) {
+    const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), code: newCode(state.bookings) }
     const who = nb.players[0].name
     set({ ...state, bookings: [...state.bookings, nb], log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${courtLabel(nb)} (${nb.group})` }) })
     return nb
@@ -651,7 +708,9 @@ export const actions = {
     const paidAt = new Date().toISOString()
     const who = name || (left.length === 1 ? playerAt(state, b, date, left[0])?.name : '') || titular(b).name
     const add = Object.fromEntries(left.map((i) => [payKey(bookingId, date, i), { paidAt, method, amount: shareOn(state.settings, date), name: who, ...(left.length > 1 ? { batch: paidAt } : {}) }]))
-    set({ ...state, payments: { ...state.payments, ...add } })
+    // R2-QA-3 · Un lugar liberado ("No voy") que se paga deja de estar libre
+    const freed = { ...state.freed }; for (const i of left) delete freed[payKey(bookingId, date, i)]
+    set({ ...state, payments: { ...state.payments, ...add }, freed })
   },
   /** Anotarse a una clase (si hay cupo). Con `method`, paga en el momento. Devuelve la marca de la inscripción, o false si ya no hay lugar. */
   signUp(classId: string, date: string, who: { name: string; phone: string }, method?: Payment['method']) {
@@ -661,7 +720,7 @@ export const actions = {
     // R2-clases · CB-2/CB-4: no se anota si la clase ya empezó ni si ese WhatsApp ya tiene lugar (el motivo lo da classJoinIssue)
     if (!k || classJoinIssue(classId, date, who.phone)) return false
     const at = new Date().toISOString()
-    const p: Signup = { ...who, at, ...(method ? { payment: { paidAt: at, method, amount: classPrice(state.settings), name: who.name } } : {}) }
+    const p: Signup = { ...who, at, ...(method ? { payment: { paidAt: at, method, amount: classPriceOn(state.settings, date), name: who.name } } : {}) }
     set({ ...state, signups: { ...state.signups, [key]: [...list, p] }, log: addLog({ kind: 'reserva', date, text: `${who.name} se anotó a la clase de ${k.level.toLowerCase()} del ${fmtDay(date)} ${k.time}` }) })
     leaveWaitlist(key, who.phone) // R2-clases · CB-3: si estaba esperando, ya tiene el lugar
     return at
@@ -670,7 +729,7 @@ export const actions = {
     const list = state.signups[key]
     if (!list?.[idx] || list[idx].payment) return
     const p = list[idx]
-    const next = list.map((x, i) => (i === idx ? { ...x, payment: { paidAt: new Date().toISOString(), method, amount: classPrice(state.settings), name: p.name } } : x))
+    const next = list.map((x, i) => (i === idx ? { ...x, payment: { paidAt: new Date().toISOString(), method, amount: classPriceOn(state.settings, key.split('|')[1]), name: p.name } } : x))
     set({ ...state, signups: { ...state.signups, [key]: next } })
   },
   /** Darse de baja de una clase que todavía no empezó (libera el cupo). */
@@ -693,7 +752,7 @@ export const actions = {
   settings(patch: Partial<Settings>) {
     let log = state.log
     for (const [field, value] of Object.entries(patch) as [keyof Settings, never][]) {
-      if (field === 'priceHistory' || field === 'rulesHistory') continue
+      if (field === 'priceHistory' || field === 'rulesHistory' || field === 'classPriceHistory') continue
       const before = state.settings[field]
       if (before === value) continue
       // Mientras se escribe el precio se actualiza el mismo registro (no uno por tecla)
@@ -710,6 +769,12 @@ export const actions = {
       const since = iso(addDays(new Date(), 3))
       const hist = state.settings.priceHistory?.length ? state.settings.priceHistory : [{ since: '2000-01-01', price: state.settings.pricePerSlot }]
       next.priceHistory = [...hist.filter((e) => e.since < since), { since, price: patch.pricePerSlot }]
+    }
+    if (patch.classPrice !== undefined && patch.classPrice !== classPrice(state.settings)) {
+      // R1-QA-4 · Igual que el turno: el precio nuevo de la clase rige desde dentro de 3 días; lo anterior no se recalcula
+      const since = iso(addDays(new Date(), 3))
+      const hist = state.settings.classPriceHistory?.length ? state.settings.classPriceHistory : [{ since: '2000-01-01', price: classPrice(state.settings) }]
+      next.classPriceHistory = [...hist.filter((e) => e.since < since), { since, price: patch.classPrice }]
     }
     if ((patch.policy && patch.policy !== state.settings.policy) || (patch.deadlineHours !== undefined && patch.deadlineHours !== state.settings.deadlineHours)) {
       const hist = state.settings.rulesHistory?.length ? state.settings.rulesHistory : [{ at: '2000-01-01T00:00:00.000Z', policy: state.settings.policy, deadlineHours: state.settings.deadlineHours }]
@@ -862,11 +927,14 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
 export function firstTurnOf(b: FixedBooking, settings: Settings, now = new Date()) {
   // QA2-jugador-3 · Las fechas que el club suspendió (bloqueo del Panel) no cuentan como primer turno: se saltean y se informan
   const blocks = Array.isArray(state?.blocks) ? state.blocks : []
-  const skipped: { date: string; reason: string }[] = []
+  const skipped: { date: string; reason: string; single?: true }[] = []
+  const singles = Array.isArray(state?.singles) ? state.singles : []
   for (let w = 0; w < 8; w++) for (const d of turnDates(b, addDays(startOfWeek(now), 7 * w), 1)) {
     if (slotDate(d, timeOn(b, d)).getTime() <= now.getTime()) continue
     const bl = blockAt(blocks, b.courtId, d, timeOn(b, d))
     if (bl) { skipped.push({ date: d, reason: bl.reason }); continue }
+    // R1-QA-9 · Un turno suelto ya vendido ocupa solo su fecha: el fijo arranca la semana siguiente
+    if (singleAt(singles, b.courtId, d, timeOn(b, d))) { skipped.push({ date: d, reason: 'turno suelto', single: true }); continue }
     return { date: d, time: timeOn(b, d), limit: turnLimit(b, d, settings), skipped }
   }
   return null
@@ -1008,9 +1076,9 @@ export function buildReport(s: State, kind: ReportKind, anchor: string, now = ne
     if (x.payment) { singles.paid++; singles.amount += x.payment.amount ?? x.price; collectedOfExpected += x.payment.amount ?? x.price }
   }
   const classes = { sessions: 0, students: 0, paid: 0, amount: 0 }
-  const cp = classPrice(s.settings)
   for (const [key, list] of Object.entries(s.signups ?? {})) {
     const date = key.split('|')[1]
+    const cp = classPriceOn(s.settings, date)
     for (const p of list) addPay(p.payment, p.payment?.amount ?? cp)
     if (!inR(date) || key.endsWith('|baja')) continue // quien se bajó con pago: la plata cuenta en caja, pero no es alumno
     classes.students += list.length; expected += list.length * cp; classesExpected += list.length * cp
