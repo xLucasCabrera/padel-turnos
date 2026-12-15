@@ -542,19 +542,21 @@ export default function Admin() {
                 <>
                   <nav className="pc-acts" aria-label="Qué querés hacer">
                     {MAIN.map(({ id, label, hint }, i) => id === 'cobrar' ? (
-                      <button key={id} className="pc-act pc-foto pc-hero" style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
+                      <button key={id} data-id={id} className="pc-act pc-foto pc-hero" style={{ '--i': i } as React.CSSProperties} onClick={() => go(id)}>
+                        <span className="pc-ph" style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} aria-hidden /><i className="pc-line" aria-hidden />
                         {pend.length > 0 && <em className="pc-badge" aria-label={`${pend.length} pendientes`}>{pend.length}</em>}
                         <strong>{label}</strong>
                         <small>{hint}{debtShown > 0 ? ` · ${money(debtShown)} vencidos` : ''}</small>
                         <span className="pc-cta" aria-hidden>Ver los cobros</span>
                       </button>
                     ) : (
-                      <button key={id} data-id={id} className={`pc-act pc-foto${i === MAIN.length - 1 && MAIN.length % 2 === 0 ? ' pc-ancho' : ''}`} style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
+                      <button key={id} data-id={id} className={`pc-act pc-foto${i === MAIN.length - 1 && MAIN.length % 2 === 0 ? ' pc-ancho' : ''}`} style={{ '--i': i } as React.CSSProperties} onClick={() => go(id)}>
+                        <span className="pc-ph" style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} aria-hidden /><i className="pc-line" aria-hidden />
                         <strong>{label}</strong><small>{hint}</small>
                       </button>
                     ))}
                   </nav>
-                  <button className="pc-aj" onClick={() => go('ajustes')}>
+                  <button className="pc-aj" style={{ '--i': MAIN.length } as React.CSSProperties} onClick={() => go('ajustes')}>
                     <SlidersHorizontal size={24} aria-hidden />
                     <span><strong>Ajustes</strong><small>Precio del turno y de la clase, plazo para pagar y qué pasa si no pagan</small></span>
                     <ChevronRight size={20} aria-hidden />
