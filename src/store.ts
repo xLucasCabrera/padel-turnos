@@ -65,7 +65,7 @@ export type Level = 'Iniciación' | 'Intermedio' | 'Avanzado' | 'Menores'
 export type ClassSlot = { id: string; weekday: number; time: string; level: Level; coach: string; courtId: string; capacity: number }
 export type Signup = { name: string; phone: string; at: string; payment?: Payment }
 export const LEVELS: Level[] = ['Iniciación', 'Intermedio', 'Avanzado', 'Menores']
-export const CLASSES: ClassSlot[] = [
+export const DEFAULT_CLASSES: ClassSlot[] = [
   { id: 'k1', weekday: 1, time: '11:00', level: 'Iniciación', coach: 'Laura', courtId: 'c3', capacity: 4 },
   { id: 'k2', weekday: 1, time: '18:30', level: 'Intermedio', coach: 'Diego', courtId: 'c3', capacity: 4 },
   { id: 'k3', weekday: 2, time: '17:00', level: 'Menores', coach: 'Laura', courtId: 'c3', capacity: 4 },
@@ -75,6 +75,26 @@ export const CLASSES: ClassSlot[] = [
   { id: 'k7', weekday: 6, time: '11:00', level: 'Menores', coach: 'Martín', courtId: 'c3', capacity: 4 },
   { id: 'k8', weekday: 6, time: '12:30', level: 'Intermedio', coach: 'Diego', courtId: 'c3', capacity: 4 },
 ]
+/* PANEL-C · Las clases y los profes se editan desde el Panel (Clases). Se guardan en este dispositivo y arrancan con las
+ * de ejemplo. CLASSES es la misma lista de siempre (se cambia en el lugar), así todo lo que la lee ve lo nuevo. */
+const CLS_KEY = 'nexo46-clases', PROF_KEY = 'nexo46-profes'
+export type Coach = { name: string; phone: string }
+export const DEFAULT_COACHES: Coach[] = [{ name: 'Laura', phone: '11 5555-0101' }, { name: 'Diego', phone: '11 5555-0102' }, { name: 'Martín', phone: '11 5555-0103' }]
+const readJson = <T,>(k: string, ok: (v: unknown) => boolean, d: T): T => {
+  try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return ok(v) ? v as T : d } catch { return d }
+}
+export const CLASSES: ClassSlot[] = readJson(CLS_KEY, (v) => Array.isArray(v) && v.every((k) => k && typeof k.id === 'string' && typeof k.time === 'string'), DEFAULT_CLASSES.map((k) => ({ ...k })))
+export const COACHES: Coach[] = readJson(PROF_KEY, (v) => Array.isArray(v) && v.every((c) => c && typeof c.name === 'string'), DEFAULT_COACHES.map((c) => ({ ...c })))
+export function saveClasses(list: ClassSlot[]) {
+  CLASSES.splice(0, CLASSES.length, ...[...list].sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time)))
+  try { localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)) } catch {}
+  set({ ...state })
+}
+export function saveCoaches(list: Coach[]) {
+  COACHES.splice(0, COACHES.length, ...list)
+  try { localStorage.setItem(PROF_KEY, JSON.stringify(COACHES)) } catch {}
+  set({ ...state })
+}
 export const classKey = (classId: string, date: string) => `${classId}|${date}`
 export const classPrice = (s: Settings) => s.classPrice ?? 15000
 /** La clase que ocupa una cancha en una fecha y horario (si hay). */
@@ -698,6 +718,10 @@ export const actions = {
     set({ ...state, settings: next, log })
   },
   reset() {
+    // La demo vuelve también a las clases y profes de ejemplo
+    CLASSES.splice(0, CLASSES.length, ...DEFAULT_CLASSES.map((k) => ({ ...k })))
+    COACHES.splice(0, COACHES.length, ...DEFAULT_COACHES.map((c) => ({ ...c })))
+    try { localStorage.removeItem(CLS_KEY); localStorage.removeItem(PROF_KEY) } catch {}
     set(seed())
   },
 }

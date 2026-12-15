@@ -1,0 +1,93 @@
+/* PANEL-C · "¿Qué querés hacer?" — inicio corto con botones de acción + editor de Clases (estilo Grafito) */
+html body #root .view.admin.pc { --g-page:#1d2023; --g-sunk:#23272b; --g-card:#2b3035; --g-head:#31373d; --g-row:#33393f; --g-line:#3a4046; --g-hi:#4a535b; --g-tx:#eceff1; --g-tx2:#b6bdc4; --g-lime:#8bd61f; --g-red:#ff857d; color: var(--g-tx); }
+html body #root .view.admin.pc .pc-shell { max-width: 980px; margin: 0 auto; padding: 0 0 40px; }
+html body #root .view.admin.pc .pc-home { display: flex; flex-direction: column; gap: 16px; }
+html body #root .view.admin.pc .pc-hello h1 { font-family: Anton, sans-serif; font-size: clamp(34px, 9vw, 48px); line-height: 1; margin: 4px 0 6px; letter-spacing: .01em; text-transform: none; }
+html body #root .view.admin.pc .pc-hello p { margin: 0; color: var(--g-tx2); font-size: 17px; }
+html body #root .view.admin.pc .pc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html body #root .view.admin.pc .pc-n { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--g-card); border: 1px solid var(--g-line); min-width: 0; font-family: Barlow, sans-serif; color: var(--g-tx); }
+html body #root .view.admin.pc button.pc-n { cursor: pointer; }
+html body #root .view.admin.pc button.pc-n:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
+html body #root .view.admin.pc .pc-n small { color: var(--g-tx2); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+html body #root .view.admin.pc .pc-n strong { font-family: Anton, sans-serif; font-weight: 400; font-size: clamp(24px, 7vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+html body #root .view.admin.pc .pc-n em { font-style: normal; color: var(--g-tx2); font-size: 14px; }
+html body #root .view.admin.pc .pc-n.bad strong, html body #root .view.admin.pc .pc-n.bad em { color: var(--g-red); }
+html body #root .view.admin.pc .pc-search { min-height: 58px; font-size: 18px; border-radius: 14px; background: var(--g-sunk); border: 1px solid var(--g-line); }
+html body #root .view.admin.pc .pc-search input { font-size: 18px !important; }
+html body #root .view.admin.pc .pc-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html body #root .view.admin.pc .pc-act { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 112px; padding: 16px; border-radius: 16px; background: var(--g-card); border: 1px solid var(--g-line); color: var(--g-tx); text-align: left; cursor: pointer; font-family: Barlow, sans-serif; transition: background .15s, border-color .15s, transform .1s; -webkit-tap-highlight-color: transparent; }
+html body #root .view.admin.pc .pc-act svg { color: var(--g-lime); margin-bottom: auto; }
+html body #root .view.admin.pc .pc-act strong { font-size: 19px; line-height: 1.15; font-weight: 700; }
+html body #root .view.admin.pc .pc-act small { color: var(--g-tx2); font-size: 14px; line-height: 1.25; }
+html body #root .view.admin.pc .pc-act:active { transform: scale(.98); background: var(--g-row); }
+@media (hover: hover) { html body #root .view.admin.pc .pc-act:hover { background: var(--g-head); border-color: var(--g-hi); } }
+html body #root .view.admin.pc .pc-act:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
+html body #root .view.admin.pc .pc-urg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+html body #root .view.admin.pc .pc-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--g-lime); font-weight: 600; font-size: 16px; padding: 8px 0; min-height: 28px; }
+html body #root .view.admin.pc .pc-link:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; border-radius: 4px; }
+html body #root .view.admin.pc .pc-foot { display: flex; justify-content: center; border-top: 1px solid var(--g-line); padding-top: 8px; }
+html body #root .view.admin.pc .pc-foot .pc-link { color: var(--g-tx2); }
+/* Pantallas */
+html body #root .view.admin.pc .pc-screen .tz-back { min-height: 44px; font-size: 16px; }
+html body #root .view.admin.pc .pc-lead { color: var(--g-tx2); margin: 0 0 10px; }
+html body #root .view.admin.pc .pc-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--g-sunk); border: 1px solid var(--g-line); margin: 0 0 12px; }
+html body #root .view.admin.pc .pc-seg button { all: unset; cursor: pointer; padding: 9px 16px; border-radius: 9px; font-weight: 600; color: var(--g-tx2); }
+html body #root .view.admin.pc .pc-seg button[aria-pressed="true"] { background: var(--g-head); color: var(--g-tx); box-shadow: inset 0 0 0 1px var(--g-hi); }
+html body #root .view.admin.pc .pc-sub { display: flex; flex-direction: column; gap: 14px; }
+html body #root .view.admin.pc .pc-sub-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html body #root .view.admin.pc .pc-sub-nums > div { background: var(--g-card); border: 1px solid var(--g-line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }
+html body #root .view.admin.pc .pc-sub-nums strong { font-family: Anton, sans-serif; font-weight: 400; font-size: 26px; }
+html body #root .view.admin.pc .pc-sub-nums small { color: var(--g-tx2); font-size: 14px; }
+html body #root .view.admin.pc .pc-sublist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid var(--g-line); }
+html body #root .view.admin.pc .pc-sublist li + li { border-top: 1px solid var(--g-line); }
+html body #root .view.admin.pc .pc-subbtn { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 64px; background: var(--g-card); color: var(--g-tx); }
+html body #root .view.admin.pc .pc-subbtn > svg:first-child { color: var(--g-lime); flex: none; }
+html body #root .view.admin.pc .pc-subbtn span { flex: 1; display: flex; flex-direction: column; }
+html body #root .view.admin.pc .pc-subbtn strong { font-size: 17px; }
+html body #root .view.admin.pc .pc-subbtn small { color: var(--g-tx2); font-size: 14px; }
+html body #root .view.admin.pc .pc-subbtn:focus-visible { outline: 2px solid var(--g-lime); outline-offset: -2px; }
+/* Clases */
+html body #root .view.admin.pc .pc-cls { display: flex; flex-direction: column; gap: 14px; }
+html body #root .view.admin.pc .pc-cls-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+html body #root .view.admin.pc .pc-cls-top p { margin: 0; }
+html body #root .view.admin.pc .pc-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 900px) { html body #root .view.admin.pc .pc-days { grid-template-columns: 1fr 1fr; } html body #root .view.admin.pc .pc-acts { grid-template-columns: repeat(3, 1fr); } }
+html body #root .view.admin.pc .pc-day { background: var(--g-sunk); border: 1px solid var(--g-line); border-radius: 14px; padding: 10px 12px; }
+html body #root .view.admin.pc .pc-day h3 { font-family: Anton, sans-serif; font-weight: 400; font-size: 18px; letter-spacing: .03em; margin: 0 0 6px; color: var(--g-tx); }
+html body #root .view.admin.pc .pc-day ul, html body #root .view.admin.pc .pc-plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+html body #root .view.admin.pc .pc-row { display: flex; align-items: center; gap: 12px; background: var(--g-row); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+html body #root .view.admin.pc .pc-row.on { box-shadow: inset 0 0 0 2px var(--g-lime); }
+html body #root .view.admin.pc .pc-row > strong { font-variant-numeric: tabular-nums; font-size: 17px; flex: none; }
+html body #root .view.admin.pc .pc-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html body #root .view.admin.pc .pc-row small { color: var(--g-tx2); font-size: 14px; }
+html body #root .view.admin.pc .pc-row .btn { flex: none; }
+html body #root .view.admin.pc .pc-empty { margin: 0; color: var(--g-tx2); }
+html body #root .view.admin.pc .pc-form { padding: 14px; background: var(--g-card); border: 1px solid var(--g-hi); border-radius: 14px; }
+html body #root .view.admin.pc .pc-form-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+html body #root .view.admin.pc .pc-form-h h3 { margin: 0; font-family: Anton, sans-serif; font-weight: 400; font-size: 20px; }
+html body #root .view.admin.pc .pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+@media (min-width: 900px) { html body #root .view.admin.pc .pc-grid { grid-template-columns: repeat(3, 1fr); } }
+html body #root .view.admin.pc .pc-grid .field { margin: 0; min-width: 0; }
+html body #root .view.admin.pc .pc-grid select { width: 100%; }
+html body #root .view.admin.pc .pc-form-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #root .view.admin.pc .pc-del { margin-left: auto; }
+html body #root .view.admin.pc .pc-fold { padding: 0; background: var(--g-card); border: 1px solid var(--g-line); border-radius: 14px; overflow: hidden; }
+html body #root .view.admin.pc .pc-fold-h { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--g-head); }
+html body #root .view.admin.pc .pc-fold-h span { flex: 1; display: flex; flex-direction: column; }
+html body #root .view.admin.pc .pc-fold-h small { color: var(--g-tx2); font-size: 14px; }
+html body #root .view.admin.pc .pc-fold-h svg { transition: transform .2s; }
+html body #root .view.admin.pc .pc-fold.open .pc-fold-h svg { transform: rotate(180deg); }
+html body #root .view.admin.pc .pc-fold-h:focus-visible { outline: 2px solid var(--g-lime); outline-offset: -2px; }
+html body #root .view.admin.pc .pc-profes { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+html body #root .view.admin.pc .pc-phone { width: 140px; flex: none; }
+html body #root .view.admin.pc .pc-add { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #root .view.admin.pc .pc-add input { flex: 1 1 140px; min-width: 0; }
+@media (max-width: 420px) { html body #root .view.admin.pc .pc-plist .pc-row { flex-wrap: wrap; } html body #root .view.admin.pc .pc-phone { flex: 1 1 auto; width: auto; } }
+html body #root .view.admin.pc button.pc-row { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 12px; background: var(--g-row); border-radius: 10px; padding: 10px 12px; min-height: 56px; color: var(--g-tx); }
+html body #root .view.admin.pc button.pc-row > svg { color: var(--g-tx2); flex: none; }
+@media (hover: hover) { html body #root .view.admin.pc button.pc-row:hover { background: var(--g-head); } html body #root .view.admin.pc button.pc-row:hover > svg { color: var(--g-lime); } }
+html body #root .view.admin.pc button.pc-row:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
+html body #root .view.admin.pc .pc-day .pc-form { margin: 2px 0; }
+html body #root .view.admin.pc .pc-screen > .tz-panel:has(.pc-cls) { background: transparent; border: 0; box-shadow: none; }
+html body #root .view.admin.pc .pc-screen > .tz-panel:has(.pc-cls) > .acc-body { padding: 0; }
+html:has(.view.admin.pc), html:has(.view.admin.pc) body { background: #1d2023; }

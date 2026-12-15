@@ -14,6 +14,7 @@ import { Sheet, CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, w
 import { Groups, Movements, useMob } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
 import { Reports } from './AdminReport'
+import { ClassesAdmin } from './AdminClases'
 
 gsap.registerPlugin(Flip)
 if (import.meta.env.DEV) (window as unknown as { __gsap: typeof gsap }).__gsap = gsap // solo en desarrollo: pruebas en cámara lenta
@@ -385,18 +386,24 @@ export default function Admin() {
     ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${x.payment ? ' · pagó' : ''}`, view: { tool: 'agenda' as Tool, q: '' } })),
   ].slice(0, 8), [nq, dq, bookings, store.singles]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string }[] = [
-    { id: 'hoy', icon: Sun, label: 'Hoy', hint: 'Turnos y clases del día' },
-    { id: 'agenda', icon: CalendarDays, label: 'Agenda', hint: 'La semana, cancha por cancha' },
-    { id: 'caja', icon: Wallet, label: 'Caja', hint: `Hoy ${money(today.cash + today.mp)}` },
-    { id: 'movimientos', icon: ListChecks, label: 'Movimientos', hint: 'Todo lo que pasó' },
-    { id: 'grupos', icon: Users, label: 'Grupos', hint: `${bookings.length} fijos` },
-    { id: 'ocupacion', icon: ChartNoAxesColumn, label: 'Ocupación', hint: 'Qué horarios se llenan' },
-    { id: 'reportes', icon: FileText, label: 'Reportes', hint: 'PDF o Excel' },
-    { id: 'ajustes', icon: SlidersHorizontal, label: 'Ajustes', hint: `${money(settings.pricePerSlot)} el turno` },
-    { id: 'suelto', icon: CalendarPlus, label: 'Turno suelto', hint: 'Anotar uno nuevo' },
-    { id: 'bloquear', icon: Ban, label: 'Bloquear', hint: 'Cerrar una cancha' },
+  /* PANEL-C · "¿Qué querés hacer?": el inicio son 6 botones de acción; cada uno abre una pantalla con un solo trabajo.
+   * Lo poco usado vive adentro de "Números y reportes" y en "Ajustes", al pie. */
+  const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string; parent?: Tool }[] = [
+    { id: 'cobrar', icon: Banknote, label: 'Cobrar', hint: pend.length ? `${pend.length} ${pend.length === 1 ? 'pendiente' : 'pendientes'}` : 'Todo al día' },
+    { id: 'suelto', icon: CalendarPlus, label: 'Anotar un turno', hint: 'Un turno suelto' },
+    { id: 'bloquear', icon: Ban, label: 'Cerrar una cancha', hint: 'Torneo, lluvia, arreglos' },
+    { id: 'agenda', icon: CalendarDays, label: 'Ver la semana', hint: 'Hoy y cancha por cancha' },
+    { id: 'clases', icon: GraduationCap, label: 'Clases', hint: `${CLASSES.length} por semana · profes` },
+    { id: 'numeros', icon: ChartNoAxesColumn, label: 'Números y reportes', hint: 'Caja, grupos, PDF' },
+    { id: 'hoy', icon: Sun, label: 'Hoy', hint: 'Turnos y clases del día', parent: 'agenda' },
+    { id: 'caja', icon: Wallet, label: 'Caja del día', hint: `Hoy ${money(today.cash + today.mp)}`, parent: 'numeros' },
+    { id: 'grupos', icon: Users, label: 'Grupos fijos', hint: `${bookings.length} grupos`, parent: 'numeros' },
+    { id: 'movimientos', icon: ListChecks, label: 'Movimientos', hint: 'Todo lo que pasó', parent: 'numeros' },
+    { id: 'ocupacion', icon: ChartNoAxesColumn, label: 'Ocupación', hint: 'Qué horarios se llenan', parent: 'numeros' },
+    { id: 'reportes', icon: FileText, label: 'Reportes', hint: 'PDF o Excel del mes', parent: 'numeros' },
+    { id: 'ajustes', icon: SlidersHorizontal, label: 'Ajustes', hint: `${money(settings.pricePerSlot)} el turno · plazos` },
   ]
+  const MAIN = TOOLS.slice(0, 6)
   const cur = TOOLS.find((x) => x.id === tool)
   const weekNav = (
     <div className="week-nav compact">
@@ -405,28 +412,67 @@ export default function Admin() {
       <button className="icon-btn" onClick={() => setWeek((w) => w + 1)} aria-label="Semana siguiente"><ChevronRight size={20} /></button>
     </div>
   )
-  const nav = (
-    <nav className="tz-nav" aria-label="Herramientas del Panel">
-      <button className="tz-nav-i tz-nav-home" aria-current={tool === null ? 'page' : undefined} onClick={() => go(null)}>
-        <ClipboardList size={19} aria-hidden /><span>Pendientes</span>{pend.length > 0 && <em className="tz-count">{pend.length}</em>}
-      </button>
-      <p className="tz-nav-sep">Herramientas</p>
-      {TOOLS.map(({ id, icon: I, label, hint }) => (
-        <button key={id} className="tz-nav-i" aria-current={tool === id ? 'page' : undefined} onClick={() => go(id)}>
-          <I size={19} aria-hidden /><span>{label}<small>{hint}</small></span>
-        </button>
-      ))}
-    </nav>
+  void menu; void Flip
+  const items = (list: Pend[]) => (
+    <ul className="tz-items">
+      {list.map((p, at) => {
+        const done = gone?.p.k === p.k
+        return (
+          <li key={p.k} className={`tz-item ${p.tone} ${done ? 'done' : ''}`}>
+            <span className="tz-dot" aria-hidden />
+            <div className="tz-txt"><strong>{p.title}</strong><small>{p.sub}</small></div>
+            {done ? <p className="tz-ok" role="status"><Check size={18} aria-hidden /> Cobrado {p.amount ? money(p.amount) : ''}</p> : (
+              <div className="tz-acts">
+                {p.collect && <button className="btn btn-sm btn-primary" onClick={() => cobrarP(p, at)} aria-label={`Cobré en efectivo ${p.amount ? money(p.amount) : ''}: ${p.title}`}><Banknote size={16} aria-hidden /> Cobré</button>}
+                {p.phone && p.msg && <a className="btn btn-sm btn-ghost-dark" target="_blank" rel="noreferrer" href={waLink(p.phone, p.msg)} aria-label={`Recordar por WhatsApp: ${p.title}`}><MessageCircle size={16} aria-hidden /> Recordar</a>}
+                {p.view && <button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(p.view!.tool, p.view!.q)} aria-label={`Ver: ${p.title}`}>Ver <ChevronRight size={16} aria-hidden /></button>}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
+  const allPend = useMemo(() => {
+    const r = [...pend]
+    if (gone && !r.some((p) => p.k === gone.p.k)) r.splice(Math.min(gone.at, r.length), 0, gone.p)
+    return r
+  }, [pend, gone])
+  const back = cur?.parent ?? null
+  const backLabel = back ? TOOLS.find((x) => x.id === back)!.label : 'Inicio'
+  const subs = TOOLS.filter((x) => x.parent === 'numeros')
 
   const screen = tool && cur && (
-    <div className="tz-screen" key={`${tool}|${gq}`}>
+    <div className="tz-screen pc-screen" key={`${tool}|${gq}`}>
       <header className="tz-screen-h">
-        <button className="btn btn-sm btn-ghost-dark tz-back" onClick={() => go(null)}><ChevronLeft size={18} aria-hidden /> Volver</button>
+        <button className="btn btn-sm btn-ghost-dark tz-back" onClick={() => go(back)}><ChevronLeft size={18} aria-hidden /> Volver{back ? ` a ${backLabel}` : ''}</button>
         <h2 tabIndex={-1}><cur.icon size={20} aria-hidden /> {cur.label}</h2>
         {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && weekNav}
       </header>
-      {tool === 'hoy' ? <Hoy tick={tick} mob={mob} /> : (
+      {(tool === 'agenda' || tool === 'hoy') && (
+        <div className="pc-seg" role="group" aria-label="Qué mirar">
+          <button aria-pressed={tool === 'hoy'} onClick={() => go('hoy')}>Solo hoy</button>
+          <button aria-pressed={tool === 'agenda'} onClick={() => go('agenda')}>Toda la semana</button>
+        </div>
+      )}
+      {tool === 'hoy' ? <Hoy tick={tick} mob={mob} /> : tool === 'cobrar' ? (
+        <section className="tz-list">
+          <p className="pc-lead">{pend.length ? 'Lo más urgente primero. Tocá “Cobré” si te pagaron en efectivo, o mandale un recordatorio por WhatsApp.' : ''}</p>
+          {allPend.length ? items(allPend) : <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer.</small></div></div>}
+        </section>
+      ) : tool === 'numeros' ? (
+        <div className="pc-sub">
+          <div className="pc-sub-nums">
+            <div><strong>{money(data.collected)}</strong><small>cobrado esta semana ({pct}% de {money(data.expected)})</small></div>
+            <div><strong>{data.complete}/{data.live.length}</strong><small>turnos fijos con los 4 pagos</small></div>
+          </div>
+          <ul className="pc-sublist">
+            {subs.map(({ id, icon: I, label, hint }) => (
+              <li key={id}><button className="pc-subbtn" onClick={() => go(id)}><I size={20} aria-hidden /><span><strong>{label}</strong><small>{hint}</small></span><ChevronRight size={18} aria-hidden /></button></li>
+            ))}
+          </ul>
+        </div>
+      ) : (
         <section className="acc card open tz-panel"><div className="acc-body">
           {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && <Agenda ws={ws} occ={data.occ} start={tool === 'suelto' ? 'single' : tool === 'bloquear' ? 'block' : null} />}
           {tool === 'caja' && <CashDay />}
@@ -435,89 +481,81 @@ export default function Admin() {
           {tool === 'ocupacion' && <Occupancy />}
           {tool === 'reportes' && <Reports />}
           {tool === 'ajustes' && ajustes}
+          {tool === 'clases' && <ClassesAdmin />}
         </div></section>
       )}
     </div>
   )
+  const hi = new Date().getHours()
+  const saludo = hi < 13 ? 'Buen día' : hi < 20 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
-    <div ref={ref} className={`view admin tz ${tool ? 'tz-in-tool' : 'tz-at-home'}`}>
-      <div className="tz-shell">
-        <aside className="tz-side">{nav}</aside>
-        <div className="tz-main">
+    <div ref={ref} className={`view admin tz pc ${tool ? 'tz-in-tool' : 'tz-at-home'}`}>
+      <div className="pc-shell">
           {screen || (
-            <div className="tz-home">
-              <header className="tz-home-h">
-                <div>
-                  <h1 className="view-title" tabIndex={-1}>Panel</h1>
-                  <p className="muted">{WEEKDAYS_LONG[new Date().getDay()]} {new Date().getDate()}/{new Date().getMonth() + 1} · {pend.length ? `${pend.length} ${pend.length === 1 ? 'cosa' : 'cosas'} por hacer` : 'todo al día'}</p>
-                </div>
-                <button className="btn btn-ghost-dark tz-tools-btn" onClick={() => setMenu(true)} aria-haspopup="dialog"><LayoutGrid size={18} aria-hidden /> Herramientas</button>
+            <div className="tz-home pc-home">
+              <header className="pc-hello">
+                <h1 className="view-title" tabIndex={-1}>{saludo}</h1>
+                <p className="muted">Hoy es {WEEKDAYS_LONG[new Date().getDay()]} {new Date().getDate()}/{new Date().getMonth() + 1}. ¿Qué querés hacer?</p>
               </header>
-              <label className="tz-search">
-                <Search size={18} aria-hidden />
+              <div className="pc-two">
+                <div className="pc-n"><small>Cobrado hoy</small><strong>{money(today.cash + today.mp)}</strong></div>
+                <button className={`pc-n ${debt.total ? 'bad' : ''}`} onClick={() => go('cobrar')} aria-label={`Deuda vencida ${money(debt.total)}: ver a quién cobrar`}>
+                  <small>Deuda vencida</small><strong>{money(debt.total)}</strong>
+                  <em>{debt.total ? `${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'}` : 'nadie debe'}</em>
+                </button>
+              </div>
+              <label className="tz-search pc-search">
+                <Search size={20} aria-hidden />
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona, grupo, código o teléfono" aria-label="Buscar persona, grupo, código o teléfono"
                   enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} />
                 {q && <button className="tz-clear" onClick={() => setQ('')} aria-label="Borrar búsqueda"><X size={16} /></button>}
               </label>
-              {!q && (
-                <div className="tz-nums">
-                  <div className="tz-num">
-                    <strong>{money(data.collected)} <em>{pct}%</em></strong>
-                    <small>cobrado esta semana de {money(data.expected)}</small>
-                    <div className="bar"><span style={{ ['--p' as string]: Math.min(1, data.collected / Math.max(1, data.expected)) }} /></div>
-                  </div>
-                  <div className={`tz-num ${debt.total ? 'bad' : ''}`}><strong>{money(debt.total)}</strong><small>{debt.total ? `deuda vencida · ${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'}` : 'nadie debe nada vencido'}</small></div>
-                  <div className="tz-num"><strong>{data.complete}<span>/{data.live.length}</span></strong><small>turnos fijos de la semana con los 4 pagos</small></div>
-                </div>
-              )}
-              <section className="tz-list" aria-labelledby="tz-pend-h">
-                <h2 id="tz-pend-h" className="tz-list-h">{q ? 'Lo que encontré' : 'Pendientes'}{!q && pend.length > 0 && <span> · lo más urgente primero</span>}</h2>
-                {shownP.length === 0 && !q && (
-                  <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer. Lo de hoy está en <button className="tz-link" onClick={() => go('hoy')}>Hoy</button>.</small></div></div>
-                )}
-                {shownP.length > 0 && (
-                  <ul className="tz-items">
-                    {shownP.map((p, at) => {
-                      const done = gone?.p.k === p.k
-                      return (
-                        <li key={p.k} className={`tz-item ${p.tone} ${done ? 'done' : ''}`}>
+              {q ? (
+                <section className="tz-list">
+                  <h2 className="tz-list-h">Lo que encontré</h2>
+                  {shownP.length > 0 && items(shownP)}
+                  {found.length > 0 && (
+                    <ul className="tz-items tz-found">
+                      {found.map((f) => (
+                        <li key={f.k} className="tz-item">
                           <span className="tz-dot" aria-hidden />
-                          <div className="tz-txt"><strong>{p.title}</strong><small>{p.sub}</small></div>
-                          {done ? <p className="tz-ok" role="status"><Check size={18} aria-hidden /> Cobrado {p.amount ? money(p.amount) : ''}</p> : (
-                            <div className="tz-acts">
-                              {p.collect && <button className="btn btn-sm btn-primary" onClick={() => cobrarP(p, at)} aria-label={`Cobré en efectivo ${p.amount ? money(p.amount) : ''}: ${p.title}`}><Banknote size={16} aria-hidden /> Cobré</button>}
-                              {p.phone && p.msg && <a className="btn btn-sm btn-ghost-dark" target="_blank" rel="noreferrer" href={waLink(p.phone, p.msg)} aria-label={`Recordar por WhatsApp: ${p.title}`}><MessageCircle size={16} aria-hidden /> Recordar</a>}
-                              {p.view && <button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(p.view!.tool, p.view!.q)} aria-label={`Ver: ${p.title}`}>Ver <ChevronRight size={16} aria-hidden /></button>}
-                            </div>
-                          )}
+                          <div className="tz-txt"><strong>{f.title}</strong><small>{f.sub}</small></div>
+                          <div className="tz-acts"><button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(f.view.tool, f.view.q)}>Ver <ChevronRight size={16} aria-hidden /></button></div>
                         </li>
-                      )
-                    })}
-                  </ul>
-                )}
-                {q && found.length > 0 && (
-                  <ul className="tz-items tz-found">
-                    {found.map((f) => (
-                      <li key={f.k} className="tz-item">
-                        <span className="tz-dot" aria-hidden />
-                        <div className="tz-txt"><strong>{f.title}</strong><small>{f.sub}</small></div>
-                        <div className="tz-acts"><button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(f.view.tool, f.view.q)}>Ver <ChevronRight size={16} aria-hidden /></button></div>
-                      </li>
+                      ))}
+                    </ul>
+                  )}
+                  {!shownP.length && !found.length && <p className="tz-none">No encontré nada con “{q}”. Probá con otra parte del nombre o los últimos números del teléfono.</p>}
+                </section>
+              ) : (
+                <>
+                  <nav className="pc-acts" aria-label="Qué querés hacer">
+                    {MAIN.map(({ id, icon: I, label, hint }) => (
+                      <button key={id} className="pc-act" onClick={() => go(id)}>
+                        <I size={26} aria-hidden /><strong>{label}</strong><small>{hint}</small>
+                      </button>
                     ))}
-                  </ul>
-                )}
-                {q && !shownP.length && !found.length && <p className="tz-none">No encontré nada con “{q}”. Probá con otra parte del nombre o los últimos números del teléfono.</p>}
-              </section>
+                  </nav>
+                  <section className="tz-list pc-urg" aria-labelledby="pc-urg-h">
+                    <div className="pc-urg-h">
+                      <h2 id="pc-urg-h" className="tz-list-h">Lo más urgente</h2>
+                      {pend.length > 3 && <button className="pc-link" onClick={() => go('cobrar')}>Ver todos ({pend.length}) <ChevronRight size={16} aria-hidden /></button>}
+                    </div>
+                    {allPend.length ? items(allPend.slice(0, 3)) : <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer.</small></div></div>}
+                  </section>
+                  <footer className="pc-foot">
+                    <button className="pc-link" onClick={() => go('ajustes')}><SlidersHorizontal size={16} aria-hidden /> Ajustes (precios y plazos)</button>
+                  </footer>
+                </>
+              )}
             </div>
           )}
-        </div>
       </div>
-      <Sheet open={menu} onClose={() => setMenu(false)} title="Herramientas">{nav}</Sheet>
     </div>
   )
 }
-type Tool = 'hoy' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes' | 'suelto' | 'bloquear'
+type Tool = 'cobrar' | 'clases' | 'numeros' | 'hoy' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes' | 'suelto' | 'bloquear'
 type Pend = {
   k: string; tone: 'bad' | 'due' | ''; title: string; sub: string; amount?: number; phone?: string; msg?: string; sort?: number
   collect?: () => void; view?: { tool: Tool; q?: string }; find?: string
