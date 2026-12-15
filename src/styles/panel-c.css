@@ -116,3 +116,13 @@ html body #root .view.admin.pc .pc-cta { margin-top: 10px; background: var(--g-l
   html body #root .view.admin.pc .pc-act.pc-hero { grid-column: span 3; min-height: 220px; }
   html body #root .view.admin.pc .pc-act.pc-ancho { grid-column: span 2; min-height: 140px; }
 }
+/* Ajustes con la foto de la manija de la red, que se funde en grafito hacia la izquierda */
+html body #root .view.admin.pc .pc-aj { position: relative; overflow: hidden; background-size: cover; background-position: right 40%; }
+html body #root .view.admin.pc .pc-aj::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(49,55,61,.97) 45%, rgba(49,55,61,.55)); pointer-events: none; }
+html body #root .view.admin.pc .pc-aj > * { position: relative; }
+/* Encuadre de cada foto en su tarjeta */
+html body #root .view.admin.pc .pc-act.pc-foto[data-id="suelto"] { background-position: center 55%; }
+html body #root .view.admin.pc .pc-act.pc-foto[data-id="numeros"] { background-position: center 80%; }
+html body #root .view.admin.pc .pc-act.pc-foto[data-id="agenda"] { background-position: center 60%; }
+html body #root .view.admin.pc .pc-aj { background-position: right 45%; }
+html body #root .view.admin.pc .pc-aj::before { background: linear-gradient(90deg, rgba(49,55,61,.96) 40%, rgba(49,55,61,.35)); }

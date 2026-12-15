@@ -5,6 +5,7 @@ import fotoCerrar from '../assets/panel-cerrar.webp'
 import fotoSemana from '../assets/panel-semana.webp'
 import fotoClases from '../assets/panel-clases.webp'
 import fotoNumeros from '../assets/panel-numeros.webp'
+import fotoAjustes from '../assets/panel-ajustes.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -58,7 +59,7 @@ type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' 
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 /* Fotos de las tarjetas del inicio (pedido de Lucas, 15/12): todas en tono grafito con luz lima
- * (script en /mnt/project-files/maquetas-panel/herramientas/tinte-grafito.py). Cobrar y Anotar son fotos suyas; las demás, provisorias. Cambiar acá el import para reemplazarlas. */
+ * (script en /mnt/project-files/maquetas-panel/herramientas/tinte-grafito.py). Todas son fotos suyas de Midjourney/ChatGPT. Cambiar acá el import para reemplazarlas. */
 const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoAnotar, bloquear: fotoCerrar, agenda: fotoSemana, clases: fotoClases, numeros: fotoNumeros }
 
 export default function Admin() {
@@ -549,12 +550,12 @@ export default function Admin() {
                         <span className="pc-cta" aria-hidden>Ver los cobros</span>
                       </button>
                     ) : (
-                      <button key={id} className={`pc-act pc-foto${i === MAIN.length - 1 && MAIN.length % 2 === 0 ? ' pc-ancho' : ''}`} style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
+                      <button key={id} data-id={id} className={`pc-act pc-foto${i === MAIN.length - 1 && MAIN.length % 2 === 0 ? ' pc-ancho' : ''}`} style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
                         <strong>{label}</strong><small>{hint}</small>
                       </button>
                     ))}
                   </nav>
-                  <button className="pc-aj" onClick={() => go('ajustes')}>
+                  <button className="pc-aj" style={{ backgroundImage: `url(${fotoAjustes})` }} onClick={() => go('ajustes')}>
                     <SlidersHorizontal size={24} aria-hidden />
                     <span><strong>Ajustes</strong><small>Precio del turno y de la clase, plazo para pagar y qué pasa si no pagan</small></span>
                     <ChevronRight size={20} aria-hidden />
