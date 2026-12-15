@@ -1,10 +1,10 @@
 import fotoCancha from '../assets/panel-cancha.webp'
 import fotoCobrar from '../assets/panel-cobrar.webp'
 import fotoAnotar from '../assets/panel-anotar.webp'
-import fotoRed from '../assets/clases-red.webp'
-import fotoRemate from '../assets/foto-remate.webp'
-import fotoProfe from '../assets/clases-profe.webp'
-import fotoAmigos from '../assets/pagar-amigos.webp'
+import fotoCerrar from '../assets/panel-cerrar.webp'
+import fotoSemana from '../assets/panel-semana.webp'
+import fotoClases from '../assets/panel-clases.webp'
+import fotoNumeros from '../assets/panel-numeros.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -57,9 +57,9 @@ function useMobile() {
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
-/* Fotos de las tarjetas del inicio (pedido de Lucas, 15/12): Cobrar es la foto suya; las demás son provisorias
- * hasta que lleguen las de cada tarjeta. Cambiar acá el import para reemplazarlas. */
-const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoAnotar, bloquear: fotoRed, agenda: fotoRemate, clases: fotoProfe, numeros: fotoAmigos }
+/* Fotos de las tarjetas del inicio (pedido de Lucas, 15/12): todas en tono grafito con luz lima
+ * (script en /mnt/project-files/maquetas-panel/herramientas/tinte-grafito.py). Cobrar y Anotar son fotos suyas; las demás, provisorias. Cambiar acá el import para reemplazarlas. */
+const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoAnotar, bloquear: fotoCerrar, agenda: fotoSemana, clases: fotoClases, numeros: fotoNumeros }
 
 export default function Admin() {
   const store = useStore()
