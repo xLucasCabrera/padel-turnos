@@ -102,3 +102,17 @@ html body #root .view.admin.pc .pc-aj:active { transform: scale(.98); }
 html body #root .view.admin.pc .pc-aj:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { html body #root .view.admin.pc .pc-aj:hover { background: #3a4046; } }
 @media (prefers-reduced-motion: reduce) { html body #root .view.admin.pc .pc-aj { transition: none; } }
+/* Tarjetas con foto (dirección "Cobrar protagonista", elegida por Lucas 15/12): foto de fondo, texto abajo sobre degradé grafito */
+html body #root .view.admin.pc .pc-act.pc-foto { position: relative; overflow: hidden; justify-content: flex-end; min-height: 140px; background-color: var(--g-card); background-size: cover; background-position: center; }
+html body #root .view.admin.pc .pc-act.pc-foto::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(29,32,35,.1), rgba(29,32,35,.55) 45%, #1d2023 92%); pointer-events: none; }
+html body #root .view.admin.pc .pc-act.pc-foto > * { position: relative; }
+html body #root .view.admin.pc .pc-act.pc-foto small { color: #d6dbe0; }
+html body #root .view.admin.pc .pc-act.pc-ancho { grid-column: 1 / -1; min-height: 112px; background-position: center 35%; }
+html body #root .view.admin.pc .pc-act.pc-hero { grid-column: 1 / -1; min-height: 196px; background-position: center 40%; }
+html body #root .view.admin.pc .pc-hero strong { font: 400 34px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+html body #root .view.admin.pc .pc-badge { position: absolute !important; top: 12px; right: 12px; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 99px; background: #ff857d; color: #000; font: 700 15px/28px Barlow, sans-serif; text-align: center; font-style: normal; }
+html body #root .view.admin.pc .pc-cta { margin-top: 10px; background: var(--g-lime); color: #000; font: 400 17px/1 Anton, Impact, sans-serif; text-transform: uppercase; padding: 10px 18px 10px 14px; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); }
+@media (min-width: 900px) {
+  html body #root .view.admin.pc .pc-act.pc-hero { grid-column: span 3; min-height: 220px; }
+  html body #root .view.admin.pc .pc-act.pc-ancho { grid-column: span 2; min-height: 140px; }
+}

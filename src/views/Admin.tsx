@@ -1,4 +1,9 @@
 import fotoCancha from '../assets/panel-cancha.webp'
+import fotoCobrar from '../assets/panel-cobrar.webp'
+import fotoRed from '../assets/clases-red.webp'
+import fotoRemate from '../assets/foto-remate.webp'
+import fotoProfe from '../assets/clases-profe.webp'
+import fotoAmigos from '../assets/pagar-amigos.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
@@ -50,6 +55,10 @@ function useMobile() {
 
 type Tab = 'deben' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes'
 type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
+
+/* Fotos de las tarjetas del inicio (pedido de Lucas, 15/12): Cobrar es la foto suya; las demás son provisorias
+ * hasta que lleguen las de cada tarjeta. Cambiar acá el import para reemplazarlas. */
+const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoCancha, bloquear: fotoRed, agenda: fotoRemate, clases: fotoProfe, numeros: fotoAmigos }
 
 export default function Admin() {
   const store = useStore()
@@ -531,9 +540,16 @@ export default function Admin() {
               ) : (
                 <>
                   <nav className="pc-acts" aria-label="Qué querés hacer">
-                    {MAIN.map(({ id, icon: I, label, hint }) => (
-                      <button key={id} className="pc-act" onClick={() => go(id)}>
-                        <I size={26} aria-hidden /><strong>{label}</strong><small>{hint}</small>
+                    {MAIN.map(({ id, label, hint }, i) => id === 'cobrar' ? (
+                      <button key={id} className="pc-act pc-foto pc-hero" style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
+                        {pend.length > 0 && <em className="pc-badge" aria-label={`${pend.length} pendientes`}>{pend.length}</em>}
+                        <strong>{label}</strong>
+                        <small>{hint}{debtShown > 0 ? ` · ${money(debtShown)} vencidos` : ''}</small>
+                        <span className="pc-cta" aria-hidden>Ver los cobros</span>
+                      </button>
+                    ) : (
+                      <button key={id} className={`pc-act pc-foto${i === MAIN.length - 1 && MAIN.length % 2 === 0 ? ' pc-ancho' : ''}`} style={{ backgroundImage: `url(${PC_FOTOS[id]})` }} onClick={() => go(id)}>
+                        <strong>{label}</strong><small>{hint}</small>
                       </button>
                     ))}
                   </nav>
