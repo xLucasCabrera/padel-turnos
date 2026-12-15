@@ -1,5 +1,6 @@
 import fotoCancha from '../assets/panel-cancha.webp'
 import fotoCobrar from '../assets/panel-cobrar.webp'
+import fotoAnotar from '../assets/panel-anotar.webp'
 import fotoRed from '../assets/clases-red.webp'
 import fotoRemate from '../assets/foto-remate.webp'
 import fotoProfe from '../assets/clases-profe.webp'
@@ -58,7 +59,7 @@ type Debtor = { name: string; phone: string; i: number; debts: Debt[] }
 
 /* Fotos de las tarjetas del inicio (pedido de Lucas, 15/12): Cobrar es la foto suya; las demás son provisorias
  * hasta que lleguen las de cada tarjeta. Cambiar acá el import para reemplazarlas. */
-const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoCancha, bloquear: fotoRed, agenda: fotoRemate, clases: fotoProfe, numeros: fotoAmigos }
+const PC_FOTOS: Record<string, string> = { cobrar: fotoCobrar, suelto: fotoAnotar, bloquear: fotoRed, agenda: fotoRemate, clases: fotoProfe, numeros: fotoAmigos }
 
 export default function Admin() {
   const store = useStore()
