@@ -91,3 +91,14 @@ html body #root .view.admin.pc .pc-day .pc-form { margin: 2px 0; }
 html body #root .view.admin.pc .pc-screen > .tz-panel:has(.pc-cls) { background: transparent; border: 0; box-shadow: none; }
 html body #root .view.admin.pc .pc-screen > .tz-panel:has(.pc-cls) > .acc-body { padding: 0; }
 html:has(.view.admin.pc), html:has(.view.admin.pc) body { background: #1d2023; }
+/* Ajustes destacado (pedido de Lucas): franja ancha debajo de los 6 botones, con filo lima a la izquierda */
+html body #root .view.admin.pc .pc-aj { display: flex; align-items: center; gap: 14px; width: 100%; margin: 12px 0 4px; padding: 16px; min-height: 72px; border-radius: 16px; background: var(--g-head, #31373d); border: 1px solid var(--g-line); border-left: 4px solid var(--g-lime); color: var(--g-tx); text-align: left; cursor: pointer; font-family: Barlow, sans-serif; -webkit-tap-highlight-color: transparent; transition: background .15s, transform .1s; }
+html body #root .view.admin.pc .pc-aj > svg:first-child { color: var(--g-lime); flex: none; }
+html body #root .view.admin.pc .pc-aj > svg:last-child { color: var(--g-tx2); flex: none; margin-left: auto; }
+html body #root .view.admin.pc .pc-aj span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html body #root .view.admin.pc .pc-aj strong { font-size: 19px; line-height: 1.15; font-weight: 700; }
+html body #root .view.admin.pc .pc-aj small { font-size: 14px; color: var(--g-tx2); line-height: 1.35; }
+html body #root .view.admin.pc .pc-aj:active { transform: scale(.98); }
+html body #root .view.admin.pc .pc-aj:focus-visible { outline: 2px solid var(--g-lime); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { html body #root .view.admin.pc .pc-aj:hover { background: #3a4046; } }
+@media (prefers-reduced-motion: reduce) { html body #root .view.admin.pc .pc-aj { transition: none; } }

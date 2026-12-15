@@ -537,6 +537,11 @@ export default function Admin() {
                       </button>
                     ))}
                   </nav>
+                  <button className="pc-aj" onClick={() => go('ajustes')}>
+                    <SlidersHorizontal size={24} aria-hidden />
+                    <span><strong>Ajustes</strong><small>Precio del turno y de la clase, plazo para pagar y qué pasa si no pagan</small></span>
+                    <ChevronRight size={20} aria-hidden />
+                  </button>
                   <section className="tz-list pc-urg" aria-labelledby="pc-urg-h">
                     <div className="pc-urg-h">
                       <h2 id="pc-urg-h" className="tz-list-h">Lo más urgente</h2>
@@ -544,9 +549,6 @@ export default function Admin() {
                     </div>
                     {allPend.length ? items(allPend.slice(0, 3)) : <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer.</small></div></div>}
                   </section>
-                  <footer className="pc-foot">
-                    <button className="pc-link" onClick={() => go('ajustes')}><SlidersHorizontal size={16} aria-hidden /> Ajustes (precios y plazos)</button>
-                  </footer>
                 </>
               )}
             </div>
