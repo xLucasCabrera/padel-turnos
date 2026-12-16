@@ -106,22 +106,6 @@
 /* PR10-05 Panel: el marcador (PR7-06). El bloque de cifras deja de ser verde marca + tarjetas blancas y pasa a ser el
  * tablero negro de la transmisión: COBRADO, 6/10 y 6 en blanco, rótulos en verde claro, barra en lima, divisiones finas.
  * La deuda vencida queda como franja de alerta rosa y roja, igual que antes. Lleva la regla y la pestaña de las tarjetas. */
-@media (min-width: 900px) {
-  :root:root .app .admin .kpis {
-    border-radius: 2px !important; box-shadow: none !important; border: 1px solid var(--night) !important; border-top: 3px solid transparent !important;
-    background-color: var(--night);
-    background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--night), var(--night));
-    background-origin: border-box; background-repeat: no-repeat; background-position: -1px 0, 0 0; background-size: 37px 3px, 100% 3px;
-  }
-  :root:root .app .admin .kpis .kpi:is(.kpi-main, :not(.kpi-bad)) { background: var(--night); color: #fff; }
-  :root:root .app .admin .kpis .kpi-main { box-shadow: inset 6px 0 0 var(--accent); }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { border-color: rgba(255, 255, 255, .16) !important; }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { color: #fff; }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) :is(small, .kpi-of) { color: var(--on-night-2); }
-  :root:root .app .admin .kpis .kpi .kpi-line { background: rgba(255, 255, 255, .14); }
-  :root:root .app .admin .kpis .kpi .kpi-line span { background: var(--accent); }
-  :root:root .app .admin .kpis .kpi-main .bar { background: rgba(255, 255, 255, .14); }
-}
 
 /* PR10-06 Pagar: "Vencidos y próximos turnos" como zócalo (PR7-05), la misma barra negra con ficha lima de los pasos de
  * Reservar. Antes era un título suelto sobre el papel. */

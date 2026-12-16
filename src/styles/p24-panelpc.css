@@ -16,7 +16,6 @@
     background-size: auto !important;
     background-repeat: no-repeat, repeat, no-repeat !important;
   }
-  :root:root:root .app.v-admin main .admin .kpis,
   :root:root:root .app.v-admin main .admin .acc-list > .acc {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 40px -18px rgba(0, 0, 0, .9) !important;
   }

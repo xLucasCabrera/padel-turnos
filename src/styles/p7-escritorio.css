@@ -8,7 +8,6 @@
 @media (min-width: 900px) {
   .app { --side: max(300px, calc(var(--dw) / 3)); }
   .app .topbar .brand { margin-left: -6px; }
-  .app .admin .kpis { grid-template-columns: minmax(0, 1fr) var(--side) !important; }
   .app .admin .acc-list:has(> .acc.open) { grid-template-columns: minmax(0, 1fr) var(--side); }
   .app .v-book { grid-template-columns: minmax(0, 1fr) var(--side); }
   .app .v-pay:has(> .turn.is-open) { grid-template-columns: minmax(0, 1fr) var(--side); }

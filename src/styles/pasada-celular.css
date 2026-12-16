@@ -35,7 +35,17 @@ html { overscroll-behavior-y: none; }
 /* Sin demora de doble toque en nada que se toque */
 a, label, select, input, summary, .chip, .policy-opt { touch-action: manipulation; }
 /* Mantener apretado un control no selecciona su texto ni abre el menú de copiar/guardar */
-a.btn, a.icon-btn, a.mine-item, .chip, .policy-opt, .topnav, .week-pick, .acc-h, .group-row, .debtor-toggle, .seg-plain, .agenda-days {
+a.btn,
+a.icon-btn,
+a.mine-item,
+.chip,
+.policy-opt,
+.topnav,
+.week-pick,
+.acc-h,
+.group-row,
+.seg-plain,
+.agenda-days {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .brand-logo, .move-icon, .acc-icon, .avatar { -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -100,7 +110,6 @@ html:has(.dock.show) { scroll-padding-bottom: calc(190px + var(--safe-b, 0px)); 
 .policy-opt { min-height: 48px; }
 .week-list button { min-height: 52px; }
 .debt-detail li { min-height: 44px; }
-.debtor-toggle { min-height: 44px; text-align: left; }
 /* La confirmación no ensancha la página: si no entra, baja de renglón */
 .btn-due { white-space: normal; line-height: 1.15; text-align: center; }
 .row-actions { min-width: 0; }
@@ -125,7 +134,6 @@ html:has(.dock.show) { scroll-padding-bottom: calc(190px + var(--safe-b, 0px)); 
 /* Quién debe (celular): los botones arrancan debajo del nombre y "Cobré en efectivo" ocupa el ancho */
 @media (max-width: 699px) {
   .debtors .row-actions .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 10px; }
-  .debtors .collected-msg { justify-content: flex-start; }
   .debt-detail li { flex-wrap: wrap; }
 }
 .debt-detail li > span { flex: 1 1 140px; min-width: 0; }
@@ -202,15 +210,8 @@ body.tap-shield #root { pointer-events: none; }
 @media (min-width: 700px) { .debtors > li:has(.debt-detail) { flex-wrap: wrap; } .debtors > li:has(.debt-detail) .debt-detail { flex-basis: 100%; } }
 .debt-detail li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 /* Números grandes que no se cortan (V1-03, V3-05) */
-.kpi strong, .cash-totals strong { font-size: clamp(22px, 6.4vw, 34px); white-space: nowrap; overflow-wrap: normal; }
+.cash-totals strong { font-size: clamp(22px, 6.4vw, 34px); white-space: nowrap; overflow-wrap: normal; }
 @media (max-width: 380px) { .cash-totals strong { font-size: clamp(18px, 5.6vw, 26px); } }
 .cash-fix { margin-top: 10px; }
 .agenda-item.card.due { border-left: 4px solid var(--due); }
 /* En celular la deuda va en su propio renglón a lo ancho: entra completa aunque pase el millón */
-@media (max-width: 899px) {
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .kpis .kpi-main { grid-column: 1 / -1; }
-  .kpis .kpi-bad, .kpis .kpi:nth-child(2) { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; border-left: 0 !important; border-top: 1px solid var(--line); }
-  .kpis .kpi:nth-child(3) { border-left: 0 !important; }
-  .kpis .kpi:nth-child(3), .kpis .kpi:nth-child(4) { border-top: 1px solid var(--line); }
-}

@@ -10,20 +10,8 @@ html:root:root:root #root .view.admin .admin-bar :is(small, p, span):not(.sr-onl
 html:root:root:root #root .view.admin .week-nav { background: #2b3035 !important; border: 1px solid #3a4046 !important; }
 html:root:root:root #root .view.admin .week-nav button { color: #eceff1 !important; }
 html:root:root:root #root .view.admin .week-nav svg { color: var(--accent) !important; }
-html:root:root:root #root .view.admin .kpis { background: #2b3035 !important; border: 1px solid #3a4046 !important; }
-html:root:root:root #root .view.admin .kpi { background: #2b3035 !important; border-color: #3a4046 !important; }
-html:root:root:root #root .view.admin .kpi-main { border-left: 4px solid var(--accent) !important; }
-html:root:root:root #root .view.admin .kpi-bad { border-left: 4px solid #ff857d !important; }
-html:root:root:root #root .view.admin .kpi-main strong { color: #eceff1 !important; }
-html:root:root:root #root .view.admin .kpi-pct,
-html:root:root:root #root .view.admin .kpi-pct * { color: var(--accent) !important; }
-html:root:root:root #root .view.admin .kpi-bad strong,
-html:root:root:root #root .view.admin .kpi-bad .kpi-sub b { color: #ff857d !important; }
-html:root:root:root #root .view.admin .kpi :is(small, .kpi-sub, .kpi-of, span) { color: #b6bdc4; }
-html:root:root:root #root .view.admin .kpi-main > small:first-child { color: var(--accent) !important; }
 html:root:root:root #root .view.admin .bar { background: #3a4046 !important; }
 html:root:root:root #root .view.admin .bar > * { background: var(--accent) !important; }
-html:root:root:root #root .view.admin .kpi-sep { color: #b6bdc4 !important; }
 html:root:root:root #root .view.admin .acc { background: #2b3035 !important; border: 1px solid #3a4046 !important; color: #eceff1 !important; }
 html:root:root:root #root .view.admin .acc.bad { border-left: 4px solid #ff857d !important; }
 html:root:root:root #root .view.admin .acc-h { background: #2b3035 !important; color: #eceff1 !important; }
@@ -57,7 +45,6 @@ html:root:root:root #root .view.admin .k-mp .move-icon { color: #eceff1 !importa
 html:root:root:root #root .view.admin .move-amount { color: #eceff1 !important; }
 html:root:root:root #root .view.admin .moves-day,
 html:root:root:root #root .view.admin .cash-h { color: #b6bdc4 !important; border-bottom: 1px solid #3a4046; }
-html:root:root:root #root .view.admin .p16-cols { color: #b6bdc4 !important; border-color: #3a4046 !important; }
 html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) { background: #1d2023 !important; border: 1px solid #3a4046 !important; border-top: 2px solid var(--accent) !important; color: #eceff1 !important; }
 html:root:root:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum, .cash-main) :is(strong, b) { color: #eceff1 !important; }
 html:root:root:root #root .view.admin .cash-main strong { color: var(--accent) !important; }
@@ -127,7 +114,6 @@ html:root:root:root #root .view.admin .acc-title small { color: #b6bdc4 !importa
 html:root:root:root #root .view.admin .acc-title small b { color: var(--accent) !important; }
 html:root:root:root #root .view.admin .acc.bad .acc-title small b { color: #ff857d !important; }
 html:root:root:root #root .view.admin .acc-h > button:focus-visible { outline: 2px solid var(--accent) !important; }
-html:root:root:root #root .view.admin .kpi .kpi-of { color: #b6bdc4 !important; }
 html:root:root body:has(.app.v-admin) { background: #1d2023 !important; }
 html:root:root:root #root .view.admin .btn-primary:disabled,
 html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:disabled { background: #33393f !important; color: #b6bdc4 !important; border: 1px solid #3a4046 !important; }
@@ -222,12 +208,6 @@ html:root:root:root #root .view.admin .groups > .mj3-done { border: 1px solid va
 html:root:root body:has(.view.admin) .mj3-empty { color: #b6bdc4; border-top: 1px solid #3a4046; }
 /* ── remapeo de ed-panel-movil.css ── */
 @media (max-width: 899px) {
-html:root:root:root #root .view.admin .kpis > .kpi { border-right: 1px solid #3a4046 !important; }
-html:root:root:root #root .view.admin .kpis > .kpi-main { border-left: 3px solid var(--accent) !important; }
-html:root:root:root #root .view.admin .kpis > .kpi-bad { border-left: 3px solid #ff857d !important; }
-html:root:root:root #root .view.admin .kpis > .kpi > small:not(.muted) { color: #b6bdc4 !important; }
-html:root:root:root #root .view.admin .kpis > .kpi-main > small:first-child { color: var(--accent) !important; }
-html:root:root:root #root .view.admin .kpis > .kpi-bad > small { color: #ff857d !important; }
 html:root:root:root #root .view.admin .pm-group { background: #1d2023 !important; color: #b6bdc4; }
 html:root:root:root #root .view.admin .pm-hoy > .pm-group:first-child { color: var(--accent); }
 }
@@ -373,11 +353,6 @@ html:root:root:root body:has(.app.v-admin) #root .topbar { background: rgba(29,3
 html:root:root:root #root .view.admin :is(.kpis, .acc, .mj3-hoy-main, .mj3-box, .week-nav) {
   border: 1px solid var(--g-line) !important; border-top-color: var(--g-hi) !important; box-shadow: var(--g-elev) !important; border-radius: 4px !important;
 }
-html:root:root:root #root .view.admin .kpis { background: var(--g-card) !important; overflow: hidden; }
-html:root:root:root #root .view.admin .kpi { background: transparent !important; border-color: var(--g-line) !important; box-shadow: none !important; }
-html:root:root:root #root .view.admin .kpi-main { border-left: 3px solid var(--accent) !important; background: linear-gradient(90deg, rgba(139,214,31,.07), transparent 60%) !important; }
-html:root:root:root #root .view.admin .kpi-bad { border-left: 3px solid var(--g-red) !important; }
-html:root:root:root #root .view.admin .kpi :is(small):first-child { letter-spacing: .06em; text-transform: uppercase; font-size: 12px; font-weight: 600; }
 html:root:root:root #root .view.admin :is(.kpi strong, .mj3-time, .move-amount, .cash-totals strong) { font-variant-numeric: tabular-nums; }
 html:root:root:root #root .view.admin .bar { background: var(--g-sink) !important; box-shadow: inset 0 0 0 1px var(--g-line) !important; height: 6px; border-radius: 3px !important; overflow: hidden; }
 html:root:root:root #root .view.admin .bar > * { border-radius: 3px !important; }

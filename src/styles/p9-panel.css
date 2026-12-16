@@ -3,12 +3,6 @@
 /* PR9-03 Los tres números de "fijos" dicen qué cuentan: 6/10 son TURNOS de la semana con 4/4 pagos; 6 son GRUPOS, que
  * juegan 10 turnos por semana (la aclaración va en letra de texto, más baja, para que no compita con el rótulo); la Agenda
  * desarma su total en fijos y sueltos. En el celular la aclaración va en su propio renglón. */
-.app .admin .kpi .kpi-sub { font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 500; }
-@media (max-width: 899px) {
-  .app .admin .kpi .kpi-sub { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.3; }
-  .app .admin .kpi .kpi-sep { display: none; }
-  .app .admin .kpi .kpi-sub::first-letter { text-transform: uppercase; }
-}
 
 /* PR9-04 Quién debe, en fila (≥ 700 px): quien no tiene WhatsApp (Mateo B.) deja vacío el lugar del botón, así su monto
  * queda en la misma columna que los demás (antes se corría 52 px a la derecha). */

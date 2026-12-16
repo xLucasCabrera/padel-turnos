@@ -6,7 +6,6 @@
    la gráfica en orden de transmisión: zócalo EN VIVO, letrero (título y paletas), texto y botón. */
 @keyframes p9-rise { from { opacity: 0; transform: translate3d(0, var(--pr1-y, 22px), 0); } to { opacity: 1; transform: none; } }
 @keyframes p9-bug { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.home.p9-hold .court3d canvas { transition: none; }
 
 /* PR9-03 Celulares bajos (360x640, 375x667): la cancha casi no se veía. El velo iba en porcentajes del alto, así que a
    640 px seguía oscuro (45 %) debajo del botón y la franja de cancha libre quedaba de ~90 px. Ahora el velo se mide en

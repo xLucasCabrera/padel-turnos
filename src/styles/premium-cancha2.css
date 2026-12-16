@@ -2,12 +2,6 @@
 
 /* PR5-04 El 3D de la portada termina en un degradé al negro de noche (antes cortaba en una línea dura contra la
    sección de abajo al hacer scroll). Va sobre el lienzo y debajo de la viñeta; casi todo queda tras la barra de abajo. */
-.court3d::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
-  height: clamp(90px, 16%, 170px);
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--night) 55%, transparent) 55%, var(--night) 100%);
-}
-.court3d::after { z-index: 1; }
 
 /* PR5-05 La cortina entre pantallas pasa POR DEBAJO de la cabecera (logo) y de la barra de pestañas, como el marcador
    fijo de una transmisión. Cómo: durante la transición la cabecera y la barra van como capas propias (no se barren
