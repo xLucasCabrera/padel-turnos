@@ -4,5 +4,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "padel-turnos",
   "compatibility_date": "2026-12-01",
+  // Compila antes de subir, por si el panel de Cloudflare no tiene comando de build configurado
+  "build": { "command": "npm run build" },
   "assets": { "directory": "./dist" }
 }
