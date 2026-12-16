@@ -22,8 +22,6 @@
 @media (min-width: 1600px) {
   .app { --dw: 1320px; }
   /* La portada sigue el mismo borde que la barra (hasta 1600 ya coincidían) */
-  .app.v-home .hero { padding-left: var(--dw-pad); padding-right: var(--dw-pad); }
-  .app.v-home .bug { right: var(--dw-pad); }
 }
 
 /* PR4-02 Fondo con textura: en lugar del menta plano, franjas anchas de césped cortado (verde de la marca al 3 %),
@@ -103,8 +101,6 @@
 /* PR4-04 Panel en dos columnas: las cifras arriba a lo ancho; abajo, lo que está abierto ocupa la columna ancha de la
  * izquierda y las secciones cerradas quedan a la derecha como índice. Con todo cerrado, las tarjetas van en dos columnas. */
 @media (min-width: 900px) {
-  .app .admin .kpis { margin-bottom: 28px; }
-  .app .admin .kpis .kpi-main strong { font-size: clamp(56px, 4.6vw, 80px); }
   .app .admin .acc-list { grid-template-columns: 1fr 1fr; background: transparent; border: 0; gap: 12px !important; box-shadow: none; }
   .app .admin .acc-list > .acc { border: 1px solid var(--line); background: #fff; box-shadow: 0 10px 24px -20px color-mix(in srgb, var(--night) 45%, transparent); }
   .app .admin .acc-list:has(> .acc.open) { grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 380px); grid-auto-flow: row dense; align-items: start; column-gap: 24px; row-gap: 0 !important;

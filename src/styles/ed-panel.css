@@ -8,9 +8,10 @@ html:root #root .view.admin .admin-bar {
   background: #000 !important; background-image: none !important; box-shadow: none !important;
   border-bottom: 1px solid #2a2d29 !important; border-left: 0 !important;
 }
-html:root #root .view.admin .admin-bar::before, html:root #root .view.admin .admin-bar::after,
-html:root #root .view.admin .kpis::before, html:root #root .view.admin .kpis::after,
-html:root #root .view.admin .acc::before, html:root #root .view.admin .acc::after { background: none !important; box-shadow: none !important; opacity: 0 !important; }
+html:root #root .view.admin .admin-bar::before,
+html:root #root .view.admin .admin-bar::after,
+html:root #root .view.admin .acc::before,
+html:root #root .view.admin .acc::after { background: none !important; box-shadow: none !important; opacity: 0 !important; }
 html:root #root .view.admin .view-title { font-family: var(--display) !important; font-weight: 400 !important; color: #fff !important; text-shadow: none !important; }
 html:root #root .view.admin .admin-bar :is(small, p, span):not(.sr-only) { color: #b4b7af !important; }
 html:root #root .view.admin .week-nav { background: #141614 !important; border: 1px solid #2a2d29 !important; border-radius: 2px !important; box-shadow: none !important; }
@@ -25,19 +26,8 @@ html:root #root .view.admin :is(.kpis, .kpi, .acc, .acc-h, .acc-body, .card, .ch
 html:root #root .view.admin select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238bd61f' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; padding-right: 36px !important; appearance: none; }
 
 /* ED-pn-3 · KPIs: números en Anton; cobrado blanco con barra lima, deuda en rojo */
-html:root #root .view.admin .kpis { background: #141614 !important; border: 1px solid #2a2d29 !important; }
-html:root #root .view.admin .kpi { background: #141614 !important; border-color: #2a2d29 !important; }
-html:root #root .view.admin .kpi-main { border-left: 4px solid var(--accent) !important; }
-html:root #root .view.admin .kpi-bad { border-left: 4px solid #ff5a4f !important; }
-html:root #root .view.admin .kpi :is(strong, b, .kpi-pct) { font-family: var(--display) !important; font-weight: 400 !important; }
-html:root #root .view.admin .kpi-main strong { color: #fff !important; }
-html:root #root .view.admin .kpi-pct, html:root #root .view.admin .kpi-pct * { color: var(--accent) !important; }
-html:root #root .view.admin .kpi-bad strong, html:root #root .view.admin .kpi-bad .kpi-sub b { color: #ff5a4f !important; }
-html:root #root .view.admin .kpi :is(small, .kpi-sub, .kpi-of, span) { color: #b4b7af; }
-html:root #root .view.admin .kpi-main > small:first-child { color: var(--accent) !important; }
 html:root #root .view.admin .bar { background: #2a2d29 !important; border-radius: 0 !important; }
 html:root #root .view.admin .bar > * { background: var(--accent) !important; background-image: none !important; border-radius: 0 !important; }
-html:root #root .view.admin .kpi-sep { background: transparent !important; color: #b4b7af !important; }
 
 /* ED-pn-4 · Tarjetas desplegables: #141614 cerradas y abiertas, cuerpo oscuro (nunca blanco) */
 html:root #root .view.admin .acc { background: #141614 !important; border: 1px solid #2a2d29 !important; color: #fff !important; }
@@ -73,7 +63,6 @@ html:root #root .view.admin .move-icon { background: #000 !important; color: var
 html:root #root .view.admin .k-efectivo .move-icon, html:root #root .view.admin .k-mp .move-icon { color: #fff !important; }
 html:root #root .view.admin .move-amount { color: #fff !important; font-variant-numeric: tabular-nums; }
 html:root #root .view.admin .moves-day, html:root #root .view.admin .cash-h { color: #b4b7af !important; background: transparent !important; border-bottom: 1px solid #2a2d29; }
-html:root #root .view.admin .p16-cols { color: #b4b7af !important; border-color: #2a2d29 !important; }
 
 /* ED-pn-6 · Resúmenes de caja, movimientos y ocupación: bloque negro con números en Anton */
 html:root #root .view.admin :is(.cash-totals, .moves-sum, .occ-sum) { background: #000 !important; border: 1px solid #2a2d29 !important; border-top: 2px solid var(--accent) !important; color: #fff !important; }
@@ -165,8 +154,6 @@ html:root #root .view.admin .acc.bad .acc-title small b { color: #ff5a4f !import
 html:root #root .view.admin .acc-h > button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
 
 /* ED-pn-13 · Números de KPI heredan el color del strong (blanco / rojo), no el gris de las etiquetas */
-html:root #root .view.admin .kpi strong span:not(.kpi-of) { color: inherit !important; }
-html:root #root .view.admin .kpi .kpi-of { color: #b4b7af !important; }
 html:root #root .view.admin .acc-title small * { background: transparent !important; box-shadow: none !important; }
 
 /* ED-pn-14 · Fondo de la página en el Panel: negro liso (sin el halo verde del body viejo) */
@@ -344,9 +331,11 @@ html:root #root .view.admin .group-detail .plist li .pname, html:root #root .vie
   :root:root:root:root:root:root:root.pan-print #root#root .app, :root:root:root:root:root:root:root.pan-print #root#root main, :root:root:root:root:root:root:root.pan-print #root#root .view.admin { background: #fff !important; padding-top: 0 !important; margin-top: 0 !important; }
   :root:root:root:root:root:root:root.pan-print #root#root .view.admin, :root:root:root:root:root:root:root.pan-print #root#root .view.admin * { color: #000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important;
     border-color: #999 !important; opacity: 1 !important; transform: none !important; filter: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .mj3-bad, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .due-text, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .kpi-bad strong { font-weight: 700; text-decoration: underline; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .mj3-bad,
+:root:root:root:root:root:root:root.pan-print #root#root .view.admin .due-text { font-weight: 700; text-decoration: underline; }
   :root:root:root:root:root:root:root.pan-print #root#root .view.admin .acc-h button { pointer-events: none; padding: 6px 0 !important; min-height: 0 !important; }
-  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .card, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .kpi, :root:root:root:root:root:root:root.pan-print #root#root .view.admin .acc { break-inside: avoid; border: 1px solid #999 !important; }
+  :root:root:root:root:root:root:root.pan-print #root#root .view.admin .card,
+:root:root:root:root:root:root:root.pan-print #root#root .view.admin .acc { break-inside: avoid; border: 1px solid #999 !important; }
   :root:root:root:root:root:root:root.pan-print #root#root .view.admin .bar { border: 1px solid #000 !important; }
   :root:root:root:root:root:root:root.pan-print #root#root .view.admin .bar span { background: #4f8a10 !important; }
   :root:root:root:root:root:root:root.pan-print #boot { display: none !important; }

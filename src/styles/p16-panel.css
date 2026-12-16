@@ -18,20 +18,8 @@
   :root:root .app .admin .admin-bar .week-nav > .icon-btn { width: 44px; height: 44px; }
 
   /* Marcador más bajo: menos aire, mismo número protagonista */
-  :root:root .app .admin .kpis { margin-bottom: 20px; }
-  :root:root .app .admin .kpis .kpi-main { padding-top: 16px; padding-bottom: 16px; gap: 6px; }
-  :root:root .app .admin .kpis .kpi-main strong { font-size: clamp(52px, 4vw, 72px); line-height: .95; }
-  :root:root .app .admin .kpis .kpi-pct { top: 14px; }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main) { padding-top: 12px; padding-bottom: 12px; }
 
   /* Deuda vencida: celda negra del tablero, filo rojo, ficha roja junto al rótulo y el monto en rojo (grande: > 3:1) */
-  :root:root .app .admin .kpis .kpi.kpi-bad {
-    background: var(--night) !important; color: #fff;
-    box-shadow: inset 6px 0 0 var(--due), inset 0 -1px 0 rgba(255, 255, 255, .16) !important;
-  }
-  :root:root .app .admin .kpis .kpi.kpi-bad strong { color: var(--due); }
-  :root:root .app .admin .kpis .kpi.kpi-bad small { color: #fff; display: inline-flex; align-items: center; gap: 8px; }
-  :root:root .app .admin .kpis .kpi.kpi-bad small::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--due); }
 }
 
 /* PR16-02 "Quién debe" como planilla. Antes cada fila eran dos cajas blancas con borde gris (WhatsApp y "Cobré en
@@ -39,16 +27,7 @@
  * columna de línea fina, filas de 60 px con juntas finas y una franja al pasar el mouse para seguir el renglón,
  * montos alineados a la derecha en números parejos y los dos botones como rótulos de línea fina negra (al pasar el
  * mouse "Cobré en efectivo" se enciende lima plano, la acción de la fila). WhatsApp lleva el ícono en verde marca. */
-@media (max-width: 899px) { .admin .p16-cols { display: none; } }
 @media (min-width: 900px) {
-  :root:root .app .admin .p16-cols {
-    display: grid; grid-template-columns: minmax(0, 1fr) 112px 214px; column-gap: 14px; align-items: end;
-    padding: 12px 0 7px 52px; border-bottom: 1px solid var(--night);
-    font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1; text-transform: uppercase; letter-spacing: .08em;
-    color: var(--ink-2, #4a5446);
-  }
-  :root:root .app .admin .p16-cols > span:nth-child(2) { text-align: right; }
-  :root:root .app .admin .p16-cols > span:nth-child(3) { text-align: right; }
 
   :root:root .app .admin .acc-body .debtors > li {
     padding: 8px 0; min-height: 60px; align-items: center; column-gap: 14px;

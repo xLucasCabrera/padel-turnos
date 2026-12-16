@@ -138,3 +138,6 @@ import './styles/pub-grafito.css'
 import './styles/botones-luz.css'
 import './styles/tr-corte.css'
 import './styles/lg-brillo.css'
+import './styles/panel-c.css'
+import './styles/fix-jugador.css' // agente A · arreglos de Pagar y Reservar (recorrido 15/12)
+import './styles/fix-panel.css'

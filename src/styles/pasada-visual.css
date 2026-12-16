@@ -126,7 +126,6 @@ select { appearance: none; -webkit-appearance: none; padding-right: 38px; text-o
 .mine-item strong { font-size: var(--t-row); }
 
 /* ───────── 8. Panel: adentro del índice no hay tarjetas, hay filas con filete ───────── */
-.kpi small { font-size: var(--t-xs); }
 .acc-title strong { font-size: 24px; }
 .acc-h button { padding: 12px var(--pad) 12px 14px; }
 .acc.bad .acc-body { box-shadow: inset 4px 0 0 var(--due); }

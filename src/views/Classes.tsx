@@ -6,7 +6,7 @@ import fotoMen from '../assets/clases-menores.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
 import {
-  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPrice, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
+  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
@@ -80,7 +80,7 @@ export default function Classes() {
   const [day, setDay] = useState(() => days.find((d) => of(d, 'Todas').some((k) => ahead(d, k))) ?? days[0])
   const [open, setOpen] = useState<{ k: ClassSlot; date: string } | null>(null)
   const ref = useReveal<HTMLDivElement>([day, level])
-  const price = classPrice(store.settings)
+  const price = classPriceOn(store.settings, day)
   // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
   const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
   const mine = myClasses()
@@ -162,7 +162,8 @@ export default function Classes() {
         {list.map((k) => {
           const key = classKey(k.id, day)
           const people = store.signups[key] ?? []
-          const left = k.capacity - people.length
+          // R1-QA-5 / R3-QA-2 · Con más anotados que cupo cuenta como completa (nunca "Quedan -N" ni "Anotarme")
+          const left = Math.max(0, k.capacity - people.length)
           const started = slotDate(day, k.time) <= now
           const off = blockAt(store.blocks, k.courtId, day, k.time)
           const isMine = people.some((p) => mine.includes(`${key}~${p.at}`)) // PR6-02: si te bajaste, deja de decir "Anotado"
@@ -181,7 +182,7 @@ export default function Classes() {
                 <small>{COURTS.find((c) => c.id === k.courtId)!.name}</small>
               </div>
               <div className="class-side">
-                <div className="class-spots" aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
+                <div className={`class-spots ${left === 0 && !started && !off ? 'fx-full' : ''}`} aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
                   {Array.from({ length: k.capacity }, (_, i) => <i key={i} className={i < people.length ? 'on' : ''} />)}
                   {/* PR15-02 · El cupo como marcador: la cuenta al lado de los casilleros (el lector ya la tiene en el aria-label) */}
                   <b className="p15-of" aria-hidden>{people.length}/{k.capacity}</b>
@@ -207,11 +208,19 @@ export default function Classes() {
         </button>
       )}
 
-      <p className="hint class-foot" data-anim>Las clases se dan en la Cancha 3 (techada). Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
+      <p className="hint class-foot" data-anim>{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
 
       {open && <SignUpSheet k={open.k} date={open.date} onClose={() => setOpen(null)} />}
     </div>
   )
+}
+
+/** R1-QA-6 · El texto de la cancha sale de las clases cargadas (la dueña puede pasar una clase a otra cancha). */
+function classCourts() {
+  const ids = [...new Set(CLASSES.map((k) => k.courtId))]
+  const names = ids.map((id) => COURTS.find((c) => c.id === id)?.name ?? id)
+  if (!names.length) return ''
+  return ids.length === 1 && ids[0] === 'c3' ? 'Las clases se dan en la Cancha 3 (techada).' : `Las clases se dan en ${names.length === 1 ? 'la' : 'las'} ${names.join(' y ')}.`
 }
 
 function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
@@ -221,7 +230,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   // PR5-05: mientras dice "Procesando pago…" la lista de anotados queda quieta; tu nombre aparece recién en el marcador
   const [frozen, setFrozen] = useState<typeof live | null>(null)
   const people = frozen ?? live
-  const price = classPrice(store.settings)
+  const price = classPriceOn(store.settings, date) // R1-QA-4: el precio vigente en esa fecha
   // PR6-01: tus datos vienen precargados de este celular
   const [me] = useState(() => loadMe(store.bookings))
   const [name, setName] = useState(me.name)
@@ -315,7 +324,12 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
-    <Sheet open onClose={onClose} title={title}>
+    <Sheet open onClose={onClose} title={title} footer={
+      // R3-VERIF3-1 · El botón principal va en el pie fijo (como Reservar): con el teclado abierto sigue a la vista
+      stage === 'full' ? <button type="submit" form="cls-wait" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
+        : stage === 'form' || stage === 'paying' ? <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
+            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
+          </button> : undefined}>
       <span ref={mark} hidden />
       {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
       {stage !== 'done' && (
@@ -334,10 +348,9 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       )}
 
       {stage === 'full' && (
-        <form className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); wait() }}>
+        <form id="cls-wait" className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); wait() }}>
           <p className="note card" role="alert">{frozen ? 'Justo se ocupó el último lugar.' : `Los ${k.capacity} lugares están ocupados.`} Dejá tus datos y te avisamos por WhatsApp si alguien se baja.</p>
           <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />
-          <button type="submit" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
           <p className="hint center">No pagás nada hasta tener el lugar.</p>
         </form>
       )}
@@ -370,7 +383,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
       {stage === 'left' && (
         <>
-          <p className="class-left-msg" role="status">Listo, liberaste tu lugar. {k.capacity - live.length === 1 ? 'Queda 1 lugar' : `Quedan ${k.capacity - live.length} lugares`} en la clase.</p>
+          <p className="class-left-msg" role="status">Listo, liberaste tu lugar. {k.capacity - live.length === 1 ? 'Queda 1 lugar' : `Quedan ${Math.max(0, k.capacity - live.length)} lugares`} en la clase.</p>
           <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
         </>
       )}
@@ -382,9 +395,6 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
           {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o escribile al club.</p>}
-          <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
-            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
-          </button>
           <button type="submit" className="btn btn-ghost-dark btn-lg btn-block class-later" disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
           <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
         </form>

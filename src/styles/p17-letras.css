@@ -8,16 +8,6 @@
  * - Ícono de Mercado Pago en Movimientos: sin la plancha verde clarito; casillero de línea fina con el ícono en verde marca,
  *   como en la compu. Efectivo y Baja ya iban de línea. */
 @media (max-width: 899px) {
-  :root:root .app .admin .kpis .kpi.kpi-bad {
-    background: var(--night) !important; color: #fff;
-    box-shadow: inset 6px 0 0 var(--due), inset 0 -1px 0 rgba(255, 255, 255, .16) !important;
-  }
-  :root:root .app .admin .kpis .kpi.kpi-bad strong { color: var(--due); font-variant-numeric: tabular-nums; }
-  :root:root .app .admin .kpis .kpi.kpi-bad small {
-    color: #fff; display: inline-flex; align-items: center; gap: 8px;
-    font-size: 14px; font-weight: 700; letter-spacing: .08em;
-  }
-  :root:root .app .admin .kpis .kpi.kpi-bad small::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--due); }
   :root:root .app:not(.v-home) .admin .admin-bar .view-title { font-size: clamp(32px, 9.5vw, 40px); }
   :root:root .admin .move.k-mp .move-icon {
     background: transparent !important; color: var(--brand) !important; box-shadow: inset 0 0 0 1px var(--line-2) !important;

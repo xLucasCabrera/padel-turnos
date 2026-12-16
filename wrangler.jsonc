@@ -1,0 +1,9 @@
+// Cloudflare Workers (sitio estático). Producción (main) usa "wrangler deploy"; las vistas previas de PR usan
+// "wrangler preview", que exige el bloque "previews" (puede ir vacío).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "padel-turnos",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "previews": {}
+}

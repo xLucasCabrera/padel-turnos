@@ -17,7 +17,9 @@ svg.lucide rect { rx: 0; ry: 0; }
 /* PR7-03 Tamaños fijos por lugar (antes había 14, 16, 18, 20 y 22 mezclados): 18 en botones, 20 en los casilleros del Panel,
  * 16 en botones chicos y sellos, 20 en las flechas del panel, 22 en la barra de abajo. */
 .btn > svg.lucide, .icon-btn > svg.lucide, .head-link > svg.lucide { width: 18px; height: 18px; flex: none; }
-.btn.btn-sm > svg.lucide, .paid-chip > svg.lucide, .class-you-st > svg.lucide, .collected-msg > svg.lucide { width: 16px; height: 16px; flex: none; }
+.btn.btn-sm > svg.lucide,
+.paid-chip > svg.lucide,
+.class-you-st > svg.lucide { width: 16px; height: 16px; flex: none; }
 .acc-icon > svg.lucide { width: 20px; height: 20px; }
 
 /* PR7-02 Casilleros rectos del Panel: el ícono de cada tarjeta va en un cuadrado negro de 36 px con el ícono

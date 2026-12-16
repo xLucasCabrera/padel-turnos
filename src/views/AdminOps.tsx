@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Trash2, X } from 'lucide-react'
 import {
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
-  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, waitlistFor, shareOn, missingParts, type FixedBooking, type Payment, type ClassSlot, type Single,
+  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, shareOn, priceOn, missingParts, type FixedBooking, type Payment, type ClassSlot, type Single,
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { CourtProgress } from '../fx'
@@ -236,8 +236,8 @@ function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose:
   const key = classKey(k.id, date)
   const people = store.signups[key] ?? []
   const wait = waitlistFor(key)
-  const free = k.capacity - people.length
-  const price = classPrice(store.settings)
+  const free = Math.max(0, k.capacity - people.length)
+  const price = classPriceOn(store.settings, date)
   const what = `la clase de ${k.level.toLowerCase()} del ${fmtDay(date)} a las ${k.time} (profe ${k.coach})`
   return (
     <Sheet open onClose={onClose} title={`Clase de ${k.level.toLowerCase()}`}>
@@ -301,9 +301,11 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   const now = new Date()
   // MJ3-operacion · arranca en el próximo horario libre (cualquier cancha) para cargarlo en pocos toques
   const nextFree = (d: string) => { for (const t of TIMES) for (const c of COURTS) if (slotDate(d, t) > now && !slotAt(store, c.id, d, t)) return { c: c.id, t }; return null }
-  const [start] = useState(() => nextFree(todayIso()))
+  // R2-VISUAL-14 · Abre en el primer día con horarios libres (hoy, si queda alguno)
+  const [first] = useState(() => { for (let i = 0; i < 21; i++) { const d = iso(addDays(new Date(), i)); if (nextFree(d)) return d } return todayIso() })
+  const [start] = useState(() => nextFree(first))
   const [court, setCourt] = useState(start?.c ?? COURTS[0].id)
-  const [date, setDate] = useState(todayIso())
+  const [date, setDate] = useState(first)
   const free = TIMES.filter((t) => !slotAt(store, court, date, t) && slotDate(date, t) > now)
   const [time, setTime] = useState(start?.t ?? '')
   const [done, setDone] = useState<Single | null>(null)
@@ -311,7 +313,11 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   const busy = (t: string) => { const x = slotAt(store, court, date, t); return !x ? '' : x.kind === 'fixed' ? `fijo ${x.booking.group}` : x.kind === 'single' ? `suelto ${x.single.name}` : x.kind === 'class' ? 'clase' : `bloqueado (${x.block.reason})` }
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [price, setPrice] = useState<number | ''>(store.settings.pricePerSlot)
+  // R3-QA-5 · El precio vigente en ESA fecha (si la dueña no lo tocó a mano)
+  const [ownPrice, setOwnPrice] = useState<number | '' | null>(null)
+  const price = ownPrice ?? priceOn(store.settings, date)
+  const setPrice = (v: number | '') => setOwnPrice(v)
+  const shownAt = useRef(0)
   const [paid, setPaid] = useState<'no' | Payment['method']>('no')
   const [tried, setTried] = useState(false)
   const t = free.includes(time) ? time : free[0] ?? ''
@@ -325,14 +331,18 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
     const x = { courtId: court, date, time: t, name: name.trim(), phone: phone.trim(), price, payment }
     actions.addSingle(x)
     // ADMIN-3 · siempre confirma lo guardado (con o sin WhatsApp)
+    shownAt.current = Date.now()
     setDone({ ...x, id: '', createdAt: '' })
   }
+  // R3-QA-6 · El segundo toque de un doble toque en Guardar no cierra la confirmación antes de verla
+  const early = () => Date.now() - shownAt.current < 450
+  const closeDone = () => { if (!early()) onClose() }
 
   if (done) return (
-    <Sheet open onClose={onClose} title="Turno guardado" footer={
+    <Sheet open onClose={closeDone} title="Turno guardado" footer={
       <div className="mj3-op-foot">
-        <button className={`btn btn-lg ${done.phone ? 'btn-ghost-dark' : 'btn-primary btn-block'}`} onClick={onClose} autoFocus={!done.phone}>Listo</button>
-        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(onClose, 300)}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
+        <button className={`btn btn-lg ${done.phone ? 'btn-ghost-dark' : 'btn-primary btn-block'}`} onClick={closeDone} autoFocus={!done.phone}>Listo</button>
+        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {courtName(done.courtId)}, {fmtDay(done.date)} a las {done.time}.</p>

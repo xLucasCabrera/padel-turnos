@@ -173,6 +173,20 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
   const code = cleanCode(input)
+  // R3-QA-8 · Con el teclado abierto (pantalla baja), "Entrar al grupo" queda a la vista: al enfocar y cuando el teclado achica la pantalla
+  const submitRef = useRef<HTMLButtonElement>(null)
+  const showSubmit = () => {
+    const vv = window.visualViewport
+    const fit = () => {
+      const btn = submitRef.current
+      if (!btn || document.activeElement !== inputRef.current) return
+      const r = btn.getBoundingClientRect(), h = vv ? vv.height + vv.offsetTop : innerHeight
+      if (r.bottom > h - 8) window.scrollBy({ top: r.bottom - h + 12, behavior: 'auto' })
+    }
+    requestAnimationFrame(fit)
+    vv?.addEventListener('resize', fit)
+    window.setTimeout(() => { fit(); vv?.removeEventListener('resize', fit) }, 700)
+  }
   const extra = codeExtra(input) // QA2-jugador-5 · sobran letras: se avisa, no se corta en silencio
   const bad = badCodeChars(extra ? input.toUpperCase().replace(/[^A-Z0-9]/g, '') : code)
   const short = tried && code.length < 6
@@ -223,6 +237,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             placeholder="ABC-123"
             autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
             enterKeyHint="go"
+            onFocus={showSubmit}
             aria-invalid={err || undefined} aria-describedby={err ? 'err-code' : 'hint-code'}
           />
           {extra > 0
@@ -235,7 +250,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
             ? <em className="field-err" id="err-code" role="alert">Ese grupo todavía no está en este celular. Abrí el link que te mandaron por WhatsApp (trae el grupo adentro) o pegalo acá. Para probar: <span className="nowrap">K7P-2QM</span>.</em>
             : <em className="hint" id="hint-code">Te lo pasa quien reservó. Podés escribirlo o pegar el link de WhatsApp. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
         </label>
-        <button className="btn btn-primary btn-lg btn-block" type="submit">
+        <button ref={submitRef} className="btn btn-primary btn-lg btn-block" type="submit">
           Entrar al grupo <ArrowRight size={20} />
         </button>
       </form>

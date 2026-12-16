@@ -10,7 +10,7 @@ import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../
 import { CodeEntry, TakeSpot, WhoAmI, WhoLine, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
 
 /** Un pago: una o varias partes (de 4) del turno de una fecha. */
-export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string; /** PR9-03 la parte es tuya */ mine?: boolean }
+export type Target = { b: FixedBooking; date: string; idxs: number[]; name?: string; /** PR9-03 la parte es tuya */ mine?: boolean; /** R2-QA-1 quién pone la plata (el lugar sigue siendo del jugador) */ payer?: string }
 
 /** PR5: quién ocupa cada lugar esa fecha, igual que la lista ('' = lugar libre: "no va" o nunca se completó). */
 const spotName = (store: ReturnType<typeof useStore>, b: FixedBooking, d: string, i: number) => {
@@ -39,6 +39,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   }, [askFree])
   const [target, setTarget] = useState<Target | null>(null)
   const [take, setTake] = useState<{ b: FixedBooking; date: string; idx: number } | null>(null)
+  // R2-QA-6 · Sin saber quién sos, tocar un pago pide primero "¿Quién sos?" y después abre ese pago
+  const [pendingPay, setPendingPay] = useState<Target | null>(null)
+  const startPayRef = useRef<(t: Target) => void>()
+  useEffect(() => { setPendingPay(null) }, [bookingRef])
   const [copied, setCopied] = useState(false)
   const [whoTick, setWhoTick] = useState(0) // PR9-03 vuelve a leer quién sos después de elegir
   const [picking, setPicking] = useState(false) // PR10-03 "No soy Juan": se vuelve a abrir la pregunta
@@ -59,6 +63,18 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const ref = useReveal<HTMLDivElement>([b?.id])
   useEffect(() => { if (b) rememberCode(b.code) }, [b?.code])
   useEffect(() => { setOpenDate(null) }, [b?.id])
+  // R3-QA-1 · Link de reemplazo (#pay-CODIGO~datos~AAAAMMDD.lugar): en este celular ese lugar queda libre y se abre "Tomar el lugar"
+  useEffect(() => {
+    const m = /~(\d{4})(\d{2})(\d{2})\.([0-3])$/.exec(location.hash)
+    if (!b || !m) return
+    const d = `${m[1]}-${m[2]}-${m[3]}`, i = +m[4]
+    const s = store
+    if (!turnDates(b, startOfWeek(new Date()), 5).includes(d) || turnStatus(s, b, d) !== 'open' || s.payments[payKey(b.id, d, i)] || s.subs[payKey(b.id, d, i)]) return
+    if (!s.freed[payKey(b.id, d, i)] && b.players[i]?.name) actions.free(b.id, d, i)
+    setOpenDate(d)
+    setTake({ b, date: d, idx: i })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b?.id])
 
   // PR5-01: después de pagar, la fecha pagada se ve confirmada en su lugar y, si ya no debe nada y pasó, se retira plegándose.
   // La siguiente fecha sube a ese lugar y se abre: quedás con su cabecera entera, debajo de la barra de arriba.
@@ -166,7 +182,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <ol>
             <li><strong>Entrás con el código</strong><small>El que te pasó quien reservó</small></li>
             <li><strong>Pagás tu parte</strong><small>O el turno entero, con Mercado Pago</small></li>
-            <li><strong>Turno confirmado</strong><small>Cuando están las 4 partes</small></li>
+            <li><strong>Turno confirmado</strong><small>Cuando está pago entero (4 partes o el titular)</small></li>
           </ol>
           <a className="pay-how-cta" href="#book">
             <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno fijo</strong></span>
@@ -200,13 +216,30 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   const mySeat = myDate ? seat(myDate) : -1
   const member = !!myDate // MJ1-pagar: jugás en alguna fecha (aunque en esta dijiste "no voy")
   const myName = myDate ? (playerAt(store, b, myDate, mySeat)?.name ?? b.players[mySeat].name ?? null) : null
-  const startPay = (t: Target) => {
+  /** R2-QA-1 · Quién paga: el que está identificado en este celular (su nombre en el grupo, o sus datos guardados). */
+  const whoPays = () => {
+    const m = loadMe(store.bookings)
+    const own = ownsGroup(b, m)
+    if (!saidNotIn(b.code)) for (const d of turns) { const s = seatOf(m, (i) => playerAt(store, b, d, i), own); if (s >= 0) return playerAt(store, b, d, s)?.name ?? b.players[s].name }
+    return knowsMe(m) ? m.name.trim() : undefined
+  }
+  const startPay = (t0: Target) => {
+    const payer = t0.payer ?? whoPays()
+    if (!payer && askWho) {
+      // R2-QA-6 · Primero "¿Quién sos?" (queda arriba): al elegir, se abre este mismo pago
+      setPendingPay(t0)
+      const who = document.getElementById('p9-who-t')
+      who?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); who?.focus({ preventScroll: true })
+      return
+    }
+    const t = { ...t0, payer }
     setOpenDate(t.date)
     if (late.includes(t.date)) setPinned(t.date)
     const m = missingParts(payments, t.b, t.date)
     setHold({ date: t.date, paid: [0, 1, 2, 3].map((i) => !m.includes(i)) })
     setTarget(t)
   }
+  startPayRef.current = startPay
   const endPay = (paidNow: boolean) => {
     const d = target?.date
     setTarget(null)
@@ -239,11 +272,12 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <strong>{money(lateTotal)} vencidos</strong> a nombre de {owner.name}, titular del turno. Se pueden pagar acá abajo.
         </p>
       )}
-      {askWho && <WhoAmI b={b} onPick={() => setWhoTick(whoTick + 1)} />}
+      {askWho && <WhoAmI b={b} onPick={() => { setWhoTick(whoTick + 1); if (pendingPay) { const t = pendingPay; setPendingPay(null); window.setTimeout(() => startPayRef.current?.(t), 0) } }} />}
+      {pendingPay && askWho && <p className="hint fj-who-first" role="status">Elegí tu nombre para pagar: así queda quién pagó.</p>}
       {!askWho && (picking
         ? <WhoAmI b={b} current={mySeat} onPick={() => { setPicking(false); setWhoTick(whoTick + 1) }} onCancel={() => setPicking(false)} />
         : <WhoLine name={myName} onChange={() => setPicking(true)} />)}
-      <h2 className="turn-title" data-anim>{late.length ? 'Vencidos y próximos turnos' : 'Próximos turnos'}</h2>
+      <h2 className="turn-title" data-anim>{lateShown.length ? 'Vencidos y próximos turnos' : 'Próximos turnos'}</h2>
 
       {turns.map((d) => {
         const st = turnStatus(store, b, d, now)
@@ -271,7 +305,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                 <h3>{fmtDay(d)} <span>{timeOn(b, d)}&nbsp;hs</span></h3>
                 <TurnBadge st={st} miss={miss.length} />
                 <small className="turn-sub">
-                  {st === 'open' ? `Se paga hasta ${limitText(limit, now)}` : st === 'late' ? `Falta ${money(miss.length * each)}: lo debe ${owner.name}`
+                  {st === 'open' ? (limit.getTime() >= slotDate(d, timeOn(b, d)).getTime() ? `Pagá antes de que empiece: ${limitText(limit, now)}` : `Se paga hasta ${limitText(limit, now)}`) : st === 'late' ? `Falta ${money(miss.length * each)}: lo debe ${owner.name}`
                     : st === 'released' ? 'Venció sin ningún pago: el club liberó la cancha para esta fecha' : st === 'suspended' ? `Suspendido por el club: ${off?.reason ?? ''}` : `Pagado: ${money(4 * each)}`}
                 </small>
               </div>
@@ -329,13 +363,13 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                 {inside && st === 'open' && free > 0 && (
                   <div className="turn-invite">
                     <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Mandá el link por WhatsApp: entran, toman el lugar y pagan su parte. Si nadie lo toma, esa parte la paga {owner.name}, titular.</small></p>
-                    <a className="btn btn-ghost-dark btn-lg btn-block" href={shareLink(b, each)} target="_blank" rel="noreferrer"><Share2 size={18} /> Buscar reemplazo por WhatsApp</a>
+                    <a className="btn btn-ghost-dark btn-lg btn-block" href={(() => { const fi = [0, 1, 2, 3].find((i) => store.freed[payKey(b.id, d, i)] && !payments[payKey(b.id, d, i)]); return fi === undefined ? shareLink(b, each) : subLink(b, d, fi, each) })()} target="_blank" rel="noreferrer"><Share2 size={18} /> Buscar reemplazo por WhatsApp</a>
                   </div>
                 )}
                 {canPay && (
                   <div className="turn-foot">
                     {miss.length > 1 && <button className={`btn btn-lg btn-block ${wholeMain ? 'btn-mp' : 'btn-ghost-dark p9-whole'}`} onClick={() => startPay({ b, date: d, idxs: miss, name: owner.name, mine: mi === 0 })}>
-                      {miss.length === 4 ? 'Pagar el turno entero' : 'Pagar todo lo que falta'} · {money(miss.length * each)}
+                      {miss.length === 4 ? 'Pagar el turno entero' : 'Pagar todo lo que falta'} <span className="fj-amt">{money(miss.length * each)}</span>
                     </button>}
                     <p className="hint mj1-rule">{st !== 'open' ? `Esta fecha ya venció: lo que falta está a nombre de ${owner.name}, titular.`
                       : miss.length === 4 && rulesFor(settings, b, d).policy === 'release' ? `Si ${limitText(limit, now)} nadie pagó nada, el club libera la cancha esa fecha. Si paga al menos uno, se juega y lo que falte lo debe ${owner.name}, titular.`
@@ -385,13 +419,14 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
     timer.current = window.setTimeout(() => leaveStep(payBtn.current, () => live.current && flushSync(() => {
       const miss = missingParts(store.payments, b, date)
       setWas([0, 1, 2, 3].map((i) => !miss.includes(i)))
-      actions.payParts(b.id, date, idxs, 'mercadopago', name)
+      actions.payParts(b.id, date, idxs, 'mercadopago', target.payer ?? name)
       setStage('done')
     })), 1300)
   }
   const left = 4 - paidCount(store.payments, b, date)
   const limit = turnLimit(b, date, store.settings)
   const late = limit <= new Date()
+  const played = slotDate(date, timeOn(b, date)) <= new Date() // R2-QA-2 · fecha que ya pasó: se salda una deuda
   const owner = titular(b).name
 
   return (
@@ -399,10 +434,11 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
       {stage !== 'done' ? (
         <>
           <div className="checkout-amount">
-            <small>{name} · {fmtDay(date)} · {timeOn(b, date)}&nbsp;hs</small>
+            <small>{idxs.length > 1 ? b.group : name} · {fmtDay(date)} · {timeOn(b, date)}&nbsp;hs</small>
             <strong>{money(amount)}</strong>
             <span>{whole ? `El turno entero de ${b.group}` : idxs.length > 1 ? `${idxs.length} partes de ${money(each)} del turno de ${b.group}` : `${mine ? 'Tu parte' : `La parte de ${first}`} (1 de 4) del turno de ${b.group}`}</span>
           </div>
+          {target.payer && (idxs.length > 1 || target.payer !== name) && <p className="hint center fj-payer">Paga {target.payer}{idxs.length === 1 ? `: el lugar sigue siendo de ${first}` : ''}</p>}
           <button ref={payBtn} className="btn btn-mp btn-lg btn-block" onClick={pay} disabled={stage === 'processing'}>
             {stage === 'processing' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Pagar con Mercado Pago</>}
           </button>
@@ -412,9 +448,9 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
         <ScoreMoment lit={was} fresh={idxs} unit="Pagaron" caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)}\u00a0hs`}
           names={[0, 1, 2, 3].map((i) => initials(spotName(store, b, date, i)))}>
           {left === 0 && <div className="ed-amigos" aria-hidden><img src={fotoAmigos} alt="" width={640} height={464} decoding="async" /></div>}
-          <h3 className="mo-title p6-mo">{left === 0 ? '¡Turno confirmado!' : 'Pago recibido'}</h3>
+          <h3 className="mo-title p6-mo">{left === 0 ? (played ? '¡Deuda saldada!' : '¡Turno confirmado!') : 'Pago recibido'}</h3>
           <div className="mo-rest">
-            <p className="muted">{left === 0 ? 'El turno está pago. Nos vemos en la cancha.'
+            <p className="muted">{left === 0 ? (played ? `Gracias, ${(target.payer ?? name).split(' ')[0]}. Esta fecha ya está paga: no queda nada pendiente.` : 'El turno está pago. Nos vemos en la cancha.')
               : `${left === 1 ? 'Falta 1 parte' : `Faltan ${left} partes`} (${money(left * each)}) para confirmar el turno. ${late ? `Esta fecha ya venció: lo que falta lo debe ${owner}, titular.` : `Se pagan hasta ${limitText(limit, new Date())}; si no, lo que falte lo debe ${owner}, titular.`}`}</p>
             {left > 0 && !late && <a className="btn btn-ghost-dark btn-lg btn-block mj1-tell" href={wa(`Ya pagué ${mine ? 'mi parte' : whole ? 'el turno' : idxs.length > 1 ? `${idxs.length} partes` : `la parte de ${first}`} del ${fmtDay(date)} a las ${timeOn(b, date)} hs. ${left === 1 ? 'Falta 1 parte' : `Faltan ${left} partes`} de ${money(each)}, se paga hasta ${limitText(limit, new Date())}. Pagá la tuya acá: ${joinUrl(b)}`)} target="_blank" rel="noreferrer"><Share2 size={18} /> Avisar al grupo</a>}
             <button className={`btn btn-lg btn-block ${left > 0 && !late ? 'btn-link' : 'btn-primary'}`} onClick={close}>{left === 0 ? 'Listo' : 'Volver al grupo'}</button>
@@ -497,4 +533,9 @@ export const shareLink = (b: FixedBooking, each?: number) => wa(
   `${each ? `Cada uno paga su parte (${money(each)})` : 'Cada uno paga su parte'} desde el celular, sin registrarse.\n` +
   `Entrá acá, elegí tu nombre y pagá: ${joinUrl(b)}\n` +
   `Si el link no abre, en Pagar poné el código ${fmtCode(b.code)}.`)
+/** R3-QA-1 · Reemplazo de una fecha: el link lleva la fecha y el lugar que quedó libre, y el mensaje dice cuál es. */
+export const subLink = (b: FixedBooking, date: string, idx: number, each: number) => wa(
+  `${b.players[idx].name || 'Un jugador'} no puede el ${fmtDay(date).toLowerCase()} a las ${timeOn(b, date)} hs en ${COURTS.find((c) => c.id === b.courtId)?.name ?? ''} (Nexo 46, ${b.group}).\n` +
+  `¿Tomás su lugar? Tu parte es ${money(each)}.\n` +
+  `Entrá acá, tomá el lugar y pagá: ${joinUrl(b)}~${date.replace(/-/g, '')}.${idx}`)
 const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`

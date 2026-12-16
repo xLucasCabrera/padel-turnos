@@ -102,15 +102,6 @@
   /* PR7-06 Panel: el marcador. El bloque de números deja de ser una tarjeta blanca y pasa a ser el tablero de la
    * transmisión: fondo negro, cifras blancas en condensada, rótulos en verde claro, íconos y barra en lima, con
    * divisiones finas. La fila de deuda vencida queda como franja de alerta (rosa y rojo, como estaba). */
-  :root:root .app .admin .kpis { background-color: var(--night); border-color: var(--night) !important; }
-  :root:root .app .admin .kpis .kpi:is(.kpi-main, :not(.kpi-bad)) { background: var(--night); color: #fff; }
-  :root:root .app .admin .kpis .kpi-main { box-shadow: inset 6px 0 0 var(--accent); }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { border-color: rgba(255, 255, 255, .16) !important; }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { color: #fff; }
-  :root:root .app .admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) :is(small, .kpi-of) { color: var(--on-night-2); }
-  :root:root .app .admin .kpis .kpi .kpi-line { background: rgba(255, 255, 255, .14); }
-  :root:root .app .admin .kpis .kpi .kpi-line span { background: var(--accent); }
-  :root:root .app .admin .kpis .kpi-main .bar { background: rgba(255, 255, 255, .14); }
 
   /* PR7-07 Reservar: la cancha se elige en la cabina, como los días de Clases. El paso "✓ Cancha" y el selector suben
    * adentro de la cabecera negra (alto fijo: mismo alto total que antes, la 4ª fila de horarios sigue entrando).

@@ -26,13 +26,8 @@
 .admin .acc.open .acc-chev { color: var(--night); background: var(--accent); border-color: var(--accent); }
 
 /* P1-04 Deuda vencida como fila de alarma (franja roja a la izquierda y fondo rojo suave) */
-.admin .kpis .kpi-bad { background: var(--due-bg); box-shadow: inset 6px 0 0 var(--due); padding-left: 20px; }
-.admin .kpis .kpi-bad small { font-family: var(--display); font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--due-ink); }
 
 /* P1-05 Números secundarios con más peso y bloque de números con esquinas rectas; más aire antes de las tarjetas */
-.admin .kpis { border-radius: 2px; margin-bottom: 24px; }
-.admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) strong { font-size: clamp(30px, 9vw, 40px); }
-.admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) { padding: 14px 18px 16px; gap: 4px; }
 .admin .acc-list { border-radius: 2px; }
 
 /* P2-01 Resúmenes cerrados en un renglón: textos más cortos en Admin.tsx (Caja del día, Movimientos, Ocupación).
@@ -54,22 +49,13 @@
 
 /* P2-04 "COBRADO" en mayúscula condensada lima, como "DEUDA VENCIDA": lectura de marcador de TV.
    (Probé lo mismo en las etiquetas chicas y quedaban en 2 renglones pesados: se dejaron como estaban.) */
-.admin .kpis .kpi-main > small:first-child { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 16px; line-height: 1.15; color: var(--accent); }
 
 /* P2-05 "Pagó" de la agenda como sello recto con borde verde marca (antes era texto suelto) */
 .admin .agenda-item .paid-chip { padding: 4px 8px; border: 1.5px solid var(--brand); border-radius: 2px !important; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; }
 
 /* P3-01 Cobrado como marcador: porcentaje grande en lima arriba a la derecha y barra recta (sin puntas redondas) */
-.admin .kpis .kpi-main { position: relative; }
-.admin .kpis .kpi-pct { position: absolute; top: 18px; right: 20px; font-family: var(--display); font-weight: 800; font-size: clamp(34px, 10vw, 46px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.admin .kpis .kpi-pct small { font-size: .55em; color: var(--accent); margin-left: 1px; }
-.admin .kpis .kpi-main .bar { height: 8px; border-radius: 0; background: rgba(255,255,255,.16); }
-.admin .kpis .kpi-main .bar span { border-radius: 0; background: var(--accent); }
 
 /* P3-02 "Turnos fijos confirmados": filete de avance verde marca al pie de la celda (6 de 10 se ve sin leer) */
-.admin .kpis .kpi { position: relative; }
-.admin .kpis .kpi .kpi-line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; margin: 0; border-radius: 0; background: var(--line); }
-.admin .kpis .kpi .kpi-line span { border-radius: 0; background: var(--brand); }
 
 /* P3-03 Resúmenes con la cifra clave resaltada en condensada (74 turnos, $ 1.245.000, 6 grupos): se leen como zócalo */
 .admin .acc-title small b { font-family: var(--display); font-weight: 800; font-size: 1.2em; line-height: 1; letter-spacing: .01em; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -126,9 +112,6 @@
 
 /* P5-01 Etiquetas de los números chicas como las de Reservar ("HASTA 09:30", "CANCHA"): mayúscula condensada
    con aire entre letras, en vez de letra de cuerpo. Las dos pantallas leen igual sus rótulos */
-.admin .kpis .kpi:not(.kpi-main):not(.kpi-bad) > small { font-family: var(--display); font-weight: 700; font-size: 13px; line-height: 1.15;
-  text-transform: uppercase; letter-spacing: .02em; color: var(--ink-2); }
-.admin .kpis .kpi-main > small.muted { font-family: var(--display); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
 
 /* P5-02 Agenda: el sello "VENCIDO, LO DEBE EL TITULAR" usa todo el ancho debajo del nombre (antes, columna angosta
    entre la hora y los puntitos de pago y quedaba en 2 renglones). Hora y puntitos siguen arriba */
