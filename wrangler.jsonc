@@ -1,0 +1,8 @@
+// Cloudflare Workers (sitio estático): lo usan "wrangler deploy" (main) y "wrangler versions upload" (vistas previas de PR).
+// Sin este archivo las vistas previas fallaban: la configuración automática solo corre en el deploy de producción.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "padel-turnos",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
