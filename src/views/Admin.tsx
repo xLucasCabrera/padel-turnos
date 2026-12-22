@@ -13,10 +13,11 @@ import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
   COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
-  countText, courtOn, dayCount, owedOf, slotLive, slotOver, RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
+  courtOn, owedOf, slotLive, slotOver, RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
 import { Sheet, CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
+import { DayBoard } from './DayBoard'
 import { Groups, Movements, useMob } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy, OwedList, type Focus } from './AdminOps'
 import { UndoBar, cobrarCon } from '../undo'
@@ -354,8 +355,8 @@ export default function Admin() {
     for (const x of s.singles) {
       if (x.date !== t || x.payment || blockAt(s.blocks, x.courtId, x.date, x.time) || slotDate(x.date, x.time) < now) continue
       soon.push({
-        k: `s|${x.id}`, tone: '', sort: +slotDate(x.date, x.time), title: `Turno suelto ${x.time} sin cobrar`,
-        sub: `${x.name} · ${courtName(x.courtId)} · paga ${money(x.price)} en el club`, amount: x.price, who: x.name,
+        k: `s|${x.id}`, tone: '', sort: +slotDate(x.date, x.time), title: `Turno suelto ${x.time}`,
+        sub: `${x.name} · ${courtName(x.courtId)}`, amount: x.price, who: x.name,
         phone: x.phone, msg: `Hola ${first(x.name)}, te esperamos hoy a las ${x.time} en la ${COURTS.find((c) => c.id === x.courtId)?.name}. El turno sale ${money(x.price)} y se paga en el club. ¡Gracias!`,
         collect: () => actions.paySingle(x.id, 'efectivo'), view: { tool: 'agenda', focus: { date: x.date, open: x.id } }, find: `${x.name} ${x.phone}`,
       })
@@ -453,7 +454,8 @@ export default function Admin() {
         return (
           <li key={p.k} className={`tz-item ${p.tone} ${done ? 'done' : ''}`}>
             <span className="tz-dot" aria-hidden />
-            <div className="tz-txt"><strong>{p.title}</strong><small>{p.sub}</small></div>
+            <div className="tz-txt"><strong>{p.tone === 'bad' && p.who ? p.who : p.title}</strong><small>{p.sub}</small></div>
+            {!!p.amount && !done && <b className="v5-amt" aria-hidden>{money(p.amount)}</b>}
             {done ? <p className="tz-ok" role="status"><Check size={18} aria-hidden /> Cobrado {p.amount ? money(p.amount) : ''}</p> : (
               <div className="tz-acts">
                 {p.collect && <button className="btn btn-sm btn-primary" onClick={() => cobrarP(p, at)} aria-label={`Cobré en efectivo ${p.amount ? money(p.amount) : ''}: ${p.title}`}><Banknote size={16} aria-hidden /> Cobré</button>}
@@ -524,9 +526,6 @@ export default function Admin() {
     </div>
   )
   const owedN = owedOf(store)
-  // Línea "Hoy": cuántos turnos y clases, y qué sigue
-  const dayInfo = dayCount(store, iso(new Date()))
-  const sigue = dayInfo.list.find((x) => slotDate(iso(new Date()), x.time) > new Date())
   const hi = new Date().getHours()
   const saludo = hi < 13 ? 'Buen día' : hi < 20 ? 'Buenas tardes' : 'Buenas noches'
 
@@ -547,10 +546,7 @@ export default function Admin() {
                   <em>{debt.total ? `${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'}` : 'nadie debe'}</em>
                 </button>
               </div>
-              <button className="r22-hoy" onClick={() => go('hoy')}>
-                <span><b>Hoy: {countText(dayInfo)}</b>{sigue ? ` · sigue ${sigue.time} en ${COURTS.find((c) => c.id === sigue.courtId)?.name}, ${sigue.who}` : dayInfo.list.length ? ' · ya empezaron todos' : ''}</span>
-                <ChevronRight size={18} aria-hidden />
-              </button>
+              <DayBoard onOpen={() => go('hoy')} />
               {owedN.length > 0 && <button className="r22-hoy r22-dev" onClick={() => go('cobrar')}>
                 <span><b>Devolver o reprogramar: {money(owedN.reduce((n, o) => n + o.amount, 0))}</b>{` · ${owedN.length} ${owedN.length === 1 ? 'pago' : 'pagos'}`}</span>
                 <ChevronRight size={18} aria-hidden />

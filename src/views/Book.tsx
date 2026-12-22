@@ -6,6 +6,7 @@ import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, f
 import { CodeTiles, Sheet, buzz, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
+import { CourtArt } from '../courtart'
 import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
@@ -219,6 +220,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         <div className="seg-pill" />
         {COURTS.map((c) => (
           <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}); setClash('') }}>
+            <CourtArt techada={/techada/i.test(c.kind)} label={c.id.replace(/\D/g, '')} />
             <span className="seg-k">Cancha</span>{' '}<strong>{c.name.replace(/^Cancha\s*/, '')}</strong>{' '}<small>{c.kind}</small>
           </button>
         ))}
@@ -260,16 +262,27 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         {days.length === 0 ? (
           <>
             <p className="hint r22-pick">Elegí un día y tocá el horario que quieran todas las semanas.</p>
-            <div className="slots r22-dim" aria-hidden>
-              {TIMES.map((t) => {
-                const n = WEEK_ORDER.filter((d) => !takenAt(court, d, t)).length
-                return <span key={t} className={`slot ${n ? '' : 'taken'}`}><span className="slot-t">{t}</span><span className="slot-s">{n === 0 ? 'Ocupado' : n === 1 ? 'libre 1 día' : `libre ${n} días`}</span></span>
-              })}
+            <div className="v5-times r22-dim" aria-hidden>
+              {PARTS.map(({ name, times: ts }) => (
+                <div key={name} className="v5-part">
+                  <h3>{name}</h3>
+                  <div className="slots" style={{ '--n': ts.length } as React.CSSProperties}>
+                    {ts.map((t) => {
+                      const n = WEEK_ORDER.filter((d) => !takenAt(court, d, t)).length
+                      return <span key={t} className={`slot ${n ? '' : 'taken'}`}><span className="slot-t">{t}</span><span className="slot-s">{n === 0 ? 'Ocupado' : n === 1 ? '1 día' : `${n} días`}</span></span>
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </>
         ) : (
-          <div className="slots" ref={grid}>
-            {slots.map(({ t, taken, from }) => (
+          <div className="v5-times" ref={grid}>
+            {PARTS.map(({ name, times: ts }) => (
+            <div key={name} className="v5-part" role="group" aria-label={name}>
+            <h3 aria-hidden>{name}</h3>
+            <div className="slots" style={{ '--n': ts.length } as React.CSSProperties}>
+            {slots.filter((x) => ts.includes(x.t)).map(({ t, taken, from }) => (
               <button
                 key={t}
                 className={`slot ${taken ? 'taken' : ''} ${current === t ? 'on' : ''}`}
@@ -279,8 +292,11 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
                 aria-label={taken ? `${t} ocupado` : from ? `${t} libre desde el ${fmtDay(from).toLowerCase()}` : `${t} libre, hasta ${endOf(t)}`}
               >
                 <span className="slot-t">{t}</span>
-                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : from ? <span className="slot-end fj-from">desde {fmtDay(from).replace(/^\S+ /, '')}</span> : <span className="slot-end">hasta {endOf(t)}</span>}</span>
+                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : from ? <span className="slot-end fj-from">desde {fmtDay(from).replace(/^\S+ /, '')}</span> : <span className="slot-end">a {endOf(t)}</span>}</span>
               </button>
+            ))}
+            </div>
+            </div>
             ))}
           </div>
         )}
@@ -289,6 +305,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <p className="r22-has" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
 
       <div className={`dock ${ready ? 'show' : ''}`}>
+        <CourtArt techada={/techada/i.test(COURTS.find((c) => c.id === court)!.kind)} label={court.replace(/\D/g, '')} />
         <div>
           {/* PR8-02 Ticket de escritorio en espera: el texto ahora está en la página (antes era content del CSS y el lector
             * de pantalla no lo leía). En el celular el dock está oculto sin horario y este texto no se muestra (p8-escritorio.css). */}
@@ -317,6 +334,13 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     </div>
   )
 }
+
+/** Los horarios, agrupados por momento del día. */
+const PARTS = [
+  { name: 'Mañana', times: TIMES.filter((t) => t < '13:00') },
+  { name: 'Tarde', times: TIMES.filter((t) => t >= '13:00' && t < '18:00') },
+  { name: 'Noche', times: TIMES.filter((t) => t >= '18:00') },
+].filter((p) => p.times.length)
 
 /** QA2-jugador-3 · Una línea si el club suspendió fechas de ese horario antes del primer turno. */
 function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {

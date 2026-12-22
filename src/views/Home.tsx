@@ -6,6 +6,7 @@ import { useStore, share, shareOn, money, classPrice, slotOwner, iso, fmtDay, la
 import type { View } from '../App'
 import noche from '../assets/panel-semana.webp'
 import { ClubContact } from './Club'
+import { CourtArt } from '../courtart'
 
 
 /** Lo que muestra el marcador: un horario LIBRE para turno fijo por día (primero los de la tarde/noche, que son los más pedidos). */
@@ -94,7 +95,11 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
             <span className="ed-band"><span>días.</span></span>
           </h1>
           {/* MJ1-clases-P1 · Lo que pregunta quien llega de Instagram: qué es y cuánto sale, sin bajar */}
-          <p className="ed-slot"><i aria-hidden />Pádel en Nexo 46 · {COURTS.length} canchas · turnos de 1 h 30 · {money(settings.pricePerSlot)} el turno ({money(share(settings))} c/u entre 4)</p>
+          <dl className="v5-facts">
+            <div><dd>{COURTS.length}</dd><dt>canchas de pádel</dt></div>
+            <div><dd>1 h 30</dd><dt>cada turno</dt></div>
+            <div><dd>{money(settings.pricePerSlot)}</dd><dt>{money(share(settings))} c/u</dt></div>
+          </dl>
           <p className="ed-lead">Turno fijo: reservás una vez y el horario es de tu grupo todas las semanas.</p>
           {mine && (
             <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} href={`#pay-${mine.code}`} onClick={(e) => { e.preventDefault(); go('pay', mine.code) }}>
@@ -131,9 +136,13 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         </ol>
       </section>
 
-      <section className="ed-price">
-        <div className="ed-p-big"><b>{money(settings.pricePerSlot)}</b><span>el turno de 1 h 30</span></div>
-        <div className="ed-p-split"><i /><i /><i /><i /><span><b>{money(share(settings))}</b> cada uno si lo dividen entre cuatro</span></div>
+      <section className="ed-price v5-price">
+        <div className="v5-price-t"><b>{money(settings.pricePerSlot)}</b><span>el turno de 1 h 30</span></div>
+        <div className="v5-split" aria-hidden>
+          <CourtArt parts />
+          {[0, 1, 2, 3].map((i) => <b key={i}>{money(share(settings))}</b>)}
+        </div>
+        <p>Entre cuatro, {money(share(settings))} cada uno.</p>
       </section>
       </div>
 
