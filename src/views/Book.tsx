@@ -1,9 +1,12 @@
 import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
+import { Check, ChevronRight, Lock, MessageCircle, Plus, Share2 } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
-import { CodeTiles, ScoreMoment, Sheet, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { CodeTiles, Sheet, buzz, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { holidayOf } from '../club'
+import { shareTicket, ticketImage } from '../ticket'
+import { ClubLink } from './Club'
 import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
@@ -15,7 +18,7 @@ const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 const fromIsoDay = (d: string) => new Date(`${d}T00:00`).getDay()
 
-type Booked = { id: string; code: string; group: string; first: string; caption: string; names: string[]; filled: number[]; wa: string; start: string | null; limit: string | null; price: number; note: string | null; /** R2-QA-4 el primer turno ya está dentro del plazo */ rush?: boolean }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string | null; limit: string | null; price: number; note: string | null; /** R2-QA-4 el primer turno ya está dentro del plazo */ rush?: boolean }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
@@ -125,6 +128,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       if (next !== undefined) setActive(next)
     }
   }
+  // Cuántos horarios libres le quedan a cada día en esta cancha (y a cada horario, en la semana, mientras no se eligió el día)
+  const freeOn = (d: number) => TIMES.filter((t) => !takenAt(court, d, t)).length
   const ready = ordered.length > 0 && ordered.every((d) => times[d])
   // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
   const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: Object.fromEntries(ordered.map((d) => [d, times[d]])), group: '', players: [], createdAt: new Date().toISOString() }, settings) : null
@@ -173,16 +178,14 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const startAt = solo ? new Date(new Date(`${solo}T${times[ordered[0]]}`).getTime() + 91 * 60_000).toISOString() : undefined
     const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, startAt)
     // PR5: la reserva tiene su momento en la misma hoja (marcador + código). Recién con "Ver mi grupo" se pasa a Pagar
-    const filled = players.map((p, i) => (p.name.trim() ? i : -1)).filter((i) => i >= 0)
     const link = `${location.href.split('#')[0]}#pay-${b.code}~${packGroup(b)}`
     const ft = firstTurnOf(b, settings)
     setBooked({
       start: ft ? `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs` : null,
       limit: ft ? `${fmtWhen(ft.limit)} hs` : null, rush: !!ft && ft.limit.getTime() >= new Date(`${ft.date}T${ft.time}`).getTime(),
-      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: skipNote(ft),
+      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
-      caption: `${courtName} · ${dockTitle} hs`,
-      names: players.map((p) => initials(p.name)), filled,
+      caption: `${courtName} · ${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtName,
       wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${link}`)}`,
     })
     setTimes({}); setGroup(''); setPlayers(empty()); setTried(false)
@@ -227,8 +230,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
         <div className="days" role="group" aria-label="Día de la semana (uno solo)">
           {WEEK_ORDER.map((d) => (
-            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={WEEKDAYS_LONG[d]} onClick={() => toggleDay(d)}>
-              {WEEKDAYS[d]}
+            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={`${WEEKDAYS_LONG[d]}, ${freeOn(d) === 0 ? 'completo' : freeOn(d) === 1 ? '1 horario libre' : `${freeOn(d)} horarios libres`}`} onClick={() => toggleDay(d)}>
+              {WEEKDAYS[d]}<small className="r22-free">{freeOn(d) || '–'}<span> {freeOn(d) === 1 ? 'libre' : 'libres'}</span></small>
             </button>
           ))}
         </div>
@@ -256,7 +259,15 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
           <p className="hint mj1-full" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Un horario por día»' : ''} u otro día.</p>
         )}
         {days.length === 0 ? (
-          <p className="hint">Elegí el día que juegan todas las semanas para ver los horarios libres.</p>
+          <>
+            <p className="hint r22-pick">Elegí un día y tocá el horario que quieran todas las semanas.</p>
+            <div className="slots r22-dim" aria-hidden>
+              {TIMES.map((t) => {
+                const n = WEEK_ORDER.filter((d) => !takenAt(court, d, t)).length
+                return <span key={t} className={`slot ${n ? '' : 'taken'}`}><span className="slot-t">{t}</span><span className="slot-s">{n === 0 ? 'Ocupado' : n === 1 ? 'libre 1 día' : `libre ${n} días`}</span></span>
+              })}
+            </div>
+          </>
         ) : (
           <div className="slots" ref={grid}>
             {slots.map(({ t, taken, from }) => (
@@ -276,6 +287,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         )}
       </div>
 
+      <p className="r22-has" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
+
       <div className={`dock ${ready ? 'show' : ''}`}>
         <div>
           {/* PR8-02 Ticket de escritorio en espera: el texto ahora está en la página (antes era content del CSS y el lector
@@ -294,7 +307,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         open={open && (ready || !!booked)}
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
-        summary={`${courtName} · ${schedule}`}
+        summary={`${courtName} · ${schedule}`} firstTurn={preview}
         price={price} hours={settings.deadlineHours} note={skipNote(preview)} rush={preview && preview.limit.getTime() >= new Date(`${preview.date}T${preview.time}`).getTime() ? fmtWhen(preview.limit) : ''}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
@@ -316,12 +329,52 @@ function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
   return `El club suspendió ese horario el ${d}${why ? ` (${why})` : ''}. Tu primer turno es el ${fmtDay(ft.date).toLowerCase()}.`
 }
 
+/** La confirmación: el turno como un ticket, el código para el equipo, qué sigue y la imagen para compartir. */
+function Booking({ bk, each, onGroup }: { bk: Booked; each: number; onGroup: () => void }) {
+  const title = useRef<HTMLHeadingElement>(null)
+  // La imagen se arma apenas se reserva: al tocar "Compartir" ya está lista (el celular exige compartir en el mismo toque)
+  const [pic, setPic] = useState<File | null>(null)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    buzz([12, 70, 18])
+    title.current?.focus({ preventScroll: true })
+    let on = true
+    void ticketImage({ day: bk.day, time: bk.time, court: bk.court, group: bk.group }).then((f) => { if (on) setPic(f) })
+    return () => { on = false }
+  }, [bk])
+  return (
+    <div className="r22-done">
+      <div className="r22-tk">
+        <h3 ref={title} tabIndex={-1} className="r22-tk-t"><span>{bk.day}</span> <span>{bk.time}</span> <em><i>es tuyo.</i></em></h3>
+        <p className="r22-tk-s">{bk.court} · {bk.group} · todas las semanas</p>
+        <CodeTiles code={fmtCode(bk.code)} />
+      </div>
+      <p className="muted">Queda a tu nombre, {bk.first}. Con el código, cada uno de tu equipo ve el turno y paga su parte.</p>
+      {/* MJ1-reservar-2 · Qué sigue, con fecha: primer turno, cuánto y hasta cuándo se paga, y qué pasa si nadie paga */}
+      {bk.start && (
+        <dl className="mj1-next">
+          <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
+          <div><dt>Pagás</dt><dd>{money(bk.price)} <span>o {money(each)} cada uno</span></dd></div>
+          {/* R2-VISUAL-3 · R2-QA-4: si el primer turno ya está dentro del plazo, se paga antes de que empiece */}
+          <div><dt>Pagar hasta</dt><dd>{bk.limit}{bk.rush && <span> antes de que empiece</span>}</dd></div>
+        </dl>
+      )}
+      {bk.note && <p className="qa2-skip">{bk.note}</p>}
+      {bk.start && <p className="mj1-rule">{bk.release ? 'Si a esa hora nadie pagó nada, la fecha se libera. ' : ''}Lo que falte lo cubrís vos como titular.</p>}
+      <div className="r22-done-b">
+        {pic && <button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={async () => setSaved(await shareTicket(pic) === 'saved')}><Share2 size={18} /> {saved ? 'Imagen guardada' : 'Compartir en tu historia'}</button>}
+        <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Pagar o ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
+      </div>
+    </div>
+  )
+}
+
 type Contact = { name?: string[]; tel?: string[] }
 type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { multiple: boolean }) => Promise<Contact[]> } }
 const contactsApi = () => (navigator as ContactsNav).contacts
 
 function BookSheet(p: {
-  open: boolean; onClose: () => void; summary: string; price: number; hours: number; note: string | null; rush: string
+  open: boolean; onClose: () => void; summary: string; firstTurn: ReturnType<typeof firstTurnOf>; price: number; hours: number; note: string | null; rush: string
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; canBook: boolean; onConfirm: () => void
@@ -338,7 +391,7 @@ function BookSheet(p: {
   // historial se saca al ir al grupo (Book.toGroup). Con datos incompletos sigue igual (marca los errores).
   // PR9-02 · Con los datos completos, el formulario sale primero (100 ms, fundido y 8 px) y recién ahí entra el festejo
   const going = useRef(false)
-  const reserve = (e: React.MouseEvent<HTMLElement>) => {
+  const reserve = (e: React.SyntheticEvent<HTMLElement>) => {
     if (p.booked || going.current) return
     if (!p.canBook) return p.onConfirm()
     going.current = true
@@ -366,29 +419,10 @@ function BookSheet(p: {
   const bk = p.booked
   const bkEach = bk ? Math.round(bk.price / 4) : 0
   if (bk) return (
-    <Sheet open={p.open} onClose={p.onClose} title="Reserva">
-      <ScoreMoment lit={[false, false, false, false]} fresh={bk.filled} names={bk.names} unit="Juegan" celebrate={false} caption={bk.caption}
-        below={<CodeTiles code={fmtCode(bk.code)} />}>
-        <h3 className="mo-title">Turno fijo reservado</h3>
-        <div className="mo-rest">
-          <p className="muted">Queda a tu nombre, {bk.first}. Pasale el código a tu equipo: con él cada uno ve el turno y paga su parte.</p>
-          {/* MJ1-reservar-2 · Qué sigue, con fecha: primer turno, cuánto y hasta cuándo se paga, y qué pasa si nadie paga */}
-          {bk.start && (
-            <dl className="mj1-next">
-              <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
-              <div><dt>Pagás</dt><dd>{money(bk.price)} <span>o {money(bkEach)} cada uno</span></dd></div>
-              {/* R2-VISUAL-3 · R2-QA-4: si el primer turno ya está dentro del plazo, se paga antes de que empiece */}
-              <div><dt>Pagar hasta</dt><dd>{bk.limit}{bk.rush && <span> antes de que empiece</span>}</dd></div>
-            </dl>
-          )}
-          {bk.note && <p className="qa2-skip">{bk.note}</p>}
-          {bk.start && (
-            <p className="mj1-rule">Si a esa hora nadie pagó nada, la fecha se libera. Lo que falte lo cubrís vos como titular.</p>
-          )}
-          <a className="btn btn-primary btn-lg btn-block js-wa" href={bk.wa} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Pasar el código por WhatsApp</a>
-          <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={p.onGroup}>Pagar o ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
-        </div>
-      </ScoreMoment>
+    <Sheet open={p.open} onClose={p.onClose} title="¡Reservado!" footer={
+      <a className="btn btn-primary btn-lg btn-block js-wa" href={bk.wa} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Pasar código por WhatsApp</a>
+    }>
+      <Booking bk={bk} each={bkEach} onGroup={p.onGroup} />
     </Sheet>
   )
   return (
@@ -398,7 +432,8 @@ function BookSheet(p: {
         <button className="btn btn-primary btn-lg" onClick={reserve}><Check size={20} /> Reservar</button>
       </div>
     }>
-      <p className="sheet-summary">{p.summary}</p>
+      <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}</p>
+      {p.firstTurn && holidayOf(p.firstTurn.date) && <p className="r22-hol">Ese día es {holidayOf(p.firstTurn.date)}: <ClubLink text={`Hola, ¿el club abre el ${fmtDay(p.firstTurn.date)}? Quiero arrancar un turno fijo ese día.`}>confirmá con el club que abre</ClubLink>.</p>}
       {p.note && <p className="qa2-skip">{p.note}</p>}
       <label className="field">
         <span>Nombre del grupo</span>
@@ -407,8 +442,16 @@ function BookSheet(p: {
         {err(!!p.group.trim()) && <em className="field-err" id="err-group">Poné un nombre para reconocer el turno.</em>}
       </label>
       {/* PR10-01 · El mismo bloque "Tus datos" que Clases y Tomar el lugar: campos de la casa y el WhatsApp siempre como 11 5555 6666 */}
+      <div onKeyDown={(e) => {
+        if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return
+        e.preventDefault()
+        // Enter en el nombre pasa al WhatsApp; en el WhatsApp ("Listo" del teclado), reserva
+        if (e.target.type !== 'tel') e.currentTarget.querySelector<HTMLInputElement>('input[type="tel"]')?.focus()
+        else reserve(e)
+      }}>
       <MeFields name={me.name} phone={me.phone} setName={(v) => upd(0, 'name', v)} setPhone={(v) => upd(0, 'phone', v)} tried={p.tried} sub="sos el titular del turno"
         hint="El turno queda a tu nombre. Podés pagarlo entero o pasar el código para que cada uno pague su parte; lo que falte antes de cada fecha lo cubrís vos." />
+      </div>
 
       <div className="team">
         <h4 className="label">Tu equipo <span className="muted">· opcional</span></h4>

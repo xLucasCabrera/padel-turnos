@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -8,8 +8,6 @@ import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
    y se precargan la vez siguiente. Si todavía no los escribiste pero reservaste un turno acá, sos su titular. */
 const ME = 'nexo46-yo'
 export type Me = { name: string; phone: string }
-/** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
-export const madeHere = (b: FixedBooking) => /^b\d{10,}$/.test(b.id)
 /** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba.
     PR10-02: es el único formato con que se MUESTRA un WhatsApp en los formularios (se guarda igual que siempre, con normPhone). */
 export const fmtPhone = (raw: string) => {
@@ -72,13 +70,13 @@ export const unsayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN,
 
 /** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista".
     PR10-03 · También se abre a pedido desde "No soy Juan" (current = tu lugar de ahora, marcado; onCancel = dejarlo como estaba). */
-export function WhoAmI({ b, onPick, current = -1, onCancel }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void }) {
+export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void; /** hay un lugar libre: quien recibe la invitación y todavía no está en la lista lo toma desde acá */ spot?: { amount: number; onTake: () => void } | null }) {
   const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
   const again = !!onCancel
   return (
     <section className={`p9-who${again ? ' p10-who-again' : ''}`} data-anim={again ? undefined : true} aria-labelledby="p9-who-t">
       <h2 className="p9-who-t" id="p9-who-t" tabIndex={again ? -1 : undefined}>¿Quién sos en {b.group}?</h2>
-      <p className="p9-who-p">Así marcamos tu parte. Queda guardado en este celular.</p>
+      <p className="p9-who-p">Queda guardado en este celular.</p>
       <div className="p9-who-chips" role="group" aria-label="Elegí tu nombre">
         {named.map((p) => (
           <button key={p.i} type="button" className="p9-who-chip" aria-pressed={again ? p.i === current : undefined}
@@ -87,6 +85,7 @@ export function WhoAmI({ b, onPick, current = -1, onCancel }: { b: FixedBooking;
           </button>
         ))}
       </div>
+      {spot && <button type="button" className="r22-new" onClick={spot.onTake}><span>Soy nuevo: tomar un lugar</span><b>{money(spot.amount)}</b></button>}
       <div className="p10-who-foot">
         <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
         {onCancel && <button type="button" className="btn btn-link p10-who-cancel" onClick={onCancel}>Cancelar</button>}
@@ -259,14 +258,14 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
 }
 
 /** Tomar un lugar libre del grupo: nombre y WhatsApp, y queda listo para pagar. */
-export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void }) {
+export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void; /** resultó ser alguien que ya está en el grupo */ onKnown?: () => void }) {
   const left = b.players[idx]
   const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
   const store = useStore()
   const [me] = useState(() => loadMe(store.bookings)) // PR6-01: precarga quién sos
   const [name, setName] = useState(me.name)
   const [phone, setPhone] = useState(me.phone)
-  const [fixed, setFixed] = useState(newSpot)
+  const [fixed, setFixed] = useState(false)
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(false)
   // PR2: quiénes juegan esa fecha antes de tomar el lugar, para el marcador
@@ -274,19 +273,29 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
-  const submit = (e: React.FormEvent) => {
+  // La misma persona no ocupa dos lugares sin querer: si el nombre o el WhatsApp ya están esa fecha, se pregunta
+  const [twin, setTwin] = useState<number | null>(null)
+  const sameAs = (w: { name?: string; phone?: string } | null) => !!w && ((!!w.phone && normPhone(w.phone) === normPhone(phone)) || (w.name ?? '').trim().toLowerCase() === name.trim().toLowerCase())
+  const submit = (e: React.SyntheticEvent, sure = false) => {
     e.preventDefault()
     setTried(true)
     if (nameIssue(name)) return nameRef.current?.focus()
     if (phoneIssue(phone)) return phoneRef.current?.focus()
+    const j = sure ? -1 : [0, 1, 2, 3].find((i) => i !== idx && sameAs(playerAt(store, b, date, i))) ?? -1
+    if (j >= 0) return setTwin(j)
+    setTwin(null)
     saveMe({ name, phone })
+    unsayNotIn(b.code)
     // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
     leaveStep(e.currentTarget as Element, () => {
       setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
-      actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
+      // Quien se había bajado y vuelve recupera su propio lugar: no queda como reemplazo de sí mismo
+      if (store.freed[payKey(b.id, date, idx)] && sameAs(holderAt(b, date, idx))) actions.unfree(b.id, date, idx)
+      else actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
       setDone(true)
     })
   }
+  const twinWho = twin === null ? null : playerAt(store, b, date, twin)
   const first = name.trim().split(' ')[0]
   const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
 
@@ -299,13 +308,20 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
             <strong>{money(amount)}</strong>
             <span>{newSpot ? 'Te sumás al grupo' : `Tomás el lugar de ${left.name}`} · tu parte (1 de 4)</span>
           </div>
-          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
+          <MeFields name={name} phone={phone} setName={(v) => { setName(v); setTwin(null) }} setPhone={(v) => { setPhone(v); setTwin(null) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint="Para que el club y tu grupo te ubiquen. Quedan guardados en este celular." />
           <label className="check">
             <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
             <span><strong>Quedarme fijo en el grupo</strong><small>{newSpot ? 'Juego con ellos todas las semanas.' : `Reemplazo a ${left.name} todas las semanas, no solo esta fecha.`}</small></span>
           </label>
-          <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>
+          {twinWho ? (
+            <div className="r22-twin" role="alertdialog" aria-labelledby="twin-t">
+              <strong id="twin-t">¿Sos {twinWho.name}{twin === 0 ? ', titular del turno' : ''}?</strong>
+              <p>Ya tiene un lugar en esta fecha.</p>
+              <button type="button" className="btn btn-primary btn-lg btn-block" autoFocus onClick={() => { saveMe({ name: twinWho.name, phone: twinWho.phone || phone }); unsayNotIn(b.code); onKnown?.(); onClose() }}>Sí, soy yo</button>
+              <button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={(e) => submit(e, true)}>Soy otra persona</button>
+            </div>
+          ) : <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>}
         </form>
       ) : (
         <ScoreMoment lit={was} fresh={[idx]} unit="Juegan" celebrate={false} caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}

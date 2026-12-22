@@ -672,6 +672,14 @@ export const actions = {
     const subs = { ...state.subs }; delete subs[k]
     set({ ...state, subs, freed: { ...state.freed, [k]: true }, log: addLog({ kind: 'baja', bookingId, date, text: `${who || 'Un jugador'} se bajó del ${fmtDay(date)}` }) })
   },
+  /** «Al final voy»: deshace un "No voy" mientras nadie haya tomado ni pagado el lugar. */
+  unfree(bookingId: string, date: string, idx: number) {
+    const k = payKey(bookingId, date, idx)
+    if (!state.freed[k] || state.subs[k] || state.payments[k]) return
+    const b = state.bookings.find((x) => x.id === bookingId)
+    const freed = { ...state.freed }; delete freed[k]
+    set({ ...state, freed, log: addLog({ kind: 'reemplazo', bookingId, date, text: `${(b && holderAt(b, date, idx)?.name) || 'Un jugador'} al final va el ${fmtDay(date)}` }) })
+  },
   /** Alguien se suma con el código y toma un lugar. `fixed`: se queda en el grupo todas las semanas. */
   takeSpot(bookingId: string, date: string, idx: number, player: Player, fixed: boolean) {
     const k = payKey(bookingId, date, idx)
@@ -1057,6 +1065,10 @@ export function codeFromText(raw: string): string {
 export const badCodeChars = (code: string) => [...new Set(code.replace(new RegExp(`[${CODE_CHARS}]`, 'g'), '').split(''))].filter(Boolean)
 /** MJ1-pagar · Los grupos de este celular en este momento (justo después de sumar uno desde un link pegado). */
 export const bookingsNow = () => state.bookings
+/** Lo guardado en este momento (para volver a mirar justo antes de cobrar). */
+export const stateNow = () => state
+/** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
+export const madeHere = (b: FixedBooking) => /^b\d{10,}$/.test(b.id)
 
 /* ───────── MJ3-listas · Grupos desde el Panel: cambiar de titular y dar de baja el turno fijo ───────── */
 /** Pasa el turno a otro jugador del grupo como titular (responde por la deuda desde ahora). */

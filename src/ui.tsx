@@ -653,6 +653,11 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   const after = now.filter(Boolean).length
   const full = celebrate && after >= cells // celebrate=false: completo pero sin "luces" (ej.: lugar tomado, todavía sin pagar)
   const [n, setN] = useState(() => (reduced() ? after : before))
+  // El paso anterior (y su botón) ya no está: el foco pasa al título nuevo, así el lector de pantalla lo anuncia
+  useEffect(() => {
+    const t = root.current?.querySelector<HTMLElement>('.mo-title')
+    if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }) }
+  }, [])
   const buzzed = useRef(false) // una sola vibración por momento (el doble montaje de desarrollo no la repite)
   useLayoutEffect(() => {
     const el = root.current

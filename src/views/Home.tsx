@@ -1,9 +1,11 @@
 import logoDark from '../assets/logo-dark.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ChevronRight } from 'lucide-react'
 import foto from '../assets/foto-remate.webp'
-import { useStore, share, money, classPrice, slotOwner, iso, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
+import { useStore, share, shareOn, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
+import noche from '../assets/panel-semana.webp'
+import { ClubContact } from './Club'
 
 
 /** Lo que muestra el marcador: un horario LIBRE para turno fijo por día (primero los de la tarde/noche, que son los más pedidos). */
@@ -26,8 +28,24 @@ function freeBoard(bookings: FixedBooking[], singles: Single[]) {
 }
 
 
+/** Solo si este celular ya reservó: su próximo turno y si está pago. */
+function myTurn(s: ReturnType<typeof useStore>) {
+  const now = new Date()
+  const all = s.bookings.filter(madeHere).flatMap((b) => {
+    const late = lateTurns(s, b, now)[0]
+    const d = late ?? turnDates(b, startOfWeek(now), 5).find((x) => !slotOver(x, timeOn(b, x), 90, now) && ['open', 'confirmed'].includes(turnStatus(s, b, x, now)))
+    if (!d) return []
+    const miss = missingParts(s.payments, b, d).length
+    return [{ code: b.code, group: b.group, at: slotDate(d, timeOn(b, d)), when: `${fmtDay(d).toLowerCase()} ${timeOn(b, d)}`, late: !!late,
+      st: late ? `debés ${money(miss * shareOn(s.settings, d))}` : miss === 0 ? 'pagado' : miss === 4 ? 'sin pagar' : miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes` }]
+  })
+  return all.sort((a, b) => Number(b.late) - Number(a.late) || +a.at - +b.at)[0] ?? null
+}
+
 export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
-  const { settings, bookings, singles } = useStore()
+  const store = useStore()
+  const { settings, bookings, singles } = store
+  const mine = myTurn(store)
   const board = useMemo(() => freeBoard(bookings, singles), [bookings, singles])
   const root = useRef<HTMLDivElement>(null)
   const slot = board[0]
@@ -39,7 +57,9 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
     const el = root.current
     if (!el) return
     const id = requestAnimationFrame(() => el.classList.add('ed-in'))
-    return () => cancelAnimationFrame(id)
+    // Ya entró: sin la clase, al volver a Inicio la foto y el título están puestos (antes la entrada se repetía en cada vuelta)
+    const off = window.setTimeout(() => el.classList.remove('ed-in'), 1600)
+    return () => { cancelAnimationFrame(id); clearTimeout(off) }
   }, [])
 
   // ED-02 · La cinta de horarios libres se frena cuando no se ve (no gasta batería fuera de pantalla)
@@ -76,6 +96,11 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
           {/* MJ1-clases-P1 · Lo que pregunta quien llega de Instagram: qué es y cuánto sale, sin bajar */}
           <p className="ed-slot"><i aria-hidden />Pádel en Nexo 46 · {COURTS.length} canchas · turnos de 1 h 30 · {money(settings.pricePerSlot)} el turno ({money(share(settings))} c/u entre 4)</p>
           <p className="ed-lead">Turno fijo: reservás una vez y el horario es de tu grupo todas las semanas.</p>
+          {mine && (
+            <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} href={`#pay-${mine.code}`} onClick={(e) => { e.preventDefault(); go('pay', mine.code) }}>
+              <span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden />
+            </a>
+          )}
           <div className="ed-actions">
             <button className="ed-cta" onClick={() => toBook()}>
               <span>Reservar turno fijo</span> <ArrowRight size={22} aria-hidden />
@@ -95,6 +120,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       </nav>
 
       {/* ───────── CÓMO FUNCIONA ───────── */}
+      <div className="r22-papel">
       <section className="ed-how">
         <h2>Cómo funciona</h2>
         <ol>
@@ -109,11 +135,18 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <div className="ed-p-big"><b>{money(settings.pricePerSlot)}</b><span>el turno de 1 h 30</span></div>
         <div className="ed-p-split"><i /><i /><i /><i /><span><b>{money(share(settings))}</b> cada uno si lo dividen entre cuatro</span></div>
       </section>
+      </div>
 
-      <section className="ed-finale">
-        <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
-        <button className="ed-cta" onClick={() => toBook()}><span>Ver horarios libres</span> <ArrowRight size={22} aria-hidden /></button>
-        <p className="finale-more">También hay clases con profe ({money(classPrice(settings))}, de a 4), gimnasio y cafetería.</p>
+      {/* El cierre: el club de noche, qué hay y cómo llegar */}
+      <section className="ed-finale r22-fin">
+        <img className="r22-fin-foto" src={noche} alt="" width={820} height={461} loading="lazy" decoding="async" />
+        <div className="r22-fin-in">
+          <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
+          <h2>{COURTS.length} canchas, gimnasio y cafetería.</h2>
+          <p className="finale-more">También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
+          <button className="ed-cta" onClick={() => toBook()}><span>Ver horarios libres</span> <ArrowRight size={22} aria-hidden /></button>
+          <ClubContact text="Hola, quiero saber más sobre los turnos fijos." />
+        </div>
       </section>
     </div>
   )
