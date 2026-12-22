@@ -7,6 +7,7 @@ import {
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { cobrarCon } from '../undo'
+import { joinUrl } from './Pay'
 import { useEdgeFade, useMob } from './AdminLists'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
@@ -171,7 +172,6 @@ export function Agenda({ ws, start = null, focus }: { ws: Date; start?: 'single'
 
 /* ───────────── MJ3-operacion · Fichas desde la Agenda ───────────── */
 const first = (name: string) => name.split(' ')[0]
-const payLink = (code: string) => `${location.origin}${location.pathname}#pay-${code}`
 const fmtCode = (code: string) => `${code.slice(0, 3)}-${code.slice(3)}`
 const singleReminder = (x: Single) =>
   `Hola ${first(x.name)}! Te esperamos el ${fmtDay(x.date)} a las ${x.time} en la ${courtName(x.courtId)} de Nexo 46.${x.payment ? '' : ` El turno es de ${money(x.price)} y se paga en el club.`}`
@@ -323,7 +323,7 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
   const owner = titular(b)
   const tap = (f: () => void) => { if (document.body.classList.contains('tap-shield')) return; f(); shieldTaps() }
   const remind = (name: string, n: number) => `Hola ${first(name)}! Te recordamos el turno de ${b.group}: ${fmtDay(date)} a las ${time} en la ${courtName(courtOn(b, date))}. ` +
-    `Falta${n === 1 ? '' : 'n'} ${n} ${n === 1 ? 'parte' : 'partes'} (${money(n * part)}). Se paga con el código ${fmtCode(b.code)} o desde este link: ${payLink(b.code)}`
+    `Falta${n === 1 ? '' : 'n'} ${n} ${n === 1 ? 'parte' : 'partes'} (${money(n * part)}). Se paga con el código ${fmtCode(b.code)} o desde este link: ${joinUrl(b)}`
   return (
     <Sheet open onClose={onClose} title={b.group} footer={st === 'released' || st === 'suspended' ? undefined : missing.length > 0 ? (
       <div className="mj3-op-foot">
@@ -483,9 +483,10 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
     if (paid !== 'no') actions.payParts(b.id, date, [0, 1, 2, 3], paid, n)
     shownAt.current = Date.now()
     setDone({ id: '', createdAt: '', courtId: court, date, time: t, name: n, phone: normPhone(phone) ?? '', price: priceOn(store.settings, date), payment: paid === 'no' ? undefined : { paidAt: '', method: paid } })
-    setCode(b.code)
+    setBooked(b)
   }
-  const [code, setCode] = useState('')
+  const [booked, setBooked] = useState<FixedBooking | null>(null)
+  const code = booked?.code ?? ''
   // R3-QA-6 · El segundo toque de un doble toque en Guardar no cierra la confirmación antes de verla
   const early = () => Date.now() - shownAt.current < 450
   const closeDone = () => { if (!early()) onClose() }
@@ -494,7 +495,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
     <Sheet open onClose={closeDone} title="Turno guardado" footer={
       <div className="mj3-op-foot">
         <button className={`btn btn-lg ${done.phone ? 'btn-ghost-dark' : 'btn-primary btn-block'}`} onClick={closeDone} autoFocus={!done.phone}>Listo</button>
-        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, code ? `Hola ${first(done.name)}! Quedó tu turno fijo en Nexo 46: todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time} en la ${courtName(done.courtId)}, desde el ${fmtDay(done.date)}. Con el código ${fmtCode(code)} tu grupo se suma y paga: ${payLink(code)}` : singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
+        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, booked ? `Hola ${first(done.name)}! Quedó tu turno fijo en Nexo 46: todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time} en la ${courtName(done.courtId)}, desde el ${fmtDay(done.date)}. Con el código ${fmtCode(code)} tu grupo se suma y paga: ${joinUrl(booked)}` : singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {courtName(done.courtId)}, {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}, desde el ${fmtDay(done.date)}` : `${fmtDay(done.date)} a las ${done.time}`}.</p>

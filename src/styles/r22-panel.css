@@ -88,6 +88,12 @@
   }
 
   & .sheet .mj3-op-foot > :only-child { grid-column: 1 / -1 !important; width: 100% !important; }
+  /* El botón de cobrar entra entero en el celular (se cortaba a la izquierda) */
+  @media (max-width: 700px) {
+    & .sheet .mj3-op-foot { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) !important; }
+    & .sheet .mj3-op-foot .btn { white-space: normal !important; line-height: 1.1 !important; min-width: 0 !important; padding-inline: 10px !important; text-align: center; }
+    & .sheet .mj3-op-foot .btn svg { flex: none; }
+  }
   @media (max-width: 520px) {
     & .sheet .r22-three { grid-template-columns: 1fr 1fr !important; }
     & .sheet .r22-three > :last-child { grid-column: 1 / -1 !important; }

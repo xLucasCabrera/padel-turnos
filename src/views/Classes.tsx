@@ -281,7 +281,13 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
+  // Si se cierra la hoja mientras dice "Procesando pago…", no se anota ni se cobra a nadie
+  const payTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(payTimer.current), [])
+  const close = () => { window.clearTimeout(payTimer.current); onClose() }
+
   const join = (pay: boolean) => {
+    if (stage === 'paying') return
     setTried(true)
     if (!okName) return nameRef.current?.focus()
     if (!okPhone) return phoneRef.current?.focus()
@@ -307,7 +313,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       setStage('done')
     }
     // flushSync: el anotado nuevo (del store) y el paso "Anotado" entran en el mismo cuadro, no en dos
-    if (pay) { setStage('paying'); window.setTimeout(() => flushSync(go), 1100) } else go()
+    if (pay) { setStage('paying'); payTimer.current = window.setTimeout(() => flushSync(go), 1100) } else go()
   }
   // MJ1-clases-3 · Lista de espera: mismos datos que para anotarse
   const wait = () => {
@@ -328,7 +334,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const title = stage === 'done' ? '¡Anotado!' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
-    <Sheet open onClose={onClose} title={title} footer={
+    <Sheet open onClose={close} title={title} footer={
       // R3-VERIF3-1 · El botón principal va en el pie fijo (como Reservar): con el teclado abierto sigue a la vista
       stage === 'full' ? <button type="submit" form="cls-wait" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
         : stage === 'form' || stage === 'paying' ? <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
@@ -376,7 +382,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
               ? <span className="class-you-st is-paid"><Check size={16} /> Pagado con Mercado Pago</span>
               : <span className="class-you-st">Pagás {money(price)} en el club antes de empezar</span>}
           </div>
-          <ClassPeople people={live} cap={k.capacity} me={myIdx} />
+          <ClassPeople people={live} cap={k.capacity} me={myIdx} kids={k.level === 'Menores'} />
           <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
           {askLeave
             ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
@@ -396,7 +402,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       {(stage === 'form' || stage === 'paying') && (
         // R2-clases · CB-8: es un formulario: Enter (o "Ir" del teclado del celular) en el último campo anota pagando en el club
         <form className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join(false) }}>
-          {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} />}
+          {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} kids={k.level === 'Menores'} />}
           <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
           {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o <ClubLink text={`Hola, ya hay alguien anotado con mi WhatsApp en la clase del ${when}.`}>escribile al club</ClubLink>.</p>}
@@ -407,7 +413,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
       {stage === 'done' && (
         <ScoreMoment lit={Array.from({ length: k.capacity }, (_, i) => i < was)} fresh={[was]} unit="Anotados"
-          caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p) => initials(p.name))}>
+          caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p, i) => (k.level === 'Menores' && i !== was ? '' : initials(p.name)))}>
           <h3 className="mo-title p6-mo p15-clase">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
             <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde «Tus clases», en esta misma pantalla.</p>
@@ -419,13 +425,13 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   )
 }
 
-/** Quiénes ya están anotados (vos, marcado). */
-function ClassPeople({ people, cap, me }: { people: { name: string; payment?: unknown }[]; cap: number; me: number }) {
+/** Quiénes ya están anotados (vos, marcado). En Menores no se muestran los nombres de los demás chicos. */
+function ClassPeople({ people, cap, me, kids }: { people: { name: string; payment?: unknown }[]; cap: number; me: number; kids: boolean }) {
   return (
     <div className="class-people">
       <h4 className="label">Ya anotados ({people.length} de {cap})</h4>
-      <ul>
-        {people.map((p, i) => (
+      {(!kids || me >= 0) && <ul>
+        {people.map((p, i) => kids && i !== me ? null : (
           <li key={i} className={i === me ? 'is-me' : ''}>
             {/* PR15-03 · Cada anotado con su ficha de iniciales, como en el marcador */}
             <b className="p15-ini" aria-hidden>{initials(p.name)}</b>
@@ -433,7 +439,8 @@ function ClassPeople({ people, cap, me }: { people: { name: string; payment?: un
             {p.payment ? <small className="ok-text">Pagó</small> : <small>Paga en el club</small>}
           </li>
         ))}
-      </ul>
+      </ul>}
+      {kids && <p className="hint">Son chicos y chicas: los nombres los ve solo el club.</p>}
     </div>
   )
 }

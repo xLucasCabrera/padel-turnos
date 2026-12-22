@@ -17,6 +17,7 @@ import {
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
 import { Sheet, CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
+import { joinUrl } from './Pay'
 import { DayBoard } from './DayBoard'
 import { Groups, Movements, useMob } from './AdminLists'
 import { Agenda, CashDay, ConfirmButton, Occupancy, OwedList, type Focus } from './AdminOps'
@@ -718,7 +719,8 @@ function Section({ id, icon: Icon, title, summary, tone, open, onToggle, childre
 const fromIsoLocal = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd) }
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const courtName = (id: string) => COURTS.find((c) => c.id === id)?.name.replace('Cancha ', 'C') ?? id
-const payLink = (b: FixedBooking) => `${location.origin}${location.pathname}#pay-${b.code}`
+// El link lleva el turno adentro: abre en cualquier celular, no solo en el que reservó
+const payLink = joinUrl
 const first = (n: string) => n.split(' ')[0]
 
 type HoyRow = {
