@@ -501,12 +501,12 @@ function InviteEditor({ player, n, onSave, onRemove, onCancel }: { player: Playe
   return (
     <div ref={boxRef} className="invite-editor" role="group" aria-label={`Jugador ${n}`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}>
-      {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se ve como 11 5555 6666 */}
+      {/* PR10-01 · Campos de la casa, con rótulo; el WhatsApp se muestra con espacios */}
       <span className="p10-inv-t" aria-hidden>Jugador {n}</span>
       <div className="player-row p10-pair">
         <HouseInput label="Nombre" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" maxLength={30} aria-label={`Nombre jugador ${n}`}
           aria-invalid={!!nErr || undefined} aria-describedby={nErr ? `err-inv-n-${n}` : undefined} autoComplete="off" enterKeyHint="next" />
-        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20}
+        <HouseInput label="WhatsApp" value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))} placeholder="Con cód. de área" type="tel" inputMode="tel" maxLength={24}
           aria-label={`WhatsApp jugador ${n}`} aria-invalid={!!pErr || undefined} aria-describedby={pErr ? `err-inv-p-${n}` : undefined} autoComplete="off" enterKeyHint="done"
           onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>

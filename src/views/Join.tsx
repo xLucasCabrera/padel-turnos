@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, areaLen, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -8,16 +8,16 @@ import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
    y se precargan la vez siguiente. Si todavía no los escribiste pero reservaste un turno acá, sos su titular. */
 const ME = 'nexo46-yo'
 export type Me = { name: string; phone: string }
-/** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba.
-    PR10-02: es el único formato con que se MUESTRA un WhatsApp en los formularios (se guarda igual que siempre, con normPhone). */
+/** Cómo se MUESTRA un WhatsApp en los formularios: 11 5566 7788, 351 234 5678, 2966 42 3456. Si es de otro país o no es
+    válido, queda como lo escribió la persona (se guarda siempre con normPhone). */
 export const fmtPhone = (raw: string) => {
   const d = normPhone(raw)
-  if (!d) return raw
-  const a = d.startsWith('11') ? 2 : 3 // código de área: 11 (AMBA) o de 3 cifras (351, 221…)
+  if (!d || d.startsWith('+')) return raw
+  const a = areaLen(d)
   return `${d.slice(0, a)} ${d.slice(a, 6)} ${d.slice(6)}`
 }
 const showPhone = fmtPhone
-/** PR10-02 · Mientras escribís: cuando el número ya está completo y escribís al final, se acomoda a "11 5555 6666".
+/** PR10-02 · Mientras escribís: cuando el número ya está completo y escribís al final, se acomoda con espacios.
     Si estás corrigiendo en el medio, no te mueve el cursor. */
 export const typedPhone = (e: React.ChangeEvent<HTMLInputElement>) => {
   const v = e.target.value
@@ -36,7 +36,7 @@ export function HouseInput({ label, inputRef, ...input }: { label: string; input
 export function loadMe(bookings: FixedBooking[] = []): Me {
   try {
     const m = JSON.parse(localStorage.getItem(ME) || 'null')
-    if (m && typeof m.name === 'string' && typeof m.phone === 'string' && (m.name || m.phone)) return { name: m.name.slice(0, 30), phone: showPhone(m.phone.slice(0, 20)) }
+    if (m && typeof m.name === 'string' && typeof m.phone === 'string' && (m.name || m.phone)) return { name: m.name.slice(0, 30), phone: showPhone(m.phone.slice(0, 24)) }
   } catch {}
   const own = bookings.filter(madeHere).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
   return own ? { name: own.players[0].name ?? '', phone: showPhone(own.players[0].phone ?? '') } : { name: '', phone: '' }
@@ -110,7 +110,7 @@ export function WhoLine({ name, onChange }: { name: string | null; onChange: () 
  * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
  */
 /* MJ2-accesibilidad · Validación con mensajes claros: nombre y apellido (la inicial del apellido alcanza) y un WhatsApp
-   argentino escrito como venga (11 2345-6789, +54 9 11 2345 6789, 011 15 2345-6789…). Devuelven '' si está bien. */
+   de cualquier provincia, escrito como venga (con o sin 0, 15 o +54 9), o de otro país con + adelante. Devuelven '' si está bien. */
 export function nameIssue(raw: string): string {
   const w = raw.trim().split(/\s+/).filter(Boolean)
   if (!w.length) return 'Escribí tu nombre y apellido.'
@@ -120,19 +120,16 @@ export function nameIssue(raw: string): string {
   return ''
 }
 export function phoneIssue(raw: string): string {
-  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área, ej. 11 2345-6789.'
-  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números, ej. 11 2345-6789.'
-  const ok = normPhone(raw)
-  // Los códigos de área argentinos empiezan con 11, 2 o 3: "15 2345 6789" es un celular sin código de área
-  if (ok && /^(11|2|3)/.test(ok)) return ''
-  let d = raw.replace(/\D/g, '')
+  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área.'
+  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números.'
+  if (normPhone(raw)) return ''
+  if (/^\s*(\+|00)(?!\s*54)/.test(raw)) return 'Revisá el número: después del + va el código de país y el número completo.'
+  let d = raw.replace(/\D/g, '').replace(/^00/, '')
   if (d.startsWith('54')) d = d.slice(2)
   if (d.startsWith('0')) d = d.slice(1)
-  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10) ) return 'Falta el código de área: ej. 11 2345-6789 (con o sin 15, con o sin +54 9).'
-  if (d.length === 10) return 'Revisá el código de área: en Argentina empieza con 11, 2 o 3 (ej. 11 2345-6789 o 351 234-5678).'
-  return d.length < 10
-    ? `Faltan números: el WhatsApp con código de área tiene 10 (escribiste ${d.length}). Ej. 11 2345-6789.`
-    : 'Sobran números: escribilo como 11 2345-6789 o +54 9 11 2345-6789.'
+  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10)) return 'Falta el código de área de tu ciudad, sin el 0. El 15 no hace falta.'
+  if (d.length < 10) return `Falta algún número: con el código de área son 10 y escribiste ${d.length}.`
+  return 'Revisá el número: código de área y número son 10 en total. Si es de otro país, empezá con +.'
 }
 
 /**
@@ -151,7 +148,7 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
       <HouseInput label="Nombre y apellido" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía Pérez" maxLength={30} enterKeyHint="next"
         aria-label="Tu nombre y apellido" aria-invalid={!!nErr || undefined} aria-describedby={nErr ? 'err-me-name' : undefined} autoComplete="name" />
       <HouseInput label="WhatsApp" inputRef={phoneRef} value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))}
-        placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+        placeholder="Con cód. de área" type="tel" inputMode="tel" maxLength={24} enterKeyHint="done"
         aria-label="Tu WhatsApp, con código de área" aria-invalid={!!pErr || undefined} aria-describedby={pErr ? 'err-me-phone' : undefined} autoComplete="tel" />
       <div role="alert" className="mj2-errs">
         {nErr && <em className="field-err" id="err-me-name">{nErr}</em>}

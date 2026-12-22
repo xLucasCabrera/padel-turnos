@@ -149,7 +149,7 @@ function Profes() {
   const fixPhone = (i: number, raw: string) => {
     if (!raw.trim()) { setBad((b) => ({ ...b, [i]: '' })); return }
     const ph = normPhone(raw)
-    if (!ph) { setBad((b) => ({ ...b, [i]: 'Ese WhatsApp no parece válido (ej. 11 5555-0101).' })); return }
+    if (!ph) { setBad((b) => ({ ...b, [i]: 'Revisá el WhatsApp: va con código de área.' })); return }
     setBad((b) => ({ ...b, [i]: '' }))
     saveCoaches(COACHES.map((x, j) => (j === i ? { ...x, phone: ph } : x)))
   }
@@ -178,7 +178,7 @@ function Profes() {
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" inputMode="tel" aria-label="WhatsApp del profe nuevo" />
         <button className="btn btn-ghost-dark" onClick={add} disabled={!name.trim() || !!newPhoneBad}><Plus size={16} aria-hidden /> Agregar profe</button>
       </div>
-      {newPhoneBad && <p className="field-err">Ese WhatsApp no parece válido (ej. 11 5555-0101).</p>}
+      {newPhoneBad && <p className="field-err">Revisá el WhatsApp: va con código de área.</p>}
     </div>
   )
 }

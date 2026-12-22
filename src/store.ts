@@ -911,17 +911,26 @@ export const slotDate = (date: string, time: string) => {
 export const isOverdue = (date: string, time: string, s: Settings, now = new Date()) =>
   slotDate(date, time).getTime() - s.deadlineHours * 3600_000 <= now.getTime()
 
-/** Normaliza un celular argentino a 10 dígitos (código de área + número), o null si no es válido. */
+/** Normaliza un teléfono, o null si no es válido.
+    De Argentina: 10 dígitos (código de área de cualquier provincia + número), escrito con o sin 0, 15 o +54 9.
+    De otro país: "+" y todos los dígitos (hay que escribirlo con + o 00 adelante). */
 export function normPhone(raw: string) {
   let d = raw.replace(/\D/g, '')
+  const plus = raw.trim().startsWith('+'), abroad = plus || d.startsWith('00')
+  if (abroad && !plus) d = d.slice(2)
+  if (abroad && !d.startsWith('54')) return /^[1-9]\d{7,14}$/.test(d) ? `+${d}` : null
   if (d.startsWith('54')) d = d.slice(2)
   if (d.startsWith('9') && d.length === 11) d = d.slice(1)
   if (d.startsWith('0')) d = d.slice(1)
   // 11 15 5555 0101 → 11 5555 0101
   const m = d.match(/^(\d{2,4})15(\d{6,8})$/)
   if (m && (m[1] + m[2]).length === 10) d = m[1] + m[2]
-  return d.length === 10 ? d : null
+  // Los códigos de área argentinos son 11 o empiezan con 2 o 3 ("15 2345 6789" es un celular sin código de área)
+  return /^(11|[23]\d)\d{8}$/.test(d) ? d : null
 }
+/** Códigos de área de 3 cifras; los demás (salvo el 11) son de 4, como 2966 o 3571. */
+const AREA3 = new Set('220 221 223 230 236 237 249 260 261 263 264 266 280 291 294 297 298 299 336 341 342 343 345 348 351 353 358 362 364 370 376 379 380 381 383 385 387 388'.split(' '))
+export const areaLen = (d: string) => (d.startsWith('11') ? 2 : AREA3.has(d.slice(0, 3)) ? 3 : 4)
 
 /* ───────────── Código del grupo ───────────── */
 // Sin letras ni números que se confundan (0/O, 1/I/L)

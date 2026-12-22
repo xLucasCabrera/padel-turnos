@@ -576,8 +576,10 @@ export function Ring({ n, total = 4, size = 56 }: { n: number; total?: number; s
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('')
 
-export const waLink = (phone: string, text: string) =>
-  `https://wa.me/549${normPhone(phone) ?? phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
+export const waLink = (phone: string, text: string) => {
+  const d = normPhone(phone) ?? phone.replace(/\D/g, '')
+  return `https://wa.me/${d.startsWith('+') ? d.slice(1) : `549${d}`}?text=${encodeURIComponent(text)}`
+}
 
 /** Campo de plata: acepta "45.000" o "45000" y siempre muestra los miles. El cursor queda donde se estaba escribiendo. */
 export function MoneyInput({ value, onChange, ...rest }: { value: number | ''; onChange: (n: number | '') => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {

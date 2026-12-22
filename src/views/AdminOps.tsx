@@ -539,8 +539,8 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
       <div className="filter-row">
         <label className="field">
           <span>WhatsApp <span className="muted">(opcional, para confirmarle)</span></span>
-          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" enterKeyHint="done" aria-invalid={(tried && phoneBad) || undefined} aria-describedby={tried && phoneBad ? 'err-sphone' : undefined} />
-          {tried && phoneBad && <em className="field-err" id="err-sphone" role="alert">Revisá el número: va con código de área, ej. 11 2345-6789. Si no lo tenés, dejalo vacío.</em>}
+          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} autoComplete="off" enterKeyHint="done" aria-invalid={(tried && phoneBad) || undefined} aria-describedby={tried && phoneBad ? 'err-sphone' : undefined} />
+          {tried && phoneBad && <em className="field-err" id="err-sphone" role="alert">Revisá el número: va con código de área (de otro país, con + adelante). Si no lo tenés, dejalo vacío.</em>}
         </label>
         {weekly ? <div className="field"><span>Precio</span><p className="r22-fixp">{money(priceOn(store.settings, date))} cada fecha</p></div> : <label className="field">
           <span>Precio</span>

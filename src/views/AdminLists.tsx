@@ -527,8 +527,8 @@ function PlayerForm({ name: n0, phone: p0, onSave, onCancel }: { name: string; p
     <form className="r22-add" noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); if (!name.trim() || badPhone) return; onSave({ name: name.trim(), phone: phone === p0 ? p0 : normPhone(phone) ?? '' }) }}>
       <label className="field"><span>Nombre</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus autoComplete="off" aria-invalid={(tried && !name.trim()) || undefined} />
         {tried && !name.trim() && <em className="field-err" role="alert">Escribí el nombre.</em>}</label>
-      <label className="field"><span>WhatsApp</span><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" maxLength={20} autoComplete="off" aria-invalid={(tried && badPhone) || undefined} />
-        {tried && badPhone && <em className="field-err" role="alert">Va con código de área, ej. 11 2345-6789.</em>}</label>
+      <label className="field"><span>WhatsApp</span><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" maxLength={24} autoComplete="off" aria-invalid={(tried && badPhone) || undefined} />
+        {tried && badPhone && <em className="field-err" role="alert">Va con código de área. Si es de otro país, con + adelante.</em>}</label>
       <div className="mj3-row"><button className="btn btn-sm btn-primary" type="submit">Guardar</button><button className="btn btn-sm btn-ghost-dark" type="button" onClick={onCancel}>Cancelar</button></div>
     </form>
   )
