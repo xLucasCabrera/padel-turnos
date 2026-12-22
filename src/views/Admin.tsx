@@ -379,16 +379,43 @@ export default function Admin() {
     if (navigator.vibrate && !reduced()) try { navigator.vibrate(10) } catch {}
     window.setTimeout(() => setGone(null), reduced() ? 500 : 1300)
   }
-  const [tool, setTool] = useState<Tool | null>(null)
+  const [tool, setTool] = useState<Tool | null>(toolFromHash)
+  const [from, setFrom] = useState<Tool | null | undefined>(() => (history.state as PanelStep | null)?.from) // de qué pantalla se vino (undefined: entró directo)
   const [gq, setGq] = useState('')
   const [menu, setMenu] = useState(false)
   const [q, setQ] = useState('')
   const [focus, setFocus] = useState<Focus | null>(null)
-  const go = (t: Tool | null, query = '', to: Focus | null = null) => {
+  /* Cada pantalla del Panel es un paso del navegador (#admin-cobrar): "atrás" del teléfono vuelve al paso anterior en vez de
+   * salir del Panel, y recargar deja en la misma pantalla. `swap` cambia sin sumar un paso (Solo hoy / Toda la semana). */
+  const scrolls = useRef<Record<string, number>>({})
+  const show = (t: Tool | null, query: string, to: Focus | null, y = 0) => {
     // "Ver" abre la semana, el día y la ficha exactos
     if (to) setWeek(Math.round((startOfWeek(fromIsoLocal(to.date)).getTime() - startOfWeek().getTime()) / (7 * 86400_000)))
     else if (t === 'agenda' || t === 'suelto' || t === 'bloquear') setWeek(0)
-    setFocus(to); setTool(t); setGq(query); setMenu(false); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true })) }
+    toolRef.current = t
+    setFocus(to); setTool(t); setGq(query); setMenu(false)
+    requestAnimationFrame(() => { scrollTo(0, y); document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true }) })
+  }
+  const go = (t: Tool | null, query = '', to: Focus | null = null, swap = false) => {
+    const url = t ? `#admin-${t}` : '#admin', here = history.state as PanelStep | null
+    scrolls.current[tool ?? ''] = scrollY
+    if (swap) history.replaceState({ ...here, q: query, to }, '', url)
+    else history.pushState({ n46: 1, pan: 1, from: tool, q: query, to }, '', url)
+    if (!swap) setFrom(tool)
+    show(t, query, to)
+  }
+  useEffect(() => {
+    const on = () => {
+      if (!/^#admin(-|$)/.test(location.hash)) return
+      const t = toolFromHash(), st = history.state as PanelStep | null
+      if (t === toolRef.current) return
+      setFrom(st?.from)
+      show(t, st?.q ?? '', null, scrolls.current[t ?? ''] ?? 0)
+    }
+    addEventListener('popstate', on); addEventListener('hashchange', on)
+    return () => { removeEventListener('popstate', on); removeEventListener('hashchange', on) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => { toolRef.current = tool }, [tool])
   // R1-VISUAL-8 · En el celular queda un solo "Volver" (el de la barra): dentro de una subpantalla del Panel vuelve al Panel, no sale
   const backTo = useRef<() => void>(() => {})
@@ -474,22 +501,24 @@ export default function Admin() {
     if (gone && !r.some((p) => p.k === gone.p.k)) r.splice(Math.min(gone.at, r.length), 0, gone.p)
     return r
   }, [pend, gone])
-  const back = cur?.parent ?? null
-  const backLabel = back ? TOOLS.find((x) => x.id === back)!.label : 'Inicio'
-  backTo.current = () => go(back)
+  // "Volver" lleva a la pantalla de la que se vino; si se entró directo, a la de arriba
+  const back = from !== undefined ? from : cur?.parent ?? null
+  const backLabel = TOOLS.find((x) => x.id === back)?.label
+  const up = () => { if ((history.state as PanelStep | null)?.pan) window.history.back(); else go(cur?.parent ?? null, '', null, true) }
+  backTo.current = up
   const subs = TOOLS.filter((x) => x.parent === 'numeros')
 
   const screen = tool && cur && (
     <div className="tz-screen pc-screen" key={`${tool}|${gq}|${focus?.date ?? ''}${focus?.open ?? ''}`}>
       <header className="tz-screen-h">
-        <button className="btn btn-sm btn-ghost-dark tz-back" onClick={() => go(back)}><ChevronLeft size={18} aria-hidden /> Volver{back ? ` a ${backLabel}` : ''}</button>
+        <button className="btn btn-sm btn-ghost-dark tz-back" onClick={up}><ChevronLeft size={18} aria-hidden /> Volver{backLabel ? ` a ${backLabel}` : ''}</button>
         <h2 tabIndex={-1}><cur.icon size={20} aria-hidden /> {cur.label}</h2>
         {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && weekNav}
       </header>
       {(tool === 'agenda' || tool === 'hoy') && (
         <div className="pc-seg" role="group" aria-label="Qué mirar">
-          <button aria-pressed={tool === 'hoy'} onClick={() => go('hoy')}>Solo hoy</button>
-          <button aria-pressed={tool === 'agenda'} onClick={() => go('agenda')}>Toda la semana</button>
+          <button aria-pressed={tool === 'hoy'} onClick={() => go('hoy', '', null, true)}>Solo hoy</button>
+          <button aria-pressed={tool === 'agenda'} onClick={() => go('agenda', '', null, true)}>Toda la semana</button>
         </div>
       )}
       {tool === 'hoy' ? <Hoy tick={tick} mob={mob} /> : tool === 'cobrar' ? (
@@ -614,6 +643,10 @@ export default function Admin() {
   )
 }
 type Tool = 'cobrar' | 'clases' | 'numeros' | 'hoy' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes' | 'suelto' | 'bloquear'
+const TOOL_IDS: Tool[] = ['cobrar', 'clases', 'numeros', 'hoy', 'agenda', 'caja', 'movimientos', 'grupos', 'ocupacion', 'reportes', 'ajustes', 'suelto', 'bloquear']
+/** Paso del historial que abrió el Panel: de qué pantalla se vino y qué se buscaba. */
+type PanelStep = { pan?: 1; from?: Tool | null; q?: string; to?: Focus | null }
+const toolFromHash = (): Tool | null => TOOL_IDS.find((t) => location.hash === `#admin-${t}`) ?? null
 type Pend = {
   k: string; tone: 'bad' | 'due' | ''; title: string; sub: string; amount?: number; phone?: string; msg?: string; sort?: number
   collect?: () => void; view?: { tool: Tool; q?: string; focus?: Focus }; find?: string; who?: string
