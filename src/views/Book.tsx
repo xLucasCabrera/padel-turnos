@@ -1,11 +1,10 @@
 import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { Check, ChevronRight, Lock, MessageCircle, Plus, Share2 } from 'lucide-react'
+import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
 import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
-import { shareTicket, ticketImage } from '../ticket'
 import { ClubLink } from './Club'
 import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
@@ -329,18 +328,12 @@ function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
   return `El club suspendió ese horario el ${d}${why ? ` (${why})` : ''}. Tu primer turno es el ${fmtDay(ft.date).toLowerCase()}.`
 }
 
-/** La confirmación: el turno como un ticket, el código para el equipo, qué sigue y la imagen para compartir. */
+/** La confirmación: el turno como un ticket, el código para el equipo y qué sigue. */
 function Booking({ bk, each, onGroup }: { bk: Booked; each: number; onGroup: () => void }) {
   const title = useRef<HTMLHeadingElement>(null)
-  // La imagen se arma apenas se reserva: al tocar "Compartir" ya está lista (el celular exige compartir en el mismo toque)
-  const [pic, setPic] = useState<File | null>(null)
-  const [saved, setSaved] = useState(false)
   useEffect(() => {
     buzz([12, 70, 18])
     title.current?.focus({ preventScroll: true })
-    let on = true
-    void ticketImage({ day: bk.day, time: bk.time, court: bk.court, group: bk.group }).then((f) => { if (on) setPic(f) })
-    return () => { on = false }
   }, [bk])
   return (
     <div className="r22-done">
@@ -362,7 +355,6 @@ function Booking({ bk, each, onGroup }: { bk: Booked; each: number; onGroup: () 
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
       {bk.start && <p className="mj1-rule">{bk.release ? 'Si a esa hora nadie pagó nada, la fecha se libera. ' : ''}Lo que falte lo cubrís vos como titular.</p>}
       <div className="r22-done-b">
-        {pic && <button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={async () => setSaved(await shareTicket(pic) === 'saved')}><Share2 size={18} /> {saved ? 'Imagen guardada' : 'Compartir en tu historia'}</button>}
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Pagar o ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
     </div>
