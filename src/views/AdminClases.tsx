@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, actions, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, slotOwner, useStore, type ClassSlot, type Level } from '../store'
-import { MoneyInput } from '../ui'
+import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, slotOwner, useStore, type ClassSlot, type Level } from '../store'
+import { PriceInput } from './Admin'
 
 /* PANEL-C · Clases: lista por día, editar profe/día/horario/nivel/cupo/cancha, agregar y borrar; profes y precio. */
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
@@ -86,6 +86,9 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
   const nFut = fut.reduce((n, x) => n + x.list.length, 0)
   const owe = fut.flatMap((x) => x.list.filter((p) => !p.payment).map(() => classPriceOn(store.settings, x.date)))
   const who = nFut ? `Tiene ${nFut} ${nFut === 1 ? 'anotado' : 'anotados'} en ${fut.length === 1 ? `la clase del ${fmtDay(fut[0].date)}` : `${fut.length} fechas`}${owe.length ? `; ${owe.length} ${owe.length === 1 ? 'debe' : 'deben'} ${money(owe.reduce((a, b) => a + b, 0))}` : ''}` : ''
+  const paidN = fut.flatMap((x) => x.list.filter((p) => p.payment)), paidSum = paidN.reduce((n, p) => n + (p.payment!.amount ?? classPrice(store.settings)), 0)
+  // R22 · El mismo profe no puede estar en dos canchas a la vez: se avisa, no se impide
+  const busy = CLASSES.find((x) => x.id !== f.id && x.weekday === f.weekday && x.time === f.time && x.coach === f.coach && x.courtId !== f.courtId)
   const minCap = Math.max(1, ...fut.map((x) => x.list.length))
   const posChanged = !isNew && (f.weekday !== k.weekday || f.time !== k.time)
   const needsSure = posChanged && nFut > 0
@@ -114,6 +117,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
       {clash && <p className="field-err">Ese día y horario la {court(f.courtId)} ya tiene la clase de {clash.level.toLowerCase()}. Elegí otro horario o cancha.</p>}
       {!clash && taken && <p className="field-err">{taken} Elegí otro horario o cancha.</p>}
       {f.capacity < minCap && <p className="field-err">Hay {minCap} anotados en una fecha que viene: el cupo no puede ser menor.</p>}
+      {busy && !clash && <p className="hint pc-warn" role="status">Ojo: a esa hora {f.coach} ya da la clase de {busy.level.toLowerCase()} en la {court(busy.courtId)}.</p>}
       {!f.coach && <p className="field-err">Primero agregá un profe en “Profes y precio de la clase”.</p>}
       {sureMove && <p className="hint pc-warn" role="alert">{who}. Pasan a la clase del {WEEKDAYS_LONG[f.weekday]} {f.time} de esa misma semana: avisales. Tocá otra vez para confirmar.</p>}
       <div className="pc-form-acts">
@@ -123,7 +127,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
           ? <button className="btn btn-ghost-dark pc-del" type="button" onClick={onDelete}><Trash2 size={16} aria-hidden /> Sí, borrarla</button>
           : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => { setSure(true); setSureMove(false) }}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
       </div>
-      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se les libera el lugar: avisales antes.` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
+      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en “Devolver o reprogramar”, dentro de Cobrar.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
     </form>
   )
 }
@@ -132,7 +136,6 @@ function Profes() {
   const store = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [price, setPrice] = useState<number | ''>(classPrice(store.settings))
   const used = (n: string) => CLASSES.filter((k) => k.coach === n).length
   const [bad, setBad] = useState<Record<number, string>>({})
   // R3-QA-4 · Renombrar un profe: cambia también en sus clases
@@ -146,18 +149,16 @@ function Profes() {
   const fixPhone = (i: number, raw: string) => {
     if (!raw.trim()) { setBad((b) => ({ ...b, [i]: '' })); return }
     const ph = normPhone(raw)
-    if (!ph) { setBad((b) => ({ ...b, [i]: 'Ese WhatsApp no parece válido (ej. 11 5555-0101).' })); return }
+    if (!ph) { setBad((b) => ({ ...b, [i]: 'Revisá el WhatsApp: va con código de área.' })); return }
     setBad((b) => ({ ...b, [i]: '' }))
     saveCoaches(COACHES.map((x, j) => (j === i ? { ...x, phone: ph } : x)))
   }
   const newPhoneBad = phone.trim() && !normPhone(phone)
   const add = () => { const n = name.trim(); if (!n || newPhoneBad || COACHES.some((c) => c.name.toLowerCase() === n.toLowerCase())) return; saveCoaches([...COACHES, { name: n, phone: phone.trim() ? normPhone(phone) || '' : '' }]); setName(''); setPhone('') }
-  const pErr = price === '' || price < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
   return (
     <div className="pc-profes">
       <label className="field"><span>Precio de la clase (1 hora, por persona)</span>
-        <MoneyInput value={price} onChange={setPrice} onBlur={() => { if (!pErr && price !== classPrice(store.settings)) actions.settings({ classPrice: price as number }) }} />
-        {pErr && <em className="field-err">{pErr}</em>}
+        <PriceInput key={classPrice(store.settings)} kind="clase" value={classPrice(store.settings)} />
       </label>
       <ul className="pc-plist">
         {COACHES.map((c, i) => (
@@ -177,7 +178,7 @@ function Profes() {
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp" inputMode="tel" aria-label="WhatsApp del profe nuevo" />
         <button className="btn btn-ghost-dark" onClick={add} disabled={!name.trim() || !!newPhoneBad}><Plus size={16} aria-hidden /> Agregar profe</button>
       </div>
-      {newPhoneBad && <p className="field-err">Ese WhatsApp no parece válido (ej. 11 5555-0101).</p>}
+      {newPhoneBad && <p className="field-err">Revisá el WhatsApp: va con código de área.</p>}
     </div>
   )
 }

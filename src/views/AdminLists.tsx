@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRightLeft, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
+import { cobrarCon } from '../undo'
+import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 
@@ -52,7 +53,7 @@ const KINDS: { id: Kind | 'todo'; label: string }[] = [
   { id: 'caja', label: 'Caja' },
   { id: 'ajuste', label: 'Ajustes' },
 ]
-const KIND_NAME: Record<Kind, string> = { deuda: 'Debe', mp: 'Pago Mercado Pago', efectivo: 'Cobro en efectivo', baja: 'Baja', reemplazo: 'Reemplazo', reserva: 'Reserva', ajuste: 'Ajuste', bloqueo: 'Bloqueo', caja: 'Cierre de caja' }
+const KIND_NAME: Record<Kind, string> = { deuda: 'Debe', mp: 'Pago Mercado Pago', efectivo: 'Cobro en efectivo', baja: 'Baja', reemplazo: 'Reemplazo', reserva: 'Reserva', ajuste: 'Ajuste', bloqueo: 'Bloqueo', caja: 'Caja' }
 const ICON: Record<Kind, typeof CreditCard> = { deuda: AlertTriangle, mp: CreditCard, efectivo: Banknote, baja: UserMinus, reemplazo: ArrowRightLeft, reserva: CalendarPlus, ajuste: Settings2, bloqueo: Ban, caja: Wallet }
 // MJ3-listas: Hoy y Esta semana (desde el lunes) primero, que es lo que se mira en el día
 const PERIODS = [
@@ -94,7 +95,7 @@ export function Movements() {
         text: name,
       })
     }
-    for (const x of singles) {
+    for (const x of [...singles, ...(store.gone ?? [])]) {
       if (!x.payment) continue
       const court = COURTS.find((c) => c.id === x.courtId)!.name
       moves.push({
@@ -103,7 +104,7 @@ export function Movements() {
       })
     }
     for (const [key, list] of Object.entries(signups)) {
-      const [classId, day] = key.split('|'); const k = CLASSES.find((c) => c.id === classId)
+      const [classId, day] = key.split('|'); const k = classById(classId)
       list.forEach((p, i) => {
         if (!p.payment) return
         moves.push({ id: `${key}|${i}`, at: new Date(p.payment.paidAt), kind: p.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: p.payment.amount ?? classPrice(settings), group: 'Clase', slot: `${k ? k.level.toLowerCase() : ''} ${fmtDay(day)} ${k?.time ?? ''}`.trim(), text: p.name })
@@ -120,7 +121,7 @@ export function Movements() {
       moves.push({ id: `debt-${d.id}`, at: fromIso(last), kind: 'deuda', amount: d.amount, bookingId: d.bookingId, group: d.group, text: d.name, slot: d.dates.length > 1 ? `${d.dates.length} turnos (${d.dates.map(fmtDay).join(', ')})` : `${fmtDay(last)}${b ? ` ${timeOn(b, last)}` : ''}` })
     }
     return moves.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, settings, log, singles, signups, debts])
+  }, [bookings, payments, settings, log, singles, store.gone, signups, debts])
 
   const list = useMemo(() => {
     const days = PERIODS.find((x) => x.id === period)!.days
@@ -351,7 +352,9 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   const [allH, setAllH] = useState(false) // PM2-4 en el celular, las 4 fechas más cercanas y "Ver más fechas"
   const { payments, settings, freed, subs } = store
   const since = b.createdAt ? fromIso(iso(new Date(b.createdAt))) : null
-  const [ask, setAsk] = useState<'' | 'baja' | `tit${number}`>('')
+  const [ask, setAsk] = useState<'' | 'baja' | 'mover' | `tit${number}`>('')
+  const [edit, setEdit] = useState<number | null>(null)
+  const moving = b.prev?.at(-1) && b.prev.at(-1)!.until > iso(new Date()) ? b.prev.at(-1)! : null
   const t = titular(b)
   const debt = debts.reduce((n, d) => n + d.amount, 0)
   const today = iso(new Date())
@@ -364,7 +367,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   })
   // Quién suele faltar: fechas en que se bajó (lugar liberado o con reemplazo)
   const missed = b.players.map((_, i) => [...Object.keys(freed), ...Object.keys(subs)].filter((k) => { const [id, , idx] = k.split('|'); return id === b.id && +idx === i }).length)
-  const futurePaid = Object.entries(payments).filter(([k]) => k.startsWith(`${b.id}|`) && k.split('|')[1] >= today).reduce((n, [, p]) => n + paidAmount(p, settings), 0)
+  const futurePaid = paidAhead(b).reduce((n, [, p]) => n + paidAmount(p, settings), 0)
   const remind = `Hola ${t.name.split(' ')[0]}, te escribimos de Nexo 46. Del turno de ${b.group} quedan ${money(debt)} sin pagar (${debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}). Lo podés pagar en el club o con el código ${fmtCode(b.code)}.`
 
   return (
@@ -372,6 +375,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
       <dl className="group-stats">
         <div><dt>Cobrado en total</dt><dd>{money(collected)}</dd></div>
         <div><dt>Cancha</dt><dd>{COURTS.find((c) => c.id === b.courtId)!.name}</dd></div>
+        <div><dt>Horario</dt><dd>{courtLabel(b).split(', ').slice(1).join(', ')}</dd></div>
         <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
       </dl>
 
@@ -382,14 +386,18 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           {debt > 0 ? <span className="mj3-debt">Debe {money(debt)} · {debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}</span> : <span className="mj3-ok">No debe nada</span>}
         </div>
         {debt > 0 && <div className="mj3-row">
-          <button className="btn btn-sm btn-primary" onClick={() => debts.forEach((d) => actions.collect(d, 'efectivo'))}><Banknote size={16} /> Cobrar {money(debt)} en efectivo</button>
+          <button className="btn btn-sm btn-primary" onClick={() => cobrarCon(t.name, debt, () => debts.forEach((d) => actions.collect(d, 'efectivo')))}><Banknote size={16} /> Cobrar {money(debt)} en efectivo</button>
           {t.phone && <a className="btn btn-sm btn-ghost-dark" href={waLink(t.phone, remind)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Avisarle por WhatsApp</a>}
         </div>}
       </div>
 
+      {moving && <p className="mj3-note">Esta semana todavía juegan en la {COURTS.find((c) => c.id === moving.courtId)!.name}, {moving.weekdays.map((w) => `${WEEKDAYS_LONG[w]} ${moving.times?.[w] ?? moving.time}`).join(' y ')}. El horario nuevo rige desde el {fmtDay(moving.until)}.</p>}
+
       <h4 className="mj3-h">Jugadores</h4>
       <ul className="plist">
-        {b.players.map((p, i) => (
+        {b.players.map((p, i) => edit === i ? (
+          <li key={i} className="r22-edit"><PlayerForm name={p.name} phone={p.phone} onCancel={() => setEdit(null)} onSave={(v) => { editPlayer(b.id, i, v); setEdit(null) }} /></li>
+        ) : (
           <li key={i} className={p.name ? 'paid' : 'free'}>
             <span className={`avatar ${p.name ? '' : 'free'}`}>{p.name ? initials(p.name) : '+'}</span>
             <div className="pname">
@@ -397,6 +405,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
               <small>{p.name ? (i === 0 ? 'Titular' : 'Jugador fijo') : 'Se suma con el código'}{p.phone ? ` · ${p.phone}` : ''}</small>
               {missed[i] > 0 && <small className={missed[i] >= 2 ? 'mj3-miss' : ''}>{missed[i] === 1 ? 'Faltó 1 vez' : `Faltó ${missed[i]} veces`}</small>}
             </div>
+            <button className="icon-btn" onClick={() => { setAsk(''); setEdit(i) }} aria-label={p.name ? `Corregir nombre o WhatsApp de ${p.name}` : 'Anotar a un jugador en este lugar'}><Pencil size={16} /></button>
             {i > 0 && p.name && (ask === `tit${i}`
               ? <span className="mj3-confirm-inline">
                   <button className="btn btn-sm btn-primary" onClick={() => { changeTitular(b.id, i); setAsk('') }}>Sí, que sea titular</button>
@@ -407,7 +416,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           </li>
         ))}
       </ul>
-      {ask.startsWith('tit') && <p className="mj3-note">Desde ahora la deuda que quede la debe {b.players[+ask.slice(3)].name}. Lo que ya debe {t.name} sigue a nombre del titular nuevo.</p>}
+      {ask.startsWith('tit') && <p className="mj3-note">{b.players[+ask.slice(3)].name} pasa a responder por lo que falte pagar{debt > 0 ? `, incluidos los ${money(debt)} que hoy debe ${t.name}: si no corresponde, cobralos antes` : ''}. {t.name} sigue en el grupo como jugador.</p>}
 
       <h4 className="mj3-h"><History size={16} aria-hidden /> Pagos por fecha</h4>
       <table className="mj3-hist">
@@ -428,15 +437,17 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
       <div className="group-actions">
         <a className="btn btn-sm btn-ghost-dark" href={`#pay-${b.code}`}><ExternalLink size={16} /> Ver pagos</a>
         <a className="btn btn-sm btn-ghost-dark" href={shareLink(b, shareOn(settings, today))} target="_blank" rel="noreferrer"><Share2 size={16} /> Pasar link por WhatsApp</a>
+        <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(ask === 'mover' ? '' : 'mover')} aria-expanded={ask === 'mover'}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
         <button className="btn btn-sm btn-ghost-dark mj3-danger" onClick={() => setAsk(ask === 'baja' ? '' : 'baja')} aria-expanded={ask === 'baja'}><UserMinus size={16} /> Dar de baja el turno fijo</button>
       </div>
+      {ask === 'mover' && <div ref={showNow}><MoveForm b={b} onDone={() => setAsk('')} /></div>}
       {ask === 'baja' && (
-        <div className="mj3-confirm" role="group" aria-label="Confirmar baja">
+        <div className="mj3-confirm" role="group" aria-label="Confirmar baja" ref={showNow}>
           <strong>¿Dar de baja {b.group} ({courtLabel(b)})?</strong>
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
-            {futurePaid > 0 && <li>Ya pagaron {money(futurePaid)} de fechas que vienen: devolvelo en el club.</li>}
+            {futurePaid > 0 && <li>Ya pagaron {money(futurePaid)} de fechas que vienen: te queda en “Devolver o reprogramar”, dentro de Cobrar.</li>}
             <li>Lo cobrado antes sigue en Movimientos.</li>
           </ul>
           <div className="mj3-row">
@@ -452,7 +463,8 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 
 /* MJ3-listas · Clases: alumnos de cada clase de esta semana y la que viene, con su lista de espera */
 function ClassLists({ q }: { q: string }) {
-  const { signups } = useStore()
+  const store = useStore()
+  const { signups } = store
   const [, bump] = useState(0)
   const nq = norm(q.trim()), dq = digits(q)
   const match = (p: { name: string; phone: string }) => !nq || norm(p.name).includes(nq) || (dq.length >= 4 && digits(p.phone).includes(dq))
@@ -478,8 +490,8 @@ function ClassLists({ q }: { q: string }) {
               {list.map((p, i) => (
                 <li key={i} className={match(p) && (nq || dq) ? 'mj3-hit' : ''}>
                   <span className="avatar">{initials(p.name)}</span>
-                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : 'Paga en el club'}</small></div>
-                  {!p.payment && <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.payClass(key, i, 'efectivo')}><Banknote size={16} /> Cobró en efectivo</button>}
+                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga en el club'}</small></div>
+                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrarCon(p.name, classPriceOn(store.settings, d), () => actions.payClass(key, i, 'efectivo'))}><Banknote size={16} /> Cobró en efectivo</button>}
                   {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46 por la clase de ${k.level.toLowerCase()} del ${fmtDay(d)} a las ${k.time}.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
                 </li>
               ))}
@@ -504,5 +516,50 @@ function ClassLists({ q }: { q: string }) {
         )
       })}
     </ul>
+  )
+}
+
+/** R22 · Corregir el nombre o el WhatsApp de un jugador, o anotar a alguien en un lugar libre. */
+function PlayerForm({ name: n0, phone: p0, onSave, onCancel }: { name: string; phone: string; onSave: (v: { name: string; phone: string }) => void; onCancel: () => void }) {
+  const [name, setName] = useState(n0), [phone, setPhone] = useState(p0), [tried, setTried] = useState(false)
+  const badPhone = !!phone.trim() && phone !== p0 && !normPhone(phone)
+  return (
+    <form className="r22-add" noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); if (!name.trim() || badPhone) return; onSave({ name: name.trim(), phone: phone === p0 ? p0 : normPhone(phone) ?? '' }) }}>
+      <label className="field"><span>Nombre</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus autoComplete="off" aria-invalid={(tried && !name.trim()) || undefined} />
+        {tried && !name.trim() && <em className="field-err" role="alert">Escribí el nombre.</em>}</label>
+      <label className="field"><span>WhatsApp</span><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" maxLength={24} autoComplete="off" aria-invalid={(tried && badPhone) || undefined} />
+        {tried && badPhone && <em className="field-err" role="alert">Va con código de área. Si es de otro país, con + adelante.</em>}</label>
+      <div className="mj3-row"><button className="btn btn-sm btn-primary" type="submit">Guardar</button><button className="btn btn-sm btn-ghost-dark" type="button" onClick={onCancel}>Cancelar</button></div>
+    </form>
+  )
+}
+
+/** R22 · Mudar un turno fijo a otro día, hora o cancha, con control de choques. Rige desde el lunes que viene. */
+/** Lo que se abre debajo del botón queda a la vista (en el celular aparecía tapado). */
+const showNow = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+function MoveForm({ b, onDone }: { b: FixedBooking; onDone: () => void }) {
+  const store = useStore()
+  const [from, setFrom] = useState(b.weekdays[0])
+  const [to, setTo] = useState({ weekday: b.weekdays[0], time: timeOfDay(b, b.weekdays[0]), courtId: b.courtId })
+  const same = to.weekday === from && to.time === timeOfDay(b, from) && to.courtId === b.courtId
+  const issue = moveIssue(store, b, from, to)
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
+  const pickFrom = (wd: number) => { setFrom(wd); setTo({ weekday: wd, time: timeOfDay(b, wd), courtId: b.courtId }) }
+  return (
+    <div className="mj3-confirm r22-move" role="group" aria-label="Cambiar el turno fijo">
+      <strong>Pasar {b.group} a otro horario</strong>
+      {b.weekdays.length > 1 && <label className="field"><span>Qué día cambia</span>
+        <select value={from} onChange={(e) => pickFrom(+e.target.value)}>{WEEK_ORDER.filter((w) => b.weekdays.includes(w)).map((w) => <option key={w} value={w}>{cap(WEEKDAYS_LONG[w])} {timeOfDay(b, w)}</option>)}</select></label>}
+      <div className="r22-three">
+        <label className="field"><span>Día</span><select value={to.weekday} onChange={(e) => setTo({ ...to, weekday: +e.target.value })}>{WEEK_ORDER.map((w) => <option key={w} value={w}>{cap(WEEKDAYS_LONG[w])}</option>)}</select></label>
+        <label className="field"><span>Horario</span><select value={to.time} onChange={(e) => setTo({ ...to, time: e.target.value })}>{TIMES.map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label className="field"><span>Cancha</span><select value={to.courtId} onChange={(e) => setTo({ ...to, courtId: e.target.value })}>{COURTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      </div>
+      {issue ? <p className="field-err" role="alert">{issue}</p> : <p className="hint">Rige desde el {fmtDay(moveFrom())}: esta semana se juega como siempre. Lo ya pagado de fechas que vienen pasa a la fecha nueva.{b.weekdays.length > 1 && to.courtId !== b.courtId ? ' La cancha cambia para todos sus días.' : ''}</p>}
+      <div className="mj3-row">
+        <button className="btn btn-sm btn-primary" disabled={same || !!issue} onClick={() => { if (moveBooking(b.id, from, to)) onDone() }}>Guardar el cambio</button>
+        <button className="btn btn-sm btn-ghost-dark" onClick={onDone}>Cancelar</button>
+      </div>
+    </div>
   )
 }

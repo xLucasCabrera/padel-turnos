@@ -1,0 +1,206 @@
+/* 22/12/2026 · Parte pública: arreglos y piezas nuevas de la revisión en 5 pasadas.
+   Va última. Todo cuelga de un solo prefijo con especificidad alta para no pelear con las hojas anteriores. */
+:root:not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r) {
+
+  /* ═══ Piezas comunes ═══ */
+  & .r22-link { color: #eceff1 !important; font-weight: 600; text-decoration: underline; text-decoration-color: #8bd61f; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  & .r22-hol { margin: 0 0 14px; padding: 10px 12px; background: #2b3035; border-left: 3px solid #8bd61f; border-radius: 3px; color: #c9cfd5 !important; font-size: 15px; line-height: 1.4; }
+
+  /* «Abriendo…» cuando la señal es lenta */
+  & .r22-open { position: fixed; z-index: 900; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 12px; opacity: 0; pointer-events: none; padding: 12px 20px; background: #31373d; border: 1px solid #4a535b; border-bottom: 3px solid #8bd61f; border-radius: 3px; color: #eceff1; font: 600 16px/1 Barlow, sans-serif; transition: opacity .16s, translate .16s; }
+  & .r22-open.on { opacity: 1; translate: -50% 0; }
+
+  /* Contacto del club */
+  & .r22-club { display: grid; gap: 10px; text-align: left; }
+  & .r22-club-w { display: flex; flex-direction: column; margin: 0; color: #b6bdc4 !important; font-size: 16px; line-height: 1.4; }
+  & .r22-club-w strong { color: #eceff1; font-weight: 600; }
+  & .r22-club-l { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  & .r22-club-l a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: #eceff1 !important; font-weight: 600; font-size: 15px; text-decoration: none; }
+  & .r22-club-l svg { color: #8bd61f; flex: none; }
+  & .r22-club-e { color: #9aa2aa !important; font-size: 13px; }
+  @media (hover: hover) { & .r22-club-l a:hover { text-decoration: underline; text-decoration-color: #8bd61f; text-underline-offset: 4px; } }
+
+  /* Preguntas, plegadas */
+  & .r22-faq { margin: 28px 0 8px; padding-top: 20px; border-top: 1px solid #3a4046; }
+  & .r22-faq h2 { margin: 0 0 6px; font: 400 24px/1.1 var(--display); color: #eceff1 !important; text-transform: uppercase; }
+  & .r22-faq details { border-bottom: 1px solid #3a4046; }
+  & .r22-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 6px 0; cursor: pointer; list-style: none; color: #eceff1; font: 600 16px/1.3 Barlow, sans-serif; }
+  & .r22-faq summary::-webkit-details-marker { display: none; }
+  & .r22-faq summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 5px; border: solid #8bd61f; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .18s; }
+  & .r22-faq details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  & .r22-faq details p { margin: 0 0 14px; max-width: 62ch; color: #b6bdc4 !important; font-size: 16px; line-height: 1.5; }
+  & .r22-faq details .btn { margin: 0 0 16px; }
+  & .r22-faq .r22-club { margin-top: 18px; }
+
+  /* ═══ Barra de arriba (celular) ═══ */
+  @media (max-width: 899px) {
+    /* el rótulo invisible con el nombre de la pantalla corría el botón Panel contra el borde */
+    & .app:not(.v-home) .topbar::after { content: none !important; display: none !important; }
+    & .app:not(.v-home) .topbar .mob-panel { margin-left: auto !important; }
+  }
+
+  /* ═══ Portada ═══ */
+  & .r22-mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 9px 12px 9px 14px; min-height: 44px; background: #2b3035; border-left: 3px solid #8bd61f; border-radius: 3px; color: #c9cfd5; font: 500 15px/1.3 Barlow, sans-serif; text-decoration: none; max-width: 460px; }
+  & .r22-mine b { color: #fff; font-weight: 600; }
+  & .r22-mine em { font-style: normal; color: #eceff1; font-weight: 600; white-space: nowrap; }
+  & .r22-mine.is-late { border-left-color: #ff857d; }
+  & .r22-mine.is-late em { color: #ff857d; }
+  & .r22-mine svg { flex: none; color: #8bd61f; }
+  & .r22-mine:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+
+  /* Celular: la jugadora un poco más chica y a la derecha, con la cara libre arriba del título */
+  @media (max-width: 619px) {
+    & .ed-art { height: clamp(136px, 22svh, 216px); }
+    & .ed-foto { width: 84%; left: auto; right: -14px; top: -20px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(#000 54%, transparent 92%); -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(#000 54%, transparent 92%); mask-composite: intersect; }
+  }
+  /* Tablet y celular acostado: la portada usa todo el ancho y la foto va al costado del texto */
+  @media (min-width: 620px) and (max-width: 899px) {
+    & .ed-hero { max-width: none; padding: 0 40px 84px; }
+    & .ed-hero::before { background: linear-gradient(90deg, rgba(29,32,35,.7), transparent 55%); }
+    & .ed-art { height: clamp(28px, 12svh, 120px); margin: 0 -40px; }
+    & .ed-foto { width: min(74vw, 640px); left: auto; right: 0; top: -40px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(#000 60%, transparent 96%); -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(#000 60%, transparent 96%); mask-composite: intersect; }
+    & .ed-title { margin-top: 0; font-size: 84px; }
+    & .ed-band { margin-left: -40px; padding-left: 40px; }
+    & .ed-actions { max-width: 420px; }
+    & .r22-mine { max-width: 420px; }
+  }
+  @media (min-width: 620px) and (max-width: 1023px) and (max-height: 480px) {
+    & .ed-title { font-size: 54px; margin-bottom: 8px; }
+    & .ed-art { height: 16px; }
+    & .ed-slot { max-width: 46ch; }
+    & .ed-lead { margin-bottom: 12px; }
+    & .ed-hero { min-height: 0; padding-bottom: 60px; }
+  }
+
+  @media (min-width: 620px) and (max-width: 899px) { & .ed-slot { max-width: 40ch; } }
+  /* Cómo funciona + precio, sobre papel */
+  & .ed-how li { grid-template-rows: auto 1fr; }
+  & .ed-how li span { text-wrap: pretty; }
+  & .r22-papel { background: #eceee8; }
+  @media (max-width: 899px) { & .r22-papel .ed-how { padding-bottom: 14px; } }
+  @media (min-width: 620px) and (max-width: 899px) {
+    & .r22-papel { padding: 0 22px; }
+    & .ed-how ol { max-width: none; grid-template-columns: 1fr 1fr; gap: 22px 28px; }
+    & .ed-price > * { max-width: none; }
+  }
+  @media (min-width: 900px) {
+    & .r22-papel { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 56px; align-items: end; max-width: none; padding: 72px max(40px, calc(50vw - 580px)) 60px; }
+    & .ed-how, & .ed-price { padding: 0; background: none; }
+    & .ed-how ol { max-width: none; grid-template-columns: 1fr 1fr; gap: 30px 32px; }
+    & .ed-how h2 { margin-bottom: 30px; font-size: 64px; }
+    & .ed-price > * { max-width: none; }
+    & .ed-p-big, & .ed-p-split { margin: 0; }
+    & .ed-p-split { align-items: center; }
+    & .ed-p-split span { flex: 1 1 100%; margin: 4px 0 0; }
+  }
+
+  /* Cierre: el club de noche */
+  & .ed-finale.r22-fin { display: block; position: relative; padding: 0; text-align: left; overflow: hidden; }
+  & .r22-fin-foto { display: block; width: 100%; height: 190px; object-fit: cover; object-position: center 62%; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+  & .r22-fin-in { display: grid; gap: 14px; padding: 4px 18px 40px; }
+  & .r22-fin .finale-logo { display: none; }
+  & .r22-fin h2 { margin: 0; max-width: 12ch; font: 400 36px/1.04 var(--display); text-transform: uppercase; color: #fff !important; }
+  & .r22-fin .finale-more { text-align: left; font-size: 16px; }
+  & .r22-fin .ed-cta { max-width: 460px; }
+  & .r22-fin .r22-club { margin-top: 6px; }
+  @media (min-width: 620px) {
+    & .ed-finale.r22-fin { min-height: 520px; display: flex; align-items: center; }
+    & .r22-fin-foto { position: absolute; inset: 0 0 0 auto; width: 68%; height: 100%; object-position: 60% 50%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+    & .r22-fin-in { position: relative; width: 100%; max-width: 480px; gap: 16px; padding: 56px 40px; box-sizing: content-box; margin-left: 0; }
+  }
+  @media (min-width: 900px) {
+    & .r22-fin-in { padding: 64px 40px; margin-left: max(20px, calc(50vw - 620px)); }
+    & .r22-fin .finale-logo { display: block; width: 150px; height: auto; }
+    & .r22-fin h2 { font-size: 52px; }
+  }
+
+  /* ═══ Reservar ═══ */
+  & .v-book .day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  & .v-book .day .r22-free { font: 600 12px/1 Barlow, sans-serif !important; letter-spacing: 0; text-transform: none; color: #b6bdc4 !important; }
+  & .v-book .day.on .r22-free { color: #8bd61f !important; }
+  @media (max-width: 479px) { & .v-book .day .r22-free span { display: none; } }
+  & .v-book .r22-pick { margin-bottom: 12px; }
+  & .v-book .r22-dim { pointer-events: none; opacity: .62; }
+  & .v-book .r22-dim .slot { cursor: default; }
+  & .v-book .r22-has { margin: 26px 0 0; color: #b6bdc4 !important; font-size: 16px; }
+  & .v-book .r22-has a { display: inline-block; padding: 10px 0; color: #eceff1; font-weight: 600; text-decoration: underline; text-decoration-color: #8bd61f; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  & .sheet-summary small { display: block; margin-top: 4px; color: #b6bdc4 !important; font: 500 15px/1.35 Barlow, sans-serif; text-transform: none; letter-spacing: 0; }
+  & .sheet-summary small b { color: #eceff1; font-weight: 600; }
+  /* los cuatro casilleros de «Tu equipo» en la misma línea */
+  & .sheet .team-court { align-items: stretch; }
+  & .sheet .team-spot { margin-top: 0 !important; transform: none !important; }
+
+  /* Confirmación: el ticket del turno */
+  & .r22-done { display: grid; gap: 14px; }
+  & .r22-done > * { margin: 0; }
+  & .r22-tk { position: relative; padding: 20px 18px 18px; background: #2b3035; border-radius: 3px 3px 0 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), 0 100%); }
+  & .r22-tk-t { margin: 0; outline: none; font: 400 clamp(52px, 17vw, 76px)/.94 var(--display) !important; text-transform: uppercase; letter-spacing: 0; color: #fff !important; }
+  & .r22-tk-t span { display: block; }
+  & .r22-tk-t em { display: block; font-style: normal; }
+  & .r22-tk-t em i { display: inline-block; margin: 8px 0 0 -18px; padding: 8px 16px 2px 18px; background: #8bd61f; color: #000; font-style: normal; font-size: .62em; rotate: -3deg; transform-origin: left; }
+  & .r22-tk-s { margin: 16px 0 14px; color: #c9cfd5 !important; font: 600 16px/1.35 Barlow, sans-serif; overflow-wrap: anywhere; }
+  & .r22-tk .mo-code { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; margin: 0; padding: 0 0 12px; background: none !important; border: 0 !important; box-shadow: none !important; }
+  & .r22-tk .mo-code-k { font: 600 14px/1 Barlow, sans-serif; color: #b6bdc4 !important; text-transform: none; letter-spacing: 0; }
+  & .r22-tk .mo-code-v { display: flex; gap: 4px; }
+  & .r22-tk .flap-tile { display: grid; place-items: center; width: 34px; height: 44px; background: #1d2023 !important; border: 1px solid #4a535b !important; border-radius: 3px; }
+  & .r22-tk .flap-tile b { font: 400 25px/1 var(--display); color: #8bd61f; letter-spacing: 0; }
+  & .r22-tk .flap-tile.gap { width: 12px; background: none !important; border: 0 !important; }
+  & .sheet-foot .js-wa { font-size: 18px !important; white-space: nowrap; }
+  & .r22-done-b { display: grid; gap: 10px; }
+  @media (prefers-reduced-motion: no-preference) {
+    & .r22-tk { animation: r22-tk .42s cubic-bezier(.2, .9, .2, 1) backwards .06s; }
+    & .r22-tk-t em i { animation: r22-band .34s cubic-bezier(.2, .9, .1, 1) backwards .3s; }
+  }
+
+  /* ═══ Pagar ═══ */
+  & .r22-new { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 12px 0 0; padding: 8px 14px; background: #1d2023; border: 1px solid #8bd61f; border-radius: 3px; color: #eceff1; font: 600 16px/1.25 Barlow, sans-serif; text-align: left; cursor: pointer; }
+  & .r22-new b { flex: none; font: 400 18px/1 var(--display); color: #8bd61f; }
+  & .r22-new:active { background: #23272b; }
+  & .r22-new:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+  & .r22-copy { margin: 10px 0 0; color: #eceff1 !important; font-size: 15px; }
+  & .v-pay .code { user-select: all; -webkit-user-select: all; }
+  & .r22-live { display: inline-block; margin: 2px 0 4px; padding: 3px 8px; border: 1px solid #8bd61f; border-radius: 3px; background: #1d2023; color: #eceff1; font: 600 13px/1.2 Barlow, sans-serif; }
+  & .v-pay .turn-invite .btn svg, & .v-pay .btn-ghost-dark svg { color: #8bd61f !important; }
+  & .v-pay .turn-invite .btn { font-size: 18px !important; }
+  & .v-pay .turn-invite .btn + .btn { margin-top: 8px; }
+  /* la etiqueta que dice cuál es tu fila: oscura con filo lima */
+  & .v-pay .plist .tag.p9-vos { background: #1d2023 !important; color: #8bd61f !important; border: 1px solid #8bd61f !important; }
+  & .sheet .r22-paid { margin: 0 0 14px; font-size: 16px; line-height: 1.45; }
+  & .sheet .r22-paid strong { display: block; margin-bottom: 2px; }
+
+  /* Tomar el lugar */
+  & .sheet .check { background: #23272b !important; border: 1px solid #3a4046 !important; border-radius: 3px; color: #eceff1 !important; }
+  & .sheet .check strong { color: #eceff1 !important; }
+  & .sheet .check small { color: #b6bdc4 !important; }
+  & .sheet .check:has(input:checked) { border-color: #8bd61f !important; }
+  & .sheet .check input { accent-color: #8bd61f; }
+  & .sheet .check:focus-within { outline: 2px solid #8bd61f; outline-offset: 2px; }
+  & .r22-twin { display: grid; gap: 10px; padding: 14px; background: #23272b; border: 1px solid #3a4046; border-left: 3px solid #8bd61f; border-radius: 3px; }
+  & .r22-twin strong { color: #eceff1; font: 400 22px/1.1 var(--display); text-transform: uppercase; }
+  & .r22-twin p { margin: 0; color: #b6bdc4 !important; }
+  & .r22-twin .btn { margin: 0; }
+
+  /* ═══ Clases ═══ */
+  & .view.classes .class-card::after { content: none !important; } /* el «01» era solo el orden en la lista */
+  @media (min-width: 900px) { & .view.classes .class-list:has(> li:only-child) { grid-template-columns: 1fr !important; } }
+
+  /* ═══ Festejos ═══ */
+  & .mo-title { outline: none !important; }
+  & .sheet .p15-clase { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; clip-path: none; }
+  & .sheet .ed-amigos { height: auto !important; max-height: none !important; }
+  & .sheet .ed-amigos img { display: block; width: 100%; height: auto !important; max-height: none !important; aspect-ratio: 640 / 420; object-fit: cover; object-position: center bottom !important; }
+  & .r22-paid-note { margin: 0 0 14px; color: #c9cfd5 !important; font-size: 16px; line-height: 1.45; }
+  /* el ícono de WhatsApp a la altura del texto */
+  & .btn svg { flex: none; }
+
+  /* Pantallas de falla */
+  & .crash h1 { font: 400 40px/1.05 var(--display); text-transform: uppercase; color: #fff; }
+  & .crash p { color: #c9cfd5; }
+  & .crash .btn + .btn { margin-top: 8px; }
+}
+@keyframes r22-tk { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes r22-band { from { opacity: 0; scale: .3 1; } }

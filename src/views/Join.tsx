@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, areaLen, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -8,18 +8,16 @@ import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
    y se precargan la vez siguiente. Si todavía no los escribiste pero reservaste un turno acá, sos su titular. */
 const ME = 'nexo46-yo'
 export type Me = { name: string; phone: string }
-/** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
-export const madeHere = (b: FixedBooking) => /^b\d{10,}$/.test(b.id)
-/** 1155667788 → 11 5566 7788 (como se escribe en Argentina); si no es un celular válido, queda como estaba.
-    PR10-02: es el único formato con que se MUESTRA un WhatsApp en los formularios (se guarda igual que siempre, con normPhone). */
+/** Cómo se MUESTRA un WhatsApp en los formularios: 11 5566 7788, 351 234 5678, 2966 42 3456. Si es de otro país o no es
+    válido, queda como lo escribió la persona (se guarda siempre con normPhone). */
 export const fmtPhone = (raw: string) => {
   const d = normPhone(raw)
-  if (!d) return raw
-  const a = d.startsWith('11') ? 2 : 3 // código de área: 11 (AMBA) o de 3 cifras (351, 221…)
+  if (!d || d.startsWith('+')) return raw
+  const a = areaLen(d)
   return `${d.slice(0, a)} ${d.slice(a, 6)} ${d.slice(6)}`
 }
 const showPhone = fmtPhone
-/** PR10-02 · Mientras escribís: cuando el número ya está completo y escribís al final, se acomoda a "11 5555 6666".
+/** PR10-02 · Mientras escribís: cuando el número ya está completo y escribís al final, se acomoda con espacios.
     Si estás corrigiendo en el medio, no te mueve el cursor. */
 export const typedPhone = (e: React.ChangeEvent<HTMLInputElement>) => {
   const v = e.target.value
@@ -38,7 +36,7 @@ export function HouseInput({ label, inputRef, ...input }: { label: string; input
 export function loadMe(bookings: FixedBooking[] = []): Me {
   try {
     const m = JSON.parse(localStorage.getItem(ME) || 'null')
-    if (m && typeof m.name === 'string' && typeof m.phone === 'string' && (m.name || m.phone)) return { name: m.name.slice(0, 30), phone: showPhone(m.phone.slice(0, 20)) }
+    if (m && typeof m.name === 'string' && typeof m.phone === 'string' && (m.name || m.phone)) return { name: m.name.slice(0, 30), phone: showPhone(m.phone.slice(0, 24)) }
   } catch {}
   const own = bookings.filter(madeHere).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
   return own ? { name: own.players[0].name ?? '', phone: showPhone(own.players[0].phone ?? '') } : { name: '', phone: '' }
@@ -72,13 +70,13 @@ export const unsayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN,
 
 /** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista".
     PR10-03 · También se abre a pedido desde "No soy Juan" (current = tu lugar de ahora, marcado; onCancel = dejarlo como estaba). */
-export function WhoAmI({ b, onPick, current = -1, onCancel }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void }) {
+export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void; /** hay un lugar libre: quien recibe la invitación y todavía no está en la lista lo toma desde acá */ spot?: { amount: number; onTake: () => void } | null }) {
   const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
   const again = !!onCancel
   return (
     <section className={`p9-who${again ? ' p10-who-again' : ''}`} data-anim={again ? undefined : true} aria-labelledby="p9-who-t">
       <h2 className="p9-who-t" id="p9-who-t" tabIndex={again ? -1 : undefined}>¿Quién sos en {b.group}?</h2>
-      <p className="p9-who-p">Así marcamos tu parte. Queda guardado en este celular.</p>
+      <p className="p9-who-p">Queda guardado en este celular.</p>
       <div className="p9-who-chips" role="group" aria-label="Elegí tu nombre">
         {named.map((p) => (
           <button key={p.i} type="button" className="p9-who-chip" aria-pressed={again ? p.i === current : undefined}
@@ -87,6 +85,7 @@ export function WhoAmI({ b, onPick, current = -1, onCancel }: { b: FixedBooking;
           </button>
         ))}
       </div>
+      {spot && <button type="button" className="r22-new" onClick={spot.onTake}><span>Soy nuevo: tomar un lugar</span><b>{money(spot.amount)}</b></button>}
       <div className="p10-who-foot">
         <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
         {onCancel && <button type="button" className="btn btn-link p10-who-cancel" onClick={onCancel}>Cancelar</button>}
@@ -111,7 +110,7 @@ export function WhoLine({ name, onChange }: { name: string | null; onChange: () 
  * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
  */
 /* MJ2-accesibilidad · Validación con mensajes claros: nombre y apellido (la inicial del apellido alcanza) y un WhatsApp
-   argentino escrito como venga (11 2345-6789, +54 9 11 2345 6789, 011 15 2345-6789…). Devuelven '' si está bien. */
+   de cualquier provincia, escrito como venga (con o sin 0, 15 o +54 9), o de otro país con + adelante. Devuelven '' si está bien. */
 export function nameIssue(raw: string): string {
   const w = raw.trim().split(/\s+/).filter(Boolean)
   if (!w.length) return 'Escribí tu nombre y apellido.'
@@ -121,19 +120,16 @@ export function nameIssue(raw: string): string {
   return ''
 }
 export function phoneIssue(raw: string): string {
-  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área, ej. 11 2345-6789.'
-  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números, ej. 11 2345-6789.'
-  const ok = normPhone(raw)
-  // Los códigos de área argentinos empiezan con 11, 2 o 3: "15 2345 6789" es un celular sin código de área
-  if (ok && /^(11|2|3)/.test(ok)) return ''
-  let d = raw.replace(/\D/g, '')
+  if (!raw.trim()) return 'Escribí tu WhatsApp con código de área.'
+  if (/[^\d\s+()./-]/.test(raw)) return 'El WhatsApp va solo con números.'
+  if (normPhone(raw)) return ''
+  if (/^\s*(\+|00)(?!\s*54)/.test(raw)) return 'Revisá el número: después del + va el código de país y el número completo.'
+  let d = raw.replace(/\D/g, '').replace(/^00/, '')
   if (d.startsWith('54')) d = d.slice(2)
   if (d.startsWith('0')) d = d.slice(1)
-  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10) ) return 'Falta el código de área: ej. 11 2345-6789 (con o sin 15, con o sin +54 9).'
-  if (d.length === 10) return 'Revisá el código de área: en Argentina empieza con 11, 2 o 3 (ej. 11 2345-6789 o 351 234-5678).'
-  return d.length < 10
-    ? `Faltan números: el WhatsApp con código de área tiene 10 (escribiste ${d.length}). Ej. 11 2345-6789.`
-    : 'Sobran números: escribilo como 11 2345-6789 o +54 9 11 2345-6789.'
+  if (d.length <= 8 || (d.startsWith('15') && d.length <= 10)) return 'Falta el código de área de tu ciudad, sin el 0. El 15 no hace falta.'
+  if (d.length < 10) return `Falta algún número: con el código de área son 10 y escribiste ${d.length}.`
+  return 'Revisá el número: código de área y número son 10 en total. Si es de otro país, empezá con +.'
 }
 
 /**
@@ -152,7 +148,7 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
       <HouseInput label="Nombre y apellido" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Lucía Pérez" maxLength={30} enterKeyHint="next"
         aria-label="Tu nombre y apellido" aria-invalid={!!nErr || undefined} aria-describedby={nErr ? 'err-me-name' : undefined} autoComplete="name" />
       <HouseInput label="WhatsApp" inputRef={phoneRef} value={phone} onChange={(e) => setPhone(typedPhone(e))} onBlur={() => setPhone(fmtPhone(phone))}
-        placeholder="11 2345 6789" type="tel" inputMode="tel" maxLength={20} enterKeyHint="done"
+        placeholder="Con cód. de área" type="tel" inputMode="tel" maxLength={24} enterKeyHint="done"
         aria-label="Tu WhatsApp, con código de área" aria-invalid={!!pErr || undefined} aria-describedby={pErr ? 'err-me-phone' : undefined} autoComplete="tel" />
       <div role="alert" className="mj2-errs">
         {nErr && <em className="field-err" id="err-me-name">{nErr}</em>}
@@ -259,14 +255,14 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
 }
 
 /** Tomar un lugar libre del grupo: nombre y WhatsApp, y queda listo para pagar. */
-export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void }) {
+export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void; /** resultó ser alguien que ya está en el grupo */ onKnown?: () => void }) {
   const left = b.players[idx]
   const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
   const store = useStore()
   const [me] = useState(() => loadMe(store.bookings)) // PR6-01: precarga quién sos
   const [name, setName] = useState(me.name)
   const [phone, setPhone] = useState(me.phone)
-  const [fixed, setFixed] = useState(newSpot)
+  const [fixed, setFixed] = useState(false)
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(false)
   // PR2: quiénes juegan esa fecha antes de tomar el lugar, para el marcador
@@ -274,19 +270,29 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
-  const submit = (e: React.FormEvent) => {
+  // La misma persona no ocupa dos lugares sin querer: si el nombre o el WhatsApp ya están esa fecha, se pregunta
+  const [twin, setTwin] = useState<number | null>(null)
+  const sameAs = (w: { name?: string; phone?: string } | null) => !!w && ((!!w.phone && normPhone(w.phone) === normPhone(phone)) || (w.name ?? '').trim().toLowerCase() === name.trim().toLowerCase())
+  const submit = (e: React.SyntheticEvent, sure = false) => {
     e.preventDefault()
     setTried(true)
     if (nameIssue(name)) return nameRef.current?.focus()
     if (phoneIssue(phone)) return phoneRef.current?.focus()
+    const j = sure ? -1 : [0, 1, 2, 3].find((i) => i !== idx && sameAs(playerAt(store, b, date, i))) ?? -1
+    if (j >= 0) return setTwin(j)
+    setTwin(null)
     saveMe({ name, phone })
+    unsayNotIn(b.code)
     // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
     leaveStep(e.currentTarget as Element, () => {
       setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
-      actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
+      // Quien se había bajado y vuelve recupera su propio lugar: no queda como reemplazo de sí mismo
+      if (store.freed[payKey(b.id, date, idx)] && sameAs(holderAt(b, date, idx))) actions.unfree(b.id, date, idx)
+      else actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
       setDone(true)
     })
   }
+  const twinWho = twin === null ? null : playerAt(store, b, date, twin)
   const first = name.trim().split(' ')[0]
   const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
 
@@ -299,13 +305,20 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay }: { b: FixedBoo
             <strong>{money(amount)}</strong>
             <span>{newSpot ? 'Te sumás al grupo' : `Tomás el lugar de ${left.name}`} · tu parte (1 de 4)</span>
           </div>
-          <MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
+          <MeFields name={name} phone={phone} setName={(v) => { setName(v); setTwin(null) }} setPhone={(v) => { setPhone(v); setTwin(null) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint="Para que el club y tu grupo te ubiquen. Quedan guardados en este celular." />
           <label className="check">
             <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
             <span><strong>Quedarme fijo en el grupo</strong><small>{newSpot ? 'Juego con ellos todas las semanas.' : `Reemplazo a ${left.name} todas las semanas, no solo esta fecha.`}</small></span>
           </label>
-          <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>
+          {twinWho ? (
+            <div className="r22-twin" role="alertdialog" aria-labelledby="twin-t">
+              <strong id="twin-t">¿Sos {twinWho.name}{twin === 0 ? ', titular del turno' : ''}?</strong>
+              <p>Ya tiene un lugar en esta fecha.</p>
+              <button type="button" className="btn btn-primary btn-lg btn-block" autoFocus onClick={() => { saveMe({ name: twinWho.name, phone: twinWho.phone || phone }); unsayNotIn(b.code); onKnown?.(); onClose() }}>Sí, soy yo</button>
+              <button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={(e) => submit(e, true)}>Soy otra persona</button>
+            </div>
+          ) : <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>}
         </form>
       ) : (
         <ScoreMoment lit={was} fresh={[idx]} unit="Juegan" celebrate={false} caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}

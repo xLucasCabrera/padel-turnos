@@ -1,0 +1,99 @@
+/* 22/12/2026 · Panel: piezas nuevas, títulos y esquinas como la parte pública (decisión de Lucas), "elegido" oscuro con filo lima. */
+:root:not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r):not(#_r) {
+
+  /* ═══ Títulos: Anton, igual que «Buen día» ═══ */
+  & .view.admin .tz-screen-h h2 { font: 400 34px/1.05 var(--display) !important; text-transform: uppercase; letter-spacing: .01em; }
+  & .view.admin .pc-act strong { font: 400 24px/1.08 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  & .view.admin .pc-act.pc-hero strong { font-size: 34px; line-height: 1; }
+  & .view.admin .pc-aj strong, & .view.admin .pc-subbtn strong { font: 400 21px/1.1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  @media (min-width: 900px) { & .view.admin .tz-screen-h h2 { font-size: 48px !important; } }
+
+  /* ═══ Esquinas: 3 px en todo el Panel ═══ */
+  & .view.admin :is(.pc-n, .pc-act, .pc-aj, .pc-search, .pc-seg, .pc-seg button, .pc-sub-nums > div, .pc-sublist, .pc-day, .pc-row, .pc-form, .pc-fold, .tz-search, .tz-item, .tz-done, .tz-panel, .tz-panel > .acc-body, .card, .btn, input, select, textarea, .seg-plain, .seg-plain button, .chip) { border-radius: 3px !important; }
+
+  /* ═══ Elegido: oscuro con filo lima (el lima lleno queda para el botón que hace algo) ═══ */
+  & :is(.view.admin, .sheet) :is(.seg-plain button, .chip, .pc-seg button, .seg button, .rep-seg button, .pm-court, .tz-tab)[aria-pressed="true"] { background: #1d2023 !important; color: #fff !important; border-color: #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f !important; }
+  & :is(.view.admin, .sheet) :is(.seg-plain button, .chip, .pc-seg button)[aria-pressed="true"] :is(small, span, strong) { color: inherit !important; }
+  & :is(.view.admin, .sheet) [aria-pressed="true"] > svg { color: #8bd61f !important; }
+
+  /* ═══ Deshacer un cobro ═══ */
+  & .r22-undo { position: fixed; z-index: 1200; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); margin: 0 auto; max-width: 520px; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 6px 6px 14px; overflow: hidden; background: #31373d; border: 1px solid #4a535b; border-radius: 3px; box-shadow: 0 14px 34px -10px rgba(0,0,0,.7); color: #eceff1; font: 600 16px/1.25 Barlow, sans-serif; opacity: 0; translate: 0 16px; visibility: hidden; pointer-events: none; transition: opacity .16s, translate .2s cubic-bezier(.2,.8,.2,1), visibility 0s .2s; }
+  & .r22-undo.on { opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  & .r22-undo > svg { flex: none; color: #8bd61f; }
+  & .r22-undo > span { flex: 1; min-width: 0; }
+  & .r22-undo button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; background: #1d2023; border: 1px solid #8bd61f; border-radius: 3px; color: #fff; font: 600 16px/1 Barlow, sans-serif; cursor: pointer; }
+  & .r22-undo button:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+  & .r22-undo i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #8bd61f; transform-origin: left; animation: r22-cuenta 8s linear both; }
+
+  /* ═══ Inicio: cómo viene el día ═══ */
+  & .view.admin .r22-hoy { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; background: #2b3035; border: 1px solid #3a4046; border-left: 3px solid #8bd61f; border-radius: 3px; color: #eceff1; font: 500 16px/1.35 Barlow, sans-serif; cursor: pointer; }
+  & .view.admin .r22-hoy + .r22-hoy { margin-top: 8px; }
+  & .view.admin .r22-hoy.r22-dev { border-left-color: #b6bdc4; }
+  & .view.admin .r22-hoy svg { flex: none; color: #8bd61f; }
+  & .view.admin .r22-hoy:active { background: #33393f; }
+  & .view.admin .r22-hoy:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+
+  /* Se está jugando / suspendido */
+  & .r22-now { display: inline-block; color: #8bd61f !important; font-weight: 700; }
+  & .view.admin .r22-live { box-shadow: inset 3px 0 0 #8bd61f; }
+  & .view.admin .agenda-item.r22-off { border-left-color: #5b636b !important; }
+  & .view.admin .agenda-item.r22-off .pname { opacity: .7; }
+
+  /* ═══ Devolver o reprogramar ═══ */
+  & .view.admin .r22-owed { margin: 0 0 18px; }
+  & .view.admin .r22-owed h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 10px; font: 400 21px/1.1 var(--display); text-transform: uppercase; color: #eceff1; }
+
+  /* ═══ Hojas y formularios nuevos ═══ */
+  & .r22-acts { display: grid; gap: 8px; }
+  & .r22-acts > * { margin: 0 !important; }
+  & .r22-seg { margin-bottom: 14px; }
+  & .r22-fixp { margin: 0; min-height: 48px; display: flex; align-items: center; color: #eceff1 !important; font-weight: 600; }
+  & .r22-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+  & .r22-add > * { min-width: 0; margin: 0; }
+  & .r22-add input { width: 100%; }
+  & .r22-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  & .r22-three select, & .r22-three label { min-width: 0; width: 100%; }
+  & .r22-edit { display: block !important; }
+  & .r22-price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  & :is(.sheet, .view.admin) :is(select, input[type="date"]) { height: 50px !important; min-height: 50px !important; }
+  & :is(.sheet, .view.admin) select { padding-right: 38px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b6bdc4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px !important; }
+  & .sheet input::placeholder { color: #9aa2aa !important; opacity: 1; font-weight: 400; }
+  & :is(.sheet, .view.admin) .money-input input { border: 0 !important; background: none !important; box-shadow: none !important; }
+  & .policy-opt.on { background: #1d2023 !important; border: 1px solid #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f !important; }
+  & .policy-opt.on * { color: #eceff1 !important; }
+  & .policy-opt input { accent-color: #8bd61f; }
+
+  & .view.admin .search input { border: 0 !important; background: none !important; box-shadow: none !important; padding-left: 10px !important; }
+  & .view.admin .group-row { padding-left: 14px !important; padding-right: 14px !important; }
+
+  /* Caja del día: la cuenta */
+  & .r22-flow > * + * { margin-top: 12px; }
+  & .r22-flow { padding: 14px !important; }
+  & .r22-flow dl { margin: 0; }
+  & .r22-flow dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #3a4046; }
+  & .r22-flow dt { color: #c9cfd5; font-size: 16px; }
+  & .r22-flow dd { margin: 0; color: #eceff1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  & .r22-flow .r22-must { border-bottom: 0; padding-top: 12px; }
+  & .r22-flow .r22-must dt { color: #fff; font-weight: 600; }
+  & .r22-flow .r22-must dd { font: 400 26px/1 var(--display); color: #fff; }
+  & .view.admin .r22-void { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: #b6bdc4; font: 600 14px/1 Barlow, sans-serif; cursor: pointer; }
+  & .view.admin .r22-void:focus-visible { outline: 2px solid #8bd61f; }
+
+  /* Hoy en la compu: el nombre se lleva el ancho libre y no se corta */
+  @media (min-width: 900px) {
+    & .view.admin :is(.mj3-row, .mj3h-row):has(> .mj3-who) { grid-template-columns: 52px 30px minmax(0, 1fr) auto auto !important; column-gap: 12px; }
+    & .view.admin .mj3-who { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+    & .view.admin .mj3-who small { white-space: normal !important; }
+    & .view.admin .mj3-who strong { white-space: normal !important; overflow: visible !important; }
+  }
+
+  & .sheet .mj3-op-foot > :only-child { grid-column: 1 / -1 !important; width: 100% !important; }
+  @media (max-width: 520px) {
+    & .sheet .r22-three { grid-template-columns: 1fr 1fr !important; }
+    & .sheet .r22-three > :last-child { grid-column: 1 / -1 !important; }
+  }
+  /* ═══ Textos que no se leían ═══ */
+  & .view.admin .due-tag { padding: 0 !important; background: none !important; border: 0 !important; color: #ff857d !important; font: 600 14px/1.3 Barlow, sans-serif !important; text-transform: none; letter-spacing: 0; }
+  & .sheet legend, & .view.admin legend { color: #eceff1 !important; }
+}
+@keyframes r22-cuenta { to { transform: scaleX(0); } }

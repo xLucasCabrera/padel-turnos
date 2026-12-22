@@ -21,6 +21,8 @@ export const PRESETS: Palette[] = [
   { name: 'Rojo', brand: '#b8222c', accent: '#ffe14d', night: '#16060a', players: ['#ffe14d', '#4fd6ff', '#7dffa8', '#ffa64d'] },
   { name: 'Grafito', brand: '#2b3440', accent: '#ff6a2b', night: '#0a0c10', players: ['#ff6a2b', '#4fd6ff', '#d7f23c', '#c3a6ff'] },
 ]
+/** Fondo de la app: la barra del teléfono, el arranque y el ícono usan el mismo grafito que las pantallas. */
+export const SCREEN = '#1d2023'
 export const DEFAULT = PRESETS[0] // paleta del logo de Nexo 46
 
 const KEY = 'nexo46-palette-v2'
@@ -42,7 +44,7 @@ export function applyPalette(p: Palette) {
   r.setProperty('--accent', p.accent)
   r.setProperty('--night', p.night)
   p.players.forEach((c, i) => r.setProperty(`--p${i + 1}`, c))
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.night)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', SCREEN)
   try { localStorage.setItem(KEY, JSON.stringify(p)) } catch {}
   subs.forEach((f) => f())
 }

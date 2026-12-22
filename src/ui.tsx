@@ -576,8 +576,10 @@ export function Ring({ n, total = 4, size = 56 }: { n: number; total?: number; s
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('')
 
-export const waLink = (phone: string, text: string) =>
-  `https://wa.me/549${normPhone(phone) ?? phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
+export const waLink = (phone: string, text: string) => {
+  const d = normPhone(phone) ?? phone.replace(/\D/g, '')
+  return `https://wa.me/${d.startsWith('+') ? d.slice(1) : `549${d}`}?text=${encodeURIComponent(text)}`
+}
 
 /** Campo de plata: acepta "45.000" o "45000" y siempre muestra los miles. El cursor queda donde se estaba escribiendo. */
 export function MoneyInput({ value, onChange, ...rest }: { value: number | ''; onChange: (n: number | '') => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
@@ -653,6 +655,11 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   const after = now.filter(Boolean).length
   const full = celebrate && after >= cells // celebrate=false: completo pero sin "luces" (ej.: lugar tomado, todavía sin pagar)
   const [n, setN] = useState(() => (reduced() ? after : before))
+  // El paso anterior (y su botón) ya no está: el foco pasa al título nuevo, así el lector de pantalla lo anuncia
+  useEffect(() => {
+    const t = root.current?.querySelector<HTMLElement>('.mo-title')
+    if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }) }
+  }, [])
   const buzzed = useRef(false) // una sola vibración por momento (el doble montaje de desarrollo no la repite)
   useLayoutEffect(() => {
     const el = root.current

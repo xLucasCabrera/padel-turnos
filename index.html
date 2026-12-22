@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#070a06" />
+    <meta name="theme-color" content="#1d2023" />
     <meta name="color-scheme" content="only light" />
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <title>Nexo 46 · Turnos fijos de pádel</title>
@@ -23,9 +23,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Nexo 46 · Tu turno fijo de pádel" />
     <meta name="twitter:description" content="Reservás una vez y la cancha es tuya todas las semanas. Cada jugador paga su parte desde el celular." />
-    <meta name="claude:search" content="Demo de reservas para un club de pádel: turnos fijos semanales para grupos de cuatro, donde cada jugador paga su parte por separado. Portada nocturna con marcador de paletas y una cancha 3D con vidrios, grilla de horarios, pagos por jugador y panel de la dueña con quién debe." />
+    <meta name="claude:search" content="Demo de reservas para un club de pádel: turnos fijos semanales para grupos de cuatro, donde cada jugador paga su parte por separado. Portada con foto, grilla de horarios libres, pagos por jugador, clases con profe y panel del club con cobros, agenda y caja." />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- PR3-01 Instalable: "Agregar a inicio" abre como app (sin barra del navegador), con ícono NEXO 46 sobre negro.
+    <!-- PR3-01 Instalable: "Agregar a inicio" abre como app (sin barra del navegador), con ícono NEXO 46 sobre grafito.
          El manifest se arma en src/main.tsx (con la dirección absoluta de la demo e íconos dibujados en canvas). -->
     <meta name="application-name" content="NEXO 46" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -33,11 +33,11 @@
     <meta name="apple-mobile-web-app-title" content="NEXO 46" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <!-- PR3-02 Arranque: mientras carga el JS se ve el negro NEXO 46 con el logo y una raya lima, no una pantalla blanca.
+    <!-- PR3-02 Arranque: mientras carga el JS se ve el grafito NEXO 46 con el logo y una raya lima, no una pantalla blanca.
          Se va solo (fundido corto) apenas React dibuja algo en #root: es CSS puro, no depende del JS. -->
     <style>
-      html:not(:has(#root:not(:empty))) { background: #070a06; }
-      #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #070a06; }
+      html:not(:has(#root:not(:empty))) { background: #1d2023; }
+      #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #1d2023; }
       #boot .boot-in { display: flex; flex-direction: column; align-items: center; gap: 26px; transform: translateY(-4vh); }
       #boot img { display: block; width: 172px; height: auto; aspect-ratio: 340 / 149; }
       #boot .boot-bar { position: relative; overflow: hidden; width: 112px; height: 3px; background: rgba(139, 214, 31, .2); }
@@ -50,21 +50,6 @@
       @media (prefers-reduced-motion: reduce) {
         #boot .boot-bar::after { animation: none; width: 100%; }
         #root:not(:empty) + #boot { animation-duration: .01s; animation-delay: 0s; }
-      }
-      /* PR9-01 Arranque sin corte: si la primera pantalla es la portada, el logo se queda hasta que la cancha 3D pinta su
-         primer cuadro (Home.tsx pone .p9-hold mientras tanto y lo saca dos cuadros después, o a los 4 s si no llega).
-         Así la traba de armar la escena pasa debajo del logo (la raya lima sigue corriendo: va por el compositor) y el
-         logo se funde sobre la cancha ya dibujada. Sin :has (navegadores viejos) esta regla se ignora y queda como antes. */
-      #root:has(.p9-hold) + #boot { animation: none; pointer-events: auto; }
-      #root:has(.p9-hold) + #boot .boot-bar::after { animation-play-state: running; }
-      #root:has(.p9-go) + #boot { animation: boot-out .32s cubic-bezier(.4, 0, .2, 1) forwards; }
-      @media (prefers-reduced-motion: reduce) { #root:has(.p9-go) + #boot { animation-duration: .01s; } }
-      /* PR13-07 El logo sale antes de que entre la gráfica (antes se fundía 0,32 s encima del letrero que ya estaba
-         girando): sube 12 px y se apaga en 0,2 s; la portada arranca después (p13-portada.css). */
-      @media (prefers-reduced-motion: no-preference) {
-        #root:has(.p9-go) + #boot { animation: boot-out .2s cubic-bezier(.4, 0, 1, 1) forwards; }
-        #root:has(.p9-go) + #boot .boot-in { animation: boot-lift .2s cubic-bezier(.4, 0, 1, 1) forwards; }
-        @keyframes boot-lift { to { transform: translateY(calc(-4vh - 12px)); } }
       }
     </style>
     <!-- Fuentes propias (antes Google Fonts): @font-face en src/styles/fuentes.css. Anton es la del título de la portada. -->

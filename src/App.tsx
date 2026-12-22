@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ArrowLeft, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
-import { actions, cleanCode, fmtCode, unpackGroup } from './store'
+import { actions, bookingsNow, cleanCode, findBooking, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
 import './styles/fuentes.css'
 
@@ -25,11 +25,12 @@ const preloadView = (v: View): Promise<unknown> => v === 'admin' ? preloadAdmin(
 const preloadPublic = () => Promise.all([preloadView('book'), preloadView('pay'), preloadView('clases')])
 const Book = lazy(loaders.book), Pay = lazy(loaders.pay), Classes = lazy(loaders.clases)
 const isReady = (v: View) => v === 'admin' ? adminReady : !!ready[v]
-{ // la pantalla del link (#pay-CODIGO, #book…) se pide ya, en paralelo con el resto
+/** La pantalla del link (#pay-CODIGO, #book, #admin…) se pide ya, en paralelo con el resto; main.tsx la espera para arrancar. */
+export const firstReady: Promise<unknown> = (() => {
   const first = location.hash.replace('#', '').split('-')[0]
   const v = first === 'join' ? 'pay' : first
-  if (v in loaders) void preloadView(v as View)
-}
+  return v in loaders || v === 'admin' ? preloadView(v as View) : Promise.resolve()
+})()
 
 export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
 // PR12-01 · La barra de pestañas de abajo era solo para probar: se fue. En el celular se navega con el logo (Inicio) y con
@@ -120,6 +121,7 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
   const [toast, setToast] = useState<string | null>(null)
+  const [opening, setOpening] = useState(false)
   // PR2 · Cada pestaña recuerda su scroll (como en una app). La primera vez, arriba.
   const viewRef = useRef(view) // la pantalla pedida (se adelanta al render, por si llegan popstate y hashchange juntos)
   const scrollOf = useRef<Partial<Record<View, number>>>({})
@@ -147,17 +149,33 @@ export default function App() {
     window.addEventListener('keydown', warm, { once: true, capture: true })
     const hasIdle = typeof window.requestIdleCallback === 'function' // Safari viejo no lo tiene
     const idleId = hasIdle ? window.requestIdleCallback(warm, { timeout: 4000 }) : window.setTimeout(warm, 2500)
+    // Un toque dispara dos avisos (popstate y hashchange) y la pantalla cambia recién cuando su código está bajado y se sacó la
+    // foto de la que se va. Mientras tanto el segundo aviso no hace nada: antes cambiaba en el acto, a una pantalla vacía.
+    const want = { current: fromHash() }
+    let busy = false
+    let slow = 0
     const on = () => {
-      const h = fromHash()
+      const h = want.current = fromHash()
       const from = viewRef.current
-      const apply = () => { setView(h.view); setBookingIdState(h.booking) }
-      if (h.view === from) { apply(); return }
+      const apply = () => {
+        const last = want.current.view === h.view ? want.current : h
+        if (last === want.current) { busy = false; clearTimeout(slow); setOpening(false) }
+        setView(last.view); setBookingIdState(last.booking)
+      }
+      if (h.view === from) { if (!busy) apply(); return }
+      busy = true
       if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
       const run = () => { if (reduced()) apply(); else swapView(apply) } // menos movimiento: cambio instantáneo
+      clearTimeout(slow); setOpening(false)
       // MJ3-inicio-1 · Al Panel se entra con su código ya cargado (si en el medio se pidió otra pantalla, no se pisa)
-      if (!isReady(h.view)) { const v = h.view; preloadView(v).then(() => { if (viewRef.current === v) run() }, run); return }
+      if (!isReady(h.view)) {
+        const v = h.view, mine = () => { if (viewRef.current === v) run() }
+        slow = window.setTimeout(() => setOpening(true), 300) // señal lenta: se avisa que está abriendo
+        preloadView(v).then(mine, mine)
+        return
+      }
       run()
     }
     window.addEventListener('hashchange', on)
@@ -230,6 +248,13 @@ export default function App() {
     const h1 = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((e) => e.offsetParent !== null || e.getClientRects().length > 0)
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
   }, [view])
+
+  // La pestaña dice en qué pantalla estás (historial, lector de pantalla)
+  useEffect(() => {
+    const group = view === 'pay' ? findBooking(bookingsNow(), bookingId)?.group : ''
+    const name = group || NAV.find((n) => n.id === view)!.label
+    document.title = view === 'home' ? 'Nexo 46 · Turnos fijos de pádel' : `${name} · Nexo 46`
+  }, [view, bookingId])
 
   // Barra superior: transparente sobre la portada, con fondo al bajar
   const [scrolled, setScrolled] = useState(false)
@@ -341,6 +366,8 @@ export default function App() {
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>
+
+      <div className={`r22-open ${opening ? 'on' : ''}`} role="status">{opening ? 'Abriendo…' : ''}</div>
 
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast ?? lastToast.current}</div>
     </div>

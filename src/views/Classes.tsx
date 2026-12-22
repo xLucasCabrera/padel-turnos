@@ -10,6 +10,8 @@ import {
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
+import { holidayOf } from '../club'
+import { ClubLink } from './Club'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
 
 const LEVEL_TEXT: Record<Level, string> = {
@@ -156,6 +158,7 @@ export default function Classes() {
 
       {/* MJ2-accesibilidad · Título (oculto a la vista) entre "Clases" y cada profe, y el cambio de día se anuncia */}
       <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : ` · ${level}`}: {list.length === 0 ? 'ninguna' : list.length}</h2>
+      {holidayOf(day) && list.length > 0 && <p className="r22-hol" role="status">El {fromIso(day).getDate()}/{fromIso(day).getMonth() + 1} es {holidayOf(day)}: antes de anotarte, <ClubLink text={`Hola, ¿hay clases el ${fmtDay(day)}?`}>confirmá con el club si hay clase</ClubLink>.</p>}
       {list.length === 0 && <p className="card occ-empty" data-anim>No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro día{level === 'Todas' ? '' : ' o con otro nivel'}.</p>}
 
       <ul className="class-list">
@@ -317,11 +320,12 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
     setStage('waiting')
   }
   const unwait = () => { leaveWaitlist(key, normPhone(phone) ?? ''); setWaitPos(0); setStage('full') }
-  const leave = () => { if (myIdx < 0) return; actions.leaveClass(key, myIdx); setAskLeave(false); setStage('left') }
+  const [leftPaid, setLeftPaid] = useState(0) // lo que ya había pagado quien se bajó
+  const leave = () => { if (myIdx < 0) return; const p = live[myIdx].payment; setLeftPaid(p ? p.amount ?? price : 0); actions.leaveClass(key, myIdx); setAskLeave(false); setStage('left') }
 
   const when = `${fmtDay(date)} · ${k.time} a ${classEnd(k)}`
   const where = COURTS.find((c) => c.id === k.courtId)!.name
-  const title = stage === 'done' ? 'Anotado' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
+  const title = stage === 'done' ? '¡Anotado!' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
     <Sheet open onClose={onClose} title={title} footer={
@@ -377,13 +381,14 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           {askLeave
             ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
             : <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => setAskLeave(true)}><UserMinus size={18} /> Bajarme de la clase</button>}
-          <p className="hint center">{askLeave ? 'Tocá de nuevo para confirmar. Tu lugar queda libre para otro.' : 'Si no podés ir, bajate antes de que empiece para que otro tome el lugar.'}{you.payment ? ' Si ya pagaste, lo arreglás en el club.' : ''}</p>
+          <p className="hint center">{askLeave ? 'Tocá de nuevo para confirmar. Tu lugar queda libre para otro.' : 'Si no podés ir, bajate antes de que empiece para que otro tome el lugar.'}{you.payment ? ` Ya pagaste ${money(you.payment.amount ?? price)}: el club te dice cómo seguir.` : ''}</p>
         </>
       )}
 
       {stage === 'left' && (
         <>
           <p className="class-left-msg" role="status">Listo, liberaste tu lugar. {k.capacity - live.length === 1 ? 'Queda 1 lugar' : `Quedan ${Math.max(0, k.capacity - live.length)} lugares`} en la clase.</p>
+          {leftPaid > 0 && <p className="r22-paid-note">Pagaste {money(leftPaid)} por esta clase. <ClubLink text={`Hola, soy ${you?.name ?? name.trim()}. Me bajé de la clase de ${k.level} del ${when} y ya la había pagado (${money(leftPaid)}). ¿Cómo seguimos?`}>Escribile al club</ClubLink> para ver cómo seguir.</p>}
           <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
         </>
       )}
@@ -394,7 +399,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} />}
           <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
-          {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o escribile al club.</p>}
+          {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o <ClubLink text={`Hola, ya hay alguien anotado con mi WhatsApp en la clase del ${when}.`}>escribile al club</ClubLink>.</p>}
           <button type="submit" className="btn btn-ghost-dark btn-lg btn-block class-later" disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
           <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
         </form>

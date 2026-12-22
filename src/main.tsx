@@ -1,9 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './theme'
-import { DEFAULT } from './theme'
+import { DEFAULT, SCREEN } from './theme'
 import logoDark from './assets/logo-dark.webp'
-import App from './App'
+import App, { firstReady } from './App'
 import ErrorBoundary from './ErrorBoundary'
 import './styles.css'
 import './styles/pasada-visual.css'
@@ -80,7 +80,9 @@ import './styles/ed-panel.css'
 import './styles/ed-panel-movil.css'
 import './styles/ed-reportes.css'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
+// Con un link directo (#pay-CODIGO, #admin…) el logo de arranque se queda hasta que esa pantalla está lista
+const start = () => createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
+firstReady.then(start, start)
 
 /* PR3-01 Instalable como app. Todo va en un solo index.html, así que el manifest no es un archivo aparte: se arma acá
  * con la dirección absoluta de la demo (un manifest en blob no tiene carpeta propia) y los íconos se dibujan en canvas
@@ -90,8 +92,8 @@ function installable() {
   const logo = new Image()
   logo.src = logoDark
   logo.decode().then(() => {
-    const night = DEFAULT.night, lima = DEFAULT.accent
-    // Logo sobre negro con un filete lima debajo (el zócalo de la app). frac = ancho del logo sobre el lado del ícono
+    const night = SCREEN, lima = DEFAULT.accent
+    // Logo sobre grafito con un filete lima debajo (el zócalo de la app). frac = ancho del logo sobre el lado del ícono
     const draw = (w: number, h: number, frac: number, bar = 0.21) => {
       const c = document.createElement('canvas'); c.width = w; c.height = h
       const g = c.getContext('2d')!
@@ -141,3 +143,5 @@ import './styles/lg-brillo.css'
 import './styles/panel-c.css'
 import './styles/fix-jugador.css' // agente A · arreglos de Pagar y Reservar (recorrido 15/12)
 import './styles/fix-panel.css'
+import './styles/r22-jugador.css' // 22/12 · lo nuevo y lo corregido de la parte pública
+import './styles/r22-panel.css' // 22/12 · lo nuevo y lo corregido del Panel
