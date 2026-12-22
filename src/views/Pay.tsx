@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Loader2, Share2, UserMinus } from 'lucide-react'
 import { COURTS, actions, courtOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, paidCount, payKey, shareOn, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
+import { CourtArt, CourtBoard } from '../courtart'
 import { ClubFaq, ClubLink } from './Club'
 import { CodeEntry, TakeSpot, WhoAmI, WhoLine, knowsMe, loadMe, ownsGroup, saidNotIn, seatOf } from './Join'
 
@@ -178,7 +179,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
               <h2 className="pay-how-t" id="pay-how-t">Cómo se paga</h2>
               <p className="pay-how-p">Cada jugador paga su parte por separado, desde su celular.</p>
             </div>
-            <PartsCourt />
+            <CourtArt />
           </div>
           <ol>
             <li><strong>Entrás con el código</strong><small>El que te pasó quien reservó</small></li>
@@ -327,6 +328,10 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
             </button>
             {open && st !== 'released' && st !== 'suspended' && (
               <>
+                <CourtBoard cells={[0, 1, 2, 3].map((i) => {
+                  const pay = payments[payKey(b.id, d, i)], who = playerAt(store, b, d, i)
+                  return { name: who?.name || (pay ? pay.name || b.players[i].name : 'Libre'), tone: pay ? 'paid' : !who ? 'free' : st === 'late' ? 'late' : 'due', note: pay ? (pay.name && who && pay.name !== who.name ? `Pagó ${pay.name}` : 'Pagó') : who ? money(each) : 'Falta uno' }
+                })} />
                 <ul className="plist">
                   {b.players.map((_, i) => {
                     const who = playerAt(store, b, d, i)
@@ -524,22 +529,6 @@ function PayCourt({ cells, late }: { cells: { name: string; paid: boolean }[]; l
       ))}
       <i className="pnet" aria-hidden />
     </span>
-  )
-}
-
-/** PR3: la cancha vista de arriba con sus 4 partes, que se encienden de a una (decorativa: el texto la explica). */
-function PartsCourt() {
-  return (
-    <svg className="parts-court" viewBox="0 0 64 104" width="64" height="104" aria-hidden focusable="false">
-      <rect className="pc-bg" x="1" y="1" width="62" height="102" />
-      <rect className="pc-q" x="2" y="2" width="30" height="50" />
-      <rect className="pc-q" x="32" y="2" width="30" height="50" />
-      <rect className="pc-q" x="2" y="52" width="30" height="50" />
-      <rect className="pc-q" x="32" y="52" width="30" height="50" />
-      <path className="pc-l" d="M1.5 1.5h61v101h-61zM1.5 24h61M1.5 80h61M32 24v56" />
-      <path className="pc-net" d="M0 52h64" />
-      <g className="pc-n"><rect x="17" y="44" width="30" height="16" /><text x="32" y="52.5" textAnchor="middle">4/4</text></g>
-    </svg>
   )
 }
 

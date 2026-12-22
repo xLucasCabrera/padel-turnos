@@ -145,3 +145,4 @@ import './styles/fix-jugador.css' // agente A · arreglos de Pagar y Reservar (r
 import './styles/fix-panel.css'
 import './styles/r22-jugador.css' // 22/12 · lo nuevo y lo corregido de la parte pública
 import './styles/r22-panel.css' // 22/12 · lo nuevo y lo corregido del Panel
+import './styles/v5.css' // 22/12 · 5 pasadas visuales
