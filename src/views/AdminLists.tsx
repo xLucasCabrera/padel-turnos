@@ -440,9 +440,9 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
         <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(ask === 'mover' ? '' : 'mover')} aria-expanded={ask === 'mover'}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
         <button className="btn btn-sm btn-ghost-dark mj3-danger" onClick={() => setAsk(ask === 'baja' ? '' : 'baja')} aria-expanded={ask === 'baja'}><UserMinus size={16} /> Dar de baja el turno fijo</button>
       </div>
-      {ask === 'mover' && <MoveForm b={b} onDone={() => setAsk('')} />}
+      {ask === 'mover' && <div ref={showNow}><MoveForm b={b} onDone={() => setAsk('')} /></div>}
       {ask === 'baja' && (
-        <div className="mj3-confirm" role="group" aria-label="Confirmar baja">
+        <div className="mj3-confirm" role="group" aria-label="Confirmar baja" ref={showNow}>
           <strong>¿Dar de baja {b.group} ({courtLabel(b)})?</strong>
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
@@ -535,6 +535,8 @@ function PlayerForm({ name: n0, phone: p0, onSave, onCancel }: { name: string; p
 }
 
 /** R22 · Mudar un turno fijo a otro día, hora o cancha, con control de choques. Rige desde el lunes que viene. */
+/** Lo que se abre debajo del botón queda a la vista (en el celular aparecía tapado). */
+const showNow = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
 function MoveForm({ b, onDone }: { b: FixedBooking; onDone: () => void }) {
   const store = useStore()
   const [from, setFrom] = useState(b.weekdays[0])
