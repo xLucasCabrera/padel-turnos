@@ -31,7 +31,8 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
       </header>
 
       <section className="rep-kpis" aria-label="Resumen">
-        <div><small>Entró en caja</small><strong>{money(r.total)}</strong><span>{money(r.cash)} efectivo · {money(r.mp)} Mercado Pago</span></div>
+        <div><small>Entró en caja</small><strong>{money(r.total)}</strong><span>{money(r.cash)} efectivo · {money(r.mp)} Mercado Pago</span>
+          {(r.refunds > 0 || r.spent > 0) && <span className="rep-split">Salieron: {[r.refunds ? `${money(r.refunds)} en devoluciones` : '', r.spent ? `${money(r.spent)} en gastos y retiros` : ''].filter(Boolean).join(' · ')}</span>}</div>
         <div><small>Esperado del período</small><strong>{money(r.expected)}</strong><span>{pct(r.collectedOfExpected, r.expected)}% ya pagado ({money(r.collectedOfExpected)})</span>
           <span className="rep-split">Turnos: {money(r.turns.collected)} de {money(r.turns.expected)} · Clases: {money(r.classes.amount)} de {money(r.classesExpected)}</span></div>
         <div className={r.debtTotal ? 'rep-bad' : ''}><small>Deuda vencida al cierre</small><strong>{money(r.debtTotal)}</strong><span>{r.debts.length} {r.debts.length === 1 ? 'deuda' : 'deudas'}</span></div>
@@ -100,7 +101,7 @@ function toCsv(r: Report, issued: string) {
   const rows: (string | number)[][] = [
     ['Nexo 46', `Reporte ${r.kind === 'semana' ? 'semanal' : 'mensual'}`], ['Período', periodLabel(r)], ['Desde', dmy(r.from)], ['Hasta', dmy(r.to)], ['Emitido', dmy(iso(new Date()))], [],
     ['RESUMEN DE PLATA'], ['Concepto', 'Monto ($)'],
-    ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Entró en caja', r.total], [],
+    ['Efectivo', r.cash], ['Mercado Pago', r.mp], ['Entró en caja', r.total], ['Devoluciones', r.refunds], ['Gastos y retiros de la caja', r.spent], [],
     ['Esperado del período', r.expected], ['Pagado de lo esperado', r.collectedOfExpected], ['% pagado', pct(r.collectedOfExpected, r.expected)],
     ['Turnos fijos y sueltos: esperado', r.turns.expected], ['Turnos fijos y sueltos: pagado', r.turns.collected], ['Clases: esperado', r.classesExpected], ['Clases: pagado', r.classes.amount],
     ['Deuda vencida al cierre', r.debtTotal], [],

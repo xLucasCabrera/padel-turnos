@@ -13,12 +13,13 @@ import {
   POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
   COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
-  RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
+  countText, courtOn, dayCount, owedOf, slotLive, slotOver, RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
 } from '../store'
 import { WeekPicker } from '../WeekPicker'
 import { Sheet, CountUp, MoneyInput, shieldTaps, initials, reduced, useReveal, waLink } from '../ui'
 import { Groups, Movements, useMob } from './AdminLists'
-import { Agenda, CashDay, ConfirmButton, Occupancy } from './AdminOps'
+import { Agenda, CashDay, ConfirmButton, Occupancy, OwedList, type Focus } from './AdminOps'
+import { UndoBar, cobrarCon } from '../undo'
 import { Reports } from './AdminReport'
 import { ClassesAdmin } from './AdminClases'
 
@@ -205,7 +206,7 @@ export default function Admin() {
     const collected = occ.reduce((s, o) => s + o.b.players.reduce((t, _, i) => t + paidAmount(payments[payKey(o.b.id, o.date, i)], settings), 0), 0)
     // Turnos sueltos de la semana
     const wEnd = iso(addDays(ws, 6)), wStart = iso(ws)
-    const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd)
+    const weekSingles = store.singles.filter((x) => x.date >= wStart && x.date <= wEnd && !blockAt(store.blocks, x.courtId, x.date, x.time))
     const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
     // Un turno liberado no se espera cobrar (si se vende, entra como turno suelto)
     const live = occ.filter((o) => { const st = turnStatus(store, o.b, o.date); return st !== 'released' && st !== 'suspended' }) // ADMIN-4 mismo criterio que Reportes
@@ -254,10 +255,10 @@ export default function Admin() {
       if (p.method === 'efectivo') cash += p.amount ?? fallback; else mp += p.amount ?? fallback
     }
     Object.values(payments).forEach((p) => add(p, each))
-    store.singles.forEach((x) => add(x.payment, x.price))
+    ;[...store.singles, ...(store.gone ?? [])].forEach((x) => add(x.payment, x.price))
     Object.values(store.signups).forEach((l) => l.forEach((x) => add(x.payment, x.payment?.amount ?? 0)))
     return { cash, mp }
-  }, [payments, store.singles, store.signups, each])
+  }, [payments, store.singles, store.gone, store.signups, each, tick])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -268,7 +269,7 @@ export default function Admin() {
           <div className="settings">
           <label className="field">
             <span>Precio del turno (90 minutos)</span>
-            <PriceInput key={settings.pricePerSlot} value={settings.pricePerSlot} />
+            <PriceInput key={settings.pricePerSlot} kind="turno" value={settings.pricePerSlot} />
             {/* MJ3-inicio-3 · Desde cuándo rige, con fecha (antes: "desde dentro de 3 días") */}
             <More><em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. {(() => {
               const t = iso(new Date()), next = settings.priceHistory?.find((e) => e.since > t)
@@ -281,7 +282,7 @@ export default function Admin() {
 
           <label className="field">
             <span>Precio de la clase (1 hora, por persona)</span>
-            <ClassPriceInput key={classPrice(settings)} value={classPrice(settings)} />
+            <PriceInput key={classPrice(settings)} kind="clase" value={classPrice(settings)} />
           </label>
 
           <fieldset className="policy">
@@ -332,8 +333,8 @@ export default function Admin() {
         k: `d|${d.name}|${d.phone}`, tone: 'bad', title: `Cobrarle ${money(total)} a ${d.name}`,
         sub: one ? `${one.group} · ${debtText(one)}` : `${d.debts.length} deudas: ${detalle}`, amount: total,
         phone: d.phone, msg: `Hola ${first(d.name)}, te recordamos que quedó pendiente: ${detalle}. Total: ${money(total)}. ¡Gracias!`,
-        collect: () => d.debts.forEach((x) => actions.collect(x)),
-        view: bk ? { tool: 'grupos', q: bk.group } : { tool: 'agenda' }, find: `${d.name} ${d.phone} ${d.debts.map((x) => x.group).join(' ')}`,
+        collect: () => d.debts.forEach((x) => actions.collect(x)), who: d.name,
+        view: bk ? { tool: 'grupos', q: bk.group } : { tool: 'agenda', focus: { date: d.debts[0].dates[0], open: d.debts[0].singleId ?? d.debts[0].classKey?.split('|')[0] } }, find: `${d.name} ${d.phone} ${d.debts.map((x) => x.group).join(' ')}`,
       })
     })
     const soon: Pend[] = []
@@ -345,7 +346,7 @@ export default function Admin() {
       soon.push({
         k: `v|${b.id}|${d}`, tone: 'due', sort: +lim,
         title: `Vence ${iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} ${hhmm(lim)}: ${b.group}, ${miss.length === 4 ? 'nadie pagó' : miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}`,
-        sub: `Juegan ${d === t ? 'hoy' : fmtDay(d)} ${timeOn(b, d)} · ${courtName(b.courtId)} · titular ${tit.name}`, amount: owe,
+        sub: `Juegan ${d === t ? 'hoy' : fmtDay(d)} ${timeOn(b, d)} · ${courtName(courtOn(b, d))} · titular ${tit.name}`, amount: owe, who: tit.name,
         phone: tit.phone, msg: `Hola ${first(tit.name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`} (${money(owe)}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`,
         collect: () => actions.payParts(b.id, d, miss, 'efectivo', tit.name), view: { tool: 'grupos', q: b.group }, find: `${b.group} ${b.code} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`,
       })
@@ -354,16 +355,16 @@ export default function Admin() {
       if (x.date !== t || x.payment || blockAt(s.blocks, x.courtId, x.date, x.time) || slotDate(x.date, x.time) < now) continue
       soon.push({
         k: `s|${x.id}`, tone: '', sort: +slotDate(x.date, x.time), title: `Turno suelto ${x.time} sin cobrar`,
-        sub: `${x.name} · ${courtName(x.courtId)} · paga ${money(x.price)} en el club`, amount: x.price,
+        sub: `${x.name} · ${courtName(x.courtId)} · paga ${money(x.price)} en el club`, amount: x.price, who: x.name,
         phone: x.phone, msg: `Hola ${first(x.name)}, te esperamos hoy a las ${x.time} en la ${COURTS.find((c) => c.id === x.courtId)?.name}. El turno sale ${money(x.price)} y se paga en el club. ¡Gracias!`,
-        collect: () => actions.paySingle(x.id, 'efectivo'), view: { tool: 'agenda' }, find: `${x.name} ${x.phone}`,
+        collect: () => actions.paySingle(x.id, 'efectivo'), view: { tool: 'agenda', focus: { date: x.date, open: x.id } }, find: `${x.name} ${x.phone}`,
       })
     }
     for (const k of CLASSES.filter((c) => c.weekday === now.getDay())) {
       const key = classKey(k.id, t), list = s.signups[key] ?? []
       const un = list.filter((p) => !p.payment).length
       if (!un || blockAt(s.blocks, k.courtId, t, k.time) || slotDate(t, k.time) < now) continue
-      soon.push({ k: `c|${key}`, tone: '', sort: +slotDate(t, k.time), title: `Clase ${k.time} de ${k.level.toLowerCase()}: ${un} sin pagar`, sub: `con ${k.coach} · ${list.length}/${k.capacity} anotados`, view: { tool: 'hoy' }, find: `clase ${k.level} ${k.coach} ${list.map((p) => `${p.name} ${p.phone}`).join(' ')}` })
+      soon.push({ k: `c|${key}`, tone: '', sort: +slotDate(t, k.time), title: `Clase ${k.time} de ${k.level.toLowerCase()}: ${un} sin pagar`, sub: `con ${k.coach} · ${list.length}/${k.capacity} anotados`, view: { tool: 'agenda', focus: { date: t, open: k.id } }, find: `clase ${k.level} ${k.coach} ${list.map((p) => `${p.name} ${p.phone}`).join(' ')}` })
     }
     soon.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
     return [...out, ...soon]
@@ -372,7 +373,7 @@ export default function Admin() {
   const [gone, setGone] = useState<{ p: Pend; at: number } | null>(null)
   const cobrarP = (p: Pend, at: number) => {
     if (gone || !p.collect || document.body.classList.contains('tap-shield')) return
-    setGone({ p, at }); p.collect(); shieldTaps()
+    setGone({ p, at }); cobrarCon(p.who ?? p.title, p.amount ?? 0, p.collect); shieldTaps()
     if (navigator.vibrate && !reduced()) try { navigator.vibrate(10) } catch {}
     window.setTimeout(() => setGone(null), reduced() ? 500 : 1300)
   }
@@ -380,7 +381,12 @@ export default function Admin() {
   const [gq, setGq] = useState('')
   const [menu, setMenu] = useState(false)
   const [q, setQ] = useState('')
-  const go = (t: Tool | null, query = '') => { setTool(t); setGq(query); setMenu(false); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true })) }
+  const [focus, setFocus] = useState<Focus | null>(null)
+  const go = (t: Tool | null, query = '', to: Focus | null = null) => {
+    // "Ver" abre la semana, el día y la ficha exactos
+    if (to) setWeek(Math.round((startOfWeek(fromIsoLocal(to.date)).getTime() - startOfWeek().getTime()) / (7 * 86400_000)))
+    else if (t === 'agenda' || t === 'suelto' || t === 'bloquear') setWeek(0)
+    setFocus(to); setTool(t); setGq(query); setMenu(false); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tz-screen-h h2, .tz-home-h h1')?.focus({ preventScroll: true })) }
   useEffect(() => { toolRef.current = tool }, [tool])
   // R1-VISUAL-8 · En el celular queda un solo "Volver" (el de la barra): dentro de una subpantalla del Panel vuelve al Panel, no sale
   const backTo = useRef<() => void>(() => {})
@@ -401,18 +407,24 @@ export default function Admin() {
     return r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pend, gone, q])
-  const found = useMemo(() => !nq ? [] : [
+  const found = useMemo((): { k: string; title: string; sub: string; view: { tool: Tool; q: string; focus?: Focus } }[] => !nq ? [] : [
     ...bookings.filter((b) => match(`${b.group} ${b.code} ${b.code.replace(/[^A-Z0-9]/gi, '')} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`))
       .map((b) => ({ k: b.id, title: b.group, sub: `Turno fijo · ${courtDays(b)} ${b.time} · ${courtName(b.courtId)} · código ${b.code} · titular ${titular(b).name}`, view: { tool: 'grupos' as Tool, q: b.group } })),
-    ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${x.payment ? ' · pagó' : ''}`, view: { tool: 'agenda' as Tool, q: '' } })),
-  ].slice(0, 8), [nq, dq, bookings, store.singles]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Primero lo que viene (lo más cercano arriba); después lo ya jugado, del más nuevo al más viejo
+    ...[
+      ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ date: x.date, time: x.time, mins: 90, k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${blockAt(store.blocks, x.courtId, x.date, x.time) ? ' · suspendido' : x.payment ? ' · pagó' : ''}`, open: x.id })),
+      ...CLASSES.flatMap((c) => Object.entries(store.signups).filter(([key]) => key.startsWith(`${c.id}|`) && !key.endsWith('|baja')).flatMap(([key, l]) => l.filter((p) => match(`${p.name} ${p.phone}`)).map((p) => ({ date: key.split('|')[1], time: c.time, mins: 60, k: `${key}|${p.at}`, title: p.name, sub: `Clase de ${c.level.toLowerCase()} · ${fmtDay(key.split('|')[1])} ${c.time}${p.payment ? ' · pagó' : ''}`, open: c.id })))),
+    ].map((x) => ({ ...x, over: slotOver(x.date, x.time, x.mins) }))
+      .sort((a, b) => Number(a.over) - Number(b.over) || (a.over ? -1 : 1) * `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+      .map(({ k, title, sub, date, open }) => ({ k, title, sub, view: { tool: 'agenda' as Tool, q: '', focus: { date, open } } })),
+  ].slice(0, 8), [nq, dq, bookings, store.singles, store.signups, store.blocks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* PANEL-C · "¿Qué querés hacer?": el inicio son 6 botones de acción; cada uno abre una pantalla con un solo trabajo.
    * Lo poco usado vive adentro de "Números y reportes" y en "Ajustes", al pie. */
   const TOOLS: { id: Tool; icon: LucideIcon; label: string; hint: string; parent?: Tool }[] = [
     { id: 'cobrar', icon: Banknote, label: 'Cobrar', hint: pend.length ? `${pend.length} ${pend.length === 1 ? 'pendiente' : 'pendientes'}` : 'Todo al día' },
-    { id: 'suelto', icon: CalendarPlus, label: 'Anotar un turno', hint: 'Un turno suelto' },
-    { id: 'bloquear', icon: Ban, label: 'Cerrar una cancha', hint: 'Torneo, lluvia, arreglos' },
+    { id: 'suelto', icon: CalendarPlus, label: 'Anotar un turno', hint: 'Una vez o todas las semanas' },
+    { id: 'bloquear', icon: Ban, label: 'Cerrar una cancha', hint: 'Torneo, arreglos, eventos' },
     { id: 'agenda', icon: CalendarDays, label: 'Ver la semana', hint: 'Hoy y cancha por cancha' },
     { id: 'clases', icon: GraduationCap, label: 'Clases', hint: `${CLASSES.length} por semana · profes` },
     { id: 'numeros', icon: ChartNoAxesColumn, label: 'Números y reportes', hint: 'Caja, grupos, PDF' },
@@ -446,7 +458,7 @@ export default function Admin() {
               <div className="tz-acts">
                 {p.collect && <button className="btn btn-sm btn-primary" onClick={() => cobrarP(p, at)} aria-label={`Cobré en efectivo ${p.amount ? money(p.amount) : ''}: ${p.title}`}><Banknote size={16} aria-hidden /> Cobré</button>}
                 {p.phone && p.msg && <a className="btn btn-sm btn-ghost-dark" target="_blank" rel="noreferrer" href={waLink(p.phone, p.msg)} aria-label={`Recordar por WhatsApp: ${p.title}`}><MessageCircle size={16} aria-hidden /> Recordar</a>}
-                {p.view && <button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(p.view!.tool, p.view!.q)} aria-label={`Ver: ${p.title}`}>Ver <ChevronRight size={16} aria-hidden /></button>}
+                {p.view && <button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(p.view!.tool, p.view!.q, p.view!.focus)} aria-label={`Ver: ${p.title}`}>Ver <ChevronRight size={16} aria-hidden /></button>}
               </div>
             )}
           </li>
@@ -465,7 +477,7 @@ export default function Admin() {
   const subs = TOOLS.filter((x) => x.parent === 'numeros')
 
   const screen = tool && cur && (
-    <div className="tz-screen pc-screen" key={`${tool}|${gq}`}>
+    <div className="tz-screen pc-screen" key={`${tool}|${gq}|${focus?.date ?? ''}${focus?.open ?? ''}`}>
       <header className="tz-screen-h">
         <button className="btn btn-sm btn-ghost-dark tz-back" onClick={() => go(back)}><ChevronLeft size={18} aria-hidden /> Volver{back ? ` a ${backLabel}` : ''}</button>
         <h2 tabIndex={-1}><cur.icon size={20} aria-hidden /> {cur.label}</h2>
@@ -479,8 +491,9 @@ export default function Admin() {
       )}
       {tool === 'hoy' ? <Hoy tick={tick} mob={mob} /> : tool === 'cobrar' ? (
         <section className="tz-list">
-          <p className="pc-lead">{pend.length ? 'Lo más urgente primero. Tocá “Cobré” si te pagaron en efectivo, o mandale un recordatorio por WhatsApp.' : ''}</p>
+          <p className="pc-lead">{pend.length ? 'Lo más urgente primero. Tocá “Cobré” si te pagaron en efectivo (tenés unos segundos para deshacerlo), o mandale un recordatorio por WhatsApp.' : ''}</p>
           {allPend.length ? items(allPend) : <div className="tz-done"><Check size={28} aria-hidden /><div><strong>Todo al día</strong><small>No hay nada para cobrar ni por vencer.</small></div></div>}
+          <OwedList />
         </section>
       ) : tool === 'numeros' ? (
         <div className="pc-sub">
@@ -498,7 +511,7 @@ export default function Admin() {
         </div>
       ) : (
         <section className="acc card open tz-panel"><div className="acc-body">
-          {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && <Agenda ws={ws} occ={data.occ} start={tool === 'suelto' ? 'single' : tool === 'bloquear' ? 'block' : null} />}
+          {(tool === 'agenda' || tool === 'suelto' || tool === 'bloquear') && <Agenda ws={ws} focus={focus} start={tool === 'suelto' ? 'single' : tool === 'bloquear' ? 'block' : null} />}
           {tool === 'caja' && <CashDay />}
           {tool === 'movimientos' && <Movements />}
           {tool === 'grupos' && <Groups initialQ={gq} />}
@@ -510,11 +523,16 @@ export default function Admin() {
       )}
     </div>
   )
+  const owedN = owedOf(store)
+  // Línea "Hoy": cuántos turnos y clases, y qué sigue
+  const dayInfo = dayCount(store, iso(new Date()))
+  const sigue = dayInfo.list.find((x) => slotDate(iso(new Date()), x.time) > new Date())
   const hi = new Date().getHours()
   const saludo = hi < 13 ? 'Buen día' : hi < 20 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
     <div ref={ref} className={`view admin tz pc ${tool ? 'tz-in-tool' : 'tz-at-home'}`}>
+      <UndoBar />
       <div className="pc-shell">
           {screen || (
             <div className="tz-home pc-home">
@@ -529,6 +547,14 @@ export default function Admin() {
                   <em>{debt.total ? `${debt.debtors.length} ${debt.debtors.length === 1 ? 'persona' : 'personas'}` : 'nadie debe'}</em>
                 </button>
               </div>
+              <button className="r22-hoy" onClick={() => go('hoy')}>
+                <span><b>Hoy: {countText(dayInfo)}</b>{sigue ? ` · sigue ${sigue.time} en ${COURTS.find((c) => c.id === sigue.courtId)?.name}, ${sigue.who}` : dayInfo.list.length ? ' · ya empezaron todos' : ''}</span>
+                <ChevronRight size={18} aria-hidden />
+              </button>
+              {owedN.length > 0 && <button className="r22-hoy r22-dev" onClick={() => go('cobrar')}>
+                <span><b>Devolver o reprogramar: {money(owedN.reduce((n, o) => n + o.amount, 0))}</b>{` · ${owedN.length} ${owedN.length === 1 ? 'pago' : 'pagos'}`}</span>
+                <ChevronRight size={18} aria-hidden />
+              </button>}
               <label className="tz-search pc-search">
                 <Search size={20} aria-hidden />
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona, grupo, código o teléfono" aria-label="Buscar persona, grupo, código o teléfono"
@@ -545,7 +571,7 @@ export default function Admin() {
                         <li key={f.k} className="tz-item">
                           <span className="tz-dot" aria-hidden />
                           <div className="tz-txt"><strong>{f.title}</strong><small>{f.sub}</small></div>
-                          <div className="tz-acts"><button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(f.view.tool, f.view.q)}>Ver <ChevronRight size={16} aria-hidden /></button></div>
+                          <div className="tz-acts"><button className="btn btn-sm btn-ghost-dark tz-ver" onClick={() => go(f.view.tool, f.view.q, f.view.focus)}>Ver <ChevronRight size={16} aria-hidden /></button></div>
                         </li>
                       ))}
                     </ul>
@@ -593,33 +619,28 @@ export default function Admin() {
 type Tool = 'cobrar' | 'clases' | 'numeros' | 'hoy' | 'agenda' | 'caja' | 'movimientos' | 'grupos' | 'ocupacion' | 'reportes' | 'ajustes' | 'suelto' | 'bloquear'
 type Pend = {
   k: string; tone: 'bad' | 'due' | ''; title: string; sub: string; amount?: number; phone?: string; msg?: string; sort?: number
-  collect?: () => void; view?: { tool: Tool; q?: string }; find?: string
+  collect?: () => void; view?: { tool: Tool; q?: string; focus?: Focus }; find?: string; who?: string
 }
 const normQ = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-function PriceInput({ value }: { value: number }) {
+/** R22 · El precio no cambia al salir del campo: muestra desde cuándo rige y pide guardar. */
+export function PriceInput({ value, kind }: { value: number; kind: 'turno' | 'clase' }) {
   const [draft, setDraft] = useState<number | ''>(value)
-  const n = draft === '' ? 0 : draft
-  const err = n < 1000 ? 'Ingresá un precio de al menos $ 1.000.' : n % 4 ? 'Usá un precio divisible por 4 para que la división sea pareja.' : ''
+  const n = draft === '' ? 0 : draft, turno = kind === 'turno', id = `err-price-${kind}`
+  const err = turno ? (n < 1000 ? 'Ingresá un precio de al menos $ 1.000.' : n % 4 ? 'Usá un precio divisible por 4 para que la división sea pareja.' : '')
+    : n < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
+  const changed = n !== value
+  const save = () => { if (!err && changed) actions.settings(turno ? { pricePerSlot: n } : { classPrice: n }) }
   return (
     <>
-      <MoneyInput value={draft} onChange={setDraft} aria-invalid={!!err} aria-describedby={err ? 'err-price' : undefined}
-        onBlur={() => { if (!err && n !== value) actions.settings({ pricePerSlot: n }) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
-      {err && <em className="field-err" id="err-price">{err}</em>}
-    </>
-  )
-}
-
-function ClassPriceInput({ value }: { value: number }) {
-  const [draft, setDraft] = useState<number | ''>(value)
-  const n = draft === '' ? 0 : draft
-  const err = n < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
-  return (
-    <>
-      <MoneyInput value={draft} onChange={setDraft} aria-invalid={!!err} aria-describedby={err ? 'err-cprice' : undefined}
-        onBlur={() => { if (!err && n !== value) actions.settings({ classPrice: n }) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
-      {err && <em className="field-err" id="err-cprice" role="alert">{err}</em>}
+      <MoneyInput value={draft} onChange={setDraft} aria-invalid={!!err} aria-describedby={err ? id : undefined} enterKeyHint="done"
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } else if (e.key === 'Escape') setDraft(value) }} />
+      {err && <em className="field-err" id={id} role="alert">{err}</em>}
+      {changed && !err && (
+        <span className="r22-price" role="status">
+          <span>Pasa de {money(value)} a <b>{money(n)}</b>{turno ? ` (${money(n / 4)} cada uno)` : ' por persona'} desde el {fmtDay(iso(addDays(new Date(), 3)))}. Lo ya pagado no cambia.</span>
+          <span className="mj3-row"><button type="button" className="btn btn-sm btn-primary" onClick={save}>Guardar precio</button><button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setDraft(value)}>Cancelar</button></span>
+        </span>
+      )}
     </>
   )
 }
@@ -706,7 +727,7 @@ const first = (n: string) => n.split(' ')[0]
 
 type HoyRow = {
   k: string; time: string; court: string; who: string; sub: string; tone: 'ok' | 'bad' | 'off' | ''; state: string
-  owe: number; phone?: string; msg?: string; collect?: () => void; past: boolean
+  owe: number; phone?: string; msg?: string; collect?: () => void; past: boolean; live: boolean; name: string
 }
 
 /* MJ3-inicio-2 · Resumen de hoy: lo que la encargada mira al abrir el club. Cada fila con su acción en una línea. */
@@ -733,19 +754,19 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
           : st === 'late' ? `Debe ${money(owe)}` : `${4 - miss.length}/4 · vence ${hhmm(lim)}`
         const live = st === 'open' || st === 'late'
         rows.push({
-          k: `${b.id}|${d}`, time, court: courtName(b.courtId), who: b.group, sub: `titular ${tit.name}`, past: slotDate(d, time) < now,
+          k: `${b.id}|${d}`, time, court: courtName(courtOn(b, d)), who: b.group, sub: `titular ${tit.name}`, name: tit.name, past: slotOver(d, time, 90, now), live: slotLive(d, time, 90, now) && st !== 'suspended' && st !== 'released',
           tone: st === 'confirmed' ? 'ok' : st === 'late' ? 'bad' : st === 'open' ? '' : 'off', state, owe: live ? owe : 0,
           phone: live ? tit.phone : undefined,
-          msg: `Hola ${first(tit.name)}, del turno de hoy a las ${time} (${COURTS.find((c) => c.id === b.courtId)?.name}) ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
+          msg: `Hola ${first(tit.name)}, del turno de hoy a las ${time} (${COURTS.find((c) => c.id === courtOn(b, d))?.name}) ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
           collect: live ? () => actions.payParts(b.id, d, miss, 'efectivo', tit.name) : undefined,
         })
       }
     }
     for (const x of s.singles.filter((y) => y.date === t)) {
       const bl = blockAt(s.blocks, x.courtId, x.date, x.time)
-      const past = slotDate(x.date, x.time) < now
+      const past = slotDate(x.date, x.time) <= now // ya empezó: si no pagó, debe
       rows.push({
-        k: x.id, time: x.time, court: courtName(x.courtId), who: x.name, sub: 'turno suelto', past,
+        k: x.id, time: x.time, court: courtName(x.courtId), who: x.name, sub: 'turno suelto', name: x.name, past: slotOver(x.date, x.time, 90, now), live: !bl && slotLive(x.date, x.time, 90, now),
         tone: bl ? 'off' : x.payment ? 'ok' : past ? 'bad' : '', state: bl ? 'Suspendido' : x.payment ? 'Pagado' : past ? `Debe ${money(x.price)}` : `Paga en el club`,
         owe: !bl && !x.payment ? x.price : 0, phone: !bl && !x.payment ? x.phone : undefined,
         msg: `Hola ${first(x.name)}, te esperamos hoy a las ${x.time} en la ${COURTS.find((c) => c.id === x.courtId)?.name}. El turno sale ${money(x.price)} y se paga en el club. ¡Gracias!`,
@@ -764,14 +785,14 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
     const wd = now.getDay()
     const classes = CLASSES.filter((k) => k.weekday === wd).map((k) => {
       const key = classKey(k.id, t), list = s.signups[key] ?? []
-      return { k, key, n: list.length, unpaid: list.filter((p) => !p.payment).length, wait: waitlistFor(key).length, off: !!blockAt(s.blocks, k.courtId, t, k.time), past: slotDate(t, k.time) < now }
+      return { k, key, n: list.length, unpaid: list.filter((p) => !p.payment).length, wait: waitlistFor(key).length, off: !!blockAt(s.blocks, k.courtId, t, k.time), past: slotOver(t, k.time, 60, now), live: slotLive(t, k.time, 60, now) }
     })
     return { rows, soon, classes }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, tick, t])
 
   const MAX = 6
-  const next = rows.findIndex((r) => !r.past)
+  const next = rows.findIndex((r) => !r.past && !r.live && r.tone !== 'off')
   // Lo que ya se jugó y está saldado sale de la vista corta: primero lo que viene y lo que se debe
   const pending = rows.filter((r) => !r.past || r.owe)
   const shown = all ? rows : pending.slice(0, MAX)
@@ -780,23 +801,25 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
   const overdue = rows.filter((r) => r.tone === 'bad').reduce((n, r) => n + r.owe, 0)
   const cobrar = (r: HoyRow) => {
     if (!r.collect || document.body.classList.contains('tap-shield')) return
-    r.collect(); shieldTaps(); setDone(r.k)
+    cobrarCon(r.name, r.owe, r.collect); shieldTaps(); setDone(r.k)
     window.setTimeout(() => setDone((d) => (d === r.k ? null : d)), 1600)
   }
   const dayName = `${WEEKDAYS_LONG[now.getDay()]} ${now.getDate()}/${now.getMonth() + 1}`
 
+  const on = rows.filter((r) => r.tone !== 'off').length, offN = rows.length - on
+  const offTxt = offN ? ` · ${offN} ${offN === 1 ? 'suspendido o liberado' : 'suspendidos o liberados'}` : ''
   const turnsJsx = <>
         {shown.length > 0 && (
           <ul className="mj3-turns">
             {shown.map((r) => (
-              <li key={r.k} className={`mj3h-row ${r.tone} ${r.past ? 'past' : ''} ${rows.indexOf(r) === next ? 'next' : ''}`}>
+              <li key={r.k} className={`mj3h-row ${r.tone} ${r.past ? 'past' : ''} ${rows.indexOf(r) === next ? 'next' : ''} ${r.live ? 'r22-live' : ''}`}>
                 <span className="mj3-time">{r.time}</span>
                 <span className="mj3-court">{r.court}</span>
-                <span className="mj3-who"><strong>{r.who}</strong><small>{r.sub}</small></span>
+                <span className="mj3-who"><strong>{r.who}</strong><small>{r.live && <b className="r22-now">Jugando ahora</b>}{r.live && ' · '}{r.sub}</small></span>
                 <span className="mj3-state">{done === r.k ? <><Check size={16} aria-hidden /> Cobrado</> : r.state}</span>
                 <span className="mj3-act">
                   {r.phone && r.msg && done !== r.k && (
-                    <a className="icon-btn wa" target="_blank" rel="noreferrer" href={waLink(r.phone, r.msg)} aria-label={`Recordar por WhatsApp a ${r.sub.startsWith('titular') ? r.sub.slice(8) : r.who}`} title="Recordar por WhatsApp">
+                    <a className="icon-btn wa" target="_blank" rel="noreferrer" href={waLink(r.phone, r.msg)} aria-label={`Recordar por WhatsApp a ${r.name}`} title="Recordar por WhatsApp">
                       <MessageCircle size={18} />
                     </a>
                   )}
@@ -810,7 +833,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
             ))}
           </ul>
         )}
-        {shown.length === 0 && rows.length > 0 && <p className="mj3-empty">Lo que queda de hoy ya está cobrado.</p>}
+        {shown.length === 0 && rows.length > 0 && <p className="mj3-empty">{on ? 'Ya se jugaron todos los turnos de hoy y no quedó nada por cobrar.' : 'Hoy no hay turnos en juego.'}</p>}
         {(hidden > 0 || all) && rows.length > MAX - 1 && (
           <button className="mj3-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
             {all ? 'Ver solo lo pendiente' : `Ver los ${rows.length} turnos de hoy (${hidden} más)`}
@@ -822,7 +845,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
             <ul>
               {soon.slice(0, 3).map(({ k, b, d, lim, miss }) => (
                 <li key={k}>
-                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(b.courtId)} · {miss === 4 ? 'nadie pagó' : miss === 1 ? 'falta 1' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
+                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(courtOn(b, d))} · {miss === 4 ? 'nadie pagó' : miss === 1 ? 'falta 1' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
                   <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${titular(b).name}`} title="Recordar por WhatsApp"
                     href={waLink(titular(b).phone, `Hola ${first(titular(b).name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes`} (${money(miss * shareOn(store.settings, d))}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`)}>
                     <MessageCircle size={18} />
@@ -838,26 +861,26 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
             <ul>
               {classes.map((c) => (
                 <li key={c.key} className={c.past ? 'past' : ''}>
-                  <span><strong>{c.k.time} · {c.k.level}</strong><small>{c.off ? 'Suspendida' : <>con {c.k.coach} · <b className={c.n >= c.k.capacity ? 'mj3-full' : ''}>{c.n}/{c.k.capacity} cupos</b>{c.unpaid ? <> · <span className="mj3-bad">{c.unpaid} sin pagar</span></> : ''}{c.wait ? ` · ${c.wait} en espera` : ''}</>}</small></span>
+                  <span><strong>{c.k.time} · {c.k.level}</strong><small>{c.off ? 'Suspendida' : <>{c.live && <b className="r22-now">Ahora</b>}{c.live && ' · '}con {c.k.coach} · <b className={c.n >= c.k.capacity ? 'mj3-full' : ''}>{c.n}/{c.k.capacity} cupos</b>{c.unpaid ? <> · <span className="mj3-bad">{c.unpaid} sin pagar</span></> : ''}{c.wait ? ` · ${c.wait} en espera` : ''}</>}</small></span>
                 </li>
               ))}
             </ul>
           )}
   </>
-  const head = rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · falta cobrar <b className="mj3-due">{money(toCollect)}</b>{overdue ? <>, <b className="mj3-bad">{money(overdue)} vencido</b></> : ''}</> : ' · todo cobrado'}</> : 'Hoy no hay turnos en las canchas'
+  const head = rows.length ? !on ? <>Hoy no se juega{offTxt}</> : <><b>{on}</b> {on === 1 ? 'turno' : 'turnos'}{offTxt}{toCollect ? <> · falta cobrar <b className="mj3-due">{money(toCollect)}</b>{overdue ? <>, <b className="mj3-bad">{money(overdue)} vencido</b></> : ''}</> : ' · todo cobrado'}</> : 'Hoy no hay turnos en las canchas'
 
   /* PM1-2 Celular: Hoy, Vencen en 24 h y Clases de hoy son tarjetas plegables (arrancan plegadas) con lo importante en
    * la cabecera. Adentro, lo mismo que en la compu. */
   if (mob) {
-    const nextRow = rows.find((r) => !r.past && r.tone !== 'off')
+    const nextRow = rows[next]
     const cupos = classes.filter((c) => !c.off).reduce((n, c) => n + c.n, 0), cap = classes.filter((c) => !c.off).reduce((n, c) => n + c.k.capacity, 0)
-    const unpaidCls = classes.reduce((n, c) => n + c.unpaid, 0), waitCls = classes.reduce((n, c) => n + c.wait, 0)
+    const unpaidCls = classes.filter((c) => !c.off).reduce((n, c) => n + c.unpaid, 0), waitCls = classes.reduce((n, c) => n + c.wait, 0)
     const first1 = soon[0]
     return (
       <div className="pm-hoy">
         <p className="pm-group" aria-hidden>Hoy · {dayName}</p>
         <Section id="hoy" icon={CalendarDays} title="Turnos de hoy" ord={-1} tone={overdue ? 'bad' : undefined} open={op.includes('hoy')} onToggle={() => tg('hoy')}
-          summary={<span>{rows.length ? <><b>{rows.length}</b> {rows.length === 1 ? 'turno' : 'turnos'}{toCollect ? <> · por cobrar <b className={overdue ? 'mj3-bad' : 'mj3-due'}>{money(toCollect)}</b></> : ' · todo cobrado'}{nextRow ? <span className="pm-next"> · sigue {nextRow.time}</span> : ''}</> : 'Hoy no hay turnos en las canchas'}</span>}>
+          summary={<span>{rows.length ? !on ? <>Hoy no se juega{offTxt}</> : <><b>{on}</b> {on === 1 ? 'turno' : 'turnos'}{toCollect ? <> · por cobrar <b className={overdue ? 'mj3-bad' : 'mj3-due'}>{money(toCollect)}</b></> : ' · todo cobrado'}{nextRow ? <span className="pm-next"> · sigue {nextRow.time}</span> : ''}</> : 'Hoy no hay turnos en las canchas'}</span>}>
           <div className="mj3-hoy pm-in">{turnsJsx}</div>
         </Section>
         <Section id="vencen" icon={TriangleAlert} title="Vencen en 24 h" ord={-1} open={op.includes('vencen')} onToggle={() => tg('vencen')}
@@ -865,7 +888,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
           <div className="mj3-hoy pm-in"><div className="mj3-box">{soonJsx}</div></div>
         </Section>
         <Section id="clases-hoy" icon={GraduationCap} title="Clases de hoy" ord={-1} open={op.includes('clases-hoy')} onToggle={() => tg('clases-hoy')}
-          summary={classes.length ? <span><b>{classes.length}</b> {classes.length === 1 ? 'clase' : 'clases'} · {cupos}/{cap} cupos{unpaidCls ? <> · <span className="mj3-bad">{unpaidCls} sin pagar</span></> : ''}{waitCls ? ` · ${waitCls} en espera` : ''}</span> : 'Hoy no hay clases'}>
+          summary={classes.length ? <span><b>{classes.length}</b> {classes.length === 1 ? 'clase' : 'clases'} · {cap ? `${cupos}/${cap} cupos` : 'suspendidas'}{unpaidCls ? <> · <span className="mj3-bad">{unpaidCls} sin pagar</span></> : ''}{waitCls ? ` · ${waitCls} en espera` : ''}</span> : 'Hoy no hay clases'}>
           <div className="mj3-hoy pm-in"><div className="mj3-box">{classesJsx}</div></div>
         </Section>
       </div>
