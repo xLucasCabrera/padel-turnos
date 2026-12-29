@@ -11,11 +11,11 @@ import sala from '../assets/sala.webp'
 import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-cafe.webp'
 import vapor from '../assets/capa-vapor.webp'
-import { CLASSES, classPrice, money, share, useStore } from '../store'
+import { CLASSES, TIMES, classPrice, money, share, useStore } from '../store'
 import type { View } from '../App'
 import { ClubContact } from '../views/Club'
-import { freeBoard, myTurn } from '../views/Home'
-import { SLOTS, slotEnd, useGym } from './gym'
+import { myTurn } from '../views/Home'
+import { SLOTS, SLOT_MIN, useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
 import { useNexo } from './linea'
@@ -27,6 +27,9 @@ import './inicio.css'
 const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
 /** Lo que se enciende cuando llega la pelota: el aro del disco, el café. `w` es el ancho, en % de la foto. */
 const Golpe = ({ de, x, y, w }: { de: string; x: number; y: number; w: number }) => <i data-golpe className={`ld-golpe is-${de}`} aria-hidden style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
+
+/** Del primer turno al final del último: "8 a 23". */
+const desdeHasta = (turnos: string[], min: number) => { const h = (t: string) => +t.slice(0, 2) + +t.slice(3) / 60; return `${h(turnos[0])} a ${h(turnos[turnos.length - 1]) + min / 60}` }
 
 const Ir = ({ line, children, ...a }: { line?: boolean; children: ReactNode; href: string; onClick: (e: MouseEvent) => void }) =>
   <a className={`nx-cta${line ? ' is-line' : ''}`} {...a}><span>{children}</span><ArrowRight size={22} aria-hidden /></a>
@@ -40,8 +43,6 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   useEscenas(root)
   useNexo(root)
   const mine = myTurn(store)
-  const free = freeBoard(store.bookings, store.singles).filter((s) => s.courtId)
-  const wd = now.getDay(), soon = [...free].sort((a, b) => ((a.wd - wd + 6) % 7) - ((b.wd - wd + 6) % 7)).slice(0, 3)
   const carta = ['cafe', 'tost', 'cerv'].map((id) => bar.products.find((p) => p.id === id && p.on)).filter((p) => !!p)
   const menu = carta.length === 3 ? carta : bar.products.filter((p) => p.on).slice(0, 3)
 
@@ -85,9 +86,10 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-t">
           <h2><span>Armá el</span> <span>partido.</span></h2>
           <p>Reservá tu turno fijo, por ejemplo lunes, miércoles y viernes a las 20. O sacá un turno único en el horario que esté libre.</p>
-          {soon.length > 0 && <div className="ld-libres"><h3>Libres todas las semanas</h3><ul>{soon.map((s) => (
-            <li key={s.wd}><a {...link('book', `${s.courtId}-${s.wd}-${s.time.replace(':', '')}`)}><span>{s.day.charAt(0) + s.day.slice(1).toLowerCase()}</span><b aria-label={s.time}>{[...s.time].map((c, i) => <i key={i} aria-hidden className={c === ':' ? 'is-dos' : ''}><i>{c}</i></i>)}</b><ChevronRight size={22} aria-hidden /></a></li>))}</ul></div>}
-          <p className="ld-dato"><b>{money(share(store.settings))}</b><span>cada uno, una hora y media</span></p>
+          <dl className="ld-dato">
+            <dt>{desdeHasta(TIMES, 90)}</dt><dd>todos los días, en turnos de una hora y media</dd>
+            <dt>{money(share(store.settings))}</dt><dd>cada jugador, por turno</dd>
+          </dl>
           <Ir {...link('home')}>Ver las canchas</Ir>
           {CLASSES.length > 0 && <a className="ld-mas" {...link('clases')}><span><b>¿Nunca jugaste?</b> Clases con profe, {money(classPrice(store.settings))}</span><ChevronRight size={20} aria-hidden /></a>}
         </div>
@@ -99,10 +101,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '74%' }} /><img className="ld-tiza" src={tiza} alt="" width={410} height={442} loading="lazy" decoding="async" /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={36.4} y={74} w={44.8} /><Paso x={36.4} y={74} /></div>
         <div className="ld-t">
-          <p>{SLOTS.length} turnos por día, de dos horas. Hasta {g.settings.capacity} personas en cada uno.</p>
-          <div className="ld-barra" role="img" aria-label={`Los turnos empiezan a las ${SLOTS.map((s) => +s.slice(0, 2)).join(', ')}. El último termina a las ${+slotEnd(SLOTS[SLOTS.length - 1]).slice(0, 2)}`}>
-            <i />{SLOTS.map((s, n) => <b key={s} style={{ ["--n" as string]: n }}><span>{+s.slice(0, 2)}</span></b>)}
-          </div>
+          <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días, en turnos de dos horas para {g.settings.capacity} personas</dd></dl>
           <Ir {...link('gimnasio')}>Sacar turno</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={84} /></span>

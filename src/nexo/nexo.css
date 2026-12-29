@@ -212,7 +212,6 @@
 
 /* El toque se siente en todo lo que se toca */
 .nx .nx-cta.is-line:active { background: var(--l); }
-.nx .ld-libres a { transition: transform .14s cubic-bezier(.2,.8,.2,1), background .15s; } .nx .ld-libres a:active { transform: scale(.97); }
 .nx .ld-mas, .ld .r22-club-l a { transition: opacity .15s; } .nx .ld-mas:active, .ld .r22-club-l a:active { opacity: .55; }
 
 /* Reservar: turno fijo o turno único */
