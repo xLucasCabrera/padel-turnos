@@ -109,7 +109,7 @@ function Mensuales({ g }: { g: Gym }) {
   const active = all.filter((p) => p.until >= t).length, late = all.length - active
   const charge = (w: { name: string; phone: string }, method: Method) => { const p = gym.payMonth(w, method); setRenew(null); setAdd(false); notify(`${w.name}: mes pago hasta el ${fmtDay(p.until).toLowerCase()}`, () => { gym.voidPay('mes', p.id); notify('Cobro anulado') }) }
   return <>
-    <div className="nx-box-h"><p className="nx-lead"><b>{active}</b> al día{late ? <>, <b>{late}</b> {late === 1 ? 'vencido' : 'vencidos'}</> : ''}. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main" onClick={() => setAdd(true)}><Plus size={18} aria-hidden /> Cobrar un mes</button></div>
+    <div className="nx-box-h"><p className="nx-lead"><b>{active}</b> al día{late ? <>, <b>{late}</b> {late === 1 ? 'vencido' : 'vencidos'}</> : ''}. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main" onClick={() => { setM('efectivo'); setAdd(true) }}><Plus size={18} aria-hidden /> Cobrar un mes</button></div>
     <label className="nx-search"><Search size={20} aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona" aria-label="Buscar persona" autoComplete="off" /></label>
     <section className="nx-box"><ul className="nx-list">{list.map((p) => {
       const days = Math.round((+fromIso(p.until) - +fromIso(t)) / 86400000), bad = days < 0, soon = days <= 3

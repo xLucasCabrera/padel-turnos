@@ -5,12 +5,12 @@ import { addDays, fmtDay, fromIso, iso } from '../store'
 import { METHODS, NOT_SAVED, today, type Method } from './persist'
 
 /* ── Aviso de abajo, con "Deshacer" ── */
-type Note = { id: number; text: string; undo?: () => void }
+type Note = { id: number; text: string; undo?: () => void; act?: string }
 let note: Note | null = null, timer = 0
 const subs = new Set<() => void>()
 const tell = () => subs.forEach((f) => f())
-export function notify(text: string, undo?: () => void) {
-  note = { id: Date.now(), text, undo }
+export function notify(text: string, undo?: () => void, act?: string) {
+  note = { id: Date.now(), text, undo, act }
   leave(undo ? 9000 : 3800)
   tell()
 }
@@ -37,7 +37,7 @@ export function Notes() {
   return createPortal(
     <div className={`nx-note${note ? ' on' : ''}`} role="status" aria-live="polite" onFocus={hold} onBlur={() => note && leave(4000)} onPointerEnter={hold} onPointerLeave={() => note && leave(4000)}>
       {note && <><Check size={18} aria-hidden /><span>{note.text}</span>
-        {note.undo && <button type="button" onClick={() => { const n = note!; note = null; clearTimeout(timer); tell(); n.undo!() }}><Undo2 size={16} aria-hidden /> Deshacer</button>}</>}
+        {note.undo && <button type="button" onClick={() => { const n = note!; note = null; clearTimeout(timer); tell(); n.undo!() }}><Undo2 size={16} aria-hidden /> {note.act ?? 'Deshacer'}</button>}</>}
     </div>, document.body)
 }
 

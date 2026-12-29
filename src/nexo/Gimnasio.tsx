@@ -28,6 +28,7 @@ export default function Gimnasio() {
   const [done, setDone] = useState<Visit | null>(null)
   const [me] = useState(() => loadMe())
   const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone)
+  const okAt = useRef(0) // doble toque en Reservar: el segundo no cae en Listo
   const [tried, setTried] = useState(false), [err, setErr] = useState('')
   const nameRef = useRef<HTMLInputElement>(null), phoneRef = useRef<HTMLInputElement>(null)
   const mine = myVisits(g, now)
@@ -40,9 +41,9 @@ export default function Gimnasio() {
     if (phoneIssue(phone)) return phoneRef.current?.focus()
     const r = gym.book({ date: on, slot, name: name.trim(), phone: normPhone(phone) ?? phone.trim(), by: 'web' })
     if ('issue' in r) { setErr(ISSUE[r.issue]); return }
-    saveMe({ name, phone }); rememberVisit(r.visit.id); setDone(r.visit); setErr(''); buzz([12, 40, 12])
+    saveMe({ name, phone }); rememberVisit(r.visit.id); okAt.current = Date.now(); setDone(r.visit); setErr(''); buzz([12, 40, 12])
   }
-  const cancel = (v: Visit) => { const old = gym.drop(v.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putBack(old)) notify('No se pudo: ese lugar ya no está libre') }) }
+  const cancel = (v: Visit) => { const old = gym.drop(v.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putBack(old)) notify('No se pudo: ese lugar ya no está libre') }); else notify('Ese turno ya cambió: avisale al club') }
   const has = passOn(g, phone, on)
 
   return (
@@ -57,8 +58,8 @@ export default function Gimnasio() {
           <h2>Tus turnos</h2>
           <ul>{mine.map((v) => {
             const started = slotStart(v.date, v.slot) <= now, shut = closedFor(g, v.date, v.slot)
-            return <li key={v.id}><span><strong>{dayLabel(v.date)} de {slotText(v.slot)}</strong><small className={shut ? 'is-red' : ''}>{shut ? `El club cerró este turno: ${shut}` : started ? 'Empezó' : v.name}</small></span>
-              {!started && <Sure className="nx-btn is-quiet" yes="¿Cancelar? Sí" onYes={() => cancel(v)}><X size={16} aria-hidden /> Cancelar</Sure>}</li>
+            return <li key={v.id}><span><strong>{dayLabel(v.date)} de {slotText(v.slot)}</strong><small className={shut ? 'is-red' : ''}>{shut ? `El club cerró este turno: ${shut}` : started ? 'Empezó' : v.pay ? 'Ya está pago. Si no podés venir, avisale al club' : v.name}</small></span>
+              {!started && !v.pay && <Sure className="nx-btn is-quiet" yes="¿Cancelar? Sí" onYes={() => cancel(v)}><X size={16} aria-hidden /> Cancelar</Sure>}</li>
           })}</ul>
         </section>
       )}
@@ -109,7 +110,7 @@ export default function Gimnasio() {
             </form>
           )}
           {slot && done && (
-            <div className="nx-ok">
+            <div className="nx-ok" onClickCapture={(e) => { if (Date.now() - okAt.current < 450) { e.preventDefault(); e.stopPropagation() } }}>
               <p className="nx-when"><b>{dayLabel(done.date)}<small>{fmtDay(done.date)}</small></b><b>{slotText(done.slot)} h</b></p>
               <p>{done.name}, te esperamos. {passOn(g, done.phone, done.date) ? 'Tenés el mes pago.' : `Pagás ${money(done.price)} en la recepción.`} Si no podés venir, cancelá desde esta pantalla y otro usa tu lugar.</p>
               <button type="button" className="nx-btn is-wide" onClick={() => calendar(done)}><CalendarPlus size={18} aria-hidden /> Agregar a mi calendario</button>

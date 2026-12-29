@@ -244,7 +244,7 @@ function SaleRow({ b, s, open, onOpen }: { b: Bar; s: Sale; open: boolean; onOpe
         {can ? <>
           <span className="nx-lab">Cambiar el medio de pago</span>
           <div className="nx-chips">{METHODS.map((m) => <button key={m.id} type="button" aria-pressed={s.pays.length === 1 && s.pays[0].method === m.id} onClick={() => { const old = s.pays; if (!(old.length === 1 && old[0].method === m.id) && bar.setMethod(s.id, m.id)) notify(`La venta ${s.num} pasó a ${m.name}`, () => { bar.setPays(s.id, old); notify('Quedó como estaba') }) }}>{m.name}</button>)}</div>
-          <Sure className="nx-btn is-bad" yes={`¿Anular ${money(s.total)}? Sí`} onYes={() => bar.voidSale(s.id) && notify(`Se anuló la venta ${s.num}`)}>Anular la venta</Sure>
+          <Sure className="nx-btn is-bad" yes={`¿Anular ${money(s.total)}? Sí`} onYes={() => { if (!bar.voidSale(s.id)) return; if (s.who) notify(`Se anuló la venta ${s.num}`, () => { bar.saveTab(s.who!, s.lines); notify(`${s.who} volvió a Cuentas`) }, 'Volver a Cuentas'); else notify(`Se anuló la venta ${s.num}`) }}>Anular la venta</Sure>
         </> : <p>{s.void ? `Anulada a las ${hhmm(s.void)}.` : 'La caja de esta venta ya se cerró: no se puede cambiar.'}</p>}
       </div>}
     </li>
@@ -272,17 +272,19 @@ function CajaView({ b }: { b: Bar }) {
   const [counted, setCounted] = useState<number | ''>(''), [note, setNote] = useState('')
   const past = b.cajas.filter((x) => x.closed).sort((x, y) => y.closed!.localeCompare(x.closed!)).slice(0, 10)
   const exp = c ? cashOf(b, c) : 0, m = c ? byMethod(salesOf(b, c)) : null, dif = counted === '' ? null : counted - exp
+  const over = kind !== 'ingreso' && amount !== '' && amount > exp
   return <div className="nx-cols">
     {c && m ? <div>
       <section className="nx-box nx-drawer"><h2>Tiene que haber en el cajón</h2><b className="nx-huge">{money(exp)}</b>
         <dl><div><dt>Arrancó con</dt><dd>{money(c.start)}</dd></div><div><dt>Ventas en efectivo</dt><dd>+ {money(m.efectivo)}</dd></div>
           {(['ingreso', 'gasto', 'retiro'] as const).map((k) => movesOf(c, k) > 0 && <div key={k}><dt>{KIND[k][0]}s</dt><dd>{k === 'ingreso' ? '+' : '−'} {money(movesOf(c, k))}</dd></div>)}</dl>
         <p>Abierta {dayLabel(iso(new Date(c.at))).toLowerCase()} a las {hhmm(c.at)}. Por otros medios entraron {money(m.mercadopago + m.tarjeta + m.transferencia)}.</p></section>
-      <form className="nx-box" onSubmit={(e) => { e.preventDefault(); if (amount === '' || !amount || !text.trim()) return; if (bar.move(kind, amount, text.trim())) { notify(`${KIND[kind][0]} de ${money(amount)} anotado`); setAmount(''); setText('') } }}>
+      <form className="nx-box" onSubmit={(e) => { e.preventDefault(); if (amount === '' || !amount || !text.trim() || over) return; if (bar.move(kind, amount, text.trim())) { notify(`${KIND[kind][0]} de ${money(amount)} anotado`); setAmount(''); setText('') } }}>
         <h2>Entró o salió plata</h2>
         <div className="nx-seg" role="group" aria-label="Tipo">{(Object.keys(KIND) as Move['kind'][]).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{KIND[k][0]}</button>)}</div>
         <div className="nx-f2"><label className="nx-f"><span>Monto</span><MoneyInput value={amount} onChange={setAmount} placeholder="0" /></label><label className="nx-f"><span>{KIND[kind][1]}</span><input value={text} onChange={(e) => setText(e.target.value)} maxLength={60} autoComplete="off" /></label></div>
-        <button type="submit" className="nx-btn is-wide" disabled={!amount || !text.trim()}>Anotar</button>
+        {over && <p className="nx-err" role="alert">En el cajón hay {money(exp)}: no puede salir más que eso. Si falta anotar plata que entró, cargala como Ingreso.</p>}
+        <button type="submit" className="nx-btn is-wide" disabled={!amount || !text.trim() || over}>Anotar</button>
         {c.moves.length > 0 && <ul className="nx-list is-tight">{[...c.moves].reverse().map((x) => <li key={x.id}><span><strong>{x.text}</strong><small>{KIND[x.kind][0]}, {hhmm(x.at)}</small></span><b>{x.kind === 'ingreso' ? '+' : '−'} {money(x.amount)}</b><Sure className="nx-btn is-quiet" yes="¿Quitar? Sí" onYes={() => { bar.dropMove(x.id); notify('Movimiento quitado') }}>Quitar</Sure></li>)}</ul>}
       </form>
     </div> : <OpenCaja b={b} />}
@@ -330,7 +332,7 @@ function Carta({ b, onReset }: { b: Bar; onReset: () => void }) {
       {ed.cat === NEW && <label className="nx-f"><span>Nombre de la sección</span><input value={cat} onChange={(e) => setCat(e.target.value)} maxLength={24} autoComplete="off" /></label>}
       {tried && bad && <p className="nx-err" role="alert">{bad}</p>}
       <button type="submit" className="nx-cta"><span>Guardar</span></button>
-      {!isNew && <Sure className="nx-btn is-bad is-wide" yes="¿Sacar de la carta? Sí" onYes={() => { const p = ed; bar.dropProduct(p.id); setEd(null); notify(`${p.name} salió de la carta`, () => bar.saveProduct(p)) }}>Sacar de la carta</Sure>}
+      {!isNew && <Sure className="nx-btn is-bad is-wide" yes="¿Sacar de la carta? Sí" onYes={() => { const p = b.products.find((x) => x.id === ed.id); setEd(null); if (!p) return; bar.dropProduct(p.id); notify(`${p.name} salió de la carta`, () => bar.saveProduct({ ...p, cat: bar.addCat(p.cat) })) }}>Sacar de la carta</Sure>}
     </form>}</Sheet>
   </>
 }

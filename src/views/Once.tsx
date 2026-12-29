@@ -55,7 +55,7 @@ export function Once({ court }: { court: string }) {
     setDone(actions.addSingle({ courtId: court, date, time, name: name.trim(), phone: normPhone(phone) ?? '', price }))
     buzz([12, 70, 18])
   }
-  const close = () => { setOpen(false); if (done) { setDone(null); setDay(''); setTime(''); setTried(false); setTimeout(() => page.current?.focus({ preventScroll: true }), 350) } }
+  const close = () => { setOpen(false); if (done) setTimeout(() => { setDone(null); setDay(''); setTime(''); setTried(false); page.current?.focus({ preventScroll: true }) }, 350) }
 
   return <>
     <div className="block">

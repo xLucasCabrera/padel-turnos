@@ -19,6 +19,8 @@
   /* ═══ Deshacer un cobro ═══ */
   & .r22-undo { position: fixed; z-index: 1200; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); margin: 0 auto; max-width: 520px; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 6px 6px 14px; overflow: hidden; background: #31373d; border: 1px solid #4a535b; border-radius: 3px; box-shadow: 0 14px 34px -10px rgba(0,0,0,.7); color: #eceff1; font: 600 16px/1.25 Barlow, sans-serif; opacity: 0; translate: 0 16px; visibility: hidden; pointer-events: none; transition: opacity .16s, translate .2s cubic-bezier(.2,.8,.2,1), visibility 0s .2s; }
   & .r22-undo.on { opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  /* En el celular va arriba: abajo caía justo sobre el botón Cobrar */
+  @media (max-width: 899px) { & .r22-undo { top: calc(66px + env(safe-area-inset-top)); bottom: auto; } & .r22-undo:not(.on) { translate: 0 -14px; } }
   & .r22-undo > svg { flex: none; color: #8bd61f; }
   & .r22-undo > span { flex: 1; min-width: 0; }
   & .r22-undo button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; background: #1d2023; border: 1px solid #8bd61f; border-radius: 3px; color: #fff; font: 600 16px/1 Barlow, sans-serif; cursor: pointer; }
