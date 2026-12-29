@@ -12,6 +12,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     if (!el || !svg || !path || !tail || !ball || !spin) return
     const still = reduced(), N = 240
     let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
+    let first = true
     let hits: { n: Element; y: number }[] = []
     /** Hasta dónde tendría que haber llegado con este scroll. */
     const goal = () => {
@@ -28,9 +29,9 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const fast = Math.min(1, Math.abs(v) / 2200), size = 40 + fast * 150
       path.style.strokeDashoffset = String(total - len)
       tail.style.strokeDasharray = `${Math.min(size, len)} ${total + size}`
-      tail.style.strokeDashoffset = String(-Math.max(0, len - size))
+      tail.style.strokeDashoffset = String(-(v < 0 ? len : Math.max(0, len - size)))
       tail.style.opacity = String(Math.min(1, fast * 1.6))
-      ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .35} ${1 - fast * .2})`)
+      ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .24} ${1 - fast * .15})`)
       ball.style.opacity = len > total - 2 ? '0' : '1' // llegó: ahora el pin es la pelota
       spin.setAttribute('transform', `rotate(${len * 1.4})`)
       for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 4)
@@ -38,12 +39,15 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     const step = (t: number) => {
       frame = 0
       if (!total) return
-      const dt = Math.min(.05, then ? (t - then) / 1000 : .016), to = goal(), gap = to - len
+      const dt = Math.min(.05, then ? (t - then) / 1000 : .016), to = goal()
       then = t
+      // Al volver a la página el scroll se repone después de armarla: la pelota ya aparece en su lugar
+      if (first) { first = false; len = to }
+      const gap = to - len, far = window.innerHeight * .9
       // Lejos (un salto de scroll o volver atrás) no se arrastra por media página: arranca cerca
-      if (Math.abs(gap) > 1400) len = to - Math.sign(gap) * 1400
+      if (Math.abs(gap) > far) len = to - Math.sign(gap) * far
       const was = len
-      len = still || Math.abs(to - len) < .4 ? to : len + (to - len) * (1 - Math.exp(-dt * 9))
+      len = still || Math.abs(to - len) < .4 ? to : len + Math.sign(to - len) * Math.min(Math.abs(to - len) * (1 - Math.exp(-dt * 9)), dt * 2600)
       paint((len - was) / dt)
       if (len !== to) frame = requestAnimationFrame(step); else then = 0
     }

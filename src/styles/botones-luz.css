@@ -103,7 +103,7 @@ html:root:root:root:root body :is(.day, .slot, .chip, .class-day, .seg button, .
 }
 
 /* ── 6. foco con teclado visible en todo lo demás ── */
-html:root:root:root:root body :is(button, a, [role='button']):not(.ed-cta):not(.btn-primary):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):focus-visible {
+html:root:root:root:root body :is(button, a, [role='button']):not(.ed-cta):not(.btn-primary):not(.nx *):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):focus-visible {
   outline: 2px solid #8bd61f !important; outline-offset: 2px !important;
 }
 

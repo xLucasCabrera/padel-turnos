@@ -416,7 +416,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
 
 export function Checkout({ target, onClose }: { target: Target | null; onClose: (paid: boolean) => void }) {
   const store = useStore()
-  const [stage, setStage] = useState<'idle' | 'processing' | 'done'>('idle')
+  const [stage, setStage] = useState<'idle' | 'processing' | 'done' | 'lost'>('idle')
   // PR2: cómo estaba la cancha antes de pagar, para el marcador (qué cuartos ya estaban y cuáles se encienden)
   const [was, setWas] = useState<boolean[]>([])
   const timer = useRef<number>()
@@ -438,13 +438,17 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
 
   // Otro del grupo pagó esta parte mientras la hoja estaba abierta: se avisa y no se cobra dos veces
   const already = stage !== 'done' ? idxs.filter((i) => store.payments[payKey(b.id, date, i)]) : []
+  // NEXO-2 · Si venció con la hoja abierta, el club ya pudo dársela a otro: no se cobra
+  const lost = stage !== 'done' && ['released', 'suspended'].includes(turnStatus(store, b, date))
   const pay = () => {
     if (already.length) return
+    if (['released', 'suspended'].includes(turnStatus(stateNow(), b, date))) return setStage('lost')
     setStage('processing')
     live.current = true
     // PR5: el pago (store) y el marcador entran en el mismo cuadro (flushSync), sin un paso intermedio
     // PR9-02 · Al confirmarse, el "Procesando" sale (100 ms) y después entra el marcador: sin cambio de golpe
     timer.current = window.setTimeout(() => leaveStep(payBtn.current, () => live.current && flushSync(() => {
+      if (['released', 'suspended'].includes(turnStatus(stateNow(), b, date))) return setStage('lost')
       const miss = missingParts(stateNow().payments, b, date)
       if (idxs.some((i) => !miss.includes(i))) return setStage('idle')
       setWas([0, 1, 2, 3].map((i) => !miss.includes(i)))
@@ -460,7 +464,12 @@ export function Checkout({ target, onClose }: { target: Target | null; onClose: 
 
   return (
     <Sheet open onClose={close} title={stage === 'done' ? 'Pago' : whole ? 'Pagar el turno' : idxs.length > 1 ? 'Pagar lo que falta' : mine ? 'Pagar mi parte' : `Pagar la parte de ${first}`}>
-      {already.length > 0 ? (
+      {lost || stage === 'lost' ? (
+        <div role="alert">
+          <p className="note card r22-paid"><strong>Esta fecha ya no se puede pagar</strong> No se te cobró nada. {turnStatus(store, b, date) === 'suspended' ? 'El club suspendió esa fecha.' : 'Venció el plazo sin pagos y se liberó. El resto de tus fechas sigue igual.'}</p>
+          <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver al grupo</button>
+        </div>
+      ) : already.length > 0 ? (
         <div role="alert">
           <p className="note card r22-paid"><strong>{already.length === idxs.length ? (idxs.length === 1 ? 'Esta parte ya está paga' : 'Este turno ya está pago') : 'Alguien pagó una parte recién'}</strong> No se te cobró nada. {already.length === idxs.length ? '' : 'Volvé al grupo para ver cuánto falta ahora.'}</p>
           <button className="btn btn-primary btn-lg btn-block" onClick={close}>Volver al grupo</button>

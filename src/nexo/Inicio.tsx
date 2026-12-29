@@ -19,6 +19,9 @@ const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden st
 /** Lo que se enciende cuando llega la pelota: el aro del disco, el café. `w` es el ancho, en % de la foto. */
 const Golpe = ({ de, x, y, w }: { de: string; x: number; y: number; w: number }) => <i data-golpe className={`ld-golpe is-${de}`} aria-hidden style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
 
+const Ir = ({ line, children, ...a }: { line?: boolean; children: ReactNode; href: string; onClick: (e: MouseEvent) => void }) =>
+  <a className={`nx-cta${line ? ' is-line' : ''}`} {...a}><span>{children}</span><ArrowRight size={22} aria-hidden /></a>
+
 /* ───────── LANDING ─────────
  * Cada bloque hace una sola cosa (Lucas, 29/12): portada = ganas de venir; pádel = verte jugando; gimnasio = entrenar
  * sin amontonarse; confitería = quedarse un rato más; cierre = saber dónde y cuándo. Lo demás vive en la página de cada lugar. */
@@ -38,8 +41,6 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
     href: `#${ref ? `${v}-${ref}` : v === 'home' ? 'canchas' : v}`,
     onClick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v, ref) },
   })
-  const Ir = ({ to, line, children }: { to: View; line?: boolean; children: ReactNode }) =>
-    <a className={`nx-cta${line ? ' is-line' : ''}`} {...link(to)}><span>{children}</span><ArrowRight size={22} aria-hidden /></a>
 
   return (
     <div ref={root} className="nx ld">
@@ -51,7 +52,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <h1><span>Nos</span> <span>vemos</span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
           <p>Pádel, gimnasio y confitería.</p>
           {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
-          <div className="ld-dos"><Ir to="home"><b>Canchas</b><small>Quiero jugar</small></Ir><Ir to="gimnasio" line><b>Gym</b><small>Quiero entrenar</small></Ir></div>
+          <div className="ld-dos"><Ir {...link('home')}><b>Canchas</b><small>Quiero jugar</small></Ir><Ir {...link('gimnasio')} line><b>Gym</b><small>Quiero entrenar</small></Ir></div>
         </div>
         <Paso x={97.6} y={64} />
       </section>
@@ -64,18 +65,18 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <p className="ld-dato">Una hora y media de cancha, {money(share(store.settings))} cada uno.</p>
           {soon.length > 0 && <div className="ld-libres"><h3>Libres para tu grupo, todas las semanas</h3><ul>{soon.map((s) => (
             <li key={s.wd}><a {...link('book', `${s.courtId}-${s.wd}-${s.time.replace(':', '')}`)}><span>{s.day.charAt(0) + s.day.slice(1).toLowerCase()}</span><b>{s.time}</b></a></li>))}</ul></div>}
-          <Ir to="home">Ver las canchas</Ir>
+          <Ir {...link('home')}>Ver las canchas</Ir>
           {CLASSES.length > 0 && <a className="ld-mas" {...link('clases')}><span><b>¿Nunca jugaste?</b> Clases con profe, {money(classPrice(store.settings))}</span><ChevronRight size={20} aria-hidden /></a>}
         </div>
       </section>
 
       <section className="ld-gym">
-        <Paso x={97.6} y={-5.5} /><span className="ld-cel"><Paso x={2.3} y={2} /><Paso x={2.3} y={38} /></span><span className="ld-compu"><Paso x={51} y={9} /><Paso x={51} y={36} /></span>
-        <div className="ld-foto"><img src={pesas} alt="Un hombre levanta una barra con discos" width={1280} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={72} y={70} w={20.4} /><Paso x={72} y={70} /></div>
+        <Paso x={97.6} y={-5.5} /><span className="ld-cel"><Paso x={2.3} y={2} /><Paso x={2.3} y={38} /></span><span className="ld-compu"><Paso x={51} y={-1} /><Paso x={51} y={36} /></span>
+        <div className="ld-foto"><img src={pesas} alt="Un hombre levanta una barra con discos" width={1280} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={71.95} y={70.7} w={19} /><Paso x={71.95} y={70.7} /></div>
         <div className="ld-t">
           <h2>Entrená sin hacer fila.</h2>
           <p>Turnos de dos horas para {g.settings.capacity} personas, no más.</p>
-          <Ir to="gimnasio">Sacar turno</Ir>
+          <Ir {...link('gimnasio')}>Sacar turno</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={70} /></span>
       </section>

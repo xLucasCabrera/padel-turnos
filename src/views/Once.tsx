@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Lock, MessageCircle } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, actions, addDays, addMinutes, blockAt, fmtDay, fromIso, iso, money, normPhone, priceOn, slotAt, slotDate, useStore, type Single } from '../store'
-import { Sheet, buzz } from '../ui'
+import { Sheet, buzz, reduced } from '../ui'
 import { holidayOf } from '../club'
 import { CourtArt } from '../courtart'
 import { useNow } from '../nexo/persist'
@@ -31,6 +31,20 @@ export function Once({ court }: { court: string }) {
   const ok = !!date && !!time && isFree(date, time)
   const c = COURTS.find((x) => x.id === court)!, price = priceOn(s.settings, date || dates[0])
 
+  // Al reservar, el foco pasa al ticket; al cerrar, vuelve a la página
+  const ticket = useRef<HTMLHeadingElement>(null), page = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (done) ticket.current?.focus({ preventScroll: true }) }, [done])
+  // El horario elegido no queda debajo de la barra Continuar
+  useEffect(() => {
+    if (!time) return
+    const id = window.setTimeout(() => {
+      const slot = document.querySelector('.nx-libres .slot.on'), dock = document.querySelector('.v-book .dock.show')
+      const gap = slot && dock && matchMedia('(max-width: 899px)').matches ? slot.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + 16 : 0
+      if (gap > 0) window.scrollBy({ top: gap, behavior: reduced() ? 'auto' : 'smooth' })
+    }, 320)
+    return () => clearTimeout(id)
+  }, [time])
+
   const save = () => {
     if (done) return
     setTried(true)
@@ -40,11 +54,11 @@ export function Once({ court }: { court: string }) {
     setDone(actions.addSingle({ courtId: court, date, time, name: name.trim(), phone: normPhone(phone) ?? '', price }))
     buzz([12, 70, 18])
   }
-  const close = () => { setOpen(false); if (done) { setDone(null); setDay(''); setTime(''); setTried(false) } }
+  const close = () => { setOpen(false); if (done) { setDone(null); setDay(''); setTime(''); setTried(false); setTimeout(() => page.current?.focus({ preventScroll: true }), 350) } }
 
   return <>
     <div className="block">
-      <h2 className={`label ${date ? 'is-done' : ''}`}>{date && <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /></span>}Fecha</h2>
+      <h2 ref={page} tabIndex={-1} className={`label ${date ? 'is-done' : ''}`}>{date && <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /></span>}Fecha</h2>
       <div className="days nx-fechas" role="group" aria-label="Fecha">
         {dates.map((d) => { const n = freeOn(d); return (
           <button key={d} className={`day ${date === d ? 'on' : ''}`} aria-pressed={date === d} disabled={!n} aria-label={`${long(d)}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`}
@@ -77,14 +91,14 @@ export function Once({ court }: { court: string }) {
     </div>
 
     {done ? <Sheet open={open} onClose={close} title="¡Reservado!" footer={
-      <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. Son ${money(done.price)} el turno, ${money(Math.round(done.price / 4))} cada uno.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar al grupo por WhatsApp</a>}>
+      <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. Son ${money(done.price)} el turno, ${money(Math.round(done.price / 4))} cada uno.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar por WhatsApp</a>}>
       <div className="r22-done">
-        <div className="r22-tk"><h3 className="r22-tk-t"><span>{long(done.date)}</span> <span>{done.time}</span> <em><i>es tuyo.</i></em></h3><p className="r22-tk-s">{c.name} · a nombre de {done.name}</p></div>
+        <div className="r22-tk"><h3 ref={ticket} tabIndex={-1} className="r22-tk-t"><span>{long(done.date)}</span> <span>{done.time}</span> <em><i>es tuyo.</i></em></h3><p className="r22-tk-s">{c.name} · a nombre de {done.name}</p></div>
         <dl className="mj1-next"><div><dt>Pagás en el club</dt><dd>{money(done.price)} <span>o {money(Math.round(done.price / 4))} cada uno</span></dd></div></dl>
         <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${done.name}. Tengo un turno el ${fmtDay(done.date)} a las ${done.time} en la ${c.name} y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>
-        <div className="r22-done-b"><button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={close}>Listo</button></div>
+        <div className="r22-done-b"><button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={close}>Listo</button></div>
       </div>
-    </Sheet> : <Sheet open={open && ok} onClose={close} title="Reservá el turno" footer={
+    </Sheet> : <Sheet open={open && !!date && !!time} onClose={close} title="Reservá el turno" footer={
       <div className="book-foot"><div><strong>{money(price)} <span>el turno</span></strong><small>Se paga en el club · o {money(Math.round(price / 4))} c/u</small></div>
         <button className="btn btn-primary btn-lg" onClick={save}><Check size={20} /> Reservar</button></div>}>
       <p className="sheet-summary">{c.name} · {date && long(date)} · {time}<small>Una sola vez, de {time} a {time && addMinutes(time, 90)}</small></p>

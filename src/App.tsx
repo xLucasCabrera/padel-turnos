@@ -289,7 +289,8 @@ export default function App() {
       if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation(); return }
       // MJ2-celular-2 · Doble toque en un botón principal (Reservar, Pagar, Continuar, Anotarme): cuenta uno solo
       const btn = (e.target as HTMLElement | null)?.closest?.('.btn-primary, .btn-lg, .btn-ball') ?? null
-      if (btn && btn === lastBtn && now - lastBtnAt < 400) { e.preventDefault(); e.stopPropagation(); return }
+      // NEXO-2 · También si el botón tocado ya no está: el segundo toque caía en el de WhatsApp de la confirmación
+      if (btn && now - lastBtnAt < 450 && (btn === lastBtn || !lastBtn?.isConnected)) { e.preventDefault(); e.stopPropagation(); return }
       lastBtn = btn; lastBtnAt = now
     }
     document.addEventListener('click', on, true)

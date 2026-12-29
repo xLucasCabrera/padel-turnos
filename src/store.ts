@@ -20,6 +20,8 @@ export type FixedBooking = {
   group: string
   players: Player[] // siempre 4
   createdAt: string
+  /** NEXO-2 · Cuándo se reservó, si el turno arranca más adelante (createdAt es desde cuándo corre). */
+  bookedAt?: string
   code: string // código del grupo: con él, alguien de afuera ve los lugares libres y se suma
   /** Horarios anteriores del grupo (si se movió): cada uno vale para las fechas anteriores a `until`. */
   prev?: Sched[]
@@ -344,6 +346,7 @@ export function spotOwners(s: Dues, b: FixedBooking, ym: string, i: number) {
   }
   return out
 }
+const joinedAt = (b: FixedBooking) => { const at = b.bookedAt ?? b.createdAt; return at ? +new Date(at) : 0 }
 const dueLimit = (b: FixedBooking, first: string, settings: Settings, joined?: number) => {
   const start = slotDate(first, timeOn(b, first)).getTime()
   const limit = start - settings.deadlineHours * 3600_000
@@ -353,7 +356,7 @@ const dueLimit = (b: FixedBooking, first: string, settings: Settings, joined?: n
 /** El mes vence antes del primer turno del mes. */
 export const monthOverdue = (b: FixedBooking, ym: string, settings: Settings, now = new Date()) => {
   const first = monthDates(b, ym)[0]
-  return !!first && dueLimit(b, first, settings, b.createdAt ? +new Date(b.createdAt) : 0) <= now.getTime()
+  return !!first && dueLimit(b, first, settings, joinedAt(b)) <= now.getTime()
 }
 export const monthPaidCount = (s: Dues, b: FixedBooking, ym: string) =>
   b.players.filter((_, i) => memberDates(s, b, ym, i).length > 0 && monthDue(s, b, ym, i).length === 0).length
@@ -374,7 +377,7 @@ export function rulesFor(settings: Settings, b: FixedBooking, date: string): Set
   for (const e of h) if (+new Date(e.at) <= cut) r = e
   return { ...settings, policy: r.policy, deadlineHours: r.deadlineHours }
 }
-export const turnLimit = (b: FixedBooking, date: string, settings: Settings) => new Date(dueLimit(b, date, rulesFor(settings, b, date), b.createdAt ? +new Date(b.createdAt) : 0))
+export const turnLimit = (b: FixedBooking, date: string, settings: Settings) => new Date(dueLimit(b, date, rulesFor(settings, b, date), joinedAt(b)))
 export const missingParts = (payments: State['payments'], b: FixedBooking, date: string) => [0, 1, 2, 3].filter((i) => !payments[payKey(b.id, date, i)])
 export type TurnStatus = 'suspended' | 'confirmed' | 'released' | 'late' | 'open'
 type Turns = Pick<State, 'payments' | 'settings' | 'blocks'>
@@ -654,7 +657,7 @@ export const shareOn = (s: Settings, date: string) => Math.round(priceOn(s, date
 export const actions = {
   /** R1-QA-9 · `startAt`: si la primera fecha ya la ocupa un turno suelto, el fijo arranca después (la semana siguiente). */
   addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>, startAt?: string) {
-    const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), code: newCode(state.bookings) }
+    const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), ...(startAt ? { bookedAt: new Date().toISOString() } : {}), code: newCode(state.bookings) }
     const who = nb.players[0].name
     set({ ...state, bookings: [...state.bookings, nb], log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${courtLabel(nb)} (${nb.group})` }) })
     return nb
@@ -992,10 +995,10 @@ const b64 = {
   dec: (t: string) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))),
 }
 export const packGroup = (b: FixedBooking) =>
-  b64.enc(JSON.stringify([b.group, b.courtId, b.weekdays, b.time, b.times ?? 0, b.players.map((p) => p.name), b.createdAt]))
+  b64.enc(JSON.stringify([b.group, b.courtId, b.weekdays, b.time, b.times ?? 0, b.players.map((p) => p.name), b.createdAt, ...(b.bookedAt ? [b.bookedAt] : [])]))
 export function unpackGroup(code: string, packed: string): FixedBooking | null {
   try {
-    const [group, courtId, weekdays, time, times, names, createdAt] = JSON.parse(b64.dec(packed))
+    const [group, courtId, weekdays, time, times, names, createdAt, bookedAt] = JSON.parse(b64.dec(packed))
     const okTime = (t: unknown) => typeof t === 'string' && TIMES.includes(t)
     const okDay = (d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6
     if (!/^[A-Z0-9]{6}$/.test(code) || typeof group !== 'string' || !COURTS.some((c) => c.id === courtId)) return null
@@ -1006,7 +1009,7 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
     const at = typeof createdAt === 'string' && !Number.isNaN(+new Date(createdAt)) ? createdAt : new Date().toISOString()
     return {
       id: `b${code}`, code, courtId, weekdays, time, ...(Object.keys(own).length ? { times: own } : {}), group: group.slice(0, 40),
-      players: names.map((n: string) => ({ name: n.slice(0, 30), phone: '' })), createdAt: at,
+      players: names.map((n: string) => ({ name: n.slice(0, 30), phone: '' })), createdAt: at, ...(typeof bookedAt === 'string' && !Number.isNaN(+new Date(bookedAt)) ? { bookedAt } : {}),
     }
   } catch { return null }
 }

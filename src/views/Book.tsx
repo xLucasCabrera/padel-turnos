@@ -8,7 +8,7 @@ import { holidayOf } from '../club'
 import { ClubLink } from './Club'
 import { CourtArt } from '../courtart'
 import { Once } from './Once'
-import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
+import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
 // Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
@@ -43,9 +43,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const takenAt = (c: string, d: number, t: string) =>
     !!slotOwner(bookings, c, d, t) || CLASSES.some((k) => k.courtId === c && k.weekday === d && k.time === t)
   /** R1-QA-9 · Si la próxima fecha de ese día y horario ya tiene un turno suelto, desde qué fecha arranca el fijo. */
-  const soloUntil = (c: string, d: number, t: string) => {
-    const from = startAfterSingles(c, { [d]: t })
-    return from ? firstTurnOf({ id: '', code: '', courtId: c, weekdays: [d], time: t, group: '', players: [], createdAt: from }, settings)?.date ?? null : null
+  const soloUntil = (c: string, ds: number[], t: string) => {
+    const from = startAfterSingles(c, Object.fromEntries(ds.map((d) => [d, t])))
+    return from ? firstTurnOf({ id: '', code: '', courtId: c, weekdays: ds, time: t, group: '', players: [], createdAt: from }, settings)?.date ?? null : null
   }
   const [times, setTimes] = useState<Record<number, string>>(() => (link?.time && !takenAt(link.court, link.day, link.time) ? { [link.day]: link.time } : {}))
   // El link se usa una vez: la dirección vuelve a #book (atrás o recargar ya no repite la elección)
@@ -87,7 +87,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [once, setOnce] = useState(false)
   const [active, setActive] = useState(1)
   const [group, setGroup] = useState('')
-  const [players, setPlayers] = useState<Player[]>(empty)
+  const blank = (): Player[] => { const me = loadMe(bookings); return [{ name: me.name, phone: fmtPhone(me.phone) }, ...empty().slice(1)] }
+  const [players, setPlayers] = useState<Player[]>(blank)
   const [tried, setTried] = useState(false)
   // MJ1-reservar-1 · Si otro reservó el mismo horario mientras completabas los datos, se avisa arriba de los horarios
   const [clash, setClash] = useState('')
@@ -116,7 +117,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const ordered = WEEK_ORDER.filter((d) => days.includes(d))
   const day = ordered.includes(active) ? active : ordered[0]
   const takenOn = (d: number, t: string) => takenAt(court, d, t)
-  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? days.map((d) => soloUntil(court, d, t)).filter((x) => !!x).sort().at(-1) ?? null : day !== undefined ? soloUntil(court, day, t) : null })),
+  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? (days.length ? soloUntil(court, days, t) : null) : day !== undefined ? soloUntil(court, [day], t) : null })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bookings, singles, settings, court, days, same, day])
   const current = same ? (ordered.length && ordered.every((d) => times[d] === times[ordered[0]]) ? times[ordered[0]] : undefined) : times[day]
@@ -135,7 +136,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
   const chosen = Object.fromEntries(ordered.map((d) => [d, times[d]]))
   const startAt = ready ? startAfterSingles(court, chosen) : undefined
-  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: chosen, group: '', players: [], createdAt: startAt ?? new Date().toISOString() }, settings) : null
+  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: chosen, group: '', players: [], createdAt: startAt ?? new Date().toISOString(), bookedAt: new Date().toISOString() }, settings) : null
   const late = startAt && preview ? `Ese horario ya tiene un turno único dado. Tu turno fijo arranca el ${fmtDay(preview.date).toLowerCase()}.` : null
   const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
   // Un día o varios: al sumar otro, el horario ya elegido se mantiene si ese día también está libre
@@ -146,7 +147,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       const keep = next.length ? times[next[0]] ?? '' : ''
       setSame(true); setTimes(keep && !takenOn(next[0], keep) ? { [next[0]]: keep } : {})
     } else if (same) setTimes(current && next.every((x) => !takenOn(x, current)) ? Object.fromEntries(next.map((x) => [x, current])) : {})
-    else { setTimes((x) => Object.fromEntries(Object.entries(x).filter(([k]) => next.includes(+k)))); if (!next.includes(active)) setActive(next[0]) }
+    else { setTimes((x) => Object.fromEntries(Object.entries(x).filter(([k]) => next.includes(+k)))); setActive(next.length > days.length ? d : next.includes(active) ? active : next[0]) }
   }
   const setMode = (v: boolean) => {
     setSame(v)
@@ -191,7 +192,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       caption: `${courtName} · ${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtName,
       wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${link}`)}`,
     })
-    setTimes({}); setGroup(''); setPlayers(empty()); setTried(false)
+    setTimes({}); setGroup(''); saveMe(players[0]); setPlayers(blank()); setTried(false)
   }
   // PR5: de la confirmación al grupo. Primero baja la hoja y recién después corre la cortina (no se enciman).
   // Cualquier forma de cerrar (botón, X, fondo, Escape, atrás, arrastre) lleva al grupo: el turno ya está reservado.
@@ -218,10 +219,6 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         <p className="muted">{once ? 'Una sola fecha, en el horario que esté libre.' : 'El horario queda para tu grupo todas las semanas.'}</p>
       </header>
 
-      <div className="time-mode nx-modo" role="group" aria-label="Qué turno querés" data-anim>
-        <button className="chip" aria-pressed={!once} onClick={() => setOnce(false)}>Turno fijo</button>
-        <button className="chip" aria-pressed={once} onClick={() => setOnce(true)}>Turno único</button>
-      </div>
 
       <h2 className="label label-court is-done" data-anim><StepOk />Cancha</h2>
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
@@ -232,6 +229,11 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
             <span className="seg-k">Cancha</span>{' '}<strong>{c.name.replace(/^Cancha\s*/, '')}</strong>{' '}<small>{c.kind}</small>
           </button>
         ))}
+      </div>
+
+      <div className="time-mode nx-modo" role="group" aria-label="Qué turno querés" data-anim>
+        <button className="chip" aria-pressed={!once} onClick={() => setOnce(false)}>Turno fijo</button>
+        <button className="chip" aria-pressed={once} onClick={() => setOnce(true)}>Turno único</button>
       </div>
 
       {once ? <Once court={court} /> : <>
