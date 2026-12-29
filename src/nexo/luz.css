@@ -91,7 +91,7 @@
 /* ── Compu: composición ── */
 @media (min-width: 900px) {
   /* el logo y el menú arrancan donde arrancan los títulos */
-  .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 560px)); }
+  .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 620px)); }
   .nx.ld .ld-gym h2 { font-size: min(20vw, 300px); } .nx.ld .ld-sin { font-size: .46em; } .ld-hombre { right: max(2vw, calc(50vw - 720px)); }
   .ld-sala img { transform: scale(1.24) translate(-1.5%, calc((1 - var(--e)) * -4% + var(--s) * 7%)); }
   /* las cuatro caras a la derecha, el título sobre lo oscuro */
