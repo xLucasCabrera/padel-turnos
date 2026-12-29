@@ -5,8 +5,8 @@ import jugadora from '../assets/capa-jugadora.webp'
 import pala1 from '../assets/capa-pala1.webp'
 import pala2 from '../assets/capa-pala2.webp'
 import pala3 from '../assets/capa-pala3.webp'
-import pala4 from '../assets/capa-pala4.webp'
 import pesas from '../assets/capa-pesas.webp'
+import sala from '../assets/gimnasio.webp'
 import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-cafe.webp'
 import vapor from '../assets/capa-vapor.webp'
@@ -21,6 +21,7 @@ import { useNexo } from './linea'
 import { Luces } from './Cierre'
 import { useEscenas } from './escena'
 import './inicio.css'
+import './luz.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
 const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
@@ -69,8 +70,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-padel" data-escena>
+        <div className="ld-lima" aria-hidden><div><i /><i /><i /></div></div>
         <div className="ld-palas" data-centro role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
-          {[pala1, pala2, pala3, pala4].map((p, i) => <img key={i} className={`is-${i + 1}`} src={p} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
+          {[pala1, pala2, pala3, pala1].map((p, i) => <img key={i} className={`is-${i + 1}`} src={p} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
           <Golpe de="junta" x={50} y={50} w={13} /><Paso x={50} y={50} />
         </div>
         <div className="ld-t">
@@ -86,6 +88,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-gym" data-escena>
+        <div className="ld-sala" aria-hidden><img src={sala} alt="" width={1280} height={960} loading="lazy" decoding="async" /><i /><i /></div>
         <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '72.5%' }} /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={33} y={72.5} w={46} /><Paso x={33} y={72.5} /></div>
         <div className="ld-t">
@@ -98,6 +101,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       <section className="ld-bar" data-escena>
         <div className="ld-mesa">
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" />
+          <i className="ld-calor" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
           <div className="ld-taza"><div className="ld-sube"><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
         </div>
@@ -111,10 +115,11 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
       <section className="ld-fin" data-escena=".5">
         <Luces />
-        <Paso x={2} y={80} />
         <div className="ld-t">
+          <Paso x={1.6} y={36} />
           <h2>Estamos acá.</h2>
           <ClubContact text="Hola, tengo una consulta sobre Nexo 46." />
+          <div className="ld-dos"><Ir {...link('home')}><b>Canchas</b><small>Quiero jugar</small></Ir><Ir {...link('gimnasio')} line><b>Gym</b><small>Quiero entrenar</small></Ir></div>
         </div>
       </section>
     </div>

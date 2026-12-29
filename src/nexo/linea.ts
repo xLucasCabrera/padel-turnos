@@ -13,7 +13,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     const still = reduced(), N = 240
     let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
     let first = true
-    let hits: { n: Element; y: number }[] = [], cup = [0, 0, 0]
+    let hits: { n: Element; s: Element | null; y: number }[] = [], cup = [0, 0, 0], lima = [0, 0]
     /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
      *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
     const meta = () => {
@@ -31,11 +31,17 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       tail.style.strokeDasharray = `${Math.min(size, len)} ${total + size}`
       tail.style.strokeDashoffset = String(-(v < 0 ? len : Math.max(0, len - size)))
       tail.style.opacity = String(Math.min(1, fast * 1.6))
-      ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .24} ${1 - fast * .15})`)
+      // Entre golpe y golpe la pelota viene hacia la cámara: crece en el aire y pica chica justo donde enciende algo
+      const to = hits.findIndex((h) => h.y > p.y), a = hits[to - 1]?.y, b = hits[to]?.y
+      const z = still || a === undefined || b === undefined ? 1 : 1 + 1.7 * Math.sin(Math.PI * (p.y - a) / (b - a)) ** 1.5
+      ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${z * (1 + fast * .24)} ${z * (1 - fast * .15)})`)
       // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza
       ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1] && p.x < cup[2]) ? '0' : '1'
+      // Sobre la cancha lima la pelota lima no se ve: ahí va blanca
+      ball.classList.toggle('is-blanca', p.y >= lima[0] && p.y < lima[1])
       spin.setAttribute('transform', `rotate(${len * 1.4})`)
       for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 14)
+      for (const h of hits) h.s?.classList.toggle('is-golpe', h.n.classList.contains('on'))
     }
     const step = (t: number) => {
       frame = 0
@@ -67,7 +73,9 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
       const pts = stops.map(mid)
       if (pts.length < 2) return
-      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, y: mid(n!)[1] }))
+      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.closest('[data-escena]'), y: mid(n!)[1] }))
+      const junta = el.querySelector('.is-junta'), piso = el.querySelector('.ld-lima')
+      if (junta && piso) lima = [mid(junta)[1] - 14, piso.getBoundingClientRect().bottom - box.top - 30]
       const cafe = el.querySelector('.ld-golpe.is-cafe'), taza = el.querySelector('.ld-taza')
       if (cafe && taza) { const t = taza.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .6] }
       for (const v of [svg, over]) v.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
