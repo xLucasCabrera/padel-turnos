@@ -1,8 +1,11 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 
+/** A qué altura de la pantalla viaja la pelota y pega. Más abajo = los efectos entran antes al ir bajando. */
+export const ALTURA = .74
+
 /* Las escenas de la landing. Cada [data-escena] recibe dos números que su CSS usa para mover las capas:
- *   --e  de 0 a 1 mientras entra; vale 1 justo cuando su [data-centro] (o ella misma) llega a la altura de la pelota (60 % de la pantalla)
+ *   --e  de 0 a 1 mientras entra; vale 1 justo cuando su [data-centro] (o ella misma) llega a la altura de la pelota (74 % de la pantalla, ver linea.ts)
  *        (con ese número se prende .is-on; data-escena=".5" la prende antes)
  *   --s  de 0 a 1 mientras sale por arriba.
  * Solo se escriben cuando la escena está a la vista. Con "reducir movimiento" quedan armadas y quietas. */
@@ -22,7 +25,7 @@ export function useEscenas(root: RefObject<HTMLElement | null>) {
         const a = all[i]
         if (a.last && (r.bottom < -200 || r.top > vh + 200)) return
         if (!r.height) return
-        const e = clamp((1.12 - mid) / .5), s = clamp(-r.top / r.height), v = `${e.toFixed(3)}|${s.toFixed(3)}`
+        const e = clamp((ALTURA + .5 - mid) / .5), s = clamp(-r.top / r.height), v = `${e.toFixed(3)}|${s.toFixed(3)}`
         if (v === a.last) return
         a.last = v
         a.n.style.setProperty('--e', e.toFixed(3)); a.n.style.setProperty('--s', s.toFixed(3))

@@ -1,10 +1,9 @@
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import noche from '../assets/capa-noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
-import pala1 from '../assets/capa-pala1.webp'
-import pala2 from '../assets/capa-pala2.webp'
-import pala3 from '../assets/capa-pala3.webp'
+import pala from '../assets/capa-pala.webp'
+import pelota from '../assets/pelota.webp'
 import pesas from '../assets/capa-pesas.webp'
 import sala from '../assets/gimnasio.webp'
 import amigos from '../assets/amigos.webp'
@@ -47,6 +46,13 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   useLayoutEffect(() => { const id = requestAnimationFrame(() => root.current?.classList.add('is-in')); return () => cancelAnimationFrame(id) }, [])
 
+  // Las fotos de más abajo se bajan apenas se terminó de abrir: ninguna escena espera su foto cuando llega la pelota
+  useEffect(() => {
+    const ya = () => root.current?.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; i.decode?.().catch(() => {}) })
+    const id = window.setTimeout(ya, 700)
+    return () => clearTimeout(id)
+  }, [])
+
   const link = (v: View, ref?: string) => ({
     href: `#${ref ? `${v}-${ref}` : v === 'home' ? 'canchas' : v}`,
     onClick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v, ref) },
@@ -54,8 +60,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   return (
     <div ref={root} className="nx ld">
-      <svg className="ld-linea" aria-hidden><path /><path className="ld-estela" /></svg>
-      <svg className="ld-linea is-pelota" aria-hidden><g><g className="ld-pelota"><circle r="9" /><path d="M-8 -4C-2 -3 -2 3 -8 4M8 -4C2 -3 2 3 8 4" /></g></g></svg>
+      <svg className="ld-linea" aria-hidden><path /></svg>
+      <svg className="ld-linea is-pelota" aria-hidden><defs><radialGradient id="ld-som"><stop offset=".2" stopOpacity=".5" /><stop offset="1" stopOpacity="0" /></radialGradient></defs><path className="ld-estela" /><ellipse className="ld-sombra" rx="13" ry="9" fill="url(#ld-som)" /><g><svg className="ld-pelota" x="-12" y="-12" width="24" height="24" viewBox="0 0 120 120"><image href={pelota} width="1920" height="120" /></svg></g></svg>
+      <canvas className="ld-chispas" aria-hidden />
 
       <section className="ld-hero" data-escena>
         <div className="ld-noche" aria-hidden><img src={noche} alt="" width={565} height={760} /></div>
@@ -70,9 +77,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-padel" data-escena>
-        <div className="ld-lima" aria-hidden><div><i /><i /><i /></div></div>
+        <div className="ld-lima" aria-hidden><b /><div><i /><i /><i /></div></div>
         <div className="ld-palas" data-centro role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
-          {[pala1, pala2, pala3, pala1].map((p, i) => <img key={i} className={`is-${i + 1}`} src={p} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
+          {[1, 2, 3, 4].map((n) => <img key={n} className={`is-${n}`} src={pala} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
           <Golpe de="junta" x={50} y={50} w={13} /><Paso x={50} y={50} />
         </div>
         <div className="ld-t">
@@ -113,7 +120,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <Paso x={97.6} y={90} />
       </section>
 
-      <section className="ld-fin" data-escena=".5">
+      <section className="ld-fin" data-escena=".3">
         <Luces />
         <div className="ld-t">
           <Paso x={1.6} y={36} />

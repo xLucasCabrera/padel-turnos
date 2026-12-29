@@ -4,7 +4,7 @@
 .ld section { position: relative; }
 .ld img { display: block; }
 .ld-linea { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
-.ld-linea.is-pelota { z-index: 5; } .ld-linea path { fill: none; stroke: var(--a); stroke-width: 2.5; } .ld-linea .ld-estela { stroke: #d4ff8f; stroke-width: 7; stroke-linecap: round; opacity: 0; } .ld-linea circle { fill: #b9f25a; } .ld-linea .ld-pelota path { stroke: #4e7d10; stroke-width: 1.5; }
+.ld-linea.is-pelota { z-index: 5; } .ld-linea path { fill: none; stroke: var(--a); stroke-width: 2.5; } .ld-linea .ld-estela { stroke: none; fill: #dcff9a; opacity: 0; }
 .ld-compu { display: none; }
 .ld-centro { position: absolute; left: 0; width: 0; height: 0; }
 .ld [data-paso] { position: absolute; width: 0; height: 0; }
@@ -12,7 +12,7 @@
 .nx.ld :is(h1, h2) { text-transform: uppercase; line-height: .98; } .nx.ld :is(h1, h2) > span, .ld-atras > span { display: block; }
 .nx.ld h2 { position: relative; z-index: 1; font-size: 25.5vw; letter-spacing: -.005em; }
 .ld-t > p { font-size: 18px; line-height: 1.4; color: #d3d9de; max-width: 36ch; text-wrap: pretty; }
-.nx .ld-dato { max-width: none; text-wrap: balance; margin-top: -6px; color: #fff; font-weight: 600; }
+.nx.ld .ld-dato { max-width: none; font-size: min(18px, 4.3vw); white-space: nowrap; margin-top: -6px; color: #fff; font-weight: 600; }
 .nx .ld-mas { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; font-size: 17px; border-top: 1px solid var(--l); } .ld-mas b { font-weight: 700; } .ld-mas svg { flex: none; }
 
 /* Lo que la pelota enciende al pasar */
@@ -43,10 +43,10 @@
 .ld-padel { padding: 40px 0 56px; }
 .ld-palas { --k: calc(1 - var(--e)); position: relative; z-index: 3; width: 122vw; aspect-ratio: 1032 / 1126; margin-left: -11vw; }
 .ld-palas > img { position: absolute; width: 50%; height: 50%; }
-.ld-palas .is-1 { left: 0; top: 0; transform: translate(calc(var(--k) * -60%), calc(var(--k) * -34%)) rotate(calc(var(--k) * -58deg)); }
+.ld-palas .is-1 { left: 0; top: 0; transform: translate(calc(var(--k) * -60%), calc(var(--k) * -34%)) rotate(calc(var(--k) * -58deg)) scaleX(-1); }
 .ld-palas .is-2 { left: 50%; top: 0; transform: translate(calc(var(--k) * 60%), calc(var(--k) * -26%)) rotate(calc(var(--k) * 64deg)); }
-.ld-palas .is-3 { left: 0; top: 50%; transform: translate(calc(var(--k) * -64%), calc(var(--k) * 40%)) rotate(calc(var(--k) * 52deg)); }
-.ld-palas .is-4 { left: 50%; top: 50%; transform: translate(calc(var(--k) * 62%), calc(var(--k) * 46%)) rotate(calc(180deg - var(--k) * 60deg)); }
+.ld-palas .is-3 { left: 0; top: 50%; transform: translate(calc(var(--k) * -64%), calc(var(--k) * 40%)) rotate(calc(180deg + var(--k) * 52deg)); }
+.ld-palas .is-4 { left: 50%; top: 50%; transform: translate(calc(var(--k) * 62%), calc(var(--k) * 46%)) rotate(calc(var(--k) * -60deg)) scaleY(-1); }
 .ld-padel .ld-t { margin-top: -22vw; }
 .ld-libres { width: 100%; } .ld-libres h3 { margin: 0 0 8px; font: 600 16px/1.3 var(--body); color: var(--t); } .ld-libres ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .nx .ld-libres a { display: grid; gap: 1px; min-height: 74px; align-content: center; padding: 8px 12px; background: var(--c); transition: background .15s; } .nx .ld-libres a:active { background: var(--r); } .ld-libres span { font-size: 15px; } .ld-libres b { font: 400 29px/1.1 var(--display); }
@@ -79,14 +79,14 @@
 
 @keyframes ld-prende { 0% { opacity: .84; } 12% { opacity: .1; } 22% { opacity: .75; } 34% { opacity: .2; } 46% { opacity: .5; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .is-on .ld-luces i { animation: ld-prende .62s linear backwards; } .is-on .ld-luces i:nth-of-type(2) { animation-delay: .26s; } .is-on .ld-luces i:nth-of-type(3) { animation-delay: .5s; }
+  .is-on .ld-luces i { animation: ld-prende .46s linear backwards; } .is-on .ld-luces i:nth-of-type(2) { animation-delay: .13s; } .is-on .ld-luces i:nth-of-type(3) { animation-delay: .26s; }
   /* El saque: se prende la luz, ella salta, el título cae detrás y la cinta se pega */
   .ld-noche img { opacity: 0; transition: opacity .5s; } .is-in .ld-noche img { opacity: 1; }
-  .ld-jug > img { translate: 9% 11%; scale: .94; rotate: 5deg; opacity: 0; transition: translate .7s .05s cubic-bezier(.16,.9,.25,1), scale .7s .05s cubic-bezier(.16,.9,.25,1), rotate .7s .05s cubic-bezier(.16,.9,.25,1), opacity .2s .05s; } .is-in .ld-jug > img { translate: 0; scale: 1; rotate: 0deg; opacity: 1; }
-  .ld-atras > span { translate: 0 22%; opacity: 0; transition: translate .5s .28s cubic-bezier(.16,.9,.25,1), opacity .16s .28s; } .ld-atras > span + span { transition-delay: .36s; } .is-in .ld-atras > span { translate: 0; opacity: 1; }
-  .nx.ld h1 b { clip-path: inset(0 100% 0 0); transition: clip-path .42s .5s cubic-bezier(.2,.8,.2,1); } .nx.ld.is-in h1 b { clip-path: inset(0 0 0 0); }
-  .is-in .ld-golpe.is-saque::before { animation: ld-choque .55s .34s cubic-bezier(.2,.8,.2,1); }
-  .ld-golpe.is-disco.on::after { animation: ld-onda .7s cubic-bezier(.2,.8,.2,1); } .ld-golpe.is-junta.on::after { animation: ld-choque .7s cubic-bezier(.2,.8,.2,1); }
+  .ld-jug > img { translate: 9% 11%; scale: .94; rotate: 5deg; opacity: 0; transition: translate .55s cubic-bezier(.16,.9,.25,1), scale .55s cubic-bezier(.16,.9,.25,1), rotate .55s cubic-bezier(.16,.9,.25,1), opacity .14s; } .is-in .ld-jug > img { translate: 0; scale: 1; rotate: 0deg; opacity: 1; }
+  .ld-atras > span { translate: 0 22%; opacity: 0; transition: translate .42s .1s cubic-bezier(.16,.9,.25,1), opacity .12s .1s; } .ld-atras > span + span { transition-delay: .16s; } .is-in .ld-atras > span { translate: 0; opacity: 1; }
+  .nx.ld h1 b { clip-path: inset(0 100% 0 0); transition: clip-path .34s .24s cubic-bezier(.2,.8,.2,1); } .nx.ld.is-in h1 b { clip-path: inset(0 0 0 0); }
+  .is-in .ld-golpe.is-saque::before { animation: ld-choque .5s .16s cubic-bezier(.2,.8,.2,1); }
+  .ld-golpe.is-disco.on::after { animation: ld-onda .7s cubic-bezier(.2,.8,.2,1); }
   .ld-golpe.is-cafe.on::before { animation: ld-gota .9s ease-out; } .ld-golpe.is-cafe.on::after { animation: ld-gota .9s .22s ease-out backwards; }
   .ld .r22-club-l svg.on { animation: ld-pin .6s cubic-bezier(.3,.7,.3,1); }
   .ld-vapor img { opacity: 0; animation: ld-humo 5.2s linear infinite; } .ld-vapor img + img { animation-delay: -2.6s; }
