@@ -18,6 +18,7 @@
   & .r22-club-l a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: #eceff1 !important; font-weight: 600; font-size: 15px; text-decoration: none; }
   & .r22-club-l svg { color: #8bd61f; flex: none; }
   & .r22-club-e { color: #9aa2aa !important; font-size: 13px; }
+  & .nx-fin :is(.r22-club-w, .r22-club-w *, .r22-club-l a) { color: #121412 !important; } & .nx-fin .r22-club-l svg { color: #3f7407; } & .nx-fin .r22-club-e { color: #51564c !important; }
   @media (hover: hover) { & .r22-club-l a:hover { text-decoration: underline; text-decoration-color: #8bd61f; text-underline-offset: 4px; } }
 
   /* Preguntas, plegadas */

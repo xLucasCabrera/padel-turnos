@@ -1,3 +1,4 @@
+import { Cierre } from './Cierre'
 import { useEffect, useRef, useState } from 'react'
 import foto from '../assets/confiteria.webp'
 import { money } from '../store'
@@ -37,6 +38,7 @@ export default function Confiteria() {
         ))}
         {!cats.length && <p className="nx-empty">Estamos armando la carta.</p>}
       </div>
+      <Cierre en="confiteria" />
     </div>
   )
 }

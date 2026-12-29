@@ -6,7 +6,7 @@ import { fmtPhone, nameIssue, phoneIssue, typedPhone } from '../views/Join'
 import { ISSUE, SLOTS, closedFor, currentSlot, gym, gymDebts, gymIncome, gymTotal, leftAt, members, passOn, slotOnAt, slotOverAt, slotStart, slotText, useGym, visitsAt, type Gym, type Visit } from './gym'
 import { METHODS, methodName, today, useNow, type Method } from './persist'
 import { DayNav, Notes, PayButtons, Sure, Tabs, dayLabel, first, hhmm, notify, plural, useSub } from './bits'
-import { Meter } from './Inicio'
+import { Meter } from './Cierre'
 
 const SUBS = ['turnos', 'mensuales', 'cobros', 'ajustes'] as const
 type SubId = typeof SUBS[number]

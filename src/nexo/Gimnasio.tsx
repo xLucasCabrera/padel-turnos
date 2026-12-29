@@ -7,7 +7,7 @@ import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from '../views/Join'
 import { ISSUE, SLOTS, SLOT_MIN, bookIssue, closedFor, gym, leftAt, myVisits, passOn, rememberVisit, slotEnd, slotOverAt, slotStart, slotText, useGym, type Visit } from './gym'
 import { today, useNow } from './persist'
 import { Notes, Sure, dayLabel, notify, plural } from './bits'
-import { Meter } from './Inicio'
+import { Cierre, Meter } from './Cierre'
 
 /** El turno como evento para el calendario del celular. */
 function calendar(v: Visit) {
@@ -118,6 +118,7 @@ export default function Gimnasio() {
           )}
         </div>
       </Sheet>
+      <Cierre en="gimnasio" />
       <Notes />
     </div>
   )
