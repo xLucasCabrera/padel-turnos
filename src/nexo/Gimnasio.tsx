@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { CalendarPlus, Check, X } from 'lucide-react'
-import foto from '../assets/gimnasio.webp'
+import foto from '../assets/gimnasio-pesas.webp'
 import { WEEKDAYS, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { Sheet, buzz } from '../ui'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from '../views/Join'
@@ -48,7 +48,7 @@ export default function Gimnasio() {
   return (
     <div className="nx nx-pub">
       <header className="nx-hero">
-        <img src={foto} alt="" width={1400} height={1050} />
+        <img className="is-pesas" src={foto} alt="" width={1400} height={1050} />
         <div><h1>Gimnasio</h1><p>Turnos de 2 horas, hasta {g.settings.capacity} personas.</p></div>
       </header>
 

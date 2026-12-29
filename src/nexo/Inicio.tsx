@@ -84,7 +84,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   return (
     <div className="nx nx-inicio">
       <section className="nxk">
-        <h1><span>Pádel, gimnasio</span> <span>y confitería</span></h1>
+        <h1><span>Un club.</span> <span>Tres planes.</span></h1>
         <div className="nxk-m">
           {PICOS.map((p, i) => (
             <a key={p.to} href={`#${HASH[p.to]}`} className={`nxk-p nxk-${i}`} style={{ clipPath: poly(p.pts) }} onClick={(e) => open(e, i)}>

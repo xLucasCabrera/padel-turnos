@@ -52,8 +52,9 @@
 
 /* La cordillera: los picos del logo son la entrada. Cielo de papel, tierra grafito. Las formas están en Inicio.tsx (PICOS) */
 .nxk { background: #eceee8; color: #121412; display: flex; flex-direction: column; min-height: max(560px, calc(100svh - 57px)); max-height: 900px; }
-.nxk h1 { position: relative; z-index: 1; padding: 20px var(--pad) 0; font-size: clamp(38px, 11.4vw, 50px); line-height: 1.16; text-transform: uppercase; }
-.nxk-m { position: relative; flex: 1; min-height: 330px; margin-top: -14px; overflow: clip; }
+.nxk h1 { position: relative; z-index: 1; padding: 16px var(--pad) 0; font-size: clamp(42px, 12.6vw, 56px); line-height: 1.06; text-transform: uppercase; }
+.nxk h1 span { display: block; }
+.nxk-m { position: relative; flex: 1; min-height: 330px; margin-top: 0; overflow: clip; }
 .nx .nxk-p { position: absolute; inset: 0 0 -1px; background: #0b0d0e; color: #fff; }
 .nxk-p img { position: absolute; display: block; max-width: none; object-fit: cover; transition: scale .6s cubic-bezier(.2,.8,.2,1); }
 .nxk-p::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 5%, rgba(29,32,35,.86) 20%, rgba(29,32,35,0) 46%); }
@@ -94,7 +95,7 @@
 
 @media (min-width: 900px) {
   .nxk { min-height: 0; height: calc(100svh - 68px); min-height: 600px; }
-  .nxk h1 { width: 100%; max-width: 1240px; margin: 0 auto; padding: 44px 40px 0; font-size: clamp(56px, 5.6vw, 84px); } .nxk h1 span { display: block; }
+  .nxk h1 { width: 100%; max-width: 1240px; margin: 0 auto; padding: 44px 40px 0; font-size: clamp(64px, 6.6vw, 100px); } 
   .nxk-m { margin-top: -170px; }
   .nxk-1 img { left: 25%; width: 50%; object-position: 50% 9%; } .nxk-0 img { left: -9%; width: 42%; top: 34%; height: 78%; object-position: 100% 0; } .nxk-2 img { left: 62%; width: 40%; top: 32%; height: 68%; object-position: 76% 50%; }
   .nxk-t { bottom: 26px; } .nxk-t strong, .nxk-1 .nxk-t strong { font-size: 44px; } .nx .nxk-t small { font-size: 17px; }
@@ -117,6 +118,7 @@ html.nx-monte.vt-run::view-transition-new(root) { animation: nxk-f .28s ease-out
 
 /* ═════ PÁGINAS PÚBLICAS ═════ */
 .nx-pub { padding-bottom: 0; }
+.nx-hero img.is-pesas { object-position: 100% 1%; }
 .nx-pub > .nx-price { padding-bottom: 40px; }
 .nx-hero { position: relative; overflow: hidden; }
 .nx-hero img { display: block; width: 100%; height: 210px; object-fit: cover; object-position: 75% 60%; }
