@@ -37,8 +37,9 @@
 .ld-noche::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent); }
 .nx.ld .ld-hero h1 { padding: 0 var(--pad); font-size: var(--f); line-height: .94; }
 .ld-atras { position: relative; z-index: 1; transform: translateY(calc(var(--s) * 34%)); }
-.nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .16em; margin-top: .1em; font-size: .56em; }
-.nx.ld h1 b { flex: 1; margin-right: calc(var(--pad) * -1); padding: .06em .22em .1em; background: var(--a); color: #000; font-weight: 400; line-height: 1.1; white-space: nowrap; transform: rotate(-2.5deg); transform-origin: 0 50%; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
+/* "En" y las letras del logo miden lo mismo de alto (.863em, la mayúscula de Anton) y se apoyan en la misma línea */
+.nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .18em; height: calc(var(--f) * .74); font-size: .444em; }
+.nx.ld h1 b { display: block; } .nx.ld h1 b img { display: block; height: .863em; width: auto; max-width: none; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
 .ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(166px + var(--f) * .86); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
 .ld-jug > img { width: 100%; height: 100%; }
 .ld-jug > .ld-gotas { position: absolute; left: -45%; top: -65%; width: 169%; height: auto; max-width: none; }
@@ -149,7 +150,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-cel { display: none; } .ld-compu { display: inline; }
   .nx.ld { --pad: max(56px, calc(50vw - 700px)); } .ld-t { gap: 22px; } .ld-t > p { font-size: 20px; } .ld-t > .nx-cta, .ld-mas { max-width: 400px; }
   .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
-  .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; margin-top: .14em; } .nx.ld h1 b { flex: none; margin: 0; }
+  .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; height: calc(var(--f) * .66); }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
   .ld-hero .ld-t { padding-top: 26px; padding-bottom: 40px; justify-items: start; gap: 18px; }
   .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
@@ -172,7 +173,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-luces { height: min(56.25vw, 820px); } .ld-luces > div { width: 100%; height: auto; } .ld-fin .ld-t { margin-top: -190px; padding-bottom: 80px; } .nx.ld .ld-fin h2 { font-size: min(15vw, 224px); }
 }
 @media (min-width: 600px) and (max-width: 899px) {
-  .nx.ld .ld-sin { width: auto; } .nx.ld h1 b { flex: none; margin-right: 0; } .ld-gym .ld-t { margin-top: -18vw; }
+  .nx.ld .ld-sin { width: auto; } .ld-gym .ld-t { margin-top: -18vw; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-hero { min-height: 100svh; --f: min(12vw, 21svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
 @media (min-width: 600px) { .ld-dos { width: 100%; max-width: 690px; } .nx .ld-dos button { height: 150px; } .ld-dos img { object-position: 50% 30%; } .ld-dos span { inset: auto 14px 14px 16px; } .ld-dos b { font-size: 32px; } .ld-dos button > i { left: 12px; top: 12px; width: 42px; height: 42px; } }
