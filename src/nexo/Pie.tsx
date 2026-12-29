@@ -10,7 +10,7 @@ import './pie.css'
 type L = [string, View]
 const COLUMNAS: [string, L[]][] = [
   ['Pádel', [['Canchas', 'home'], ['Reservar un turno', 'book'], ['Clases con profe', 'clases'], ['Pagar mi turno', 'pay']]],
-  ['Nexo 46', [['Gimnasio', 'gimnasio'], ['Confitería', 'confiteria'], ['Panel del club', 'panel']]],
+  ['El club', [['Gimnasio', 'gimnasio'], ['Confitería', 'confiteria'], ['Panel del club', 'panel']]],
 ]
 
 /** El pie de todas las páginas públicas (lo pone App.tsx). */

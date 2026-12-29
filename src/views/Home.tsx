@@ -6,7 +6,7 @@ import aerea from '../assets/cancha-aerea.webp'
 import { useStore, share, shareOn, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
 import { Dentro } from '../nexo/Boton'
-import { Luces } from '../nexo/Cierre'
+import { Cierre, Luces } from '../nexo/Cierre'
 import { useEscenas } from '../nexo/escena'
 import '../nexo/inicio.css'
 import '../nexo/paginas.css'
@@ -137,6 +137,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
           <button className="nx-cta" onClick={() => toBook()}><Dentro icono={Clock}>Ver horarios libres</Dentro></button>
         </div>
       </section>
+      <Cierre en="canchas" />
     </div>
   )
 }

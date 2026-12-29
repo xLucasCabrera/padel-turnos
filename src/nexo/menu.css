@@ -1,16 +1,25 @@
-/* Menú del celular */
-.mob-menu { display: none; }
-@media (max-width: 899px) { .app .topbar .mob-menu { display: grid; place-items: center; order: 10; width: 48px; height: 48px; margin: 0 -8px 0 auto; padding: 0; background: none; border: 0; color: #fff; cursor: pointer; } }
+/* Barra de arriba en el celular: en la portada, la entrada al Panel; en el resto, el menú */
+.mob-menu, .mob-entrar { display: none; }
+@media (max-width: 899px) {
+  .app .topbar .mob-menu { display: grid; place-items: center; order: 10; width: 48px; height: 48px; margin: 0 -8px 0 auto; padding: 0; background: none; border: 0; color: #fff; cursor: pointer; }
+  .app .topbar .mob-entrar { display: flex; align-items: center; gap: 8px; order: 10; height: 44px; margin-left: auto; padding: 0 14px 0 11px; background: rgba(24,27,30,.82); border: 1px solid #4a5259; border-radius: 4px; color: #fff; font: 600 15px/1 var(--body); cursor: pointer; } .app .topbar .mob-entrar svg { color: #8bd61f; }
+  .app .topbar .mob-entrar:active { background: #30363b; }
+}
+/* Menú lateral */
 .menu-on { overflow: hidden; }
-.menu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 5px 18px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; background: #1d2023; color: #eceff1; overflow-y: auto; overscroll-behavior: contain; font: 500 16px/1.4 var(--body); text-align: left; }
-.menu[open] { display: flex; flex-direction: column; animation: menu-in .28s cubic-bezier(.2,.8,.2,1); } .menu::backdrop { background: #1d2023; }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-12px); } }
-.menu button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; } .menu ul { list-style: none; margin: 0; padding: 0; }
-.menu .menu-x { flex: none; align-self: flex-end; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -8px; padding: 0; }
-.menu nav { margin: auto 0; padding: 6px 0 18px; } .menu nav li + li { border-top: 1px solid #30363b; }
-.menu nav button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; min-height: clamp(50px, 9.4svh, 74px); font: 400 clamp(29px, 5svh, 40px)/1.1 var(--display); text-transform: uppercase; text-align: left; } .menu nav svg { color: #7d868e; }
-.menu nav [aria-current] { color: #8bd61f; } .menu nav [aria-current] svg { color: inherit; }
-.menu-pie { display: flex; flex-wrap: wrap; gap: 8px; } .menu-pie :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 50px; height: 50px; border: 1px solid #434a51; border-radius: 4px; color: inherit; } .menu .menu-pie button { flex: 1; border: 1px solid #434a51; border-radius: 4px; font-weight: 600; } .menu-pie button svg { color: #8bd61f; }
-.menu-pie p { flex-basis: 100%; margin: 8px 0 0; color: #b6bdc4; font-size: 15px; }
-.menu :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 1px; } .menu :is(button, a):active { opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .menu[open] { animation: none; } }
+.menu { position: fixed; inset: 0 0 0 auto; width: min(86vw, 370px); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid #3a4147; background: #1d2023; color: #eceff1; overflow-y: auto; overscroll-behavior: contain; font: 500 17px/1.3 var(--body); text-align: left;
+  transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1), display .28s allow-discrete, overlay .28s allow-discrete; }
+.menu[open] { transform: none; } @starting-style { .menu[open] { transform: translateX(100%); } }
+.menu::backdrop { background: rgba(10,12,13,.68); opacity: 0; transition: opacity .28s, display .28s allow-discrete, overlay .28s allow-discrete; } .menu[open]::backdrop { opacity: 1; } @starting-style { .menu[open]::backdrop { opacity: 0; } }
+.menu-in { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; padding: 6px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.menu button { display: flex; align-items: center; font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; text-align: left; cursor: pointer; } .menu :is(ul, p) { list-style: none; margin: 0; padding: 0; }
+.menu header { display: flex; align-items: center; justify-content: space-between; } .menu header img { width: 84px; height: auto; } .menu header button { justify-content: center; width: 48px; height: 48px; margin-right: -10px; }
+.menu nav { padding: 8px 0 22px; } .menu nav > * + * { border-top: 1px solid #343a40; }
+.menu .menu-lugar { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; font: 400 25px/1.1 var(--display); text-transform: uppercase; } .menu-lugar i { flex: none; display: grid; place-items: center; width: 42px; height: 42px; background: #2b3035; color: #8bd61f; border-radius: 3px; } .menu-lugar span { flex: 1; }
+.menu section { padding-bottom: 10px; } .menu section .menu-lugar { min-height: 60px; } .menu li button { justify-content: space-between; width: 100%; min-height: 46px; padding-left: 56px; color: #d5dade; } .menu nav svg { flex: none; } .menu nav button > svg { color: #7d868e; }
+.menu nav [aria-current] { position: relative; color: #fff; font-weight: 700; } .menu nav .menu-lugar[aria-current] { font-weight: 400; } .menu nav [aria-current]::before { content: ''; position: absolute; left: -18px; top: 9px; bottom: 9px; width: 4px; background: #8bd61f; } .menu nav [aria-current] > svg { visibility: hidden; }
+.menu footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; } .menu footer :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 9px; box-sizing: border-box; min-width: 48px; height: 48px; border: 1px solid #434a51; border-radius: 4px; color: inherit; } .menu footer button { flex: 1; font-weight: 600; font-size: 16px; } .menu footer button svg { color: #8bd61f; } .menu footer div { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: 8px; } .menu footer p { flex: 1; color: #b6bdc4; font-size: 15px; line-height: 1.45; }
+.menu :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: -2px; } .menu :is(button, a):active { background: #2b3035; }
+@media (prefers-reduced-motion: reduce) { .menu, .menu::backdrop { transition: none; } }
+/* La barra de la compu lleva ocho páginas: en pantallas justas van más cerca */
+@media (min-width: 900px) and (max-width: 1180px) { html:root:root:root .app .topbar .topnav { gap: 0 !important; } html:root:root:root .app .topbar .topnav button { padding-inline: 9px !important; font-size: 15px !important; } }
