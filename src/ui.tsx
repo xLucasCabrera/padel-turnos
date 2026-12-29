@@ -416,7 +416,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       document.body.style.overflow = ''
       // Si el botón que abrió la hoja ya no existe (se cobró, se borró), el foco va al título de la vista
       if (prev?.isConnected) prev.focus({ preventScroll: true })
-      else document.querySelector<HTMLElement>('.view h1, .view h2, main')?.focus?.({ preventScroll: true })
+      else { const h = document.querySelector<HTMLElement>('.nx h1, .view h1, .view h2, main'); if (h && h.closest('.nx') && !h.hasAttribute('tabindex')) h.tabIndex = -1; h?.focus?.({ preventScroll: true }) }
     }
   }, [open])
   // PR3: arrastrar la hoja hacia abajo desde la manija o la cabecera para cerrarla (solo como hoja inferior)

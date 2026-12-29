@@ -116,7 +116,7 @@ export const gym = {
     store.set({ ...g, visits: g.visits.filter((x) => x.id !== id) })
     return v
   },
-  putBack(v: Visit) { const g = store.fresh(); if (g.visits.some((x) => x.id === v.id) || leftAt(g, v.date, v.slot) < 1) return false; store.set({ ...g, visits: [...g.visits, v] }); return true },
+  putBack(v: Visit) { const g = store.fresh(); const k = phoneKey(v.phone); if (g.visits.some((x) => x.id === v.id) || leftAt(g, v.date, v.slot) < 1 || closedFor(g, v.date, v.slot) || (k && visitsAt(g, v.date, v.slot).some((x) => phoneKey(x.phone) === k))) return false; store.set({ ...g, visits: [...g.visits, v] }); return true },
   came(id: string, came: boolean | undefined) { const g = store.fresh(); store.set({ ...g, visits: g.visits.map((v) => (v.id === id ? { ...v, came } : v)) }) },
   payVisit(id: string, method: Method) {
     const g = store.fresh(), v = g.visits.find((x) => x.id === id)
@@ -135,7 +135,18 @@ export const gym = {
   },
   voidPay(kind: GymIn['kind'], id: string) {
     const g = store.fresh()
-    store.set(kind === 'mes' ? { ...g, passes: g.passes.filter((p) => p.id !== id) } : { ...g, visits: g.visits.map((v) => (v.id === id ? { ...v, pay: undefined } : v)) })
+    if (kind === 'mes') {
+      // Los meses que había pagado por adelantado se corren para atrás: no queda un hueco sin cubrir
+      const x = g.passes.find((p) => p.id === id); if (!x) return
+      const k = phoneKey(x.phone), moved = new Map<string, Pass>()
+      let from = x.from, end = x.until
+      for (const p of g.passes.filter((p) => p.id !== id && phoneKey(p.phone) === k && p.from > x.from).sort((a, b) => a.from.localeCompare(b.from))) {
+        if (p.from !== iso(addDays(fromIso(end), 1))) break
+        end = p.until; const until = monthFrom(from); moved.set(p.id, { ...p, from, until }); from = iso(addDays(fromIso(until), 1))
+      }
+      store.set({ ...g, passes: g.passes.filter((p) => p.id !== id).map((p) => moved.get(p.id) ?? p) }); return
+    }
+    store.set( { ...g, visits: g.visits.map((v) => (v.id === id ? { ...v, pay: undefined } : v)) })
   },
   settings(patch: Partial<GymSettings>) { const g = store.fresh(); store.set({ ...g, settings: { ...g.settings, ...patch } }) },
   close(date: string, slots: string[], reason: string) {

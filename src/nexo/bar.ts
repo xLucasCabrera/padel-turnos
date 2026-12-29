@@ -82,14 +82,30 @@ export function favorites(b: Bar, n = 8) {
   return [...on].sort((a, c) => pos(a.id) - pos(c.id)).slice(0, n)
 }
 
+export const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+/** Con dos pantallas abiertas: la cuenta ya no está, o tiene otra cosa que cuando se abrió acá. */
+export type Clash = 'gone' | 'changed'
+const clash = (b: Bar, id: string, base?: Line[]): Clash | null => { const t = b.tabs.find((x) => x.id === id); return !t ? 'gone' : base && JSON.stringify(base) !== JSON.stringify(t.lines) ? 'changed' : null }
+/** Lo que se tocó acá, puesto sobre lo que hay ahora en la cuenta. */
+export function rebase(base: Line[], mine: Line[], theirs: Line[]) {
+  const same = (a: Line) => (l: Line) => l.pid === a.pid && l.price === a.price
+  let out = theirs
+  for (const l of [...mine, ...base.filter((x) => !mine.some(same(x)))]) {
+    const d = (mine.find(same(l))?.qty ?? 0) - (base.find(same(l))?.qty ?? 0)
+    if (d) out = bump(out, { id: l.pid, name: l.name, price: l.price }, d)
+  }
+  return out
+}
+
 /* ── Cambios ── */
 export const bar = {
-  /** Registra la venta. Devuelve null si la caja está cerrada o si lo pagado no suma el total: nunca guarda a medias. */
-  sell(lines: Line[], pays: PayPart[], who?: string, tab?: string): Sale | null {
+  /** Registra la venta entera o no guarda nada: caja cerrada, pago que no suma, o cuenta cobrada o cambiada en otra pantalla. */
+  sell(lines: Line[], pays: PayPart[], who?: string, tab?: string, base?: Line[]): Sale | Clash | 'caja' {
     const b = store.fresh(), c = openCaja(b), total = sum(lines)
     const parts = pays.filter((p) => p.amount > 0)
-    if (!c || !lines.length || total <= 0 || parts.reduce((n, p) => n + p.amount, 0) !== total) return null
-    if (tab && !b.tabs.some((t) => t.id === tab)) return null // esa cuenta ya se cobró desde otra pantalla
+    if (!c || !lines.length || total <= 0 || parts.reduce((n, p) => n + p.amount, 0) !== total) return 'caja'
+    const bad = tab && clash(b, tab, base); if (bad) return bad
     const sale: Sale = { id: uid(), num: b.next, at: new Date().toISOString(), lines: lines.map((l) => ({ ...l })), total, pays: parts, caja: c.id, ...(who ? { who } : {}) }
     store.set({ ...b, next: b.next + 1, sales: [...b.sales, sale], tabs: tab ? b.tabs.filter((t) => t.id !== tab) : b.tabs })
     return sale
@@ -106,11 +122,12 @@ export const bar = {
     if (!s || !bar.editable(b, s)) return false
     store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, pays: [{ method, amount: x.total }] } : x)) }); return true
   },
+  setPays(id: string, pays: PayPart[]) { const b = store.fresh(), s = b.sales.find((x) => x.id === id); if (!s || !bar.editable(b, s)) return false; store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, pays } : x)) }); return true },
   /** Deja anotado para cobrar después. Con `id`, reemplaza lo que tenía esa cuenta. */
-  saveTab(name: string, lines: Line[], id?: string) {
-    const b = store.fresh(), had = id && b.tabs.some((t) => t.id === id)
-    if (id && !had) return false
-    store.set({ ...b, tabs: had ? b.tabs.map((t) => (t.id === id ? { ...t, name, lines } : t)) : [...b.tabs, { id: uid(), name, lines, at: new Date().toISOString() }] }); return true
+  saveTab(name: string, lines: Line[], id?: string, base?: Line[]): Clash | null {
+    const b = store.fresh(), had = !!id, bad = id && clash(b, id, base)
+    if (bad) return bad
+    store.set({ ...b, tabs: had ? b.tabs.map((t) => (t.id === id ? { ...t, name, lines } : t)) : [...b.tabs, { id: uid(), name, lines, at: new Date().toISOString() }] }); return null
   },
   dropTab(id: string) { const b = store.fresh(); store.set({ ...b, tabs: b.tabs.filter((t) => t.id !== id) }) },
   putTab(t: Tab) { const b = store.fresh(); if (!b.tabs.some((x) => x.id === t.id)) store.set({ ...b, tabs: [...b.tabs, t] }) },
@@ -130,13 +147,14 @@ export const bar = {
   reopen(id: string) { const b = store.fresh(); if (openCaja(b)) return false; store.set({ ...b, cajas: b.cajas.map((c) => (c.id === id ? { id: c.id, at: c.at, start: c.start, moves: c.moves } : c)) }); return true },
   saveProduct(p: Product) { const b = store.fresh(); store.set({ ...b, products: b.products.some((x) => x.id === p.id) ? b.products.map((x) => (x.id === p.id ? p : x)) : [...b.products, p] }) },
   dropProduct(id: string) { const b = store.fresh(); store.set({ ...b, products: b.products.filter((p) => p.id !== id) }) },
-  addCat(name: string) { const b = store.fresh(); if (!b.cats.includes(name)) store.set({ ...b, cats: [...b.cats, name] }) },
+  /** Devuelve la sección que quedó: “bebidas” y “Bebidas” son la misma. */
+  addCat(name: string) { const b = store.fresh(), had = b.cats.find((c) => plain(c) === plain(name)); if (had) return had; store.set({ ...b, cats: [...b.cats, name] }); return name },
   dropCat(name: string) { const b = store.fresh(); if (b.products.some((p) => p.cat === name)) return false; store.set({ ...b, cats: b.cats.filter((c) => c !== name) }); return true },
   reset: store.reset,
 }
-/** Suma o resta en un pedido sin tocar el original. En cero, el renglón se va. */
+/** Suma o resta en un pedido sin tocar el original. En cero, el renglón se va. Si el precio cambió, lo nuevo va en otro renglón. */
 export function bump(lines: Line[], p: Pick<Product, 'id' | 'name' | 'price'>, by: number): Line[] {
-  const had = lines.find((l) => l.pid === p.id)
+  const had = lines.find((l) => l.pid === p.id && l.price === p.price)
   if (!had) return by > 0 ? [...lines, { pid: p.id, name: p.name, price: p.price, qty: by }] : lines
   return lines.map((l) => (l === had ? { ...l, qty: Math.min(99, l.qty + by) } : l)).filter((l) => l.qty > 0)
 }

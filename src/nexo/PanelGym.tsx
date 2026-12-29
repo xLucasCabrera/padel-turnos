@@ -50,7 +50,7 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
     <section className="nx-box">
       <div className="nx-box-h"><div><h2>{on ? 'Ahora, ' : ''}{slotText(slot)} h</h2>
         <p className="nx-sub">{closed ?? (started ? `${came} de ${list.length} ya vinieron` : left ? `${plural(left, 'lugar libre', 'lugares libres')}` : 'Completo')}</p></div>
-        {canAdd && <button type="button" className="nx-btn is-main" onClick={() => setAdd(true)}><Plus size={18} aria-hidden /> Anotar</button>}</div>
+        {canAdd && <button type="button" className="nx-btn is-main" onClick={() => { setPick(slot); setAdd(true) }}><Plus size={18} aria-hidden /> Anotar</button>}</div>
       {!closed && <Meter n={list.length} of={Math.max(g.settings.capacity, list.length)} />}
       {closed && list.length > 0 && <p className="nx-err">Hay {plural(list.length, 'persona anotada', 'personas anotadas')} en este turno cerrado: avisales.</p>}
       {list.length > g.settings.capacity && <p className="nx-err">Hay más anotados que lugares: bajaste el cupo después.</p>}
@@ -60,12 +60,12 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
         return (
           <li key={v.id} className={v.came === false ? 'is-out' : ''}>
             <span><strong>{v.name}</strong><small>{v.phone ? fmtPhone(v.phone) : 'Sin WhatsApp'}{v.by === 'web' ? ', por la web' : ''}</small></span>
-            <span className={`nx-tag${v.pay || pass ? ' is-ok' : v.came ? ' is-bad' : ''}`}>{v.came === false ? 'No vino' : paid}</span>
+            <span className={`nx-tag${v.came === false ? '' : v.pay || pass ? ' is-ok' : v.came ? ' is-bad' : ''}`}>{v.came === false ? 'No vino' : paid}</span>
             <div className="nx-acts">
               {date <= t && <button type="button" className={`nx-btn nx-came${v.came ? ' is-on' : ''}`} aria-pressed={!!v.came} onClick={() => { if (v.came && v.pay) { notify('Ya pagó: para cambiarlo, anulá el cobro en Cobros'); return } gym.came(v.id, v.came ? undefined : true) }}><Check size={18} aria-hidden /> {v.came ? 'Vino' : 'Llegó'}</button>}
               {!v.pay && !pass && v.came !== false && date <= t && <button type="button" className="nx-btn is-main" onClick={() => setPay(v.id)}>Cobrar {money(v.price)}</button>}
               {!v.came && !v.pay && (over ? v.came === undefined && <button type="button" className="nx-btn is-quiet" onClick={() => gym.came(v.id, false)}>No vino</button>
-                : <Sure className="nx-btn is-quiet" yes="¿Dar de baja? Sí" onYes={() => { const o = gym.drop(v.id); if (o) notify(`${v.name} salió del turno`, () => { if (!gym.putBack(o)) notify('Ese lugar ya se ocupó') }) }}>Dar de baja</Sure>)}
+                : <Sure className="nx-btn is-quiet" yes="¿Dar de baja? Sí" onYes={() => { const o = gym.drop(v.id); if (o) notify(`${v.name} salió del turno`, () => { if (!gym.putBack(o)) notify('No se pudo: el turno se llenó, se cerró o ya está anotado') }) }}>Dar de baja</Sure>)}
               {v.came === false && <button type="button" className="nx-btn is-quiet" onClick={() => gym.came(v.id, undefined)}>Corregir</button>}
             </div>
           </li>) })}</ul>
@@ -91,7 +91,7 @@ function Who({ g, onDone, button, needPhone, children }: { g: Gym; onDone: (w: {
   return (
     <form onSubmit={(e) => { e.preventDefault(); const bad = nameIssue(name) || ((needPhone || phone.trim()) ? phoneIssue(phone) : ''); setErr(bad || onDone({ name: name.trim(), phone: phone.trim() ? normPhone(phone) ?? phone.trim() : '' })) }} noValidate>
       <label className="nx-f"><span>Nombre y apellido</span><input value={name} onChange={(e) => { setName(e.target.value); setErr('') }} maxLength={30} autoComplete="off" /></label>
-      {hits.length > 0 && <div className="nx-chips" aria-label="Ya vinieron antes">{hits.map((p) => <button key={p.phone} type="button" onClick={() => { setName(p.name); setPhone(fmtPhone(p.phone)); setErr('') }}>{p.name}</button>)}</div>}
+      {hits.length > 0 && <div className="nx-chips" role="group" aria-label="Ya vinieron antes">{hits.map((p) => <button key={p.phone} type="button" onClick={() => { setName(p.name); setPhone(fmtPhone(p.phone)); setErr('') }}>{p.name}</button>)}</div>}
       <label className="nx-f"><span>WhatsApp{needPhone ? '' : ' (opcional)'}</span><input type="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(typedPhone(e)); setErr('') }} maxLength={24} autoComplete="off" placeholder="Con código de área" /></label>
       {children}
       {err && <p className="nx-err" role="alert">{err}</p>}
@@ -125,13 +125,13 @@ function Mensuales({ g }: { g: Gym }) {
 
 function Cobros({ g }: { g: Gym }) {
   const [date, setDate] = useState(today()), [pay, setPay] = useState<Visit | null>(null)
-  const inc = gymIncome(g, date), debts = gymDebts(g)
+  const inc = gymIncome(g, date), debts = gymDebts(g), [more, setMore] = useState(false)
   return <>
     <DayNav date={date} onChange={setDate} max={today()} />
     <div className="nx-kpis"><div className="is-big"><small>Cobrado</small><b>{money(gymTotal(g, date))}</b><em>{plural(inc.length, 'cobro', 'cobros')}</em></div>
       <ul>{METHODS.map((m) => <li key={m.id}><span>{m.name}</span><b>{money(inc.reduce((n, x) => n + (x.pay.method === m.id ? x.pay.amount : 0), 0))}</b></li>)}</ul></div>
-    {debts.length > 0 && <section className="nx-box"><h2>Vinieron y falta cobrar</h2><ul className="nx-list">{debts.slice(0, 20).map((v) => <li key={v.id}><span><strong>{v.name}</strong><small>{dayLabel(v.date)} de {slotText(v.slot)}</small></span><b className="is-red">{money(v.price)}</b>
-      <div className="nx-acts"><button type="button" className="nx-btn is-main" onClick={() => setPay(v)}>Cobrar</button>{normPhone(v.phone) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(v.phone, `Hola ${first(v.name)}, te quedó pendiente el turno de gimnasio del ${fmtDay(v.date).toLowerCase()}: ${money(v.price)}. ¡Gracias!`)}><MessageCircle size={18} aria-hidden /> Recordar</a>}</div></li>)}</ul></section>}
+    {debts.length > 0 && <section className="nx-box"><div className="nx-box-h"><h2>Vinieron y falta cobrar</h2><b className="nx-sum is-red">{money(debts.reduce((n, v) => n + v.price, 0))}</b></div><ul className="nx-list">{(more ? debts : debts.slice(0, 6)).map((v) => <li key={v.id}><span><strong>{v.name}</strong><small>{dayLabel(v.date)} de {slotText(v.slot)}</small></span><b className="is-red">{money(v.price)}</b>
+      <div className="nx-acts"><button type="button" className="nx-btn is-main" onClick={() => setPay(v)}>Cobrar</button>{normPhone(v.phone) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(v.phone, `Hola ${first(v.name)}, te quedó pendiente el turno de gimnasio del ${fmtDay(v.date).toLowerCase()}: ${money(v.price)}. ¡Gracias!`)}><MessageCircle size={18} aria-hidden /> Recordar</a>}</div></li>)}</ul>{debts.length > 6 && !more && <button type="button" className="nx-btn is-wide" onClick={() => setMore(true)}>Ver las {debts.length} deudas</button>}</section>}
     <section className="nx-box"><h2>Cobros</h2>{!inc.length && <p className="nx-empty">{date === today() ? 'Todavía no hay cobros hoy.' : 'No hubo cobros ese día.'}</p>}
       <ul className="nx-list is-tight">{inc.map((x) => <li key={x.id}><span><strong>{x.name}</strong><small>{hhmm(x.pay.at)}, {x.what}</small></span><span className="nx-r"><b>{money(x.pay.amount)}</b><small>{methodName(x.pay.method)}</small></span>
         <Sure className="nx-btn is-quiet" yes="¿Anular? Sí" onYes={() => { gym.voidPay(x.kind, x.id); notify(`Se anuló el cobro a ${x.name}`) }}>Anular</Sure></li>)}</ul></section>
@@ -140,7 +140,7 @@ function Cobros({ g }: { g: Gym }) {
 }
 
 function Num({ label, value, min, max, onSave }: { label: string; value: number; min: number; max: number; onSave: (n: number) => void }) {
-  return <div className="nx-numf"><span>{label}</span><span className="nx-step"><button type="button" disabled={value <= min} onClick={() => onSave(value - 1)} aria-label="Uno menos">−</button><b aria-live="polite">{value}</b><button type="button" disabled={value >= max} onClick={() => onSave(value + 1)} aria-label="Uno más">+</button></span></div>
+  return <div className="nx-numf"><span>{label}</span><span className="nx-step"><button type="button" disabled={value <= min} onClick={() => onSave(value - 1)} aria-label={`Una menos, ${label.toLowerCase()}`}>−</button><b aria-live="polite">{value}</b><button type="button" disabled={value >= max} onClick={() => onSave(value + 1)} aria-label={`Una más, ${label.toLowerCase()}`}>+</button></span></div>
 }
 function Price({ label, value, onSave }: { label: string; value: number; onSave: (n: number) => void }) {
   const [v, setV] = useState<number | ''>(value)
@@ -156,7 +156,7 @@ function Ajustes({ g }: { g: Gym }) {
       <Num label="Personas por turno" value={s.capacity} min={1} max={60} onSave={(capacity) => gym.settings({ capacity })} />
       <Price key={`t${s.priceTurn}`} label="Precio por turno" value={s.priceTurn} onSave={(priceTurn) => gym.settings({ priceTurn })} />
       <Price key={`m${s.priceMonth}`} label="Precio por mes" value={s.priceMonth} onSave={(priceMonth) => gym.settings({ priceMonth })} /></section>
-    <section className="nx-box"><h2>Días que abre</h2><div className="nx-chips">{WEEK_ORDER.map((d) => <button key={d} type="button" aria-pressed={s.days.includes(d)} onClick={() => { if (s.days.length === 1 && s.days.includes(d)) { notify('Tiene que abrir al menos un día'); return } gym.settings({ days: s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d] }) }}>{WEEKDAYS[d]}</button>)}</div></section>
+    <section className="nx-box"><h2>Días que abre</h2><div className="nx-chips">{WEEK_ORDER.map((d) => <button key={d} type="button" aria-pressed={s.days.includes(d)} onClick={() => { if (s.days.length === 1 && s.days.includes(d)) { notify('Tiene que abrir al menos un día'); return } const off = s.days.includes(d); gym.settings({ days: off ? s.days.filter((x) => x !== d) : [...s.days, d] }); const n = off ? g.visits.filter((v) => v.date >= t && !v.came && fromIso(v.date).getDay() === d).length : 0; if (n) notify(`Hay ${plural(n, 'persona anotada', 'personas anotadas')} los próximos ${WEEKDAYS[d].toLowerCase()}: avisales`, () => gym.settings({ days: s.days })) }}>{WEEKDAYS[d]}</button>)}</div></section>
   </div><div>
     <form className="nx-box" onSubmit={(e) => { e.preventDefault(); if (!slots.length || !date || date < t) return; gym.close(date, slots, reason.trim()); setSlots([]); setReason(''); notify(hit ? `Turnos cerrados. Avisale a ${plural(hit, 'persona anotada', 'personas anotadas')}` : 'Turnos cerrados') }}>
       <h2>Cerrar turnos de un día</h2>

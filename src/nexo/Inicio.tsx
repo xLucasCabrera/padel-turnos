@@ -38,7 +38,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const cafe = b.products.filter((p) => p.on && p.price > 0).sort((x, y) => x.price - y.price)[0]
   const slot = free[0]
   const doors: Door[] = [
-    { view: 'home', name: 'Canchas', line: `${COURTS.length} canchas de pádel, ${money(share(s.settings))} por jugador`, live: slot ? `Libre ${slot.day.toLowerCase()} ${slot.time}` : 'Turnos fijos', foto: remate, cta: 'Reservar cancha' },
+    { view: 'home', name: 'Canchas', line: `${COURTS.length} canchas de pádel, ${money(share(s.settings))} por jugador`, live: slot ? `Turno fijo libre: ${slot.day.toLowerCase()} ${slot.time}` : 'Turnos fijos', foto: remate, cta: 'Reservar cancha' },
     { view: 'gimnasio', name: 'Gimnasio', line: `Turnos de 2 horas, ${g.settings.capacity} personas como máximo`, live: gy ? `${plural(gy.left, 'lugar', 'lugares')} ${dayLabel(gy.date).toLowerCase()} de ${slotText(gy.slot)}` : 'Sin lugares por ahora', foto: fotoGym, cta: 'Sacar turno' },
     { view: 'confiteria', name: 'Confitería', line: 'La carta con precios. Se pide en la barra', live: cafe ? `Desde ${money(cafe.price)}` : 'Ver la carta', foto: fotoBar, cta: 'Ver la carta' },
   ]
@@ -46,6 +46,11 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   return (
     <div className={`nx nx-inicio nx-p-${kind}`} key={kind}>
+      {CHOOSING && (
+        <div className="nx-choose" role="group" aria-label="Versión de la portada">
+          {PORTADAS.map((p) => <button key={p.id} type="button" aria-pressed={kind === p.id} onClick={() => { setKind(p.id); scrollTo(0, 0) }}><b>{p.id.toUpperCase()}</b> {p.name}</button>)}
+        </div>
+      )}
       {kind === 'a' && (
         <section className="nxa" aria-label="Nexo 46">
           <h1 className="nx-sr">Nexo 46: canchas de pádel, gimnasio y confitería</h1>
@@ -85,6 +90,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <article className="nxc-d nxc-1">
             <img src={canchas} alt="" />
             <div className="nxc-h"><h2>Canchas</h2><p>{doors[0].line}</p></div>
+            <p className="nx-live">Turnos fijos libres</p>
             <ul aria-label="Horarios libres para turno fijo">
               {free.slice(0, 3).map((f) => <li key={`${f.wd}${f.time}`}><button type="button" onClick={() => go('book', f.courtId ? `${f.courtId}-${f.wd}-${f.time.replace(':', '')}` : undefined)}><small>{f.day.slice(0, 3)}</small><b>{f.time}</b><small>{f.court}</small></button></li>)}
             </ul>
@@ -93,7 +99,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <article className="nxc-d nxc-2">
             <img src={fotoGym} alt="" />
             <div className="nxc-h"><h2>Gimnasio</h2><p>{gy ? `${dayLabel(gy.date)} de ${slotText(gy.slot)}` : 'Sin lugares por ahora'}</p></div>
-            {gy && <div className="nxc-n"><b>{gy.left}</b><span>{gy.left === 1 ? 'lugar libre' : 'lugares libres'}<Meter n={g.settings.capacity - gy.left} of={g.settings.capacity} /></span></div>}
+            {gy && <div className="nxc-n"><b>{gy.left}</b><span>{gy.left === 1 ? 'lugar libre' : 'lugares libres'}<Meter free n={g.settings.capacity - gy.left} of={g.settings.capacity} /></span></div>}
             <a className="nx-cta is-line" {...link(doors[1])}><span>{doors[1].cta}</span><ArrowRight size={22} aria-hidden /></a>
           </article>
           <article className="nxc-d nxc-3">
@@ -106,17 +112,11 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       )}
 
       <footer className="nx-foot"><ClubContact text="Hola, tengo una consulta sobre Nexo 46." /></footer>
-
-      {CHOOSING && (
-        <div className="nx-choose" role="group" aria-label="Versión de la portada">
-          {PORTADAS.map((p) => <button key={p.id} type="button" aria-pressed={kind === p.id} onClick={() => { setKind(p.id); scrollTo(0, 0) }}><b>{p.id.toUpperCase()}</b> {p.name}</button>)}
-        </div>
-      )}
     </div>
   )
 }
 
-/** Lugares ocupados, uno por raya. */
-export function Meter({ n, of }: { n: number; of: number }) {
-  return <i className="nx-meter" aria-hidden>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
+/** Un lugar por raya. En el panel el lima es lo ocupado; con `free` (lo que ve la gente), lo libre. */
+export function Meter({ n, of, free }: { n: number; of: number; free?: boolean }) {
+  return <i className={`nx-meter${free ? ' is-free' : ''}`} aria-hidden>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
 }

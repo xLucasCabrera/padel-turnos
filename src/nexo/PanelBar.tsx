@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Minus, NotebookPen, Plus, Search, Split, Trash2, X } from 'lucide-react'
 import { fmtDay, iso, money } from '../store'
-import { MoneyInput, Sheet, buzz } from '../ui'
-import { bar, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, ranking, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
+import { MoneyInput, Sheet, buzz, shieldTaps } from '../ui'
+import { bar, barNow, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, plain, ranking, rebase, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
 import { METHODS, methodName, today, uid, useNow, type Method } from './persist'
 import { DayNav, Notes, PayButtons, Sure, Tabs, dayLabel, downloadCsv, hhmm, notify, plural, useSub } from './bits'
 
 const SUBS = ['vender', 'cuentas', 'ventas', 'caja', 'carta'] as const
 type SubId = typeof SUBS[number]
-const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 /* La venta a medio cargar no se pierde al mirar otra pantalla ni al recargar */
-type Draft = { lines: Line[]; tab?: { id: string; name: string } }
+type Draft = { lines: Line[]; tab?: { id: string; name: string; base: Line[] } }
 const DRAFT = 'nexo46-venta-a-medias'
 const readDraft = (): Draft => { try { const v = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); return v && Array.isArray(v.lines) ? v : { lines: [] } } catch { return { lines: [] } } }
 
 export default function PanelBar() {
   const b = useBar()
+  useNow() // “Hoy” y el aviso de caja vieja se corrigen solos a medianoche
   const [sub, setSub] = useSub<SubId>('adminBar', SUBS)
   const [draft, setDraftState] = useState<Draft>(readDraft)
   const cur = useRef(draft) // lo último, sin esperar al render: dos toques seguidos no cobran dos veces
@@ -24,21 +24,22 @@ export default function PanelBar() {
   const openTab = (id: string) => {
     const t = b.tabs.find((x) => x.id === id); if (!t) return
     const d = cur.current
-    if (d.lines.length && d.tab?.id !== id) { // lo que había a medio cargar se guarda, no se pisa
-      if (d.tab) bar.saveTab(d.tab.name, d.lines, d.tab.id); else bar.saveTab(`Venta de las ${hhmm(new Date().toISOString())}`, d.lines)
+    if (d.lines.length && d.tab?.id === id) { setSub('vender'); return } // ya está abierta: sigue con lo que se le sumó
+    if (d.lines.length && !(d.tab && JSON.stringify(d.lines) === JSON.stringify(d.tab.base))) { // lo que había a medio cargar se guarda, no se pisa
+      if (!d.tab || bar.saveTab(d.tab.name, d.lines, d.tab.id, d.tab.base)) bar.saveTab(d.tab ? `${d.tab.name} (sin guardar)` : `Venta de las ${hhmm(new Date().toISOString())}`, d.lines)
       notify('Lo que tenías cargado quedó en Cuentas')
     }
-    setDraft({ lines: t.lines, tab: { id: t.id, name: t.name } }); setSub('vender')
+    setDraft({ lines: t.lines, tab: { id: t.id, name: t.name, base: t.lines } }); setSub('vender')
   }
   return (
     <div className="nx nx-panel nx-bar">
       <header className="nx-ph"><h1>Confitería</h1></header>
       <Tabs items={[{ id: 'vender', label: 'Vender' }, { id: 'cuentas', label: 'Cuentas', badge: b.tabs.length }, { id: 'ventas', label: 'Ventas' }, { id: 'caja', label: 'Caja' }, { id: 'carta', label: 'Carta' }]} value={sub} onChange={setSub} />
       {sub === 'vender' && <Vender b={b} draft={draft} cur={cur} setDraft={setDraft} toCaja={() => setSub('caja')} />}
-      {sub === 'cuentas' && <Cuentas b={b} openTab={openTab} toSell={() => { if (cur.current.tab) setDraft({ lines: [] }); setSub('vender') }} />}
+      {sub === 'cuentas' && <Cuentas b={b} openTab={openTab} dropped={(id) => { if (cur.current.tab?.id === id) setDraft({ lines: [] }) }} toSell={() => { if (cur.current.tab) setDraft({ lines: [] }); setSub('vender') }} />}
       {sub === 'ventas' && <Ventas b={b} />}
       {sub === 'caja' && <CajaView b={b} />}
-      {sub === 'carta' && <Carta b={b} />}
+      {sub === 'carta' && <Carta b={b} onReset={() => setDraft({ lines: [] })} />}
       <Notes />
     </div>
   )
@@ -78,7 +79,7 @@ function Vender({ b, draft, cur, setDraft, toCaja }: Sell) {
         </div>
         <div className="nx-prods">
           {list.map((p) => {
-            const k = draft.lines.find((l) => l.pid === p.id)?.qty
+            const k = units(draft.lines.filter((l) => l.pid === p.id))
             return <button key={p.id} type="button" className={`nx-prod${k ? ' is-on' : ''}`} disabled={!p.on} onClick={() => add(p)} aria-label={p.on ? `Sumar ${p.name}, ${money(p.price)}${k ? `, llevás ${k}` : ''}` : `${p.name}, no hay`}>
               <strong>{p.name}</strong><span>{p.on ? money(p.price) : 'No hay'}</span>{!!k && <em key={k}>{k}</em>}
             </button>
@@ -88,7 +89,7 @@ function Vender({ b, draft, cur, setDraft, toCaja }: Sell) {
       </div>
       <aside className="nx-pos-r" aria-label="Venta actual">{ticket}</aside>
       <div className={`nx-paybar${n ? ' on' : ''}`}>
-        <button type="button" className="nx-cta" onClick={() => setOpen(true)}><span>Cobrar {money(sum(draft.lines))}</span><b>{plural(n, 'producto', 'productos')}</b></button>
+        <button type="button" className="nx-cta" onClick={() => { shieldTaps(); setOpen(true) }}><span>Cobrar {money(sum(draft.lines))}</span><b>{plural(n, 'producto', 'productos')}</b></button>
       </div>
       <Sheet open={open && !!n} onClose={() => setOpen(false)} title={draft.tab?.name ?? 'Cobrar'}><div className="nx nx-sheet nx-panel">{ticket}</div></Sheet>
     </div>
@@ -104,32 +105,41 @@ function Ticket({ b, draft, cur, setDraft }: Omit<Sell, 'toCaja'>) {
   const [mode, setMode] = useState<'cobrar' | 'dividir' | 'anotar'>('cobrar')
   const total = sum(draft.lines), sig = JSON.stringify(draft.lines)
   useEffect(() => { setGiven(''); if (!draft.lines.length) setMode('cobrar') }, [sig]) // eslint-disable-line react-hooks/exhaustive-deps
-  const edit = (l: Line, by: number) => setDraft({ ...cur.current, lines: bump(cur.current.lines, { id: l.pid, name: l.name, price: l.price }, by) })
+  // Al sacar el último renglón se suelta la cuenta: lo próximo es de otro cliente
+  const edit = (l: Line, by: number) => { const d = cur.current, lines = bump(d.lines, { id: l.pid, name: l.name, price: l.price }, by); setDraft(lines.length ? { ...d, lines } : { lines: [] }); if (!lines.length && d.tab) notify(`${d.tab.name} queda como estaba. Para sacarla, borrala en Cuentas`) }
+  /** Otra pantalla tocó la misma cuenta: se junta todo y se pide mirar de nuevo antes de cobrar. */
+  const clash = (why: 'gone' | 'changed') => {
+    const d = cur.current, now = barNow().tabs.find((t) => t.id === d.tab?.id)
+    if (why === 'changed' && now && d.tab) { setDraft({ lines: rebase(d.tab.base, d.lines, now.lines), tab: { ...d.tab, base: now.lines } }); notify('Esta cuenta cambió en otra pantalla. Mirá el total nuevo y cobrá de nuevo') }
+    else { setDraft({ lines: d.lines }); notify('Esa cuenta ya se cobró o se borró. Lo cargado quedó como venta nueva') }
+  }
   const pay = (pays: PayPart[]) => {
     const d = cur.current; if (!d.lines.length) return
     const tab = d.tab && b.tabs.find((t) => t.id === d.tab!.id)
-    const s = bar.sell(d.lines, pays, d.tab?.name, d.tab?.id)
-    if (!s) { notify(d.tab ? 'No se cobró: esa cuenta ya no está abierta' : 'No se cobró: la caja está cerrada'); return }
+    const s = bar.sell(d.lines, pays, d.tab?.name, d.tab?.id, d.tab?.base)
+    if (s === 'caja') { notify('No se cobró: la caja está cerrada'); return }
+    if (typeof s === 'string') { clash(s); return }
     setDraft({ lines: [] }); buzz([10, 30, 14])
     const back = pays.length === 1 && pays[0].method === 'efectivo' && given !== '' && given > s.total ? `. Vuelto ${money(given - s.total)}` : ''
     notify(`Venta ${s.num}: ${money(s.total)}, ${s.pays.length > 1 ? 'pago dividido' : methodName(s.pays[0].method)}${back}`, () => {
       if (!bar.voidSale(s.id)) { notify('Esa caja ya se cerró'); return }
       if (tab) bar.putTab({ ...tab, lines: d.lines })
-      if (!cur.current.lines.length) setDraft(d)
-      notify('Venta deshecha')
+      if (!cur.current.lines.length) { setDraft(d.tab ? { ...d, tab: { ...d.tab, base: d.lines } } : d); notify('Venta deshecha') }
+      else if (tab) notify(`Venta deshecha. ${tab.name} volvió a Cuentas`)
+      else { bar.saveTab(`Venta ${s.num} deshecha`, d.lines); notify('Venta deshecha. Lo que tenía quedó en Cuentas') }
     })
   }
   if (!draft.lines.length) return <div className="nx-tk is-empty"><strong>Venta nueva</strong><p>Tocá los productos para sumarlos.</p></div>
   return (
     <div className="nx-tk">
       <div className="nx-tk-h"><strong>{draft.tab ? draft.tab.name : 'Venta nueva'}</strong>
-        <button type="button" className="nx-btn is-quiet" onClick={() => { const d = cur.current; setDraft({ lines: [] }); notify(d.tab ? 'La cuenta queda como estaba' : 'Venta vaciada', () => setDraft(d)) }}>{draft.tab ? 'Salir' : 'Vaciar'}</button></div>
-      <ul className="nx-lines">
+        <button type="button" className="nx-btn is-quiet" onClick={() => { const d = cur.current; setDraft({ lines: [] }); notify(d.tab ? 'La cuenta queda como estaba' : 'Venta vaciada', () => { if (!cur.current.lines.length) setDraft(d); else { bar.saveTab(d.tab ? `${d.tab.name} (sin guardar)` : 'Venta vaciada', d.lines); notify('Lo que habías vaciado quedó en Cuentas') } }) }}>{draft.tab ? 'Salir' : 'Vaciar'}</button></div>
+      {mode === 'cobrar' && <ul className="nx-lines">
         {draft.lines.map((l) => (
-          <li key={l.pid}><span><strong>{l.name}</strong><small>{money(l.price * l.qty)}</small></span>
+          <li key={`${l.pid}-${l.price}`}><span><strong>{l.name}</strong><small>{money(l.price * l.qty)}</small></span>
             <span className="nx-step"><button type="button" onClick={() => edit(l, -1)} aria-label={`Quitar un ${l.name}`}>{l.qty === 1 ? <Trash2 size={18} /> : <Minus size={18} />}</button><b>{l.qty}</b><button type="button" onClick={() => edit(l, 1)} aria-label={`Sumar un ${l.name}`}><Plus size={18} /></button></span></li>
         ))}
-      </ul>
+      </ul>}
       <p className="nx-total"><span>Total</span><b>{money(total)}</b></p>
       {mode === 'cobrar' && <>
         <PayButtons onPay={(m) => pay([{ method: m, amount: total }])} verb={`Cobrar ${money(total)} con`} />
@@ -140,7 +150,7 @@ function Ticket({ b, draft, cur, setDraft }: Omit<Sell, 'toCaja'>) {
         </div>
         <div className="nx-row2">
           <button type="button" className="nx-btn" onClick={() => setMode('dividir')}><Split size={18} aria-hidden /> Dividir</button>
-          {draft.tab ? <button type="button" className="nx-btn" onClick={() => { const d = cur.current; if (bar.saveTab(d.tab!.name, d.lines, d.tab!.id)) { notify(`Guardado en ${d.tab!.name}`); setDraft({ lines: [] }) } else notify('Esa cuenta ya no está abierta') }}><NotebookPen size={18} aria-hidden /> Guardar cambios</button>
+          {draft.tab ? <button type="button" className="nx-btn" onClick={() => { const d = cur.current; const bad = bar.saveTab(d.tab!.name, d.lines, d.tab!.id, d.tab!.base); if (bad) clash(bad); else { notify(`Guardado en ${d.tab!.name}`); setDraft({ lines: [] }) } }}><NotebookPen size={18} aria-hidden /> Guardar cambios</button>
             : <button type="button" className="nx-btn" onClick={() => setMode('anotar')}><NotebookPen size={18} aria-hidden /> Cobrar después</button>}
         </div>
       </>}
@@ -188,7 +198,7 @@ function Anotar({ onSave, onBack }: { onSave: (n: string) => void; onBack: () =>
 }
 
 /* ───────── Cuentas abiertas ───────── */
-function Cuentas({ b, openTab, toSell }: { b: Bar; openTab: (id: string) => void; toSell: () => void }) {
+function Cuentas({ b, openTab, dropped, toSell }: { b: Bar; dropped: (id: string) => void; openTab: (id: string) => void; toSell: () => void }) {
   const now = useNow()
   const ago = (at: string) => { const m = Math.max(0, Math.round((+now - +new Date(at)) / 60000)); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `desde el ${fmtDay(iso(new Date(at))).toLowerCase()}` }
   if (!b.tabs.length) return <div className="nx-blank"><strong>No hay cuentas abiertas</strong><p>Cuando alguien paga después, cargá la venta y tocá “Cobrar después”.</p><button type="button" className="nx-btn" onClick={toSell}>Cargar una venta</button></div>
@@ -197,7 +207,7 @@ function Cuentas({ b, openTab, toSell }: { b: Bar; openTab: (id: string) => void
     <ul className="nx-list">{b.tabs.map((t) => (
       <li key={t.id}><span><strong>{t.name}</strong><small>{t.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}</small><small>{ago(t.at)}</small></span><b>{money(sum(t.lines))}</b>
         <div className="nx-acts"><button type="button" className="nx-btn is-main" onClick={() => openTab(t.id)}>Sumar o cobrar</button>
-          <Sure className="nx-btn is-quiet" yes="¿Borrar sin cobrar? Sí" onYes={() => { bar.dropTab(t.id); notify(`Se borró ${t.name}`, () => bar.putTab(t)) }}>Borrar</Sure></div></li>
+          <Sure className="nx-btn is-quiet" yes="¿Borrar sin cobrar? Sí" onYes={() => { bar.dropTab(t.id); dropped(t.id); notify(`Se borró ${t.name}`, () => bar.putTab(t)) }}>Borrar</Sure></div></li>
     ))}</ul>
   </>
 }
@@ -233,7 +243,7 @@ function SaleRow({ b, s, open, onOpen }: { b: Bar; s: Sale; open: boolean; onOpe
         <p>Venta {s.num}. {s.pays.map((p) => `${methodName(p.method)} ${money(p.amount)}`).join(', ')}.</p>
         {can ? <>
           <span className="nx-lab">Cambiar el medio de pago</span>
-          <div className="nx-chips">{METHODS.map((m) => <button key={m.id} type="button" aria-pressed={s.pays.length === 1 && s.pays[0].method === m.id} onClick={() => bar.setMethod(s.id, m.id) && notify(`La venta ${s.num} pasó a ${m.name}`)}>{m.name}</button>)}</div>
+          <div className="nx-chips">{METHODS.map((m) => <button key={m.id} type="button" aria-pressed={s.pays.length === 1 && s.pays[0].method === m.id} onClick={() => { const old = s.pays; if (!(old.length === 1 && old[0].method === m.id) && bar.setMethod(s.id, m.id)) notify(`La venta ${s.num} pasó a ${m.name}`, () => { bar.setPays(s.id, old); notify('Quedó como estaba') }) }}>{m.name}</button>)}</div>
           <Sure className="nx-btn is-bad" yes={`¿Anular ${money(s.total)}? Sí`} onYes={() => bar.voidSale(s.id) && notify(`Se anuló la venta ${s.num}`)}>Anular la venta</Sure>
         </> : <p>{s.void ? `Anulada a las ${hhmm(s.void)}.` : 'La caja de esta venta ya se cerró: no se puede cambiar.'}</p>}
       </div>}
@@ -293,7 +303,7 @@ function CajaView({ b }: { b: Bar }) {
 
 /* ───────── Carta ───────── */
 const NEW = '+'
-function Carta({ b }: { b: Bar }) {
+function Carta({ b, onReset }: { b: Bar; onReset: () => void }) {
   const [ed, setEd] = useState<Product | null>(null), [isNew, setIsNew] = useState(false), [cat, setCat] = useState('')
   const [price, setPrice] = useState<number | ''>(''), [tried, setTried] = useState(false)
   const edit = (p: Product, fresh = false) => { setEd(p); setIsNew(fresh); setCat(''); setPrice(p.price || ''); setTried(false) }
@@ -301,8 +311,7 @@ function Carta({ b }: { b: Bar }) {
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setTried(true); if (!ed || bad) return
     const c = ed.cat === NEW ? cat.trim() : ed.cat
-    if (ed.cat === NEW) bar.addCat(c)
-    bar.saveProduct({ ...ed, name: ed.name.trim(), desc: ed.desc.trim(), cat: c, price: price || 0 }); setEd(null); notify(isNew ? 'Producto agregado a la carta' : 'Cambios guardados')
+    bar.saveProduct({ ...ed, name: ed.name.trim(), desc: ed.desc.trim(), cat: bar.addCat(c), price: price || 0 }); setEd(null); notify(isNew ? 'Producto agregado a la carta' : 'Cambios guardados')
   }
   return <>
     <div className="nx-box-h"><p className="nx-lead">Lo que cambies se ve al instante en la carta de la web.</p><button type="button" className="nx-btn is-main" onClick={() => edit({ id: uid(), name: '', desc: '', cat: b.cats[0] ?? NEW, price: 0, on: true }, true)}><Plus size={18} aria-hidden /> Producto</button></div>
@@ -312,7 +321,7 @@ function Carta({ b }: { b: Bar }) {
           <button type="button" className="nx-rowb" onClick={() => edit(p)} aria-label={`Editar ${p.name}`}><span><strong>{p.name}</strong><small>{p.desc}</small></span><b>{money(p.price)}</b></button>
           <button type="button" className="nx-switch" role="switch" aria-checked={p.on} aria-label={`Hay ${p.name}`} onClick={() => bar.saveProduct({ ...p, on: !p.on })}><i /><span>{p.on ? 'Hay' : 'No hay'}</span></button></li>)}
           {!l.length && <li><p className="nx-empty">Sin productos.</p></li>}</ul></section>) })}
-    <Sure className="nx-btn is-quiet" yes="¿Volver a los datos de ejemplo? Sí" onYes={() => { bar.reset(); notify('Confitería volvió a los datos de ejemplo') }}>Reiniciar los datos de ejemplo de Confitería</Sure>
+    <Sure className="nx-btn is-quiet" yes="¿Volver a los datos de ejemplo? Sí" onYes={() => { bar.reset(); onReset(); notify('Confitería volvió a los datos de ejemplo') }}>Reiniciar los datos de ejemplo de Confitería</Sure>
     <Sheet open={!!ed} onClose={() => setEd(null)} title={isNew ? 'Producto nuevo' : 'Editar producto'}>{ed && <form className="nx nx-sheet nx-panel" onSubmit={save} noValidate>
       <label className="nx-f"><span>Nombre</span><input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} maxLength={40} autoComplete="off" /></label>
       <label className="nx-f"><span>Precio</span><MoneyInput value={price} onChange={setPrice} placeholder="0" /></label>

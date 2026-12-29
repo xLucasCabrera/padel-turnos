@@ -10,12 +10,21 @@ export function makeStore<T extends Base>(key: string, seed: () => T, valid: (x:
   const parse = (raw: string | null): T | null => {
     try {
       const v = JSON.parse(raw ?? 'null') as T | null
+      // Un renglón roto no voltea toda la pantalla: se saltea
+      if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (Array.isArray(x)) (v as Record<string, unknown>)[k] = x.filter((y) => y !== null && y !== undefined)
       return v && typeof v === 'object' && valid(v) && (v.touched || v.day === today()) ? v : null
     } catch { return null }
   }
   const read = () => { try { return localStorage.getItem(key) } catch { return null } }
   let state = parse(read()) ?? seed()
   let unsaved = false // el celular no dejó guardar: manda lo que está en memoria
+  // Algo guardado que no se puede leer se aparta en vez de pisarlo
+  const raw = read()
+  if (raw && !parse(raw)) {
+    let demo = false
+    try { const v = JSON.parse(raw); demo = !!v && typeof v === 'object' && !v.touched } catch {}
+    if (!demo) try { localStorage.setItem(`${key}-roto`, raw) } catch {}
+  }
   const subs = new Set<() => void>()
   const tell = () => subs.forEach((f) => f())
   // Antes de cada cambio se relee lo guardado: otra pestaña abierta no se pisa
@@ -28,11 +37,11 @@ export function makeStore<T extends Base>(key: string, seed: () => T, valid: (x:
       tell()
     },
     fresh,
-    reset() { try { localStorage.removeItem(key) } catch {} state = seed(); tell() },
+    reset() { try { localStorage.removeItem(key) } catch {} state = seed(); unsaved = false; tell() },
     use: () => useSyncExternalStore((f) => (subs.add(f), () => { subs.delete(f) }), () => state),
   }
   if (typeof window !== 'undefined') {
-    window.addEventListener('storage', (e) => { if (e.key === key || e.key === null) { state = parse(read()) ?? seed(); tell() } })
+    window.addEventListener('storage', (e) => { if (!unsaved && (e.key === key || e.key === null)) { state = parse(read()) ?? seed(); tell() } })
     // La página quedó abierta de un día para el otro sin tocar nada: los ejemplos pasan al día nuevo
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.touched && state.day !== today()) { state = seed(); tell() } })
   }

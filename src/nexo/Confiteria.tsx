@@ -4,7 +4,6 @@ import { money } from '../store'
 import { reduced } from '../ui'
 import { useBar } from './bar'
 
-const slug = (c: string) => `carta-${c.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}`
 export default function Confiteria() {
   const b = useBar()
   const cats = b.cats.filter((c) => b.products.some((p) => p.cat === c))
@@ -25,11 +24,11 @@ export default function Confiteria() {
         <div><h1>Confitería</h1><p>Mirá la carta y pedí en la barra.</p></div>
       </header>
       {cats.length > 1 && <nav className="nx-cats" aria-label="Secciones de la carta" ref={nav}>
-        {cats.map((c) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => document.getElementById(slug(c))?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })}>{c}</button>)}
+        {cats.map((c, i) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => document.getElementById(`carta-${i}`)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })}>{c}</button>)}
       </nav>}
       <div className="nx-carta">
-        {cats.map((c) => (
-          <section key={c} id={slug(c)} data-cat={c}>
+        {cats.map((c, i) => (
+          <section key={c} id={`carta-${i}`} data-cat={c}>
             <h2>{c}</h2>
             <ul>{b.products.filter((p) => p.cat === c).map((p) => (
               <li key={p.id} className={p.on ? '' : 'is-out'}><span><strong>{p.name}</strong>{p.desc && <small>{p.desc}</small>}</span><b>{p.on ? money(p.price) : 'Hoy no hay'}</b></li>

@@ -43,8 +43,8 @@ export default function PanelGeneral({ go }: { go: (v: View) => void }) {
         <div className="nx-bars" aria-hidden>{days.map((x) => { const sm = x.v.reduce((q, y) => q + y, 0); return (
           <div key={x.d} className={x.d === t ? 'is-today' : ''} title={`${fmtDay(x.d)}: ${money(sm)}`}><small>{sm >= 1e6 ? `${(sm / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : `${Math.round(sm / 1000)} mil`}</small>
             <span style={{ height: `${(sm / top) * 100}%` }}>{x.v.map((y, i) => y > 0 && <i key={i} className={`c${i}`} style={{ flexGrow: y }} />)}</span><b>{x.d === t ? 'Hoy' : WEEKDAYS[fromIso(x.d).getDay()]}</b></div>) })}</div>
-        <div className="nx-scroll"><table><caption className="nx-sr">Entró por día</caption><thead><tr><th scope="col">Día</th><th scope="col">Canchas</th><th scope="col">Gimnasio</th><th scope="col">Confitería</th><th scope="col">Total</th></tr></thead>
-          <tbody>{[...days].reverse().map((x) => <tr key={x.d}><th scope="row">{x.d === t ? 'Hoy' : fmtDay(x.d)}</th>{x.v.map((y, i) => <td key={i}>{money(y)}</td>)}<td><b>{money(x.v.reduce((q, y) => q + y, 0))}</b></td></tr>)}</tbody></table></div>
+        <div className="nx-scroll"><table><caption className="nx-sr">Entró por día</caption><thead><tr><th scope="col">Día</th><th scope="col">Total</th><th scope="col">Canchas</th><th scope="col">Gimnasio</th><th scope="col">Confitería</th></tr></thead>
+          <tbody>{[...days].reverse().map((x) => <tr key={x.d}><th scope="row">{x.d === t ? 'Hoy' : fmtDay(x.d)}</th><td><b>{money(x.v.reduce((q, y) => q + y, 0))}</b></td>{x.v.map((y, i) => <td key={i}>{money(y)}</td>)}</tr>)}</tbody></table></div>
       </section>
     </div>
   )

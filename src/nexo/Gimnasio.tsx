@@ -24,6 +24,7 @@ export default function Gimnasio() {
   const [picked, setPicked] = useState<string | null>(null)
   const date = picked && picked >= t ? picked : days.find(usable) ?? t
   const [slot, setSlot] = useState<string | null>(null)
+  const [on, setOn] = useState(t) // el día queda fijo al abrir la hoja: si el turno empieza en el medio, no salta a otro
   const [done, setDone] = useState<Visit | null>(null)
   const [me] = useState(() => loadMe())
   const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone)
@@ -37,26 +38,26 @@ export default function Gimnasio() {
     if (!slot || done) return
     if (nameIssue(name)) return nameRef.current?.focus()
     if (phoneIssue(phone)) return phoneRef.current?.focus()
-    const r = gym.book({ date, slot, name: name.trim(), phone: normPhone(phone) ?? phone.trim(), by: 'web' })
+    const r = gym.book({ date: on, slot, name: name.trim(), phone: normPhone(phone) ?? phone.trim(), by: 'web' })
     if ('issue' in r) { setErr(ISSUE[r.issue]); return }
     saveMe({ name, phone }); rememberVisit(r.visit.id); setDone(r.visit); setErr(''); buzz([12, 40, 12])
   }
-  const cancel = (v: Visit) => { const old = gym.drop(v.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putBack(old)) notify('Ese lugar ya se ocupó') }) }
-  const has = passOn(g, phone, date)
+  const cancel = (v: Visit) => { const old = gym.drop(v.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putBack(old)) notify('No se pudo: ese lugar ya no está libre') }) }
+  const has = passOn(g, phone, on)
 
   return (
     <div className="nx nx-pub">
       <header className="nx-hero">
         <img src={foto} alt="" width={1400} height={1050} />
-        <div><h1>Gimnasio</h1><p>Turnos de 2 horas. Entran {g.settings.capacity} personas como máximo.</p></div>
+        <div><h1>Gimnasio</h1><p>Turnos de 2 horas, hasta {g.settings.capacity} personas.</p></div>
       </header>
 
       {mine.length > 0 && (
         <section className="nx-mine" aria-label="Tus turnos">
           <h2>Tus turnos</h2>
           <ul>{mine.map((v) => {
-            const started = slotStart(v.date, v.slot) <= now
-            return <li key={v.id}><span><strong>{dayLabel(v.date)} de {slotText(v.slot)}</strong><small>{started ? 'Empezó' : v.name}</small></span>
+            const started = slotStart(v.date, v.slot) <= now, shut = closedFor(g, v.date, v.slot)
+            return <li key={v.id}><span><strong>{dayLabel(v.date)} de {slotText(v.slot)}</strong><small className={shut ? 'is-red' : ''}>{shut ? `El club cerró este turno: ${shut}` : started ? 'Empezó' : v.name}</small></span>
               {!started && <Sure className="nx-btn is-quiet" yes="¿Cancelar? Sí" onYes={() => cancel(v)}><X size={16} aria-hidden /> Cancelar</Sure>}</li>
           })}</ul>
         </section>
@@ -66,8 +67,8 @@ export default function Gimnasio() {
         <h2>Elegí el día</h2>
         <div className="nx-days" role="group" aria-label="Día">
           {days.map((d) => {
-            const x = fromIso(d), off = !usable(d)
-            return <button key={d} type="button" aria-pressed={d === date} disabled={off} onClick={() => setPicked(d)} aria-label={`${fmtDay(d)}${off ? ', sin turnos' : ''}`}><small>{d === t ? 'Hoy' : WEEKDAYS[x.getDay()]}</small><b>{x.getDate()}</b></button>
+            const x = fromIso(d), off = !usable(d), why = off && SLOTS.some((s) => slotStart(d, s) > now && closedFor(g, d, s)) // cerrado: se puede tocar para ver el motivo
+            return <button key={d} type="button" aria-pressed={d === date} disabled={off && !why} className={off ? 'is-off' : ''} onClick={() => setPicked(d)} aria-label={`${fmtDay(d)}${off ? ', sin turnos' : ''}`}><small>{d === t ? 'Hoy' : WEEKDAYS[x.getDay()]}</small><b>{x.getDate()}</b></button>
           })}
         </div>
       </section>
@@ -78,11 +79,11 @@ export default function Gimnasio() {
           {SLOTS.filter((s) => !slotOverAt(date, s, now)).map((s) => {
             const left = leftAt(g, date, s), closed = closedFor(g, date, s), started = slotStart(date, s) <= now, my = mineAt(s)
             const off = !!closed || started || left === 0 || !!my
-            const say = my ? 'Tenés tu lugar' : closed ? closed : started ? 'Ya empezó' : left === 0 ? 'Completo' : left <= 3 ? `${left === 1 ? 'Queda' : 'Quedan'} ${plural(left, 'lugar', 'lugares')}` : `${left} lugares libres`
+            const say = my ? (closed ? `Tenías lugar. ${closed}` : 'Tenés tu lugar') : closed ? closed : started ? 'Ya empezó' : left === 0 ? 'Completo' : left <= 3 ? `${left === 1 ? 'Queda' : 'Quedan'} ${plural(left, 'lugar', 'lugares')}` : `${left} lugares libres`
             return (
-              <li key={s}><button type="button" className={`nx-slot${my ? ' is-mine' : ''}${!off && left <= 3 ? ' is-few' : ''}`} disabled={off} onClick={() => { setDone(null); setErr(''); setTried(false); setSlot(s) }}>
+              <li key={s}><button type="button" className={`nx-slot${my ? ' is-mine' : ''}${!off && left <= 3 ? ' is-few' : ''}`} disabled={off} onClick={() => { setDone(null); setErr(''); setTried(false); setOn(date); setSlot(s) }}>
                 <span className="nx-slot-h"><b>{s.slice(0, 2)}</b><small>a {slotEnd(s).slice(0, 2)} h</small></span>
-                <span className="nx-slot-t"><strong>{my && <Check size={18} aria-hidden />}{say}</strong>{!closed && <Meter n={g.settings.capacity - left} of={g.settings.capacity} />}</span>
+                <span className="nx-slot-t"><strong>{my && <Check size={18} aria-hidden />}{say}</strong>{!closed && <Meter free n={g.settings.capacity - left} of={g.settings.capacity} />}</span>
               </button></li>
             )
           })}
@@ -100,11 +101,11 @@ export default function Gimnasio() {
         <div className="nx nx-sheet">
           {slot && !done && (
             <form onSubmit={submit} noValidate>
-              <p className="nx-when"><b>{dayLabel(date)}{dayLabel(date) !== fmtDay(date) && <small>{fmtDay(date)}</small>}</b><b>{slotText(slot)} h</b></p>
+              <p className="nx-when"><b>{dayLabel(on)}{dayLabel(on) !== fmtDay(on) && <small>{fmtDay(on)}</small>}</b><b>{slotText(slot)} h</b></p>
               <MeFields name={name} phone={phone} setName={(v) => { setName(v); setErr('') }} setPhone={(v) => { setPhone(v); setErr('') }} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />
               {err && <p className="nx-err" role="alert">{err}</p>}
               <button type="submit" className="nx-cta"><span>Reservar mi lugar</span><b>{has ? 'Mes pago' : money(g.settings.priceTurn)}</b></button>
-              {!err && bookIssue(g, date, slot, '', 'web', now) && <p className="nx-err" role="alert">{ISSUE[bookIssue(g, date, slot, '', 'web', now)!]}</p>}
+              {!err && bookIssue(g, on, slot, '', 'web', now) && <p className="nx-err" role="alert">{ISSUE[bookIssue(g, on, slot, '', 'web', now)!]}</p>}
             </form>
           )}
           {slot && done && (

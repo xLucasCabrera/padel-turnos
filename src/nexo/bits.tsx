@@ -10,19 +10,32 @@ let note: Note | null = null, timer = 0
 const subs = new Set<() => void>()
 const tell = () => subs.forEach((f) => f())
 export function notify(text: string, undo?: () => void) {
-  clearTimeout(timer)
   note = { id: Date.now(), text, undo }
-  timer = window.setTimeout(() => { note = null; tell() }, undo ? 9000 : 3800)
+  leave(undo ? 9000 : 3800)
   tell()
 }
+/** Con el dedo, el puntero o el foco encima, el aviso espera. */
+const hold = () => clearTimeout(timer)
+const leave = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(() => { note = null; tell() }, ms) }
 export function Notes() {
   const [, bump] = useState(0)
   useEffect(() => { const f = () => bump((n) => n + 1); subs.add(f)
     const bad = () => setTimeout(() => notify('Este dispositivo no pudo guardar el cambio. No cierres la página y liberá espacio'), 50)
     addEventListener(NOT_SAVED, bad)
-    return () => { subs.delete(f); removeEventListener(NOT_SAVED, bad); clearTimeout(timer); note = null; tell() } }, [])
+    // Con teclado o lector: si el botón usado desaparece, el foco queda en su sección y no se vuelve al principio
+    const keep = (e: MouseEvent) => {
+      if (e.detail !== 0 || !(e.target instanceof Element)) return
+      const near = [e.target.closest('.nx-tk, .nx-box'), e.target.closest('[role="dialog"]'), document.querySelector('.nx h1')]
+      setTimeout(() => {
+        if (document.activeElement && document.activeElement !== document.body) return
+        const el = near.find((x) => x?.isConnected) as HTMLElement | undefined
+        if (el) { if (!el.hasAttribute('tabindex')) el.tabIndex = -1; el.focus({ preventScroll: true }) }
+      }, 80)
+    }
+    addEventListener('click', keep, true)
+    return () => { subs.delete(f); removeEventListener(NOT_SAVED, bad); removeEventListener('click', keep, true); clearTimeout(timer); note = null; tell() } }, [])
   return createPortal(
-    <div className={`nx-note${note ? ' on' : ''}`} role="status" aria-live="polite">
+    <div className={`nx-note${note ? ' on' : ''}`} role="status" aria-live="polite" onFocus={hold} onBlur={() => note && leave(4000)} onPointerEnter={hold} onPointerLeave={() => note && leave(4000)}>
       {note && <><Check size={18} aria-hidden /><span>{note.text}</span>
         {note.undo && <button type="button" onClick={() => { const n = note!; note = null; clearTimeout(timer); tell(); n.undo!() }}><Undo2 size={16} aria-hidden /> Deshacer</button>}</>}
     </div>, document.body)
@@ -30,9 +43,12 @@ export function Notes() {
 
 /** Botones de medio de pago: un toque cobra. */
 export function PayButtons({ onPay, disabled, verb = 'Cobrar con' }: { onPay: (m: Method) => void; disabled?: boolean; verb?: string }) {
+  // La hoja sube bajo el dedo: el segundo toque de un toque doble no cobra
+  const at = useRef(0)
+  useEffect(() => { at.current = Date.now() }, [])
   return (
     <div className="nx-pays">
-      {METHODS.map((m) => <button key={m.id} type="button" className={`nx-pay ${m.id}`} disabled={disabled} onClick={() => onPay(m.id)} aria-label={`${verb} ${m.name}`}>{m.name}</button>)}
+      {METHODS.map((m) => <button key={m.id} type="button" className={`nx-pay ${m.id}`} disabled={disabled} onClick={(e) => { if (Date.now() - at.current > 450 || !e.currentTarget.closest('.nx-sheet')) onPay(m.id) }} aria-label={`${verb} ${m.name}`}>{m.name}</button>)}
     </div>
   )
 }
@@ -42,7 +58,7 @@ export function Sure({ children, yes, onYes, className = 'nx-btn' }: { children:
   const [ask, setAsk] = useState(false)
   const at = useRef(0)
   useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 4000); return () => clearTimeout(t) }, [ask])
-  return <button type="button" className={`${className}${ask ? ' is-sure' : ''}`} onClick={() => { if (!ask) { at.current = Date.now(); setAsk(true) } else if (Date.now() - at.current > 350) { setAsk(false); onYes() } }}>{ask ? yes : children}</button>
+  return <button type="button" className={`${className}${ask ? ' is-sure' : ''}`} onKeyDown={(e) => { if (e.repeat) e.preventDefault() }} onClick={() => { if (!ask) { at.current = Date.now(); setAsk(true) } else if (Date.now() - at.current > 350) { setAsk(false); onYes() } }}>{ask ? yes : children}</button>
 }
 
 /** Pestañas del panel: viven en la dirección (#adminBar-caja) para poder recargar, sin sumar pasos al "atrás". */
