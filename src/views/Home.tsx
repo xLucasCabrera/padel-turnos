@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { ArrowRight, ChevronRight } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight } from 'lucide-react'
 import noche from '../assets/capa-noche.webp'
 import jugador from '../assets/capa-jugador.webp'
 import aerea from '../assets/cancha-aerea.webp'
@@ -113,10 +113,10 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       <section className="hm-como">
         <h2>Cómo funciona</h2>
         <ol>
-          <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span></li>
-          <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span></li>
-          <li><b>Se paga turno por turno</b><span>Lo paga entero el titular, o cada uno su parte de {money(share(settings))} con el código. Lo que falte lo cubre el titular.</span></li>
-          <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. {settings.policy === 'release' ? `Si ${settings.deadlineHours} h antes nadie pagó nada, esa fecha se libera.` : `Lo que falte pagar ${settings.deadlineHours} h antes lo debe el titular.`}</span></li>
+          <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span><p className="hm-dias" aria-hidden>{'LMXJVSD'.split('').map((d, i) => <i key={d} className={[0, 2, 4].includes(i) ? 'on' : ''}>{d}</i>)}</p></li>
+          <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span><p className="hm-chat" aria-hidden><i>Los lunes a las 20. Entrá con <b>K7P2QM</b></i></p></li>
+          <li><b>Se paga turno por turno</b><span>Lo paga entero el titular, o cada uno su parte de {money(share(settings))} con el código. Lo que falte lo cubre el titular.</span><p className="hm-partes" aria-hidden>{[1, 1, 1, 0].map((on, i) => <i key={i} className={on ? 'on' : ''}>{on ? <Check size={20} /> : money(share(settings))}</i>)}</p></li>
+          <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. {settings.policy === 'release' ? `Si ${settings.deadlineHours} h antes nadie pagó nada, esa fecha se libera.` : `Lo que falte pagar ${settings.deadlineHours} h antes lo debe el titular.`}</span><p className="hm-repite" aria-hidden>{[0, 1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + n * 7); return <i key={n}><small>Lun</small>{d.getDate()}</i> })}</p></li>
         </ol>
       </section>
 

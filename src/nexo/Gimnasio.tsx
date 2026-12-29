@@ -46,6 +46,7 @@ export default function Gimnasio() {
     saveMe({ name, phone }); rememberVisit(r.visit.id); okAt.current = Date.now(); setDone(r.visit); setErr(''); buzz([12, 40, 12])
   }
   const cancel = (v: Visit) => { const old = gym.drop(v.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putBack(old)) notify('No se pudo: ese lugar ya no está libre') }); else notify('Ese turno ya cambió: avisale al club') }
+  const conviene = Math.floor(g.settings.priceMonth / (g.settings.priceTurn || 1)) + 1 // desde esta cantidad el mes sale menos que pagar turnos sueltos
   const has = passOn(g, phone, on)
 
   return (
@@ -98,7 +99,7 @@ export default function Gimnasio() {
       <section className="nx-price" aria-label="Precios">
         <div><small>Por turno</small><b>{money(g.settings.priceTurn)}</b></div>
         <div><small>Por mes</small><b>{money(g.settings.priceMonth)}</b></div>
-        <p>Pagás en la recepción cuando venís.</p>
+        <p>{conviene > 1 && conviene < 31 && <><strong>Desde {conviene} veces por mes, te conviene el mes.</strong> </>}Pagás en la recepción cuando venís.</p>
       </section>
 
       <Sheet open={!!slot} onClose={() => setSlot(null)} title={done ? 'Tu lugar está reservado' : 'Reservar lugar'}>

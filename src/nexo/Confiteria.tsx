@@ -37,7 +37,7 @@ export default function Confiteria() {
           <section key={c} id={`carta-${i}`} data-cat={c}>
             <h2>{c}</h2>
             <ul>{b.products.filter((p) => p.cat === c).map((p) => (
-              <li key={p.id} className={p.on ? '' : 'is-out'}><span><strong>{p.name}</strong>{p.desc && <small>{p.desc}</small>}</span><b>{p.on ? money(p.price) : 'Hoy no hay'}</b></li>
+              <li key={p.id} className={p.on ? '' : 'is-out'}><span><strong>{p.name}</strong>{p.desc && <small>{p.desc}</small>}</span><i aria-hidden /><b>{p.on ? money(p.price) : 'Hoy no hay'}</b></li>
             ))}</ul>
           </section>
         ))}
