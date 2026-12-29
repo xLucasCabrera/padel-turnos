@@ -46,130 +46,33 @@
 .nx .nx-err { padding: 10px 12px; background: rgba(255,133,125,.12); color: #ffaaa4; font-weight: 600; }
 .nx .is-red { color: var(--bad); }
 
-/* ═════ PORTADA GENERAL ═════ */
-.nx-inicio { overflow: clip; }
-.nx-foot { padding: 34px var(--pad) 48px; max-width: 1240px; margin: 0 auto; }
 
-/* La cordillera: los picos del logo son la entrada. Cielo de papel, tierra grafito. Las formas están en Inicio.tsx (PICOS) */
-.nxk { background: #eceee8; color: #121412; display: flex; flex-direction: column; min-height: max(560px, calc(100svh - var(--top))); max-height: 900px; }
-.nxk h1 { position: relative; z-index: 1; padding: 16px var(--pad) 0; font-size: clamp(42px, 12.6vw, 56px); line-height: 1.06; text-transform: uppercase; }
-.nxk h1 span { display: block; }
-.nxk-m { position: relative; flex: 1; min-height: 330px; margin-top: 0; overflow: clip; }
-.nx .nxk-p { position: absolute; inset: 0 0 -1px; background: #0b0d0e; color: #fff; }
-.nxk-p img { position: absolute; display: block; max-width: none; object-fit: cover; transition: scale .6s cubic-bezier(.2,.8,.2,1); }
-.nxk-p::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 5%, rgba(29,32,35,.86) 20%, rgba(29,32,35,0) 46%); }
-.nxk-1 img { left: 12%; width: 76%; height: 100%; top: 0; object-position: 50% 0; }
-.nxk-0 img { left: -4%; width: 42%; top: 28%; height: 60%; object-position: 97% 40%; }
-.nxk-2 img { left: 62%; width: 46%; top: 38%; height: 50%; object-position: 71% 60%; }
-.nxk-t { position: absolute; z-index: 1; bottom: 20px; display: grid; justify-items: center; text-align: center; gap: 3px; }
-.nxk-t strong { font: 400 clamp(21px, 6.3vw, 27px)/1.15 var(--display); text-transform: uppercase; } .nxk-1 .nxk-t strong { font-size: clamp(28px, 8.4vw, 36px); }
-.nx .nxk-t small { font-size: 14px; line-height: 1.25; color: #d3d9de; font-weight: 600; }
-.nxk-0 .nxk-t { left: 0; width: 32%; } .nxk-1 .nxk-t { left: 32%; width: 36%; } .nxk-2 .nxk-t { right: 0; width: 32%; }
-.nxk-f { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--a); }
-.nx .nxk-p:active img { scale: 1.05; }
-.nx .nxk-p:focus-visible { outline: none; } .nxk-p:focus-visible strong { outline: 3px solid var(--a); outline-offset: 4px; }
-.nxk-go { background: var(--p); padding: 0 var(--pad) 18px; }
-/* Al tocar un pico, crece hasta llenar la pantalla */
-.nxk-over { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: #0b0d0e; pointer-events: none; } .nxk-over img { position: absolute; object-fit: cover; max-width: none; transform-origin: 0 0; }
+/* En la portada, después de las canchas: gimnasio y confitería, cada uno con su franja */
+.nxo-ir { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 18px; }
+.nxo { background: var(--p); overflow: clip; }
+.nx .nxo-l { position: relative; display: block; color: var(--t); } .nxo-f { display: block; height: 250px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), 0 100%); }
+.nxo-f img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s cubic-bezier(.2,.8,.2,1); } .is-gimnasio .nxo-f img { object-position: 100% 6%; } .is-confiteria .nxo-f img { object-position: 74% 60%; }
+.is-confiteria .nxo-f { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 40px)); }
+.nxo-t { position: relative; display: grid; gap: 4px; padding: 0 var(--pad) 34px; margin-top: -26px; } .nxo-t strong { font: 400 clamp(50px, 14.5vw, 64px)/1.05 var(--display); text-transform: uppercase; } .nxo-t > span { color: #d3d9de; font-size: 17px; } .nx .nxo-t em { color: var(--a); font-weight: 600; font-size: 17px; }
+.nxo-t b { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; margin-top: 14px; padding: 4px 30px 4px 20px; background: var(--r); font: 400 22px/1 var(--display); text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); transition: background .15s; }
+.nxo-l:active b { background: var(--l); } .nxo-l:active img { scale: 1.04; } .nx .nxo-l:focus-visible { outline-offset: -5px; }
 
-/* La barra para elegir versión (solo con ?portada= o en la demo) */
-.nx-choose { position: sticky; top: 56px; z-index: 20; display: flex; background: #fff; box-shadow: 0 1px 0 #c3c7bc; }
-.nx .nx-choose button { flex: 1; min-height: 48px; padding: 0 4px; color: #000; font-weight: 600; font-size: 15px; text-align: center; white-space: nowrap; } .nx .nx-choose button[aria-pressed="true"] { background: #000; color: #fff; } .nx .nx-choose button:focus-visible { outline-color: var(--a); outline-offset: -4px; }
-.nx-inicio { --top: 57px; } .is-choosing { --top: 105px; }
-
-/* 2 · Cumbre */
-.nxu { display: flex; flex-direction: column; min-height: max(570px, calc(100svh - var(--top))); max-height: 940px; background: var(--a); color: #000; }
-.nxu h1 { padding: 16px var(--pad) 0; max-width: 8.2em; font-size: clamp(40px, 12vw, 54px); line-height: 1.06; text-transform: uppercase; text-wrap: wrap; }
-.nxu-m { position: relative; flex: 1; min-height: 390px; margin-top: -46px; }
-.nxu-p img { left: 0; width: 100%; } .nxu-p::after { background: none; }
-.nxu-0 img { left: 8%; width: 84%; top: -2%; height: 64%; object-position: 50% 6%; } .nxu-1 img { top: 40%; height: 40%; object-position: 60% 62%; } .nxu-2 img { top: 66%; height: 34%; object-position: 50% 62%; }
-.nxu-0::after { background: linear-gradient(0deg, transparent 50%, rgba(11,13,14,.9) 54%, transparent 72%); } .nxu-1::after { background: linear-gradient(90deg, rgba(11,13,14,.82) 20%, rgba(11,13,14,.1) 74%); } .nxu-2::after { background: linear-gradient(90deg, rgba(29,32,35,.85) 20%, transparent 66%), linear-gradient(0deg, var(--p), transparent 12%); }
-.nxu-t { position: absolute; z-index: 1; display: grid; } .nxu-t strong { font: 400 clamp(32px, 9.4vw, 42px)/1.1 var(--display); text-transform: uppercase; } .nx .nxu-t small { font-size: 15px; font-weight: 600; color: #e4e8eb; }
-.nxu-0 .nxu-t { left: 0; right: 0; top: 33.5%; justify-items: center; } .nxu-1 .nxu-t { left: var(--pad); top: 56%; } .nxu-2 .nxu-t { left: var(--pad); top: 82%; }
-
-/* 3 · Noche */
-.nxn { display: flex; flex-direction: column; min-height: max(590px, calc(100svh - var(--top))); max-height: 940px; background: var(--c); overflow: clip; }
-.nxn h1 { position: relative; z-index: 2; padding: 18px var(--pad) 0; font-size: clamp(50px, 15.4vw, 68px); line-height: 1.05; text-transform: uppercase; white-space: nowrap; }
-.nxn-m { position: relative; flex: 1; min-height: 250px; margin-top: 18px; touch-action: pan-y; }
-.nxn-v img { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s, scale .6s cubic-bezier(.2,.8,.2,1); scale: 1.06; } .nxn-v img.is-on { opacity: 1; scale: 1; }
-.nxn-v .is-home { object-position: 50% 16%; } .nxn-v .is-gimnasio { object-position: 92% 30%; } .nxn-v .is-confiteria { object-position: 72% 50%; } .nxn-v::after { background: linear-gradient(0deg, var(--p) 1%, transparent 26%); }
-.nxn-l path { fill: none; stroke: var(--a); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.nxn-luna { position: absolute; z-index: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #d8ff7e, var(--a) 52%, #5f9a12); box-shadow: 0 0 22px 2px rgba(139,214,31,.3); overflow: hidden; transition: left .6s cubic-bezier(.5,0,.2,1), top .6s cubic-bezier(.3,-.6,.5,1.4); }
-.nxn-b { position: relative; background: var(--p); padding: 0 var(--pad) 18px; }
-.nxn-tabs { display: grid; grid-template-columns: 1fr 1.1fr 1fr; margin: 0 calc(var(--pad) * -1); } .nx .nxn-tabs button { min-height: 58px; text-align: center; font: 400 clamp(21px, 6.2vw, 27px)/1 var(--display); text-transform: uppercase; color: #d3d9de; border-bottom: 3px solid #6b757e; transition: color .2s, border-color .2s; } .nx .nxn-tabs button[aria-pressed="true"] { color: #fff; border-color: var(--a); }
-.nxn-b p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 14px 0 !important; } .nxn-b p strong { font: 400 25px/1.2 var(--display); } .nxn-b p span { color: #d3d9de; font-size: 15px; }
-
-.nxn-luna::before, .nxn-luna::after { content: ''; position: absolute; width: 100%; height: 100%; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; left: -68%; top: -14%; } .nxn-luna::after { left: 60%; top: 12%; }
-
-/* 4 · Capas */
-.nxl { position: relative; display: flex; flex-direction: column; min-height: max(560px, calc(100svh - var(--top))); max-height: 940px; background: #eceee8; color: #121412; overflow: clip; }
-.nxl h1 { position: relative; z-index: 1; padding: 18px var(--pad) 0; max-width: 7em; font-size: clamp(42px, 12.6vw, 56px); line-height: 1.06; text-transform: uppercase; }
-.nxl-sol { position: absolute; right: 8%; top: 96px; width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 3px solid #121412; overflow: hidden; } .nxl-sol::before, .nxl-sol::after { content: ''; position: absolute; width: 74px; height: 74px; border: 3px solid #121412; border-radius: 50%; left: -48px; top: -12px; } .nxl-sol::after { left: 42px; top: 8px; }
-.nxl-m { flex: 1; display: grid; grid-template-rows: 1.12fr 1fr 1fr; min-height: 400px; margin-top: 6px; }
-.nx .nxl-c { position: relative; display: block; } .nxl-s { position: absolute; inset: 0 0 -46%; } .nxl-2 .nxl-s { bottom: 0; } .nxl-s svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nxl-0 .nxl-s { background: var(--a); } .nxl-0 path { fill: #c4f56f; } .nxl-0 { color: #000 !important; } .nxl-1 .nxl-s { background: #2f7d12; } .nxl-1 path { fill: #4fa52a; } .nxl-2 .nxl-s { background: var(--p); } .nxl-2 path { fill: #464e56; } .nx .nxl-c:is(.nxl-1, .nxl-2) { color: #fff; }
-.nxl-t { position: absolute; left: var(--pad); right: var(--pad); bottom: 6%; } .nxl-0 .nxl-t { bottom: 1%; } .nxl-1 .nxl-t { bottom: 0; } .nxl-2 .nxl-t { bottom: 14%; }
-.nxl-t strong { display: block; font: 400 clamp(46px, 14vw, 62px)/1 var(--display); text-transform: uppercase; } .nx .nxl-t small { display: flex; align-items: center; justify-content: space-between; color: inherit; font-size: 17px; font-weight: 600; } .nxl-c:active .nxl-t svg { transform: translateX(6px); } .nxl-t svg { transition: transform .2s; }
-.nx .nxl-c:focus-visible { outline: none; } .nxl-c:focus-visible strong { outline: 3px solid currentColor; outline-offset: 2px; }
-.nxh.is-claro { background: #eceee8; color: #121412; } .nxh.is-claro h2 { color: #3f7407; } .nx .nxh.is-claro li a { grid-template-columns: 92px 1fr auto; border-color: #c3c7bc; } .is-claro li img { grid-row: 1 / span 2; width: 92px; height: 92px; object-fit: cover; clip-path: polygon(0 34%, 22% 12%, 32% 20%, 54% 0, 74% 24%, 82% 18%, 100% 38%, 100% 100%, 0 100%); } .is-claro li img.is-gimnasio { object-position: 100% 0; } .is-claro li img.is-confiteria { object-position: 72% 50%; } .is-claro li img.is-home { object-position: 50% 14%; }
-.nxh.is-claro li :is(strong, span) { grid-column: 2; } .nxh.is-claro li strong { font-size: 28px; align-self: end; } .nxh.is-claro li span { color: #51564c; font-size: 16px; align-self: start; } .nxh.is-claro li svg { grid-column: 3; color: #3f7407; }
-
-/* Hoy: una frase por lugar */
-.nxh { background: var(--p); } .nxh > div { max-width: 1240px; margin: 0 auto; padding: 34px var(--pad) 40px; }
-.nxh h2 { font-size: 24px; line-height: 1.2; color: var(--a); } .nxh ul { display: grid; }
-.nx .nxh li a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; padding: 18px 0 16px; border-bottom: 1px solid var(--l); }
-.nxh li:last-child a { border-bottom: 0; } .nxh strong { font: 400 clamp(31px, 9vw, 40px)/1.1 var(--display); } .nxh li span { grid-column: 1; color: #d3d9de; font-size: 17px; }
-.nxh li svg { grid-column: 2; grid-row: 1 / span 2; color: var(--a); transition: transform .2s; } .nxh li a:active svg { transform: translateX(5px); }
-
-/* El después: la foto de los cuatro, con el perfil de la montaña arriba y abajo */
-.nxg { position: relative; background: #eceee8; } .nxg img { display: block; width: 100%; height: 330px; object-fit: cover; object-position: 50% 30%; clip-path: polygon(0 0, 100% 0, 100% 84%, 88% 92%, 80% 87%, 66% 100%, 55% 90%, 48% 94%, 30% 80%, 18% 90%, 0 82%); }
-.nxg p { padding: 18px var(--pad) 0; color: #121412; font: 400 clamp(34px, 10vw, 46px)/1.1 var(--display); text-transform: uppercase; text-wrap: balance; }
-
+.ed-how h2 { text-wrap: balance; }
 .app main:has(.nx-fin) { padding-bottom: 0 !important; }
 /* Cierre claro, igual en la portada, Gimnasio y Confitería */
 .nx-fin { background: #eceee8; color: #121412; } .nx-fin > div { display: grid; gap: 22px; max-width: 1240px; margin: 0 auto; padding: 36px var(--pad) 52px; } .nx-fin img { width: 150px; height: auto; }
 .nx .nx-fin a:focus-visible { outline-color: #121412; }
-.nx-otros { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #eceee8; padding-top: 34px; }
-.nx .nx-otros a { position: relative; height: 190px; overflow: hidden; background: #0b0d0e; color: #fff; clip-path: polygon(0 46%, 22% 22%, 32% 32%, 56% 0, 72% 24%, 80% 17%, 100% 42%, 100% 100%, 0 100%); }
-.nx-otros a + a { clip-path: polygon(0 42%, 18% 20%, 28% 28%, 46% 4%, 66% 30%, 76% 22%, 100% 50%, 100% 100%, 0 100%) !important; }
+.nx-otros { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eceee8; }
+.nx .nx-otros a { position: relative; height: 170px; overflow: hidden; background: #0b0d0e; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%); } .nx .nx-otros a + a { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 14px)); }
 .nx-otros img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; } .nx-otros a::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(29,32,35,.95) 12%, transparent 62%); }
 .nx-otros strong { position: absolute; z-index: 1; inset: auto 0 14px; text-align: center; font: 400 26px/1.15 var(--display); text-transform: uppercase; }
 
 @media (min-width: 900px) {
-  .nxk { min-height: 0; min-height: 600px; }
-  .nxk h1 { width: 100%; max-width: 1240px; margin: 0 auto; padding: 44px 40px 0; font-size: clamp(56px, 5.5vw, 88px); } 
-  .nxk-m { margin-top: -170px; }
-  .nxk-1 img { left: 25%; width: 50%; object-position: 50% 9%; } .nxk-0 img { left: -9%; width: 42%; top: 34%; height: 78%; object-position: 100% 0; } .nxk-2 img { left: 62%; width: 40%; top: 32%; height: 68%; object-position: 76% 50%; }
-  .nxk-t { bottom: 26px; } .nxk-t strong, .nxk-1 .nxk-t strong { font-size: 44px; } .nx .nxk-t small { font-size: 17px; }
-  .nxk-go { padding: 0 0 22px; } .nxk-go .nx-cta { max-width: 420px; margin: 0 auto; }
-  .nx-inicio { --top: 68px; } .is-choosing { --top: 116px; } .nx-choose { top: 67px; }
-  .nxk { height: calc(100svh - var(--top)); }
-  .nxu h1 { padding: 40px 0 0 60px; max-width: 5.4em; font-size: clamp(50px, 4.7vw, 76px); } .nxu-m { margin-top: -200px; min-height: 540px; } .nxu-0 .nxu-t { left: 62%; right: auto; top: 28.5%; justify-items: start; } .nxu-0::after { background: linear-gradient(270deg, rgba(11,13,14,.8) 20%, transparent 55%); } .nxu-2 img { object-position: 50% 46%; } .nxu { max-height: none; }
-  .nxu-0 img { left: 14%; width: 74%; height: 76%; top: -6%; object-position: 50% 14%; } .nxu-1 img { object-position: 50% 55%; } .nxu-t strong { font-size: 54px; } .nx .nxu-t small { font-size: 17px; } .nxu-1 .nxu-t { left: 22%; top: 57%; } .nxu-2 .nxu-t { left: 12%; top: 82%; }
-  .nxn, .nxl { max-height: none; } .nxn h1 { position: absolute; padding: 40px 60px 0; font-size: clamp(72px, 7.4vw, 116px); } .nxn { position: relative; } .nxn-m { min-height: 400px; margin-top: 60px; } .nxn-v .is-home { object-position: 50% 22%; } .nxn-v .is-gimnasio { object-position: 92% 6%; }
-  .nxn-luna { width: 58px; height: 58px; margin: -29px 0 0 -29px; } .nxn-b { display: grid; grid-template-columns: 1.4fr 1fr 340px; gap: 30px; align-items: center; padding: 18px 60px 22px; } .nxn-tabs { margin: 0; }
-  .nxl h1 { padding: 44px 60px 0; font-size: clamp(60px, 6vw, 92px); } .nxl-sol { width: 120px; height: 120px; right: 12%; top: 60px; } .nxl-sol::before, .nxl-sol::after { width: 120px; height: 120px; left: -78px; } .nxl-sol::after { left: 68px; } .nxl-m { margin-top: -56px; } .nxl-0 .nxl-t { left: 34%; } .nxl-1 .nxl-t { left: 50%; } .nxl-2 .nxl-t { left: 66%; bottom: 8%; } .nxl-t { left: 60px; right: 60px; } .nxl-t strong { font-size: clamp(60px, 5.8vw, 92px); display: inline-block; } .nx .nxl-t small { justify-content: flex-start; gap: 12px; font-size: 20px; }
-  .nxh > div { padding: 56px 40px 64px; } .nxh ul { grid-template-columns: repeat(3, 1fr); gap: 0 48px; } .nx .nxh li a { border-bottom: 0; border-top: 1px solid var(--l); margin-top: 18px; }
-  .nxg { display: grid; grid-template-columns: 1.5fr 1fr; align-items: center; } .nxg img { height: 520px; } .nxg p { padding: 0 40px; font-size: clamp(44px, 4.4vw, 64px); }
+  .nxo { display: grid; grid-template-columns: 1fr 1fr; } .nxo-f { height: 420px; clip-path: none !important; } .nxo-f::after { content: ''; position: absolute; inset: 0; height: 420px; background: linear-gradient(0deg, var(--p), transparent 50%); } .nxo-t { padding: 0 60px 56px; margin-top: -70px; } .nxo-t strong { font-size: 72px; } .nxo-t b { max-width: 360px; }
   .nx-fin > div { grid-template-columns: 1fr auto; align-items: center; padding: 48px 40px 60px; } .nx-fin img { width: 210px; }
-  .nx-otros { padding-top: 60px; } .nx .nx-otros a { height: 320px; } .nx-otros strong { font-size: 40px; bottom: 26px; }
+  .nx .nx-otros a { height: 300px; } .nx-otros strong { font-size: 40px; bottom: 30px; }
 }
-@media (hover: hover) and (pointer: fine) { .nxk-p:hover img, .nx-otros a:hover img { scale: 1.04; } .nxk-p:hover strong { color: var(--a); } .nxh li a:hover svg { transform: translateX(6px); } .nx-otros img { transition: scale .6s cubic-bezier(.2,.8,.2,1); } }
-
-/* Una sola entrada: la cordillera sube */
-@media (prefers-reduced-motion: no-preference) {
-  .nxk-p { animation: nxk-up .8s cubic-bezier(.16,1,.3,1) backwards; } .nxk-0 { animation-delay: .12s; } .nxk-2 { animation-delay: .2s; } .nxk-f { animation: nxk-f .35s .7s backwards; }
-  .nxu-0 { animation-delay: .2s; } .nxu-1 { animation-delay: .1s; } .nxu-2 { animation-delay: 0s; }
-  .nxn h1 { animation: nxn-h .4s cubic-bezier(.16,1,.3,1); } .nxk-f.nxn-l { animation: nxn-l .9s .35s cubic-bezier(.6,0,.2,1) backwards; }
-  .nxl-c { animation: nxk-up .8s cubic-bezier(.16,1,.3,1) backwards; } .nxl-1 { animation-delay: .08s; } .nxl-2 { animation-delay: .16s; } .nxl-sol { animation: nxl-sol .9s .1s cubic-bezier(.16,1,.3,1) backwards; }
-}
-@keyframes nxk-up { from { transform: translateY(102%); } }
-@keyframes nxn-h { from { transform: translateX(-24px); opacity: 0; } }
-@keyframes nxn-l { from { clip-path: inset(0 100% 0 0); } }
-@keyframes nxl-sol { from { transform: translateY(260px) rotate(-120deg); } }
-@keyframes nxk-f { from { opacity: 0; } }
-/* El pico ya llenó la pantalla: la sección aparece debajo, sin la cortina */
-html.nx-monte.vt-run::view-transition-new(root) { animation: nxk-f .28s ease-out both; } html.nx-monte .tr-cortina { display: none !important; }
+@media (hover: hover) and (pointer: fine) { .nxo-l:hover img, .nx-otros a:hover img { scale: 1.04; } .nxo-l:hover b { background: #414950; } .nx-otros img { transition: scale .6s cubic-bezier(.2,.8,.2,1); } }
 
 /* ═════ PÁGINAS PÚBLICAS ═════ */
 .nx-pub { padding-bottom: 0; }
