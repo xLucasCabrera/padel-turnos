@@ -1,3 +1,4 @@
+import { Dentro } from './Boton'
 import { useState } from 'react'
 import { Check, MessageCircle, Plus, Search } from 'lucide-react'
 import { WEEKDAYS, WEEK_ORDER, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
@@ -95,7 +96,7 @@ function Who({ g, onDone, button, needPhone, children }: { g: Gym; onDone: (w: {
       <label className="nx-f"><span>WhatsApp{needPhone ? '' : ' (opcional)'}</span><input type="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(typedPhone(e)); setErr('') }} maxLength={24} autoComplete="off" placeholder="Con código de área" /></label>
       {children}
       {err && <p className="nx-err" role="alert">{err}</p>}
-      <button type="submit" className="nx-cta"><span>{button}</span></button>
+      <button type="submit" className="nx-cta"><Dentro icono={Check} flecha={false}>{button}</Dentro></button>
     </form>
   )
 }

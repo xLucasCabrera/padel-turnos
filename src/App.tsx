@@ -2,9 +2,11 @@ import logoDark from './assets/logo-dark.webp'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
-import { ArrowLeft, LayoutDashboard } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Home from './views/Home'
 import Inicio from './nexo/Inicio'
+import { Menu } from './nexo/Menu'
+import { Pie } from './nexo/Pie'
 import { actions, bookingsNow, cleanCode, findBooking, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
 import './styles/fuentes.css'
@@ -44,7 +46,7 @@ export const firstReady: Promise<unknown> = (() => {
  * y cada sistema tiene su panel. "panel" es el resumen con los tres. */
 export type View = 'inicio' | 'home' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel' | 'admin' | 'adminGym' | 'adminBar'
 type Item = { id: View; label: string }
-const TOP: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
+const TOP: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'clases', label: 'Clases' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
 const COURT: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'panel', label: 'Panel' }]
 const PANELS: Item[] = [{ id: 'panel', label: 'Hoy' }, { id: 'admin', label: 'Canchas' }, { id: 'adminGym', label: 'Gimnasio' }, { id: 'adminBar', label: 'Confitería' }, { id: 'inicio', label: 'Ver la web' }]
 const isPanel = (v: View) => PANELS.some((n) => n.id === v) && v !== 'inicio'
@@ -347,12 +349,8 @@ export default function App() {
             {SPARKS.map((v, i) => <i key={i} className="lg-ch" style={v} />)}
           </span>
         </button>
-        {/* Pedido de Lucas: en el celular también se entra al Panel (él y la clienta lo usan desde el teléfono) */}
-        {!isPanel(view) && (
-          <button className="mob-panel" onClick={() => go('panel')} onPointerDown={preloadPanels} aria-label="Panel del club">
-            <LayoutDashboard size={18} aria-hidden /><span>Panel</span>
-          </button>
-        )}
+        {/* En el celular las páginas y el Panel están en el menú */}
+        {!isPanel(view) && <Menu view={view} go={go} onPanel={preloadPanels} />}
         <nav className="topnav" aria-label="Secciones">
           {navOf(view).map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}
@@ -382,6 +380,7 @@ export default function App() {
           {view === 'adminBar' && <PanelBar />}
         </Suspense>
         {view === 'admin' && <Suspense fallback={<div className="view admin" aria-busy="true" />}><Admin /></Suspense>}
+        {!isPanel(view) && view !== 'book' && <Pie go={go} />}
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>

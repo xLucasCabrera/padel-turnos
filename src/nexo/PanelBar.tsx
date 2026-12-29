@@ -1,5 +1,6 @@
+import { Dentro } from './Boton'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Minus, NotebookPen, Plus, Search, Split, Trash2, X } from 'lucide-react'
+import { Check, Download, Minus, NotebookPen, Plus, Search, Split, Trash2, Wallet, X } from 'lucide-react'
 import { fmtDay, iso, money } from '../store'
 import { MoneyInput, Sheet, buzz, shieldTaps } from '../ui'
 import { bar, barNow, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, plain, ranking, rebase, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
@@ -89,7 +90,7 @@ function Vender({ b, draft, cur, setDraft, toCaja }: Sell) {
       </div>
       <aside className="nx-pos-r" aria-label="Venta actual">{ticket}</aside>
       <div className={`nx-paybar${n ? ' on' : ''}`}>
-        <button type="button" className="nx-cta" onClick={() => { shieldTaps(); setOpen(true) }}><span>Cobrar {money(sum(draft.lines))}</span><b>{plural(n, 'producto', 'productos')}</b></button>
+        <button type="button" className="nx-cta" onClick={() => { shieldTaps(); setOpen(true) }}><Dentro icono={Wallet} flecha={false}>Cobrar {money(sum(draft.lines))}</Dentro><b>{plural(n, 'producto', 'productos')}</b></button>
       </div>
       <Sheet open={open && !!n} onClose={() => setOpen(false)} title={draft.tab?.name ?? 'Cobrar'}><div className="nx nx-sheet nx-panel">{ticket}</div></Sheet>
     </div>
@@ -180,7 +181,7 @@ function Dividir({ total, onPay, onBack }: { total: number; onPay: (p: PayPart[]
           <select value={x.method} onChange={(e) => set(i, { method: e.target.value as Method })} aria-label={`Medio de la parte ${i + 1}`}>{METHODS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
       ))}
       {diff !== 0 && <p className="nx-err" role="alert">{diff > 0 ? `Faltan ${money(diff)}` : `Sobran ${money(-diff)}`}</p>}
-      <button type="button" className="nx-cta" disabled={diff !== 0} onClick={() => onPay(parts.map((x) => ({ method: x.method, amount: x.amount || 0 })))}><span>Cobrar todo</span><b>{money(total)}</b></button>
+      <button type="button" className="nx-cta" disabled={diff !== 0} onClick={() => onPay(parts.map((x) => ({ method: x.method, amount: x.amount || 0 })))}><Dentro icono={Wallet} flecha={false}>Cobrar todo</Dentro><b>{money(total)}</b></button>
       <button type="button" className="nx-btn is-wide" onClick={onBack}>Volver a un solo pago</button>
     </div>
   )
@@ -191,7 +192,7 @@ function Anotar({ onSave, onBack }: { onSave: (n: string) => void; onBack: () =>
     <form className="nx-split" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()) }}>
       <div className="nx-chips">{['Cancha 1', 'Cancha 2', 'Cancha 3'].map((c) => <button key={c} type="button" onClick={() => setName(c)}>{c}</button>)}</div>
       <label className="nx-f"><span>¿A nombre de quién?</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Ej: Cancha 2, Ramiro" autoComplete="off" /></label>
-      <button type="submit" className="nx-cta" disabled={!name.trim()}><span>Dejar anotado</span></button>
+      <button type="submit" className="nx-cta" disabled={!name.trim()}><Dentro icono={NotebookPen} flecha={false}>Dejar anotado</Dentro></button>
       <button type="button" className="nx-btn is-wide" onClick={onBack}>Volver a cobrar</button>
     </form>
   )
@@ -260,7 +261,7 @@ function OpenCaja({ b }: { b: Bar }) {
       <h2>La caja está cerrada</h2><p>Contá el cambio que hay en el cajón y abrila para empezar a vender.</p>
       <label className="nx-f"><span>Efectivo para arrancar</span><MoneyInput value={start} onChange={setStart} placeholder="0" /></label>
       {last?.counted !== undefined && start === '' && <button type="button" className="nx-btn" onClick={() => setStart(last.counted!)}>Usar lo del último cierre: {money(last.counted)}</button>}
-      <button type="submit" className="nx-cta" disabled={start === ''}><span>Abrir la caja</span></button>
+      <button type="submit" className="nx-cta" disabled={start === ''}><Dentro icono={Wallet} flecha={false}>Abrir la caja</Dentro></button>
     </form>
   )
 }
@@ -295,7 +296,7 @@ function CajaView({ b }: { b: Bar }) {
         <label className="nx-f"><span>Contá los billetes del cajón</span><MoneyInput value={counted} onChange={setCounted} placeholder="0" /></label>
         {dif !== null && <p className={`nx-dif${dif ? ' is-bad' : ''}`} role="status">{dif === 0 ? 'Da justo' : dif > 0 ? `Sobran ${money(dif)}` : `Faltan ${money(-dif)}`}</p>}
         <label className="nx-f"><span>Nota (opcional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} autoComplete="off" /></label>
-        <button type="submit" className="nx-cta" disabled={counted === ''}><span>Cerrar la caja</span></button>
+        <button type="submit" className="nx-cta" disabled={counted === ''}><Dentro icono={Wallet} flecha={false}>Cerrar la caja</Dentro></button>
       </form>}
       <section className="nx-box"><h2>Cierres anteriores</h2>{!past.length && <p className="nx-empty">Todavía no se cerró ninguna.</p>}
         <ul className="nx-list is-tight">{past.map((x) => { const l = salesOf(b, x); return <li key={x.id}><span><strong>{dayLabel(iso(new Date(x.at)))}</strong><small>{hhmm(x.at)} a {hhmm(x.closed!)}{x.note ? `. ${x.note}` : ''}</small><Dif c={x} /></span><span className="nx-r"><b>{money(sum(l.flatMap((s) => s.lines)))}</b><small>{plural(l.length, 'venta', 'ventas')}</small></span></li> })}</ul></section>
@@ -331,7 +332,7 @@ function Carta({ b, onReset }: { b: Bar; onReset: () => void }) {
       <label className="nx-f"><span>Sección</span><select value={ed.cat} onChange={(e) => setEd({ ...ed, cat: e.target.value })}>{b.cats.map((c) => <option key={c}>{c}</option>)}<option value={NEW}>Sección nueva…</option></select></label>
       {ed.cat === NEW && <label className="nx-f"><span>Nombre de la sección</span><input value={cat} onChange={(e) => setCat(e.target.value)} maxLength={24} autoComplete="off" /></label>}
       {tried && bad && <p className="nx-err" role="alert">{bad}</p>}
-      <button type="submit" className="nx-cta"><span>Guardar</span></button>
+      <button type="submit" className="nx-cta"><Dentro icono={Check} flecha={false}>Guardar</Dentro></button>
       {!isNew && <Sure className="nx-btn is-bad is-wide" yes="¿Sacar de la carta? Sí" onYes={() => { const p = b.products.find((x) => x.id === ed.id); setEd(null); if (!p) return; bar.dropProduct(p.id); notify(`${p.name} salió de la carta`, () => bar.saveProduct({ ...p, cat: bar.addCat(p.cat) })) }}>Sacar de la carta</Sure>}
     </form>}</Sheet>
   </>

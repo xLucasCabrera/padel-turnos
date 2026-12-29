@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { ArrowRight, Check, ChevronRight } from 'lucide-react'
+import { CalendarCheck, Check, ChevronRight, Clock, GraduationCap } from 'lucide-react'
 import noche from '../assets/capa-noche.webp'
 import jugador from '../assets/capa-jugador.webp'
 import aerea from '../assets/cancha-aerea.webp'
 import { useStore, share, shareOn, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
-import { ClubContact } from './Club'
+import { Dentro } from '../nexo/Boton'
 import { Luces } from '../nexo/Cierre'
 import { useEscenas } from '../nexo/escena'
 import '../nexo/inicio.css'
@@ -96,9 +96,8 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
               <span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden />
             </a>
           )}
-          <button className="nx-cta" onClick={() => toBook()}><span>Reservar turno fijo</span><ArrowRight size={22} aria-hidden /></button>
-          <p>Turno fijo: reservás una vez y el horario es de tu grupo todas las semanas.</p>
-          <a className="ld-mas" href="#clases" onClick={(e) => { e.preventDefault(); go('clases') }}><b>Clases con profe</b><ChevronRight size={20} aria-hidden /></a>
+          <button className="nx-cta" onClick={() => toBook()}><Dentro icono={CalendarCheck}>Reservar turno fijo</Dentro></button>
+          <a className="nx-cta is-line" href="#clases" onClick={(e) => { e.preventDefault(); go('clases') }}><Dentro icono={GraduationCap}>Clases con profe</Dentro></a>
         </div>
       </section>
 
@@ -135,8 +134,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <div className="ld-t">
           <h2><span>{COURTS.length} canchas</span> <span>todo el año.</span></h2>
           <p>También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
-          <button className="nx-cta" onClick={() => toBook()}><span>Ver horarios libres</span><ArrowRight size={22} aria-hidden /></button>
-          <ClubContact text="Hola, quiero saber más sobre los turnos fijos." />
+          <button className="nx-cta" onClick={() => toBook()}><Dentro icono={Clock}>Ver horarios libres</Dentro></button>
         </div>
       </section>
     </div>

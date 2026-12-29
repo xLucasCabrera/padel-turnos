@@ -1,0 +1,10 @@
+/* Botones (Lucas, 29/12: "no me gustan como se ven, así en verde"). El principal es claro sobre grafito y negro sobre papel,
+   con el ícono en verde oscuro. Gana a botones-luz.css, que tenía la última palabra. */
+html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) {
+  background: #f3f5f1 !important; color: #121517 !important; border: 0 !important; border-radius: 4px !important; clip-path: none !important; text-shadow: none !important; box-shadow: 0 1px 0 rgba(0,0,0,.35) !important;
+}
+html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b)::after { content: none !important; }
+html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) svg { color: #3b7004 !important; }
+html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):active { background: #d9ddd5 !important; }
+html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):disabled:not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b) { clip-path: none !important; border-radius: 4px !important; }
+@media (hover: hover) and (pointer: fine) { html:root:root:root:root body :is(.ed-cta, .btn-primary, .btn-mp, .pc-cta):not(:disabled):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):not(#_b):hover { background: #fff !important; } }

@@ -4,7 +4,7 @@ import fotoIni from '../assets/clases-iniciacion.webp'
 import fotoAva from '../assets/clases-avanzado.webp'
 import fotoMen from '../assets/clases-menores.webp'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus } from 'lucide-react'
+import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus, UserPlus, Wallet } from 'lucide-react'
 import {
   CLASSES, COURTS, LEVELS, WEEKDAYS, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
@@ -197,7 +197,7 @@ export default function Classes() {
                   : left === 0
                     ? <button className="btn btn-sm btn-ghost-dark mj1-wait" onClick={() => setOpen({ k, date: day })} aria-label={waiting(key) ? `En lista de espera para la clase de las ${k.time}` : `Clase completa. Avisame si se libera un lugar en la de las ${k.time}`}>
                         <Bell size={16} /> {waiting(key) ? 'En espera' : 'Avisame'}</button>
-                    : <button className="btn btn-sm btn-primary" onClick={() => setOpen({ k, date: day })}>Anotarme</button>)}
+                    : <button className="btn btn-sm btn-primary" onClick={() => setOpen({ k, date: day })}><UserPlus size={17} aria-hidden /> Anotarme</button>)}
               </div>
             </li>
           )
@@ -338,7 +338,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       // R3-VERIF3-1 · El botón principal va en el pie fijo (como Reservar): con el teclado abierto sigue a la vista
       stage === 'full' ? <button type="submit" form="cls-wait" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
         : stage === 'form' || stage === 'paying' ? <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
-            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <>Anotarme y pagar {money(price)}</>}
+            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <><Wallet size={20} aria-hidden /> Anotarme y pagar {money(price)}</>}
           </button> : undefined}>
       <span ref={mark} hidden />
       {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
@@ -368,7 +368,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       {stage === 'waiting' && (
         <>
           <p className="class-left-msg" role="status">Estás en la lista de espera{waitPos > 0 ? ` (puesto ${waitPos})` : ''}. Si se libera un lugar, el club te escribe por WhatsApp para confirmarlo.</p>
-          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
           <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={unwait}>Salir de la lista de espera</button>
         </>
       )}
@@ -383,7 +383,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
               : <span className="class-you-st">Pagás {money(price)} en el club antes de empezar</span>}
           </div>
           <ClassPeople people={live} cap={k.capacity} me={myIdx} kids={k.level === 'Menores'} />
-          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
           {askLeave
             ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
             : <button className="btn btn-ghost-dark btn-lg btn-block class-later" onClick={() => setAskLeave(true)}><UserMinus size={18} /> Bajarme de la clase</button>}
@@ -395,7 +395,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
         <>
           <p className="class-left-msg" role="status">Listo, liberaste tu lugar. {k.capacity - live.length === 1 ? 'Queda 1 lugar' : `Quedan ${Math.max(0, k.capacity - live.length)} lugares`} en la clase.</p>
           {leftPaid > 0 && <p className="r22-paid-note">Pagaste {money(leftPaid)} por esta clase. <ClubLink text={`Hola, soy ${you?.name ?? name.trim()}. Me bajé de la clase de ${k.level} del ${when} y ya la había pagado (${money(leftPaid)}). ¿Cómo seguimos?`}>Escribile al club</ClubLink> para ver cómo seguir.</p>}
-          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+          <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
         </>
       )}
 
@@ -417,7 +417,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           <h3 className="mo-title p6-mo p15-clase">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
             <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde «Tus clases», en esta misma pantalla.</p>
-            <button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>
+            <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
           </div>
         </ScoreMoment>
       )}

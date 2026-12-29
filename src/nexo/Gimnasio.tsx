@@ -1,5 +1,6 @@
+import { Dentro } from './Boton'
 import { useRef, useState } from 'react'
-import { CalendarPlus, Check, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, X } from 'lucide-react'
 import fondo from '../assets/gimnasio.webp'
 import hombre from '../assets/capa-pesas.webp'
 import './paginas.css'
@@ -109,7 +110,7 @@ export default function Gimnasio() {
               <p className="nx-when"><b>{dayLabel(on)}{dayLabel(on) !== fmtDay(on) && <small>{fmtDay(on)}</small>}</b><b>{slotText(slot)} h</b></p>
               <MeFields name={name} phone={phone} setName={(v) => { setName(v); setErr('') }} setPhone={(v) => { setPhone(v); setErr('') }} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />
               {err && <p className="nx-err" role="alert">{err}</p>}
-              <button type="submit" className="nx-cta"><span>Reservar mi lugar</span><b>{has ? 'Mes pago' : money(g.settings.priceTurn)}</b></button>
+              <button type="submit" className="nx-cta"><Dentro icono={CalendarCheck} flecha={false}>Reservar mi lugar</Dentro><b>{has ? 'Mes pago' : money(g.settings.priceTurn)}</b></button>
               {!err && bookIssue(g, on, slot, '', 'web', now) && <p className="nx-err" role="alert">{ISSUE[bookIssue(g, on, slot, '', 'web', now)!]}</p>}
             </form>
           )}
@@ -118,7 +119,7 @@ export default function Gimnasio() {
               <p className="nx-when"><b>{dayLabel(done.date)}<small>{fmtDay(done.date)}</small></b><b>{slotText(done.slot)} h</b></p>
               <p>{done.name}, te esperamos. {passOn(g, done.phone, done.date) ? 'Tenés el mes pago.' : `Pagás ${money(done.price)} en la recepción.`} Si no podés venir, cancelá desde esta pantalla y otro usa tu lugar.</p>
               <button type="button" className="nx-btn is-wide" onClick={() => calendar(done)}><CalendarPlus size={18} aria-hidden /> Agregar a mi calendario</button>
-              <button type="button" className="nx-cta" onClick={() => setSlot(null)}><span>Listo</span></button>
+              <button type="button" className="nx-cta" onClick={() => setSlot(null)}><Dentro icono={Check} flecha={false}>Listo</Dentro></button>
             </div>
           )}
         </div>

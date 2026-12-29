@@ -1,0 +1,16 @@
+/* Menú del celular */
+.mob-menu { display: none; }
+@media (max-width: 899px) { .app .topbar .mob-menu { display: grid; place-items: center; order: 10; width: 48px; height: 48px; margin: 0 -8px 0 auto; padding: 0; background: none; border: 0; color: #fff; cursor: pointer; } }
+.menu-on { overflow: hidden; }
+.menu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 5px 18px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; background: #1d2023; color: #eceff1; overflow-y: auto; overscroll-behavior: contain; font: 500 16px/1.4 var(--body); text-align: left; }
+.menu[open] { display: flex; flex-direction: column; animation: menu-in .28s cubic-bezier(.2,.8,.2,1); } .menu::backdrop { background: #1d2023; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-12px); } }
+.menu button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; } .menu ul { list-style: none; margin: 0; padding: 0; }
+.menu .menu-x { flex: none; align-self: flex-end; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -8px; padding: 0; }
+.menu nav { margin: auto 0; padding: 6px 0 18px; } .menu nav li + li { border-top: 1px solid #30363b; }
+.menu nav button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; min-height: clamp(50px, 9.4svh, 74px); font: 400 clamp(29px, 5svh, 40px)/1.1 var(--display); text-transform: uppercase; text-align: left; } .menu nav svg { color: #7d868e; }
+.menu nav [aria-current] { color: #8bd61f; } .menu nav [aria-current] svg { color: inherit; }
+.menu-pie { display: flex; flex-wrap: wrap; gap: 8px; } .menu-pie :is(button, a) { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 50px; height: 50px; border: 1px solid #434a51; border-radius: 4px; color: inherit; } .menu .menu-pie button { flex: 1; border: 1px solid #434a51; border-radius: 4px; font-weight: 600; } .menu-pie button svg { color: #8bd61f; }
+.menu-pie p { flex-basis: 100%; margin: 8px 0 0; color: #b6bdc4; font-size: 15px; }
+.menu :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 1px; } .menu :is(button, a):active { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .menu[open] { animation: none; } }
