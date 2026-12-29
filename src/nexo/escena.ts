@@ -13,8 +13,10 @@ export function useEscenas(root: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
-    const all = [...el.querySelectorAll<HTMLElement>('[data-escena]')].map((n) => ({ n, c: n.querySelector<HTMLElement>('[data-centro]') ?? n, on: Number(n.dataset.escena) || .94, last: '' }))
-    if (reduced()) { all.forEach(({ n }) => { n.style.setProperty('--e', '1'); n.style.setProperty('--s', '0'); n.classList.add('is-on') }); return }
+    // Los números van solo a las capas que se mueven ([data-capa]): ponerlos en la sección obliga a recalcular todo lo de adentro
+    const capas = (n: HTMLElement) => { const c = [...n.querySelectorAll<HTMLElement>('[data-capa]')]; return c.length ? c : [n] }
+    const all = [...el.querySelectorAll<HTMLElement>('[data-escena]')].map((n) => ({ n, c: n.querySelector<HTMLElement>('[data-centro]') ?? n, m: capas(n), on: Number(n.dataset.escena) || .94, last: '' }))
+    if (reduced()) { all.forEach(({ n, m }) => { m.forEach((x) => { x.style.setProperty('--e', '1'); x.style.setProperty('--s', '0') }); n.classList.add('is-on') }); return }
     let frame = 0
     const clamp = (v: number) => Math.min(1, Math.max(0, v))
     const run = () => {
@@ -28,7 +30,7 @@ export function useEscenas(root: RefObject<HTMLElement | null>) {
         const e = clamp((ALTURA + .5 - mid) / .5), s = clamp(-r.top / r.height), v = `${e.toFixed(3)}|${s.toFixed(3)}`
         if (v === a.last) return
         a.last = v
-        a.n.style.setProperty('--e', e.toFixed(3)); a.n.style.setProperty('--s', s.toFixed(3))
+        for (const m of a.m) { m.style.setProperty('--e', e.toFixed(3)); m.style.setProperty('--s', s.toFixed(3)) }
         a.n.classList.toggle('is-on', e > a.on)
       })
     }

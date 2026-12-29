@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-import noche from '../assets/capa-noche.webp'
+import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
-import pala from '../assets/capa-pala.webp'
+import pala from '../assets/pala.webp'
 import pelota from '../assets/pelota.webp'
 import pesas from '../assets/capa-pesas.webp'
-import sala from '../assets/gimnasio.webp'
+import sala from '../assets/sala.webp'
 import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-cafe.webp'
 import vapor from '../assets/capa-vapor.webp'
@@ -20,7 +20,6 @@ import { useNexo } from './linea'
 import { Luces } from './Cierre'
 import { useEscenas } from './escena'
 import './inicio.css'
-import './luz.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
 const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
@@ -60,14 +59,13 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   return (
     <div ref={root} className="nx ld">
-      <svg className="ld-linea" aria-hidden><path /></svg>
-      <svg className="ld-linea is-pelota" aria-hidden><defs><radialGradient id="ld-som"><stop offset=".2" stopOpacity=".5" /><stop offset="1" stopOpacity="0" /></radialGradient></defs><path className="ld-estela" /><ellipse className="ld-sombra" rx="13" ry="9" fill="url(#ld-som)" /><g><svg className="ld-pelota" x="-12" y="-12" width="24" height="24" viewBox="0 0 120 120"><image href={pelota} width="1920" height="120" /></svg></g></svg>
-      <canvas className="ld-chispas" aria-hidden />
+      <div className="ld-linea" aria-hidden><div><svg><path /></svg></div></div>
+      <div className="ld-bola" aria-hidden><i><img src={pelota} alt="" width={384} height={24} /></i></div>
 
       <section className="ld-hero" data-escena>
-        <div className="ld-noche" aria-hidden><img src={noche} alt="" width={565} height={760} /></div>
-        <h1><span className="ld-atras"><span>Nos</span> <span>vemos</span></span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
-        <div className="ld-jug"><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
+        <div className="ld-noche" data-capa aria-hidden><img src={noche} alt="" width={900} height={1210} /></div>
+        <h1><span className="ld-atras" data-capa><span>Nos</span> <span>vemos</span></span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
+        <div className="ld-jug" data-capa><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
         <div className="ld-t">
           <p>Pádel, gimnasio y confitería.</p>
           {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
@@ -77,9 +75,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-padel" data-escena>
-        <div className="ld-lima" aria-hidden><b /><div><i /><i /><i /></div></div>
-        <div className="ld-palas" data-centro role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
-          {[1, 2, 3, 4].map((n) => <img key={n} className={`is-${n}`} src={pala} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
+        <div className="ld-piso" aria-hidden><i /><i /><i /></div>
+        <div className="ld-palas" data-centro data-capa role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
+          {[1, 2, 3, 4].map((n) => <img key={n} className={`is-${n}`} src={pala} alt="" width={482} height={521} loading="lazy" decoding="async" />)}
           <Golpe de="junta" x={50} y={50} w={13} /><Paso x={50} y={50} />
         </div>
         <div className="ld-t">
@@ -95,7 +93,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-gym" data-escena>
-        <div className="ld-sala" aria-hidden><img src={sala} alt="" width={1280} height={960} loading="lazy" decoding="async" /><i /><i /></div>
+        <div className="ld-sala" aria-hidden><img src={sala} alt="" width={948} height={720} loading="lazy" decoding="async" /></div>
         <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '72.5%' }} /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={33} y={72.5} w={46} /><Paso x={33} y={72.5} /></div>
         <div className="ld-t">
@@ -108,9 +106,8 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       <section className="ld-bar" data-escena>
         <div className="ld-mesa">
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" />
-          <i className="ld-calor" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
-          <div className="ld-taza"><div className="ld-sube"><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
+          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
         </div>
         <div className="ld-t ld-carta">
           <p>Después de jugar o entrenar, quedate a tomar algo.</p>
