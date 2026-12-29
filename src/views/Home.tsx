@@ -13,7 +13,7 @@ import { CourtArt } from '../courtart'
 const WANTED = ['20:00', '18:30', '21:30', '17:00', '09:30', '11:00', '15:30', '08:00', '12:30', '14:00']
 // PR6-02 · Libre con la misma regla de Reservar (turno fijo, clase o turno suelto ya vendido ese día y hora): el cartel
 // no puede ofrecer un horario que al tocar el botón aparece OCUPADO
-function freeBoard(bookings: FixedBooking[], singles: Single[]) {
+export function freeBoard(bookings: FixedBooking[], singles: Single[]) {
   const today = iso(new Date())
   const out: { day: string; time: string; court: string; wd: number; courtId: string }[] = []
   WEEK_ORDER.forEach((wd, n) => {
@@ -151,7 +151,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <img className="r22-fin-foto" src={noche} alt="" width={820} height={461} loading="lazy" decoding="async" />
         <div className="r22-fin-in">
           <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
-          <h2>{COURTS.length} canchas, gimnasio y cafetería.</h2>
+          <h2>{COURTS.length} canchas para jugar todo el año.</h2>
           <p className="finale-more">También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
           <button className="ed-cta" onClick={() => toBook()}><span>Ver horarios libres</span> <ArrowRight size={22} aria-hidden /></button>
           <ClubContact text="Hola, quiero saber más sobre los turnos fijos." />

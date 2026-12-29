@@ -109,8 +109,8 @@ function installable() {
     const base = location.origin + location.pathname
     const manifest = {
       id: base, start_url: base, scope: base.replace(/[^/]*$/, ''),
-      name: 'Nexo 46 · Turnos fijos', short_name: 'NEXO 46', lang: 'es-AR', dir: 'ltr',
-      description: 'Tu turno fijo de pádel en Nexo 46. Cada jugador paga su parte por separado.',
+      name: 'Nexo 46', short_name: 'NEXO 46', lang: 'es-AR', dir: 'ltr',
+      description: 'Canchas de pádel, gimnasio y confitería.',
       display: 'standalone', background_color: night, theme_color: night,
       icons: [
         { src: draw(192, 192, 0.76), sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -146,3 +146,4 @@ import './styles/fix-panel.css'
 import './styles/r22-jugador.css' // 22/12 · lo nuevo y lo corregido de la parte pública
 import './styles/r22-panel.css' // 22/12 · lo nuevo y lo corregido del Panel
 import './styles/v5.css' // 22/12 · 5 pasadas visuales
+import './nexo/nexo.css' // 29/12 · portada general, Gimnasio, Confitería y sus paneles
