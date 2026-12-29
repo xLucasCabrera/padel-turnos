@@ -21,6 +21,7 @@ export function useEscenas(root: RefObject<HTMLElement | null>) {
       read.forEach(({ r, mid }, i) => {
         const a = all[i]
         if (a.last && (r.bottom < -200 || r.top > vh + 200)) return
+        if (!r.height) return
         const e = clamp((1.12 - mid) / .5), s = clamp(-r.top / r.height), v = `${e.toFixed(3)}|${s.toFixed(3)}`
         if (v === a.last) return
         a.last = v

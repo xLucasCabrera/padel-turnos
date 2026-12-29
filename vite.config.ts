@@ -21,7 +21,7 @@ const precargaFoto: Plugin = {
   transformIndexHtml: {
     order: 'post',
     handler(_html, ctx) {
-      const f = Object.keys(ctx.bundle ?? {}).find((k) => /foto-remate-.*\.webp$/.test(k))
+      const f = Object.keys(ctx.bundle ?? {}).find((k) => /capa-jugadora-.*\.webp$/.test(k))
       return f ? [{ tag: 'link', attrs: { rel: 'preload', href: '/' + f, as: 'image', type: 'image/webp', fetchpriority: 'high' }, injectTo: 'head' }] : []
     },
   },

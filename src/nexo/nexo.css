@@ -55,6 +55,7 @@
 .nx-otros { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eceee8; }
 .nx .nx-otros a { position: relative; height: 170px; overflow: hidden; background: #0b0d0e; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%); } .nx .nx-otros a + a { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 14px)); }
 .nx-otros img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; } .nx-otros a::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(29,32,35,.95) 12%, transparent 62%); }
+.nx .nx-otros a:focus-visible { outline: none; } .nx .nx-otros a:focus-visible strong { outline: 3px solid #fff; outline-offset: 4px; inset-inline: 20px; }
 .nx-otros strong { position: absolute; z-index: 1; inset: auto 0 14px; text-align: center; font: 400 26px/1.15 var(--display); text-transform: uppercase; }
 
 @media (min-width: 900px) {

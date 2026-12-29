@@ -14,9 +14,10 @@ export default function Confiteria() {
   const [at, setAt] = useState(cats[0])
   const nav = useRef<HTMLElement>(null)
   // La sección que se está leyendo queda marcada arriba
+  const fijo = useRef(0) // al tocar una pestaña manda ella, no lo que va pasando
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver((es) => { const e = es.find((x) => x.isIntersecting); if (e) setAt((e.target as HTMLElement).dataset.cat!) }, { rootMargin: '-25% 0px -65% 0px' })
+    const io = new IntersectionObserver((es) => { if (Date.now() < fijo.current) return; const e = es.find((x) => x.isIntersecting); if (e) setAt((e.target as HTMLElement).dataset.cat!) }, { rootMargin: '-25% 0px -65% 0px' })
     document.querySelectorAll('.nx-carta section').forEach((s) => io.observe(s))
     return () => io.disconnect()
   }, [cats.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -29,7 +30,7 @@ export default function Confiteria() {
         <p>Mirá la carta y pedí en la barra.</p>
       </header>
       {cats.length > 1 && <nav className="nx-cats" aria-label="Secciones de la carta" ref={nav}>
-        {cats.map((c, i) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => document.getElementById(`carta-${i}`)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })}>{c}</button>)}
+        {cats.map((c, i) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => { fijo.current = Date.now() + 900; setAt(c); document.getElementById(`carta-${i}`)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }) }}>{c}</button>)}
       </nav>}
       <div className="nx-carta">
         {cats.map((c, i) => (

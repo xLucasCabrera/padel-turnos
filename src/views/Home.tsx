@@ -71,8 +71,8 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
   const tick = (k: number) => board.map((s, i) => (
     <a key={`${k}-${i}`} href="#book" tabIndex={k ? -1 : undefined}
       onClick={(e) => { e.preventDefault(); toBook(s) }}
-      onFocus={(e) => { const tin = e.currentTarget.closest('.ed-ticker-in') as HTMLElement | null; if (tin) tin.style.transform = `translateX(${Math.min(0, 18 - e.currentTarget.offsetLeft)}px)` }}
-      onBlur={(e) => { const tin = e.currentTarget.closest('.ed-ticker-in') as HTMLElement | null; if (tin) tin.style.transform = '' }}>
+      onFocus={(e) => { const a = e.currentTarget, tin = a.closest('.ed-ticker-in') as HTMLElement | null; if (!tin || !a.matches(':focus-visible')) return; tin.style.animation = 'none'; a.scrollIntoView({ block: 'nearest', inline: 'center' }) }}
+      onBlur={(e) => { const tin = e.currentTarget.closest('.ed-ticker-in') as HTMLElement | null; if (tin) { tin.style.animation = ''; tin.parentElement!.scrollLeft = 0 } }}>
       Libre {s.day.charAt(0) + s.day.slice(1).toLowerCase()} {s.time} <b>{s.court}</b>
     </a>
   ))
@@ -134,7 +134,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <Luces />
         <div className="ld-t">
           <h2><span>{COURTS.length} canchas</span> <span>todo el año.</span></h2>
-          <p>También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
+          <p>También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
           <button className="nx-cta" onClick={() => toBook()}><span>Ver horarios libres</span><ArrowRight size={22} aria-hidden /></button>
           <ClubContact text="Hola, quiero saber más sobre los turnos fijos." />
         </div>
