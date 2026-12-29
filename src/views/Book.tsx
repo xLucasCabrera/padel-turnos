@@ -232,7 +232,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       </div>
 
       <div className="time-mode nx-modo" role="group" aria-label="Qué turno querés" data-anim>
-        <button className="chip" aria-pressed={!once} onClick={() => setOnce(false)}>Turno fijo</button>
+        <button className="chip" aria-pressed={!once} onClick={() => { setOnce(false); setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }}>Turno fijo</button>
         <button className="chip" aria-pressed={once} onClick={() => setOnce(true)}>Turno único</button>
       </div>
 

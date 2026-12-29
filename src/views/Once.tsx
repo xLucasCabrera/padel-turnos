@@ -34,6 +34,7 @@ export function Once({ court }: { court: string }) {
   // Al reservar, el foco pasa al ticket; al cerrar, vuelve a la página
   const ticket = useRef<HTMLHeadingElement>(null), page = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (done) ticket.current?.focus({ preventScroll: true }) }, [done])
+  useEffect(() => setClash(''), [court])
   // El horario elegido no queda debajo de la barra Continuar
   useEffect(() => {
     if (!time) return
@@ -49,7 +50,7 @@ export function Once({ court }: { court: string }) {
     if (done) return
     setTried(true)
     if (nameIssue(name) || phoneIssue(phone)) { requestAnimationFrame(() => document.querySelector<HTMLElement>('.sheet [aria-invalid="true"]')?.focus()); return }
-    if (!ok) { setClash('Ese horario se acaba de ocupar. Elegí otro: tus datos quedan cargados.'); setTime(''); setOpen(false); return }
+    if (!ok) { setClash('Ese horario se acaba de ocupar. Elegí otro: tus datos quedan cargados.'); setTime(''); setOpen(false); setTimeout(() => page.current?.focus({ preventScroll: true }), 350); return }
     saveMe({ name, phone })
     setDone(actions.addSingle({ courtId: court, date, time, name: name.trim(), phone: normPhone(phone) ?? '', price }))
     buzz([12, 70, 18])

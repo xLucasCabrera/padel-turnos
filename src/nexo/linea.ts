@@ -14,16 +14,16 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
     let first = true
     let hits: { n: Element; y: number }[] = []
-    /** Hasta dónde tendría que haber llegado con este scroll. */
-    const goal = () => {
-      const vh = window.innerHeight, sc = Math.max(0, window.scrollY - top), max = Math.max(1, document.documentElement.scrollHeight - vh - top)
-      // Arranca en la pelota, enseguida queda a media pantalla y al final de la página llega a destino
-      let y = sc + y0 + (vh * .6 - y0) * Math.min(1, sc / 260)
-      const end = ys[N]
-      y = still ? end : Math.min(end, y + (end - y) * Math.min(1, Math.max(0, (sc - (max - 320)) / 320)))
-      const i = ys.findIndex((v) => v >= y)
-      return i < 0 ? total : i === 0 ? 0 : total * (i - 1 + (y - ys[i - 1]) / (ys[i] - ys[i - 1] || 1)) / N
+    /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
+     *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
+    const meta = () => {
+      const vh = window.innerHeight, sc = Math.max(0, window.scrollY), max = Math.max(1, document.documentElement.scrollHeight - vh)
+      const y = sc + y0 + (vh * .6 - top - y0) * Math.min(1, sc / 260), end = ys[N]
+      return still ? end : Math.min(end, y + (end - y) * Math.min(1, Math.max(0, (sc - (max - 320)) / 260)))
     }
+    /** Cuánto recorrido hay hasta esa altura. */
+    const en = (y: number) => { const i = ys.findIndex((v) => v >= y); return i < 0 ? total : i === 0 ? 0 : total * (i - 1 + (y - ys[i - 1]) / (ys[i] - ys[i - 1] || 1)) / N }
+    const goal = () => en(meta())
     const paint = (v: number) => {
       const p = path.getPointAtLength(len), q = path.getPointAtLength(Math.min(total, len + 2)), o = path.getPointAtLength(Math.max(0, len - 2))
       const fast = Math.min(1, Math.abs(v) / 2200), size = 40 + fast * 150
@@ -32,9 +32,9 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       tail.style.strokeDashoffset = String(-(v < 0 ? len : Math.max(0, len - size)))
       tail.style.opacity = String(Math.min(1, fast * 1.6))
       ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .24} ${1 - fast * .15})`)
-      ball.style.opacity = len > total - 2 ? '0' : '1' // llegó: ahora el pin es la pelota
+      ball.style.opacity = len > total - 14 ? '0' : '1' // llegó: ahora el pin es la pelota
       spin.setAttribute('transform', `rotate(${len * 1.4})`)
-      for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 4)
+      for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 14)
     }
     const step = (t: number) => {
       frame = 0
@@ -46,6 +46,10 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const gap = to - len, far = window.innerHeight * .9
       // Lejos (un salto de scroll o volver atrás) no se arrastra por media página: arranca cerca
       if (Math.abs(gap) > far) len = to - Math.sign(gap) * far
+      // Nunca se pierde debajo de la barra ni por abajo de la pantalla
+      const s = window.scrollY, m = meta()
+      if (to > len) len = Math.max(len, en(Math.min(m, s + 24)))
+      else if (to < len) len = Math.min(len, en(Math.max(m, s + window.innerHeight - top - 24)))
       const was = len
       len = still || Math.abs(to - len) < .4 ? to : len + Math.sign(to - len) * Math.min(Math.abs(to - len) * (1 - Math.exp(-dt * 9)), dt * 2600)
       paint((len - was) / dt)
@@ -62,7 +66,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
       const pts = stops.map(mid)
       if (pts.length < 2) return
-      hits = [...el.querySelectorAll('[data-golpe]:not(.is-saque)'), pin].filter((n) => !!n).map((n) => ({ n: n!, y: mid(n!)[1] }))
+      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, y: mid(n!)[1] }))
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
       const d = pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, '')
       const part = total ? len / total : -1

@@ -47,7 +47,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       <svg className="ld-linea" aria-hidden><path /><path className="ld-estela" /><g><g className="ld-pelota"><circle r="9" /><path d="M-8 -4C-2 -3 -2 3 -8 4M8 -4C2 -3 2 3 8 4" /></g></g></svg>
 
       <section className="ld-hero">
-        <div className="ld-foto"><img src={remate} alt="" width={780} height={978} {...{ fetchpriority: 'high' }} decoding="async" /><Golpe de="saque" x={43.9} y={9.5} w={9} /><Paso x={43.9} y={9.5} /></div>
+        <div className="ld-foto"><img src={remate} alt="" width={780} height={978} {...{ fetchpriority: 'high' }} decoding="async" /><Golpe de="saque" x={43.9} y={9.5} w={9} /><Paso x={43.9} y={9.5} /><Paso x={62} y={26} /></div>
         <div className="ld-t">
           <h1><span>Nos</span> <span>vemos</span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
           <p>Pádel, gimnasio y confitería.</p>
@@ -93,7 +93,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-fin">
-        <Paso x={2.3} y={62} />
+        <Paso x={2.3} y={73} />
         <img src={noche} alt="" width={820} height={461} loading="lazy" decoding="async" />
         <div className="ld-t">
           <h2>Estamos acá.</h2>
