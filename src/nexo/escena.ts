@@ -1,0 +1,36 @@
+import { useLayoutEffect, type RefObject } from 'react'
+import { reduced } from '../ui'
+
+/* Las escenas de la landing. Cada [data-escena] recibe dos números que su CSS usa para mover las capas:
+ *   --e  de 0 a 1 mientras entra; vale 1 justo cuando su [data-centro] (o ella misma) llega a la altura de la pelota (60 % de la pantalla)
+ *        (con ese número se prende .is-on; data-escena=".5" la prende antes)
+ *   --s  de 0 a 1 mientras sale por arriba.
+ * Solo se escriben cuando la escena está a la vista. Con "reducir movimiento" quedan armadas y quietas. */
+export function useEscenas(root: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const all = [...el.querySelectorAll<HTMLElement>('[data-escena]')].map((n) => ({ n, c: n.querySelector<HTMLElement>('[data-centro]') ?? n, on: Number(n.dataset.escena) || .94, last: '' }))
+    if (reduced()) { all.forEach(({ n }) => { n.style.setProperty('--e', '1'); n.style.setProperty('--s', '0'); n.classList.add('is-on') }); return }
+    let frame = 0
+    const clamp = (v: number) => Math.min(1, Math.max(0, v))
+    const run = () => {
+      frame = 0
+      const vh = window.innerHeight
+      const read = all.map(({ n, c }) => { const r = n.getBoundingClientRect(), k = c === n ? r : c.getBoundingClientRect(); return { r, mid: (k.top + k.height / 2) / vh } })
+      read.forEach(({ r, mid }, i) => {
+        const a = all[i]
+        if (a.last && (r.bottom < -200 || r.top > vh + 200)) return
+        const e = clamp((1.12 - mid) / .5), s = clamp(-r.top / r.height), v = `${e.toFixed(3)}|${s.toFixed(3)}`
+        if (v === a.last) return
+        a.last = v
+        a.n.style.setProperty('--e', e.toFixed(3)); a.n.style.setProperty('--s', s.toFixed(3))
+        a.n.classList.toggle('is-on', e > a.on)
+      })
+    }
+    const ask = () => { if (!frame) frame = requestAnimationFrame(run) }
+    run()
+    window.addEventListener('scroll', ask, { passive: true }); window.addEventListener('resize', ask)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask) }
+  }, [root])
+}

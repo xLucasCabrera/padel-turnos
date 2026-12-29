@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { CalendarPlus, Check, X } from 'lucide-react'
-import foto from '../assets/gimnasio-pesas.webp'
+import fondo from '../assets/gimnasio.webp'
+import hombre from '../assets/capa-pesas.webp'
+import './paginas.css'
 import { WEEKDAYS, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { Sheet, buzz } from '../ui'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from '../views/Join'
@@ -48,9 +50,10 @@ export default function Gimnasio() {
 
   return (
     <div className="nx nx-pub">
-      <header className="nx-hero">
-        <img className="is-pesas" src={foto} alt="" width={1400} height={1050} />
-        <div><h1>Gimnasio</h1><p>Turnos de 2 horas, hasta {g.settings.capacity} personas.</p></div>
+      <header className="pg-hero is-gym">
+        <img className="pg-fondo" src={fondo} alt="" width={1280} height={960} />
+        <h1>Gimnasio</h1><img className="pg-capa" src={hombre} alt="" width={558} height={960} />
+        <p>Turnos de 2 horas, hasta {g.settings.capacity} personas.</p>
       </header>
 
       {mine.length > 0 && (
@@ -76,7 +79,7 @@ export default function Gimnasio() {
 
       <section className="nx-sec">
         <h2>{dayLabel(date)}, elegí el horario</h2>
-        <ul className="nx-slots">
+        <ul className="nx-slots" key={date}>
           {SLOTS.filter((s) => !slotOverAt(date, s, now)).map((s) => {
             const left = leftAt(g, date, s), closed = closedFor(g, date, s), started = slotStart(date, s) <= now, my = mineAt(s)
             const off = !!closed || started || left === 0 || !!my

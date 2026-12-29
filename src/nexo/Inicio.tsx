@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
-import remate from '../assets/foto-remate.webp'
-import amigos from '../assets/pagar-amigos.webp'
-import pesas from '../assets/gimnasio-pesas.webp'
-import cafe from '../assets/confiteria.webp'
-import noche from '../assets/panel-semana.webp'
+import noche from '../assets/capa-noche.webp'
+import jugadora from '../assets/capa-jugadora.webp'
+import pala1 from '../assets/capa-pala1.webp'
+import pala2 from '../assets/capa-pala2.webp'
+import pala3 from '../assets/capa-pala3.webp'
+import pala4 from '../assets/capa-pala4.webp'
+import pesas from '../assets/capa-pesas.webp'
+import amigos from '../assets/amigos.webp'
+import cafe from '../assets/capa-cafe.webp'
+import vapor from '../assets/capa-vapor.webp'
 import { CLASSES, classPrice, money, share, useStore } from '../store'
 import type { View } from '../App'
 import { ClubContact } from '../views/Club'
@@ -13,6 +18,9 @@ import { useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
 import { useNexo } from './linea'
+import { Luces } from './Cierre'
+import { useEscenas } from './escena'
+import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
 const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
@@ -28,6 +36,7 @@ const Ir = ({ line, children, ...a }: { line?: boolean; children: ReactNode; hre
 export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) {
   const store = useStore(), g = useGym(), bar = useBar(), now = useNow()
   const root = useRef<HTMLDivElement>(null)
+  useEscenas(root)
   useNexo(root)
   const mine = myTurn(store)
   const free = freeBoard(store.bookings, store.singles).filter((s) => s.courtId)
@@ -46,10 +55,11 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
     <div ref={root} className="nx ld">
       <svg className="ld-linea" aria-hidden><path /><path className="ld-estela" /><g><g className="ld-pelota"><circle r="9" /><path d="M-8 -4C-2 -3 -2 3 -8 4M8 -4C2 -3 2 3 8 4" /></g></g></svg>
 
-      <section className="ld-hero">
-        <div className="ld-foto"><img src={remate} alt="" width={780} height={978} {...{ fetchpriority: 'high' }} decoding="async" /><Golpe de="saque" x={43.9} y={9.5} w={9} /><Paso x={43.9} y={9.5} /><Paso x={62} y={26} /></div>
+      <section className="ld-hero" data-escena>
+        <div className="ld-noche" aria-hidden><img src={noche} alt="" width={565} height={760} /></div>
+        <h1><span className="ld-atras"><span>Nos</span> <span>vemos</span></span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
+        <div className="ld-jug"><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
         <div className="ld-t">
-          <h1><span>Nos</span> <span>vemos</span> <span className="ld-en">en <b>Nexo 46</b></span></h1>
           <p>Pádel, gimnasio y confitería.</p>
           {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
           <div className="ld-dos"><Ir {...link('home')}><b>Canchas</b><small>Quiero jugar</small></Ir><Ir {...link('gimnasio')} line><b>Gym</b><small>Quiero entrenar</small></Ir></div>
@@ -57,10 +67,13 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <Paso x={97.6} y={64} />
       </section>
 
-      <section className="ld-padel">
-        <div className="ld-foto"><img src={amigos} alt="Cuatro amigos se ríen y juntan las palas en la cancha" width={640} height={464} loading="lazy" decoding="async" /></div>
+      <section className="ld-padel" data-escena>
+        <div className="ld-palas" data-centro role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
+          {[pala1, pala2, pala3, pala4].map((p, i) => <img key={i} className={`is-${i + 1}`} src={p} alt="" width={430} height={469} loading="lazy" decoding="async" />)}
+          <Golpe de="junta" x={50} y={50} w={13} /><Paso x={50} y={50} />
+        </div>
         <div className="ld-t">
-          <h2>Armá el partido.</h2>
+          <h2><span>Armá el</span> <span>partido.</span></h2>
           <p>Reservá tu turno fijo, por ejemplo lunes, miércoles y viernes a las 20. O sacá un turno único en el horario que esté libre.</p>
           <p className="ld-dato">Una hora y media de cancha, {money(share(store.settings))} cada uno.</p>
           {soon.length > 0 && <div className="ld-libres"><h3>Libres para tu grupo, todas las semanas</h3><ul>{soon.map((s) => (
@@ -68,33 +81,36 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <Ir {...link('home')}>Ver las canchas</Ir>
           {CLASSES.length > 0 && <a className="ld-mas" {...link('clases')}><span><b>¿Nunca jugaste?</b> Clases con profe, {money(classPrice(store.settings))}</span><ChevronRight size={20} aria-hidden /></a>}
         </div>
+        <span className="ld-cel"><Paso x={97.6} y={64} /></span><span className="ld-compu"><Paso x={48.5} y={99} /></span>
       </section>
 
-      <section className="ld-gym">
-        <Paso x={97.6} y={-5.5} /><span className="ld-cel"><Paso x={2.3} y={2} /><Paso x={2.3} y={38} /></span><span className="ld-compu"><Paso x={51} y={-1} /><Paso x={51} y={36} /></span>
-        <div className="ld-foto"><img src={pesas} alt="Un hombre levanta una barra con discos" width={1280} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={71.95} y={70.7} w={19} /><Paso x={71.95} y={70.7} /></div>
+      <section className="ld-gym" data-escena>
+        <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
+        <div className="ld-hombre" data-centro><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={33} y={72.5} w={46} /><Paso x={33} y={72.5} /></div>
         <div className="ld-t">
-          <h2>Entrená sin hacer fila.</h2>
           <p>Turnos de dos horas para {g.settings.capacity} personas, no más.</p>
           <Ir {...link('gimnasio')}>Sacar turno</Ir>
         </div>
-        <span className="ld-cel"><Paso x={97.6} y={70} /></span>
+        <span className="ld-cel"><Paso x={97.6} y={84} /></span>
       </section>
 
-      <section className="ld-bar">
-        <Paso x={97.6} y={3} />
-        <div className="ld-foto"><div><img src={cafe} alt="Un café y una medialuna sobre la barra" width={1280} height={960} loading="lazy" decoding="async" /><Golpe de="cafe" x={63.6} y={52.6} w={15} /><Paso x={64} y={57} /></div></div>
-        <div className="ld-t">
-          <h2>El tercer tiempo.</h2>
+      <section className="ld-bar" data-escena>
+        <div className="ld-mesa" data-centro>
+          <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" />
+          <h2><span>El tercer</span> <span>tiempo.</span></h2>
+          <div className="ld-taza"><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><Golpe de="cafe" x={27.5} y={12.5} w={21} /><Paso x={27.5} y={12.5} /></div>
+        </div>
+        <div className="ld-t ld-carta">
           <p>Después de jugar o entrenar, quedate a tomar algo.</p>
           <ul>{menu.map((p) => <li key={p.id}><span>{p.name}</span><b>{money(p.price)}</b></li>)}</ul>
           <a className="ld-mas" {...link('confiteria')}><b>Ver la carta</b><ChevronRight size={20} aria-hidden /></a>
         </div>
+        <Paso x={97.6} y={90} />
       </section>
 
-      <section className="ld-fin">
-        <Paso x={2.3} y={73} />
-        <img src={noche} alt="" width={820} height={461} loading="lazy" decoding="async" />
+      <section className="ld-fin" data-escena=".5">
+        <Luces />
+        <Paso x={2} y={80} />
         <div className="ld-t">
           <h2>Estamos acá.</h2>
           <ClubContact text="Hola, tengo una consulta sobre Nexo 46." />

@@ -271,7 +271,7 @@ export default function App() {
   // Barra superior: transparente sobre la portada, con fondo al bajar
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > window.innerHeight * 0.5)
+    const on = () => setScrolled(window.scrollY > (view === 'inicio' ? 30 : window.innerHeight * 0.5))
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)

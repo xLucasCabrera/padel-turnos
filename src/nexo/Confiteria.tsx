@@ -1,6 +1,9 @@
 import { Cierre } from './Cierre'
 import { useEffect, useRef, useState } from 'react'
-import foto from '../assets/confiteria.webp'
+import cafe from '../assets/capa-cafe.webp'
+import vapor from '../assets/capa-vapor.webp'
+import './inicio.css'
+import './paginas.css'
 import { money } from '../store'
 import { reduced } from '../ui'
 import { useBar } from './bar'
@@ -20,9 +23,10 @@ export default function Confiteria() {
   useEffect(() => { const n = nav.current, el = n?.querySelector<HTMLElement>('[aria-current]'); if (n && el) n.scrollTo({ left: el.offsetLeft - 18, behavior: reduced() ? 'auto' : 'smooth' }) }, [at])
   return (
     <div className="nx nx-pub">
-      <header className="nx-hero">
-        <img src={foto} alt="" width={1400} height={1050} />
-        <div><h1>Confitería</h1><p>Mirá la carta y pedí en la barra.</p></div>
+      <header className="pg-hero is-bar">
+        <h1>Confitería</h1>
+        <div className="pg-capa"><i className="ld-vapor" aria-hidden><img src={vapor} alt="" /><img src={vapor} alt="" /></i><img src={cafe} alt="" width={704} height={493} /></div>
+        <p>Mirá la carta y pedí en la barra.</p>
       </header>
       {cats.length > 1 && <nav className="nx-cats" aria-label="Secciones de la carta" ref={nav}>
         {cats.map((c, i) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => document.getElementById(`carta-${i}`)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })}>{c}</button>)}
