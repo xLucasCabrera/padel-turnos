@@ -1,0 +1,45 @@
+/* ═════ LA PÁGINA HABLA COMO EL LOGO ═════ (Lucas, 29/12: "ahora habiendo agregado el Nexo del logo, quiero que se asimile")
+   Letra: la del logo, con su N cortada y su astilla verde. Bloque: cada línea del título llega al mismo ancho, como el logo.
+   Verde: las dos caras del 46 (clara y oscura, partidas en diagonal). Corte: la punta en diagonal de la N, en íconos y etiquetas.
+   --u es el ancho del bloque; --w, lo que mide esa línea con letra de 1em; --g, el aire entre líneas. La mayúscula mide .528em. */
+:root { --verde-logo: linear-gradient(124deg, #92e11f 0 44%, #58a60b 44.6%, #3f8c04); --punta: polygon(0 0, 100% 0, 100% 58%, 58% 100%, 0 100%); }
+.nx.nx.nx :is(.ld-hero, .ld-padel, .ld-clase, .ld-gym, .ld-mesa, .ld-fin, .hm-hero, .hm-como, .hm-precio, .pg-hero, .nx-carta) :is(h1, h2) { font-family: 'Nexo N', var(--display); letter-spacing: -.02em; }
+.nx.nx { --u: calc(100vw - 2 * var(--pad)); --g: clamp(10px, 3.4vw, 15px); }
+.nx.nx.nx :is(.ld-hero h1 .ld-atras > span, .ld-padel h2 > span, .ld-clase h2 > span, .ld-gym h2 > span, .ld-mesa h2 > span, .ld-fin h2 > span, .hm-hero h1 > span, .hm-como h2 > span) { display: block; width: max-content; max-width: none; margin-top: 0; white-space: nowrap; font-size: calc(var(--u) / var(--w)); line-height: calc(.528em + var(--g)); }
+.nx.nx.nx .ld-hero .ld-atras > span { --w: 1.6; } .nx.nx.nx .ld-hero .ld-atras > span + span { --w: 2.64; }
+.nx.nx.nx .ld-padel h2 > span { --w: 3.22; } .nx.nx.nx .ld-padel h2 > span + span { --w: 3.33; }
+.nx.nx.nx .ld-clase h2 > span { --w: 3.32; } .nx.nx.nx .ld-clase h2 > span + span { --w: 4.34; }
+.nx.nx.nx .ld-gym h2 > span { --w: 3.37; } .nx.nx.nx .ld-gym h2 > span + span { --w: 5.78; }
+.nx.nx.nx .ld-mesa h2 > span { --w: 3.65; } .nx.nx.nx .ld-mesa h2 > span + span { --w: 2.93; }
+.nx.nx.nx .ld-fin h2 > span { --w: 3.49; } .nx.nx.nx .ld-fin h2 > span + span { --w: 1.85; }
+.nx.nx.nx .hm-fin h2 > span { --w: 4.22; } .nx.nx.nx .hm-fin h2 > span + span { --w: 5.15; }
+.nx.nx.nx .hm-hero h1 > span { --w: 4.47; } .nx.nx.nx .hm-hero h1 > span + span { --w: 4.08; } .nx.nx.nx .hm-hero h1 > span:last-child { --w: 1.9; }
+.nx.nx.nx .hm-como h2 > span { --w: 2.36; } .nx.nx.nx .hm-como h2 > span + span { --w: 3.87; }
+
+/* La tilde de una línea grande pide aire arriba */
+.nx.nx.nx .ld-fin:not(.hm-fin) h2 > span + span { margin-top: .15em; } .nx.nx.nx .hm-hero h1 > span:last-child { margin-top: .12em; }
+
+/* Portada: "En" y el logo cierran el bloque al mismo ancho */
+.nx.nx.nx .ld-hero h1 { font-size: 16px; line-height: 1; }
+.nx.nx.nx .ld-hero h1 > .ld-en { gap: .19em; margin: 0; height: auto; font-size: calc(var(--u) / 4.17); line-height: calc(.528em + var(--g)); } .nx.nx.nx h1 b img { height: .545em; }
+
+/* Los dos verdes del 46 */
+.nx.nx.nx.hm h1 b { display: block; margin: -.2em 0 0; padding: .2em 0 0; background: var(--verde-logo); -webkit-background-clip: text; background-clip: text; color: transparent; transform: none; }
+
+/* La punta cortada de la N */
+.nx.nx .nx-cta-i { clip-path: var(--punta); border-radius: 0; } .nx.nx .ld-dos button > i { clip-path: var(--punta); border-radius: 0; }
+.nx.nx .ld-dos button { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); border-radius: 0; }
+
+/* Con el título en bloque, cada figura se corre para taparlo solo un poco */
+.nx .ld-atras { transform: none; }
+@media (max-width: 599px) { .nx.nx.ld .ld-dos b { font-size: clamp(19px, 6.1vw, 27px); } .nx.nx .pg-hero.is-gym .pg-capa { top: 21vw; } .nx.nx .ld-hombre { margin-top: -5vw; } .nx.nx.nx .ld-mesa h2 { bottom: 71vw; } }
+@media (min-width: 600px) and (max-width: 899px) { .nx.nx { --u: min(66vw, 70svh); } }
+@media (min-width: 900px) {
+  .nx.nx { --u: min(42vw, 620px); --g: min(1.7vw, 24px); }
+  .nx.nx.nx .ld-hero h1 > .ld-atras { display: block; } .nx.nx .ld-jug { left: calc(var(--pad) + var(--u) * .9); top: 11svh; height: min(calc(var(--u) * 1.24), 84svh); } .nx.nx .ld-hero .ld-dos { max-width: max(var(--u), 450px); }
+  .nx.nx .ld-hero { --u: min(41vw, 72svh, 780px); } .nx.nx .hm-hero { --u: min(42vw, 66svh, 640px); }
+}
+html body #root .view .view-title, .nx.nx.ld .ld-dos b, .nx.nx .nx-otros strong { font-family: 'Nexo N', var(--display); }
+html:root:root:root body #root:not(#_a):not(#_a) .cash-main small, html:root:root:root body #root:not(#_a):not(#_a) .cash-main ~ .card small { white-space: normal !important; letter-spacing: 0 !important; line-height: 1.25 !important; }
+/* Al llegar con el botón de la portada, el título de pádel ya está en su lugar */
+@media (max-width: 599px) { .nx.nx.nx .ld-padel h2 > span { animation-range: entry 0% cover 20%; } }

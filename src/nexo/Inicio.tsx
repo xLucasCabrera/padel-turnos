@@ -161,7 +161,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <Luces />
         <div className="ld-t">
           <Paso x={1.6} y={34} />
-          <h2>Estamos acá.</h2>
+          <h2><span>Estamos</span> <span>acá.</span></h2>
           <Abierto now={now} />
           <ClubContact text="Hola, tengo una consulta sobre Nexo 46." />
         </div>

@@ -8,7 +8,7 @@ const singleSinPublic: Plugin = {
   name: 'single-sin-public',
   enforce: 'pre',
   transform(code, id) {
-    if (id.endsWith('fuentes.css')) return code.replace("url('/fonts/anton-400.woff2') format('woff2'), ", '')
+    if (id.endsWith('fuentes.css')) return code.replace("url('/fonts/nexo-titulos.woff2') format('woff2'), ", '')
   },
   transformIndexHtml(html) {
     return html.replace(/\s*<link rel="(?:icon|apple-touch-icon|preload)"[^>]*>/g, '')

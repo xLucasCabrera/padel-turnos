@@ -239,7 +239,7 @@ html:root #root .view.admin .mj3-op-open:focus-visible { outline: 2px solid var(
 
 /* MJ3-operacion-2 · Fichas (turno, clase, bloqueo hecho): lista de personas con acciones */
 body:has(.view.admin) #root ~ * .sheet .mj3-op-sub { color: #b4b7af; margin: 0 0 10px; }
-body:has(.view.admin) #root ~ * .sheet .mj3-op-h { font-family: Anton, var(--display), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; margin: 16px 0 6px; color: #fff; }
+body:has(.view.admin) #root ~ * .sheet .mj3-op-h { font-family: var(--display), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; margin: 16px 0 6px; color: #fff; }
 body:has(.view.admin) #root ~ * .sheet .mj3-op-list { list-style: none; margin: 0; padding: 0; border: 1px solid #2a2d29; border-radius: 2px; }
 body:has(.view.admin) #root ~ * .sheet .mj3-op-list > li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid #2a2d29; min-height: 56px; }
 body:has(.view.admin) #root ~ * .sheet .mj3-op-list > li:first-child { border-top: 0; }

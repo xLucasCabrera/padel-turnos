@@ -5,7 +5,7 @@
 
 /* ED-B1 · Paleta oscura para toda la app (las pantallas claras pasan a noche) */
 :root {
-  --display: 'Anton', 'Impact', system-ui, sans-serif;
+  --display: 'Nexo Titulos', system-ui, sans-serif;
   --body: 'Barlow', system-ui, sans-serif;
   --ed-bg: #000;
   --ed-panel: #141614;

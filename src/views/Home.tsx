@@ -110,7 +110,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
 
       {/* ───────── CÓMO FUNCIONA ───────── */}
       <section className="hm-como">
-        <h2>Cómo funciona</h2>
+        <h2><span>Cómo</span> <span>funciona</span></h2>
         <ol>
           <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span><p className="hm-dias" aria-hidden>{'LMXJVSD'.split('').map((d, i) => <i key={d} className={[0, 2, 4].includes(i) ? 'on' : ''}>{d}</i>)}</p></li>
           <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span><p className="hm-chat" aria-hidden><i>Los lunes a las 20. Entrá con <b>K7P2QM</b></i></p></li>
