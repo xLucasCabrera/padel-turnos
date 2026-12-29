@@ -1027,6 +1027,12 @@ export function firstTurnOf(b: FixedBooking, settings: Settings, now = new Date(
   }
   return null
 }
+/** NEXO-2 · Un turno único ocupa solo su fecha: un fijo que pisa turnos únicos ya dados arranca después del último de ellos.
+ *  Devuelve desde cuándo (para createdAt), o undefined si no pisa ninguno. */
+export function startAfterSingles(courtId: string, times: Record<number, string>, now = new Date()) {
+  const last = state.singles.filter((x) => x.courtId === courtId && times[fromIso(x.date).getDay()] === x.time && slotDate(x.date, x.time) > now).map((x) => slotDate(x.date, x.time)).sort((a, b) => +b - +a)[0]
+  return last ? new Date(+last + 91 * 60_000).toISOString() : undefined
+}
 /** MJ1-reservar · Fecha y hora cortas para textos: "Lun 15/12 20:00". */
 export const fmtWhen = (d: Date) => `${fmtDay(iso(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 

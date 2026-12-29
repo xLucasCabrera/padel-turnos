@@ -2,11 +2,12 @@ import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, useStore, type Player } from '../store'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, startAfterSingles, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
 import { CourtArt } from '../courtart'
+import { Once } from './Once'
 import { HouseInput, MeFields, fmtPhone, nameIssue, phoneIssue, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
@@ -16,7 +17,6 @@ const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x 
 const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
-const fromIsoDay = (d: string) => new Date(`${d}T00:00`).getDay()
 
 type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string | null; limit: string | null; price: number; note: string | null; /** R2-QA-4 el primer turno ya está dentro del plazo */ rush?: boolean }
 
@@ -44,9 +44,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     !!slotOwner(bookings, c, d, t) || CLASSES.some((k) => k.courtId === c && k.weekday === d && k.time === t)
   /** R1-QA-9 · Si la próxima fecha de ese día y horario ya tiene un turno suelto, desde qué fecha arranca el fijo. */
   const soloUntil = (c: string, d: number, t: string) => {
-    if (!singles.some((x) => x.courtId === c && x.time === t && fromIsoDay(x.date) === d)) return null
-    const ft = firstTurnOf({ id: '', code: '', courtId: c, weekdays: [d], time: t, group: '', players: [], createdAt: new Date().toISOString() }, settings)
-    return ft?.skipped.some((x) => x.single) ? ft.date : null
+    const from = startAfterSingles(c, { [d]: t })
+    return from ? firstTurnOf({ id: '', code: '', courtId: c, weekdays: [d], time: t, group: '', players: [], createdAt: from }, settings)?.date ?? null : null
   }
   const [times, setTimes] = useState<Record<number, string>>(() => (link?.time && !takenAt(link.court, link.day, link.time) ? { [link.day]: link.time } : {}))
   // El link se usa una vez: la dirección vuelve a #book (atrás o recargar ya no repite la elección)
@@ -57,7 +56,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       const l = fromLink()
       if (!l) return
       history.replaceState(history.state, '', '#book')
-      setCourt(l.court); setDays([l.day]); setSame(true)
+      setOnce(false); setCourt(l.court); setDays([l.day]); setSame(true)
       setTimes(l.time && !takenAt(l.court, l.day, l.time) ? { [l.day]: l.time } : {})
     }
     window.addEventListener('hashchange', on)
@@ -84,6 +83,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     return () => { window.clearTimeout(id); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); window.removeEventListener('keydown', stop) }
   }, [link])
   const [same, setSame] = useState(true)
+  // NEXO-2 · Pedido de Lucas (29/12): turno fijo de uno o varios días, o un turno único en una fecha
+  const [once, setOnce] = useState(false)
   const [active, setActive] = useState(1)
   const [group, setGroup] = useState('')
   const [players, setPlayers] = useState<Player[]>(empty)
@@ -115,7 +116,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const ordered = WEEK_ORDER.filter((d) => days.includes(d))
   const day = ordered.includes(active) ? active : ordered[0]
   const takenOn = (d: number, t: string) => takenAt(court, d, t)
-  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: day !== undefined ? soloUntil(court, day, t) : null })),
+  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? days.map((d) => soloUntil(court, d, t)).filter((x) => !!x).sort().at(-1) ?? null : day !== undefined ? soloUntil(court, day, t) : null })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [bookings, singles, settings, court, days, same, day])
   const current = same ? (ordered.length && ordered.every((d) => times[d] === times[ordered[0]]) ? times[ordered[0]] : undefined) : times[day]
@@ -132,15 +133,20 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const freeOn = (d: number) => TIMES.filter((t) => !takenAt(court, d, t)).length
   const ready = ordered.length > 0 && ordered.every((d) => times[d])
   // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
-  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: Object.fromEntries(ordered.map((d) => [d, times[d]])), group: '', players: [], createdAt: new Date().toISOString() }, settings) : null
+  const chosen = Object.fromEntries(ordered.map((d) => [d, times[d]]))
+  const startAt = ready ? startAfterSingles(court, chosen) : undefined
+  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: chosen, group: '', players: [], createdAt: startAt ?? new Date().toISOString() }, settings) : null
+  const late = startAt && preview ? `Ese horario ya tiene un turno único dado. Tu turno fijo arranca el ${fmtDay(preview.date).toLowerCase()}.` : null
   const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
-  // Pedido de Lucas: como se paga turno por turno, el turno fijo es de UN día por semana (elegir otro día reemplaza al anterior)
+  // Un día o varios: al sumar otro, el horario ya elegido se mantiene si ese día también está libre
   const toggleDay = (d: number) => {
-    const on = days.includes(d)
-    const prev = times[ordered[0]]
-    setDays(on ? [] : [d])
-    setTimes(on || !prev || takenOn(d, prev) ? {} : { [d]: prev })
-    setSame(true)
+    const next = days.includes(d) ? days.filter((x) => x !== d) : [...days, d]
+    setDays(next); setClash('')
+    if (next.length < 2) {
+      const keep = next.length ? times[next[0]] ?? '' : ''
+      setSame(true); setTimes(keep && !takenOn(next[0], keep) ? { [next[0]]: keep } : {})
+    } else if (same) setTimes(current && next.every((x) => !takenOn(x, current)) ? Object.fromEntries(next.map((x) => [x, current])) : {})
+    else { setTimes((x) => Object.fromEntries(Object.entries(x).filter(([k]) => next.includes(+k)))); if (!next.includes(active)) setActive(next[0]) }
   }
   const setMode = (v: boolean) => {
     setSame(v)
@@ -173,9 +179,6 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     }
     const first = times[ordered[0]]
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
-    // R1-QA-9 · Si las primeras fechas ya las ocupa un turno suelto, el fijo arranca después del último de ellos
-    const solo = preview?.skipped.filter((x) => x.single).map((x) => x.date).sort().at(-1)
-    const startAt = solo ? new Date(new Date(`${solo}T${times[ordered[0]]}`).getTime() + 91 * 60_000).toISOString() : undefined
     const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, startAt)
     // PR5: la reserva tiene su momento en la misma hoja (marcador + código). Recién con "Ver mi grupo" se pasa a Pagar
     const link = `${location.href.split('#')[0]}#pay-${b.code}~${packGroup(b)}`
@@ -183,7 +186,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     setBooked({
       start: ft ? `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs` : null,
       limit: ft ? `${fmtWhen(ft.limit)} hs` : null, rush: !!ft && ft.limit.getTime() >= new Date(`${ft.date}T${ft.time}`).getTime(),
-      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: skipNote(ft), release: settings.policy === 'release',
+      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: late ?? skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
       caption: `${courtName} · ${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtName,
       wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${link}`)}`,
@@ -212,8 +215,13 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <header className="view-head ed-has-tex" data-anim>
         <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texCesped})` }} />
         <h1 className="view-title">Elegí tu horario</h1>
-        <p className="muted">Se repite todas las semanas, el mismo día y a la misma hora.</p>
+        <p className="muted">{once ? 'Una sola fecha, en el horario que esté libre.' : 'El horario queda para tu grupo todas las semanas.'}</p>
       </header>
+
+      <div className="time-mode nx-modo" role="group" aria-label="Qué turno querés" data-anim>
+        <button className="chip" aria-pressed={!once} onClick={() => setOnce(false)}>Turno fijo</button>
+        <button className="chip" aria-pressed={once} onClick={() => setOnce(true)}>Turno único</button>
+      </div>
 
       <h2 className="label label-court is-done" data-anim><StepOk />Cancha</h2>
       <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
@@ -226,10 +234,11 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         ))}
       </div>
 
+      {once ? <Once court={court} /> : <>
       <div className="block" data-anim>
-        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Día de la semana</h2>
+        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Días de la semana <span className="muted">uno o varios</span></h2>
         {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
-        <div className="days" role="group" aria-label="Día de la semana (uno solo)">
+        <div className="days" role="group" aria-label="Días de la semana, uno o varios">
           {WEEK_ORDER.map((d) => (
             <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={`${WEEKDAYS_LONG[d]}, ${freeOn(d) === 0 ? 'completo' : freeOn(d) === 1 ? '1 horario libre' : `${freeOn(d)} horarios libres`}`} onClick={() => toggleDay(d)}>
               {WEEKDAYS[d]}<small className="r22-free">{freeOn(d) || '–'}<span> {freeOn(d) === 1 ? 'libre' : 'libres'}</span></small>
@@ -261,7 +270,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         )}
         {days.length === 0 ? (
           <>
-            <p className="hint r22-pick">Elegí un día y tocá el horario que quieran todas las semanas.</p>
+            <p className="hint r22-pick">Elegí uno o varios días y tocá el horario que quieran todas las semanas.</p>
             <div className="v5-times r22-dim" aria-hidden>
               {PARTS.map(({ name, times: ts }) => (
                 <div key={name} className="v5-part">
@@ -324,13 +333,14 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`} firstTurn={preview}
-        price={price} hours={settings.deadlineHours} note={skipNote(preview)} rush={preview && preview.limit.getTime() >= new Date(`${preview.date}T${preview.time}`).getTime() ? fmtWhen(preview.limit) : ''}
+        price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)} rush={preview && preview.limit.getTime() >= new Date(`${preview.date}T${preview.time}`).getTime() ? fmtWhen(preview.limit) : ''}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
         tried={tried}
         canBook={!!valid && ready}
         onConfirm={confirm}
       />
+      </>}
     </div>
   )
 }

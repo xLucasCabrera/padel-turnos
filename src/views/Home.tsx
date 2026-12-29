@@ -129,7 +129,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       <section className="ed-how">
         <h2>Cómo funciona</h2>
         <ol>
-          <li><b>Elegí día y horario</b><span>Un día por semana, siempre a la misma hora. Queda para tu grupo.</span></li>
+          <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span></li>
           <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span></li>
           <li><b>Se paga turno por turno</b><span>Lo paga entero el titular, o cada uno su parte de {money(share(settings))} con el código. Lo que falte lo cubre el titular.</span></li>
           <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. {settings.policy === 'release' ? `Si ${settings.deadlineHours} h antes nadie pagó nada, esa fecha se libera.` : `Lo que falte pagar ${settings.deadlineHours} h antes lo debe el titular.`}</span></li>

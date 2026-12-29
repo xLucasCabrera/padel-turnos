@@ -2,44 +2,73 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 
 /* La línea lima de la landing: el recorrido de la pelota del remate. Une los tres lugares (nexo = unión) y termina en
- * "Cómo llegar". Pasa por los [data-paso] de la página, en orden, siempre hacia abajo y por detrás de los textos. */
+ * "Cómo llegar". Pasa por los [data-paso] de la página, en orden, siempre hacia abajo y por detrás de los textos.
+ * La pelota tiene peso: sigue al dedo con un poco de inercia, rueda, se estira cuando va rápido y deja estela. Al llegar a
+ * un [data-golpe] (el aro del disco, el café, el pin) lo enciende; si se vuelve a subir, se apaga. */
 export function useNexo(root: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
-    const el = root.current, svg = el?.querySelector<SVGSVGElement>('.ld-linea'), path = svg?.querySelector('path'), ball = svg?.querySelector('circle')
-    if (!el || !svg || !path || !ball) return
-    let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0
-    const N = 240
-    const draw = () => {
-      frame = 0
-      if (!total) return
+    const el = root.current, svg = el?.querySelector<SVGSVGElement>('.ld-linea'), path = svg?.querySelector('path'), tail = svg?.querySelector<SVGPathElement>('.ld-estela')
+    const ball = svg?.querySelector<SVGGElement>('g'), spin = svg?.querySelector<SVGGElement>('.ld-pelota')
+    if (!el || !svg || !path || !tail || !ball || !spin) return
+    const still = reduced(), N = 240
+    let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
+    let hits: { n: Element; y: number }[] = []
+    /** Hasta dónde tendría que haber llegado con este scroll. */
+    const goal = () => {
       const vh = window.innerHeight, sc = Math.max(0, window.scrollY - top), max = Math.max(1, document.documentElement.scrollHeight - vh - top)
       // Arranca en la pelota, enseguida queda a media pantalla y al final de la página llega a destino
       let y = sc + y0 + (vh * .6 - y0) * Math.min(1, sc / 260)
-      const end = ys[N], last = Math.max(0, (sc - (max - 320)) / 320)
-      y = reduced() ? end : Math.min(end, y + (end - y) * Math.min(1, last))
-      let i = ys.findIndex((v) => v >= y)
-      if (i < 0) i = N
-      const len = i === 0 ? 0 : total * (i - 1 + (y - ys[i - 1]) / (ys[i] - ys[i - 1] || 1)) / N
-      path.style.strokeDashoffset = String(total - len)
-      const p = path.getPointAtLength(len)
-      ball.setAttribute('transform', `translate(${p.x} ${p.y})`)
+      const end = ys[N]
+      y = still ? end : Math.min(end, y + (end - y) * Math.min(1, Math.max(0, (sc - (max - 320)) / 320)))
+      const i = ys.findIndex((v) => v >= y)
+      return i < 0 ? total : i === 0 ? 0 : total * (i - 1 + (y - ys[i - 1]) / (ys[i] - ys[i - 1] || 1)) / N
     }
-    const ask = () => { if (!frame) frame = requestAnimationFrame(draw) }
+    const paint = (v: number) => {
+      const p = path.getPointAtLength(len), q = path.getPointAtLength(Math.min(total, len + 2)), o = path.getPointAtLength(Math.max(0, len - 2))
+      const fast = Math.min(1, Math.abs(v) / 2200), size = 40 + fast * 150
+      path.style.strokeDashoffset = String(total - len)
+      tail.style.strokeDasharray = `${Math.min(size, len)} ${total + size}`
+      tail.style.strokeDashoffset = String(-Math.max(0, len - size))
+      tail.style.opacity = String(Math.min(1, fast * 1.6))
+      ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .35} ${1 - fast * .2})`)
+      ball.style.opacity = len > total - 2 ? '0' : '1' // llegó: ahora el pin es la pelota
+      spin.setAttribute('transform', `rotate(${len * 1.4})`)
+      for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 4)
+    }
+    const step = (t: number) => {
+      frame = 0
+      if (!total) return
+      const dt = Math.min(.05, then ? (t - then) / 1000 : .016), to = goal(), gap = to - len
+      then = t
+      // Lejos (un salto de scroll o volver atrás) no se arrastra por media página: arranca cerca
+      if (Math.abs(gap) > 1400) len = to - Math.sign(gap) * 1400
+      const was = len
+      len = still || Math.abs(to - len) < .4 ? to : len + (to - len) * (1 - Math.exp(-dt * 9))
+      paint((len - was) / dt)
+      if (len !== to) frame = requestAnimationFrame(step); else then = 0
+    }
+    const ask = () => { if (!frame) frame = requestAnimationFrame(step) }
     const measure = () => {
       const box = el.getBoundingClientRect()
       if (!box.width) return
       top = box.top + window.scrollY
+      const mid = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top] }
       // Hay puntos solo del celular y solo de la compu: los que no se ven no cuentan
-      const stops = [...el.querySelectorAll('[data-paso]'), el.querySelector('.r22-club-l svg')].filter((n) => !!n?.getClientRects().length) as Element[]
-      const pts = stops.map((n) => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top] })
+      const pin = el.querySelector('.r22-club-l svg')
+      const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
+      const pts = stops.map(mid)
       if (pts.length < 2) return
+      hits = [...el.querySelectorAll('[data-golpe]:not(.is-saque)'), pin].filter((n) => !!n).map((n) => ({ n: n!, y: mid(n!)[1] }))
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
-      path.setAttribute('d', pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, ''))
+      const d = pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, '')
+      const part = total ? len / total : -1
+      path.setAttribute('d', d); tail.setAttribute('d', d)
       total = path.getTotalLength()
       ys = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(total * i / N).y)
       y0 = pts[0][1]
       path.style.strokeDasharray = String(total)
-      draw()
+      len = part < 0 ? goal() : part * total
+      paint(0); ask()
     }
     measure()
     const ro = new ResizeObserver(measure)
