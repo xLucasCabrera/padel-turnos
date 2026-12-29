@@ -7,14 +7,13 @@ import type { View } from '../App'
 import noche from '../assets/panel-semana.webp'
 import { ClubContact } from './Club'
 import { CourtArt } from '../courtart'
-import { Lugares } from '../nexo/Lugares'
 
 
 /** Lo que muestra el marcador: un horario LIBRE para turno fijo por día (primero los de la tarde/noche, que son los más pedidos). */
 const WANTED = ['20:00', '18:30', '21:30', '17:00', '09:30', '11:00', '15:30', '08:00', '12:30', '14:00']
 // PR6-02 · Libre con la misma regla de Reservar (turno fijo, clase o turno suelto ya vendido ese día y hora): el cartel
 // no puede ofrecer un horario que al tocar el botón aparece OCUPADO
-function freeBoard(bookings: FixedBooking[], singles: Single[]) {
+export function freeBoard(bookings: FixedBooking[], singles: Single[]) {
   const today = iso(new Date())
   const out: { day: string; time: string; court: string; wd: number; courtId: string }[] = []
   WEEK_ORDER.forEach((wd, n) => {
@@ -31,7 +30,7 @@ function freeBoard(bookings: FixedBooking[], singles: Single[]) {
 
 
 /** Solo si este celular ya reservó: su próximo turno y si está pago. */
-function myTurn(s: ReturnType<typeof useStore>) {
+export function myTurn(s: ReturnType<typeof useStore>) {
   const now = new Date()
   const all = s.bookings.filter(madeHere).flatMap((b) => {
     const late = lateTurns(s, b, now)[0]
@@ -111,12 +110,9 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
             <button className="ed-cta" onClick={() => toBook()}>
               <span>Reservar turno fijo</span> <ArrowRight size={22} aria-hidden />
             </button>
-            {/* NEXO-1 · Desde la primera pantalla se llega a lo demás que tiene el club */}
-            <nav className="nxo-ir" aria-label="Más en Nexo 46">
-              {([['clases', 'Clases'], ['gimnasio', 'Gimnasio'], ['confiteria', 'Confitería']] as const).map(([v, name]) => (
-                <a key={v} className="ed-sec" href={`#${v}`} onClick={(e) => { e.preventDefault(); go(v) }}><span>{name}</span></a>
-              ))}
-            </nav>
+            <a className="ed-sec" href="#clases" onClick={(e) => { e.preventDefault(); go('clases') }}>
+              <span>Clases con profe</span> <ArrowRight size={20} aria-hidden />
+            </a>
           </div>
         </div>
       </section>
@@ -128,12 +124,10 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         </div>
       </nav>
 
-      <Lugares go={go} />
-
       {/* ───────── CÓMO FUNCIONA ───────── */}
       <div className="r22-papel">
       <section className="ed-how">
-        <h2>Cómo funciona el turno fijo</h2>
+        <h2>Cómo funciona</h2>
         <ol>
           <li><b>Elegí día y horario</b><span>Un día por semana, siempre a la misma hora. Queda para tu grupo.</span></li>
           <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span></li>
@@ -157,7 +151,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <img className="r22-fin-foto" src={noche} alt="" width={820} height={461} loading="lazy" decoding="async" />
         <div className="r22-fin-in">
           <img className="finale-logo" src={logoDark} alt="Nexo 46" width={340} height={149} loading="lazy" />
-          <h2>{COURTS.length} canchas, gimnasio y confitería.</h2>
+          <h2>{COURTS.length} canchas para jugar todo el año.</h2>
           <p className="finale-more">También hay clases con profe, de a 4: {money(classPrice(settings))}.</p>
           <button className="ed-cta" onClick={() => toBook()}><span>Ver horarios libres</span> <ArrowRight size={22} aria-hidden /></button>
           <ClubContact text="Hola, quiero saber más sobre los turnos fijos." />

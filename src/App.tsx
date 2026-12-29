@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ArrowLeft, LayoutDashboard } from 'lucide-react'
 import Home from './views/Home'
+import Inicio from './nexo/Inicio'
 import { actions, bookingsNow, cleanCode, findBooking, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
 import './styles/fuentes.css'
@@ -23,7 +24,7 @@ const loaders = {
   gimnasio: () => import('./nexo/Gimnasio'), confiteria: () => import('./nexo/Confiteria'),
   panel: () => import('./nexo/PanelGeneral'), adminGym: () => import('./nexo/PanelGym'), adminBar: () => import('./nexo/PanelBar'),
 }
-const ready: Partial<Record<View, boolean>> = { home: true }
+const ready: Partial<Record<View, boolean>> = { inicio: true, home: true }
 const preloadView = (v: View): Promise<unknown> => v === 'admin' ? preloadAdmin()
   : v in loaders ? loaders[v as keyof typeof loaders]().then(() => { ready[v] = true }) : Promise.resolve()
 const preloadPublic = () => Promise.all((['gimnasio', 'confiteria', 'book', 'pay', 'clases'] as View[]).map(preloadView))
@@ -39,19 +40,20 @@ export const firstReady: Promise<unknown> = (() => {
   return v in loaders || v === 'admin' ? preloadView(v as View) : Promise.resolve()
 })()
 
-/* NEXO-1 · La web es el núcleo de tres sistemas: "home" es la portada (canchas, y desde ahí gimnasio y confitería),
+/* NEXO-1 · La web es el núcleo de tres sistemas: "inicio" es la portada general, "home" la de Canchas (dirección #canchas),
  * y cada sistema tiene su panel. "panel" es el resumen con los tres. */
-export type View = 'home' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel' | 'admin' | 'adminGym' | 'adminBar'
+export type View = 'inicio' | 'home' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel' | 'admin' | 'adminGym' | 'adminBar'
 type Item = { id: View; label: string }
-const TOP: Item[] = [{ id: 'home', label: 'Inicio' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
-const PANELS: Item[] = [{ id: 'panel', label: 'Hoy' }, { id: 'admin', label: 'Canchas' }, { id: 'adminGym', label: 'Gimnasio' }, { id: 'adminBar', label: 'Confitería' }, { id: 'home', label: 'Ver la web' }]
-const isPanel = (v: View) => PANELS.some((n) => n.id === v) && v !== 'home'
-const navOf = (v: View) => isPanel(v) ? PANELS : TOP
-const VIEWS: View[] = [...new Set([...TOP, ...PANELS].map((n) => n.id))]
+const TOP: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
+const COURT: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'panel', label: 'Panel' }]
+const PANELS: Item[] = [{ id: 'panel', label: 'Hoy' }, { id: 'admin', label: 'Canchas' }, { id: 'adminGym', label: 'Gimnasio' }, { id: 'adminBar', label: 'Confitería' }, { id: 'inicio', label: 'Ver la web' }]
+const isPanel = (v: View) => PANELS.some((n) => n.id === v) && v !== 'inicio'
+const navOf = (v: View) => isPanel(v) ? PANELS : ['home', 'book', 'clases', 'pay'].includes(v) ? COURT : TOP
+const VIEWS: View[] = [...new Set([...TOP, ...COURT, ...PANELS].map((n) => n.id))]
 /** De dónde cuelga cada pantalla: ahí lleva "Volver" cuando se entró directo por un link. */
-const UP: Partial<Record<View, View>> = { admin: 'panel', adminGym: 'panel', adminBar: 'panel' }
-const TITLES: Record<View, string> = { home: 'Inicio', book: 'Reservar', clases: 'Clases', pay: 'Pagar', gimnasio: 'Gimnasio', confiteria: 'Confitería', panel: 'Panel', admin: 'Panel de Canchas', adminGym: 'Panel del Gimnasio', adminBar: 'Panel de Confitería' }
-const hashOf = (v: View) => (v === 'home' ? 'inicio' : v)
+const UP: Partial<Record<View, View>> = { book: 'home', clases: 'home', pay: 'home', admin: 'panel', adminGym: 'panel', adminBar: 'panel' }
+const TITLES: Record<View, string> = { inicio: 'Inicio', home: 'Canchas', book: 'Reservar', clases: 'Clases', pay: 'Pagar', gimnasio: 'Gimnasio', confiteria: 'Confitería', panel: 'Panel', admin: 'Panel de Canchas', adminGym: 'Panel del Gimnasio', adminBar: 'Panel de Confitería' }
+const hashOf = (v: View) => (v === 'home' ? 'canchas' : v)
 /* PR12-02 · Cada paso del historial que abre la app misma (un botón, el logo, el menú, un grupo en Pagar) queda marcado.
  * "Volver" de la cabecera hace atrás del historial solo si el paso es de la app; si la pantalla se abrió directo (el link
  * del grupo #pay-CODIGO por WhatsApp, #admin, un favorito), va a Inicio: nunca saca a nadie de la web. */
@@ -62,8 +64,8 @@ const isAppStep = () => !!(history.state as Record<string, unknown> | null)?.[AP
 // Los links viejos #join-CODIGO también abren Pagar.
 const fromHash = (): { view: View; booking: string | null } => {
   const [raw, ...rest] = location.hash.replace('#', '').split('-')
-  const v = raw === 'join' ? 'pay' : raw === 'canchas' || raw === 'inicio' ? 'home' : raw
-  const view = VIEWS.find((x) => x === v) ?? 'home'
+  const v = raw === 'join' ? 'pay' : raw === 'canchas' ? 'home' : raw
+  const view = VIEWS.find((x) => x === v) ?? 'inicio'
   if (view !== 'pay' || !rest.length) return { view, booking: null }
   // El link puede traer el grupo adentro (#pay-CODIGO~datos): si este celular no lo tiene, lo suma
   const [ref, packed] = rest.join('-').split('~')
@@ -226,7 +228,7 @@ export default function App() {
   }
 
   // PR12-02 · "Volver" de la cabecera (celular, pantallas internas)
-  const back = () => { if (isAppStep()) history.back(); else go(UP[view] ?? 'home') }
+  const back = () => { if (isAppStep()) history.back(); else go(UP[view] ?? 'inicio') }
 
   // PR2 · La raya de la pestaña activa se desliza (menú de arriba)
   const topInd = useRef<HTMLSpanElement>(null)
@@ -263,7 +265,7 @@ export default function App() {
   useEffect(() => {
     const group = view === 'pay' ? findBooking(bookingsNow(), bookingId)?.group : ''
     const name = group || TITLES[view]
-    document.title = view === 'home' ? 'Nexo 46 · Pádel, gimnasio y confitería' : `${name} · Nexo 46`
+    document.title = view === 'inicio' ? 'Nexo 46 · Pádel, gimnasio y confitería' : `${name} · Nexo 46`
   }, [view, bookingId])
 
   // Barra superior: transparente sobre la portada, con fondo al bajar
@@ -330,12 +332,12 @@ export default function App() {
   return (
     <div className={`app v-${view}`}>
       <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-        {view !== 'home' && (
+        {view !== 'inicio' && (
           <button className="p12-back" onClick={back} aria-label="Volver">
             <ArrowLeft size={20} aria-hidden /><span>Volver</span>
           </button>
         )}
-        <button className="brand" onClick={(e) => { shine(e.currentTarget); go('home') }} aria-label="Nexo 46, ir al inicio">
+        <button className="brand" onClick={(e) => { shine(e.currentTarget); go('inicio') }} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
           {/* Pedido de Lucas: el logo brilla al tocarlo (carga, estalla y suelta onda, rayos y chispas; ver lg-brillo.css) */}
           <span className="lg-fx" aria-hidden>
@@ -360,6 +362,7 @@ export default function App() {
       </header>
 
       <main>
+        {view === 'inicio' && <Inicio go={go} />}
         {homeKept.current && (
           <div className={`keep-home${homeBack.current ? ' hero-again' : ''}`} hidden={view !== 'home'}>
             <Home go={go} />

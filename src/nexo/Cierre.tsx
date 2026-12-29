@@ -5,7 +5,7 @@ import fotoBar from '../assets/confiteria.webp'
 import { ClubContact } from '../views/Club'
 
 const LUGARES = [
-  { hash: 'inicio', name: 'Canchas', foto: remate }, { hash: 'gimnasio', name: 'Gimnasio', foto: fotoPesas }, { hash: 'confiteria', name: 'Confitería', foto: fotoBar },
+  { hash: 'canchas', name: 'Canchas', foto: remate }, { hash: 'gimnasio', name: 'Gimnasio', foto: fotoPesas }, { hash: 'confiteria', name: 'Confitería', foto: fotoBar },
 ]
 
 /** El final de cada página: los otros dos lugares del club y cómo llegar. `en` es la página donde se está; en la portada no va. */
