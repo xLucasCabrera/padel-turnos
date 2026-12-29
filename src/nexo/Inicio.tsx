@@ -53,7 +53,8 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   return (
     <div ref={root} className="nx ld">
-      <svg className="ld-linea" aria-hidden><path /><path className="ld-estela" /><g><g className="ld-pelota"><circle r="9" /><path d="M-8 -4C-2 -3 -2 3 -8 4M8 -4C2 -3 2 3 8 4" /></g></g></svg>
+      <svg className="ld-linea" aria-hidden><path /><path className="ld-estela" /></svg>
+      <svg className="ld-linea is-pelota" aria-hidden><g><g className="ld-pelota"><circle r="9" /><path d="M-8 -4C-2 -3 -2 3 -8 4M8 -4C2 -3 2 3 8 4" /></g></g></svg>
 
       <section className="ld-hero" data-escena>
         <div className="ld-noche" aria-hidden><img src={noche} alt="" width={565} height={760} /></div>
@@ -86,7 +87,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
       <section className="ld-gym" data-escena>
         <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
-        <div className="ld-hombre" data-centro><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={33} y={72.5} w={46} /><Paso x={33} y={72.5} /></div>
+        <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '72.5%' }} /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={33} y={72.5} w={46} /><Paso x={33} y={72.5} /></div>
         <div className="ld-t">
           <p>Turnos de dos horas para {g.settings.capacity} personas, no más.</p>
           <Ir {...link('gimnasio')}>Sacar turno</Ir>
@@ -95,10 +96,10 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       </section>
 
       <section className="ld-bar" data-escena>
-        <div className="ld-mesa" data-centro>
+        <div className="ld-mesa">
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
-          <div className="ld-taza"><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><Golpe de="cafe" x={27.5} y={12.5} w={21} /><Paso x={27.5} y={12.5} /></div>
+          <div className="ld-taza"><div className="ld-sube"><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
         </div>
         <div className="ld-t ld-carta">
           <p>Después de jugar o entrenar, quedate a tomar algo.</p>

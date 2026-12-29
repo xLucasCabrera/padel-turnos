@@ -8,12 +8,12 @@ import { reduced } from '../ui'
 export function useNexo(root: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = root.current, svg = el?.querySelector<SVGSVGElement>('.ld-linea'), path = svg?.querySelector('path'), tail = svg?.querySelector<SVGPathElement>('.ld-estela')
-    const ball = svg?.querySelector<SVGGElement>('g'), spin = svg?.querySelector<SVGGElement>('.ld-pelota')
-    if (!el || !svg || !path || !tail || !ball || !spin) return
+    const over = el?.querySelector<SVGSVGElement>('.is-pelota'), ball = over?.querySelector<SVGGElement>('g'), spin = over?.querySelector<SVGGElement>('.ld-pelota')
+    if (!el || !svg || !path || !tail || !over || !ball || !spin) return
     const still = reduced(), N = 240
     let total = 0, ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
     let first = true
-    let hits: { n: Element; y: number }[] = []
+    let hits: { n: Element; y: number }[] = [], cup = [0, 0, 0]
     /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
      *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
     const meta = () => {
@@ -32,7 +32,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       tail.style.strokeDashoffset = String(-(v < 0 ? len : Math.max(0, len - size)))
       tail.style.opacity = String(Math.min(1, fast * 1.6))
       ball.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI}) scale(${1 + fast * .24} ${1 - fast * .15})`)
-      ball.style.opacity = len > total - 14 ? '0' : '1' // llegó: ahora el pin es la pelota
+      // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza
+      ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1] && p.x < cup[2]) ? '0' : '1'
       spin.setAttribute('transform', `rotate(${len * 1.4})`)
       for (const h of hits) h.n.classList.toggle('on', len > 1 && p.y >= h.y - 14)
     }
@@ -67,7 +68,9 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const pts = stops.map(mid)
       if (pts.length < 2) return
       hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, y: mid(n!)[1] }))
-      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
+      const cafe = el.querySelector('.ld-golpe.is-cafe'), taza = el.querySelector('.ld-taza')
+      if (cafe && taza) { const t = taza.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .6] }
+      for (const v of [svg, over]) v.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
       const d = pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, '')
       const part = total ? len / total : -1
       path.setAttribute('d', d); tail.setAttribute('d', d)

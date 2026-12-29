@@ -26,7 +26,7 @@ export default function Confiteria() {
     <div className="nx nx-pub">
       <header className="pg-hero is-bar">
         <h1>Confitería</h1>
-        <div className="pg-capa"><i className="ld-vapor" aria-hidden><img src={vapor} alt="" /><img src={vapor} alt="" /></i><img src={cafe} alt="" width={704} height={493} /></div>
+        <div className="pg-capa"><img src={cafe} alt="" width={704} height={493} /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" /><img src={vapor} alt="" /></i></div>
         <p>Mirá la carta y pedí en la barra.</p>
       </header>
       {cats.length > 1 && <nav className="nx-cats" aria-label="Secciones de la carta" ref={nav}>
