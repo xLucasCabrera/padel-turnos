@@ -238,3 +238,11 @@
 .ed-class-form { display: contents; }
 /* R2-clases-2 · Aviso "ese WhatsApp ya tiene lugar" pegado a los botones */
 .ed-class-dup { margin: 4px 0 10px; }
+
+/* Portada de Clases al nivel de las otras páginas: foto más alta y título grande, con las cabezas a la vista */
+@media (max-width: 599px) {
+  :root:root:root:root .app .view.classes .ed-head-foto { height: 66vw; margin-bottom: -15vw; }
+  :root:root:root:root .app .view.classes .ed-head-foto img { object-position: 50% 24%; }
+  :root:root:root:root .app .view.classes .view-title { font-size: 25vw !important; line-height: 1 !important; margin-bottom: 6px !important; letter-spacing: -.005em; }
+}
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app.v-clases .topbar { background: #1d2023 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

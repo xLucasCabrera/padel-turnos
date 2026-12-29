@@ -7,6 +7,8 @@ import pelota from '../assets/pelota.webp'
 import pesas from '../assets/capa-pesas.webp'
 import gotas from '../assets/gotas.webp'
 import tiza from '../assets/tiza.webp'
+import clase from '../assets/clase.webp'
+import claseCapa from '../assets/capa-clase.webp'
 import sala from '../assets/sala.webp'
 import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-cafe.webp'
@@ -43,6 +45,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   useEscenas(root)
   useNexo(root)
   const mine = myTurn(store)
+  const menores = CLASSES.some((c) => c.level === 'Menores'), cupo = Math.max(0, ...CLASSES.map((c) => c.capacity))
   const carta = ['cafe', 'tost', 'cerv'].map((id) => bar.products.find((p) => p.id === id && p.on)).filter((p) => !!p)
   const menu = carta.length === 3 ? carta : bar.products.filter((p) => p.on).slice(0, 3)
 
@@ -91,10 +94,24 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
             <dt>{money(share(store.settings))}</dt><dd>cada jugador, por turno</dd>
           </dl>
           <Ir {...link('home')}>Ver las canchas</Ir>
-          {CLASSES.length > 0 && <a className="ld-mas" {...link('clases')}><span><b>¿Nunca jugaste?</b> Clases con profe, {money(classPrice(store.settings))}</span><ChevronRight size={20} aria-hidden /></a>}
         </div>
         <span className="ld-cel"><Paso x={97.6} y={64} /></span><span className="ld-compu"><Paso x={48.5} y={99} /></span>
       </section>
+
+      {CLASSES.length > 0 && <section className="ld-clase" data-escena>
+        <h2><span>Aprendé</span> <span className="ld-sin">con profe.</span></h2>
+        <div className="ld-aula">
+          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" />
+          <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
+          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} />
+        </div>
+        <div className="ld-t">
+          <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
+          <dl className="ld-dato"><dt>{money(classPrice(store.settings))}</dt><dd>cada clase, una hora con profe</dd></dl>
+          <Ir {...link('clases')}>Ver las clases</Ir>
+        </div>
+        <span className="ld-cel"><Paso x={97.6} y={80} /></span>
+      </section>}
 
       <section className="ld-gym" data-escena>
         <div className="ld-sala" aria-hidden><img src={sala} alt="" width={948} height={720} loading="lazy" decoding="async" /></div>

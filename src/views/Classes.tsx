@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import fotoProfe from '../assets/clases-profe.webp'
+import fotoProfe from '../assets/clase.webp'
 import fotoIni from '../assets/clases-iniciacion.webp'
 import fotoAva from '../assets/clases-avanzado.webp'
 import fotoMen from '../assets/clases-menores.webp'
