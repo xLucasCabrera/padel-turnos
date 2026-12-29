@@ -114,8 +114,8 @@ function Picos(x: X) {
 /* ───────── 2 · Cumbre: cielo lima, una sola montaña cortada en tres alturas ───────── */
 const NIVELES: { to: Place; foto: string; pts: Pt[] }[] = [
   { to: 'home', foto: remate, pts: [[53, 0], [66, 17], [70, 14.5], [90, 45], [78, 49.5], [64, 44], [48, 50], [33, 45.5], [12, 48.5], [32, 20], [37, 22.5]] },
-  { to: 'gimnasio', foto: fotoGym, pts: [[11, 50], [33, 47], [48, 51.5], [64, 45.5], [78, 51], [91, 46.5], [100, 60], [100, 73], [84, 76.5], [68, 71.5], [50, 77], [30, 72], [14, 76], [0, 72.5], [0, 65]] },
-  { to: 'confiteria', foto: fotoBar, pts: [[0, 74], [14, 77.5], [30, 73.5], [50, 78.5], [68, 73], [84, 78], [100, 74.5], [100, 100], [0, 100]] },
+  { to: 'gimnasio', foto: fotoGym, pts: [[11.4, 49.4], [33, 46.4], [48, 50.9], [64, 44.9], [78, 50.4], [90.4, 45.9], [100, 60], [100, 73], [84, 76.5], [68, 71.5], [50, 77], [30, 72], [14, 76], [0, 72.5], [0, 65]] },
+  { to: 'confiteria', foto: fotoBar, pts: [[0, 73.4], [14, 76.9], [30, 72.9], [50, 77.9], [68, 72.4], [84, 77.4], [100, 73.9], [100, 100], [0, 100]] },
 ]
 function Cumbre(x: X) {
   const abrir = useAbrir(x.go)
@@ -173,6 +173,9 @@ const CAPAS: { to: Place; pts: Pt[]; face: string }[] = [
   { to: 'gimnasio', pts: [[0, 22], [10, 12], [18, 20], [34, 10], [50, 28], [58, 22], [78, 0], [92, 17], [100, 11], [100, 100], [0, 100]], face: 'M78 0 L58 22 L66 19 L69 24 L75 12 Z' },
   { to: 'confiteria', pts: [[0, 8], [12, 0], [30, 22], [38, 16], [54, 27], [74, 12], [84, 20], [100, 6], [100, 100], [0, 100]], face: 'M74 12 L54 27 L61 25 L64 29 L71 20 Z' },
 ]
+const DATO: Record<Place, (l: Live) => string> = {
+  home: (l) => (l.book ? `Turno fijo libre: ${l.big.toLowerCase()}` : l.big), gimnasio: (l) => `Turnos de 2 horas: ${l.big.toLowerCase()}`, confiteria: (l) => l.big,
+}
 function Capas(x: X) {
   const abrir = useAbrir(x.go)
   return <>
@@ -181,7 +184,7 @@ function Capas(x: X) {
       <div className="nxl-m">{CAPAS.map((c, i) => (
         <a key={c.to} href={`#${HASH[c.to]}`} className={`nxl-c nxl-${i}`} onClick={(e) => abrir(e, c.to, c.pts)}>
           <span className="nxl-s" style={{ clipPath: poly(c.pts) }}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={c.face} /></svg></span>
-          <span className="nxl-t"><strong>{NAMES[c.to]}</strong><small>{x.live[c.to].big}<ArrowRight size={20} aria-hidden /></small></span>
+          <span className="nxl-t"><strong>{NAMES[c.to]}</strong><small>{DATO[c.to](x.live[c.to])}<ArrowRight size={20} aria-hidden /></small></span>
         </a>))}</div>
     </section>
     <Ahora {...x} claro />
