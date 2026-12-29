@@ -1,5 +1,6 @@
 import logo from '../assets/logo-light.webp'
 import canchas from '../assets/canchas-noche.webp'
+import verdes from '../assets/canchas-verdes.webp'
 import fotoPesas from '../assets/gimnasio-pesas.webp'
 import fotoBar from '../assets/confiteria.webp'
 import { ClubContact } from '../views/Club'
@@ -18,7 +19,7 @@ export function Cierre({ en }: { en?: string }) {
 }
 
 /** Las tres canchas de noche: las luces se prenden de a una cuando la escena llega (.is-on, ver escena.ts). */
-export const Luces = () => <div className="ld-luces" data-centro><div><img src={canchas} alt="Las tres canchas de noche, con las luces prendidas" width={1400} height={788} loading="lazy" decoding="async" /><i /><i /><i /></div></div>
+export const Luces = () => <div className="ld-luces" data-centro><div><img src={verdes} alt="Las tres canchas de noche, con las luces prendidas" width={1400} height={788} loading="lazy" decoding="async" /><i /><i /><i /></div></div>
 
 /** Un lugar por raya. En el panel el lima es lo ocupado; con `free` (lo que ve la gente), lo libre. */
 export function Meter({ n, of, free }: { n: number; of: number; free?: boolean }) {

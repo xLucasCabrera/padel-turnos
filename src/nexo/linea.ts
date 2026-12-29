@@ -37,6 +37,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const z = still || a === undefined || b === undefined ? 1 : 1 + .6 * Math.sin(Math.PI * (p.y - a) / (b - a)) ** 1.5
       ball.style.transform = `translate3d(${p.x}px,${p.y}px,0) scale(${z})`
       // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza
+      ball.classList.toggle('en-aire', len < 60)
       ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1] && p.x < cup[2]) ? '0' : '1'
       cara.style.transform = `translate3d(${-24 * (Math.floor(len / 11) % 16)}px,0,0)`
       // Se enciende un pelo antes de tocar (lo que tarda el ojo) y se apaga recién bien arriba, para que no titile en el borde

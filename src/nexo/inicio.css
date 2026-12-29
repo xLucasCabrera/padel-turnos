@@ -1,7 +1,7 @@
 /* ═════ LANDING ═════ Un partido de noche contado en capas. De atrás para adelante: foto o fondo (0), título (1),
    línea (2), figura recortada (3 y 4), pelota (5), textos y botones (6). Las capas se mueven con --e y --s (ver escena.ts).
-   Regla de color (Lucas, 29/12: "muy colorida"): blanco, negro y grafito. El lima es la pelota, su línea, el aro del disco y los botones;
-   el café es lo único cálido. Regla de peso ("se está haciendo pesada"): al deslizar solo cambian transform y opacity; nada de
+   Regla de color (Lucas, 29/12: "muy colorida"): blanco, negro y grafito, con el lima en la pelota, su línea, el aro del disco y los botones.
+   Color solo en dos fotos, que a Lucas le gustaron: los amigos en ámbar y las canchas del cierre en verde. Regla de peso ("se está haciendo pesada"): al deslizar solo cambian transform y opacity; nada de
    filtros, máscaras, mezclas ni sombras animadas. El brillo y las sombras ya vienen en las fotos. */
 .ld { position: relative; isolation: isolate; background: var(--p); overflow: hidden; overflow: clip; --e: 0; --s: 0; }
 .ld section { position: relative; }
@@ -9,7 +9,7 @@
 .ld-linea { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; will-change: transform; } .ld-linea > div { position: absolute; inset: 0; will-change: transform; }
 .ld-linea svg { display: block; width: 100%; height: 100%; } .ld-linea path { fill: none; stroke: var(--a); stroke-width: 2.5; }
 .ld-bola { position: absolute; z-index: 5; left: -12px; top: -12px; width: 24px; height: 24px; pointer-events: none; will-change: transform; } .ld-bola::before { content: ''; position: absolute; inset: 0 -6px -10px 0; background: radial-gradient(closest-side, rgba(10,12,14,.5), transparent); }
-.ld-bola i { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; } .ld-bola img { max-width: none; width: 384px; height: 24px; }
+.ld-bola.en-aire::before { opacity: 0; } .ld-bola i { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; } .ld-bola img { max-width: none; width: 384px; height: 24px; }
 .ld-compu { display: none; }
 .ld-centro { position: absolute; left: 0; width: 0; height: 0; }
 .ld [data-paso] { position: absolute; width: 0; height: 0; }
@@ -24,7 +24,7 @@
 .ld-golpe { position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none; translate: -50% -50%; }
 .ld-golpe::before, .ld-golpe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--a); opacity: 0; }
 .ld-golpe.is-disco::before { box-shadow: 0 0 16px rgba(139,214,31,.5); transition: opacity .18s; } .ld-golpe.is-disco.on::before { opacity: 1; }
-.ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { border-color: #ffe6bf; }
+.ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { border-color: #ffe6bf; }
 @keyframes ld-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.65); } }
 @keyframes ld-choque { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(7); } }
 @keyframes ld-gota { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.05); } }
@@ -34,12 +34,12 @@
 /* ── 1. Portada: el título atrás, la jugadora adelante ── */
 .ld-hero { --f: min(35.6vw, 19svh); min-height: max(100svh, 560px); margin-top: -57px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; overflow: clip; }
 .ld-noche { position: absolute; z-index: 0; inset: 0; overflow: hidden; } .ld-noche img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; transform: translateY(calc(var(--s) * 10%)) scale(1.06); }
-.ld-noche::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.62), transparent 15%); }
+.ld-noche::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent); }
 .nx.ld .ld-hero h1 { padding: 0 var(--pad); font-size: var(--f); line-height: .94; }
 .ld-atras { position: relative; z-index: 1; transform: translateY(calc(var(--s) * 34%)); }
 .nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .16em; margin-top: .1em; font-size: .56em; }
 .nx.ld h1 b { flex: 1; margin-right: calc(var(--pad) * -1); padding: .06em .22em .1em; background: var(--a); color: #000; font-weight: 400; line-height: 1.1; white-space: nowrap; transform: rotate(-2.5deg); transform-origin: 0 50%; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
-.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.72); bottom: calc(166px + var(--f) * .86); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
+.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(166px + var(--f) * .86); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
 .ld-jug > img { width: 100%; height: 100%; }
 .ld-hero .ld-t { padding-top: 14px; padding-bottom: 22px; gap: 14px; justify-items: stretch; }
 .ld-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .nx.ld .ld-dos .nx-cta { min-height: 74px; padding: 9px 22px 9px 14px; gap: 6px; } .ld-dos .nx-cta > span { display: grid; gap: 3px; } .nx.ld .ld-dos b { font-size: clamp(25px, 7.4vw, 31px); line-height: 1.05; } .nx.ld .ld-dos small { font: 600 15px/1.2 var(--body); color: inherit; text-transform: none; }
@@ -71,6 +71,7 @@
 /* corte en diagonal con una cuña: recortar la escena entera rompe el orden de las capas */
 .ld-mesa::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 6vw; background: var(--p); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .ld-amigos { position: absolute; z-index: 0; inset: 0; width: 100%; height: 74%; object-fit: cover; object-position: 50% 0; } .ld-mesa::after { content: ''; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 70%; background: linear-gradient(0deg, var(--p) 40%, transparent); }
+.ld-apagado { position: absolute; z-index: 0; inset: 0; background: var(--p); opacity: .5; } .is-golpe .ld-apagado { opacity: 0; }
 .nx.ld .ld-mesa h2 { position: absolute; left: var(--pad); bottom: 62vw; font-size: 21vw; }
 .ld-taza { position: absolute; z-index: 3; left: -4vw; bottom: 0; width: 112vw; } .ld-sube { position: relative; transform: translateY(calc((1 - var(--e)) * 22%)); } .ld-sube > img { width: 100%; height: auto; }
 .ld-vapor { position: absolute; left: 4.5%; bottom: 57%; width: 42%; aspect-ratio: 310 / 340; } .ld-vapor img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -99,7 +100,7 @@
   /* las líneas de la cancha se dibujan desde el centro y las palas acusan el golpe */
   .ld-piso i { scale: 0 1; transition: scale .25s; } .ld-piso i:nth-child(2) { scale: 1 0; } .is-golpe .ld-piso i { scale: 1 1; transition: scale .6s cubic-bezier(.16,.9,.25,1); }
   .is-golpe .ld-palas { animation: ld-rebote .42s cubic-bezier(.2,.8,.2,1); } @keyframes ld-rebote { 0% { scale: .96; } 36% { scale: 1.035; } 100% { scale: 1; } }
-  .ld-sala img { transition: opacity .4s; }
+  .ld-sala img { transition: opacity .4s; } .ld-apagado { transition: opacity .5s; }
   .ld-golpe.is-cafe.on::before { animation: ld-gota .9s ease-out; } .ld-golpe.is-cafe.on::after { animation: ld-gota .9s .22s ease-out backwards; }
   .ld .r22-club-l svg.on { animation: ld-pin .6s cubic-bezier(.3,.7,.3,1); }
   .ld-vapor img { opacity: 0; animation: ld-humo 5.2s linear infinite paused; } :is(.is-on, .pg-hero) .ld-vapor img { animation-play-state: running; } .ld-vapor img + img { animation-delay: -2.6s; }
@@ -122,10 +123,11 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 @media (min-width: 900px) {
   .ld-cel { display: none; } .ld-compu { display: inline; }
   .nx.ld { --pad: max(56px, calc(50vw - 700px)); } .ld-t { gap: 22px; } .ld-t > p { font-size: 20px; } .ld-t > .nx-cta, .ld-mas { max-width: 400px; } .ld-libres { max-width: 520px; }
-  .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; opacity: .62; }
+  .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
   .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; margin-top: .14em; } .nx.ld h1 b { flex: none; margin: 0; }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
   .ld-hero .ld-t { padding-top: 26px; padding-bottom: 40px; justify-items: start; gap: 18px; } .ld-dos { width: 540px; } .nx.ld .ld-dos .nx-cta { min-height: 84px; padding: 10px 32px 10px 20px; } .nx.ld .ld-dos b { font-size: 34px; } .nx.ld .ld-dos small { font-size: 16px; }
+  .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
   .nx.ld h2 { font-size: min(10.4vw, 156px); }
   .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 620px)); }
   .ld-padel { --cy: 50%; display: grid; grid-template-columns: 50vw 1fr; align-items: center; padding: 110px 0 140px; } .ld-palas { width: 42vw; max-width: 720px; margin: 0 auto 0 max(3vw, calc(50vw - 700px)); } .ld-padel .ld-t { margin: 0; padding: 0 var(--pad) 0 0; }
