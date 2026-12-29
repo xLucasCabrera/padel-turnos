@@ -43,7 +43,9 @@
 .ld-jug > img { width: 100%; height: 100%; }
 .ld-jug > .ld-gotas { position: absolute; left: -45%; top: -65%; width: 169%; height: auto; max-width: none; }
 .ld-hero .ld-t { padding-top: 14px; padding-bottom: 22px; gap: 14px; justify-items: stretch; }
-.ld-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .nx.ld .ld-dos .nx-cta { min-height: 74px; padding: 9px 22px 9px 14px; gap: 6px; } .ld-dos .nx-cta > span { display: grid; gap: 3px; } .nx.ld .ld-dos b { font-size: clamp(25px, 7.4vw, 31px); line-height: 1.05; } .nx.ld .ld-dos small { font: 600 15px/1.2 var(--body); color: inherit; text-transform: none; }
+/* Dónde frena la página al tocar un botón de la portada: justo debajo de la barra, con la escena ya armada */
+@media (max-width: 599px) { .ld-padel { scroll-margin-top: -16vw; } .ld-gym { scroll-margin-top: -5vw; } }
+.ld-dos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .nx.ld h2:focus { outline: none; } .nx.ld .ld-dos .nx-cta { min-height: 96px; width: 100%; min-width: 0; padding: 10px 8px 10px 11px; gap: 8px; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); } .ld-dos .nx-cta > span { display: grid; gap: 3px; } .nx.ld .ld-dos b { font-size: clamp(23px, 6.9vw, 31px); line-height: 1.05; } .nx.ld .ld-dos small { white-space: nowrap; font: 600 clamp(12px, 3.4vw, 15px)/1.2 var(--body); color: inherit; text-transform: none; }
 
 /* ── 2. Pádel: las palas llegan de las cuatro esquinas y se juntan con la pelota ── */
 .ld-padel { --cy: calc(64px + 52vw); padding: calc(48px + 5vw) 0 calc(56px + 7vw); }
@@ -96,7 +98,7 @@
 .ld-luces i { position: absolute; inset: 0; background: #0d1012; opacity: .84; } .ld-luces i:nth-of-type(1) { clip-path: polygon(0 0, 38% 0, 38% 24%, 33% 100%, 0 100%); } .ld-luces i:nth-of-type(2) { clip-path: polygon(38% 0, 64% 0, 64% 24%, 68.5% 100%, 33% 100%, 38% 24%); } .ld-luces i:nth-of-type(3) { clip-path: polygon(64% 0, 100% 0, 100% 100%, 68.5% 100%, 64% 24%); }
 .is-on .ld-luces i { opacity: 0; }
 .ld-luces::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p), transparent 45%); }
-.ld-luces::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 6vw; background: var(--p); clip-path: polygon(0 0, 100% 0, 0 100%); } .ld-fin { margin-top: -3vw; } .ld-fin .ld-dos { width: 100%; max-width: 540px; } .ld-fin .ld-t { margin-top: -21vw; padding-bottom: 48px; gap: 18px; } .nx.ld .ld-fin h2 { font-size: 17.4vw; white-space: nowrap; }
+.ld-luces::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 6vw; background: var(--p); clip-path: polygon(0 0, 100% 0, 0 100%); } .ld-fin { margin-top: -3vw; } .ld-fin .ld-dos { width: 100%; max-width: 690px; } .ld-fin .ld-t { margin-top: -21vw; padding-bottom: 48px; gap: 18px; } .nx.ld .ld-fin h2 { font-size: 17.4vw; white-space: nowrap; }
 
 @keyframes ld-prende { 0% { opacity: .84; } 12% { opacity: .1; } 22% { opacity: .75; } 34% { opacity: .2; } 46% { opacity: .5; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -131,8 +133,6 @@
 /* La línea pasa por detrás de los títulos; la figura sigue adelante */
 .nx.ld :is(.ld-gym, .ld-mesa) h2 { z-index: 3; } .ld-hombre, .ld-taza { z-index: 4; }
 @media (max-width: 599px) and (max-height: 720px) { .ld-jug { height: calc(var(--f) * 2.75); right: calc(50% - var(--f) * 1.5); } }
-@media (max-width: 340px) { .ld-dos .nx-cta svg { display: none; } }
-@media (max-width: 379px) { .nx.ld .ld-dos .nx-cta { padding-inline: 12px 16px; } .nx.ld .ld-dos small { font-size: 14px; white-space: nowrap; } }
 /* La barra flota sobre la portada y se vuelve lisa apenas se baja */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar { background: transparent !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; transition: background .2s; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar.scrolled { background: #1d2023 !important; }
@@ -149,7 +149,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
   .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; margin-top: .14em; } .nx.ld h1 b { flex: none; margin: 0; }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
-  .ld-hero .ld-t { padding-top: 26px; padding-bottom: 40px; justify-items: start; gap: 18px; } .ld-dos { width: 540px; } .nx.ld .ld-dos .nx-cta { min-height: 84px; padding: 10px 32px 10px 20px; } .nx.ld .ld-dos b { font-size: 34px; } .nx.ld .ld-dos small { font-size: 16px; }
+  .ld-hero .ld-t { padding-top: 26px; padding-bottom: 40px; justify-items: start; gap: 18px; } .nx.ld .ld-dos b { font-size: 34px; } .nx.ld .ld-dos small { font-size: 16px; }
   .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
   .nx.ld h2 { font-size: min(10.4vw, 156px); }
   .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 620px)); }
@@ -173,3 +173,5 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .nx.ld .ld-sin { width: auto; } .nx.ld h1 b { flex: none; margin-right: 0; } .ld-gym .ld-t { margin-top: -18vw; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-hero { min-height: 100svh; --f: min(12vw, 21svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
+@media (max-width: 359px) { .nx.ld .ld-dos .nx-cta { padding: 9px 4px 9px 8px; } .nx.ld .ld-dos { gap: 4px; } .nx.ld .ld-dos small { font-size: 11.5px; letter-spacing: -.02em; } }
+@media (min-width: 600px) { .ld-dos { width: 100%; max-width: 690px; } .nx.ld .ld-dos .nx-cta { flex-direction: row; align-items: center; min-height: 84px; padding: 10px 30px 10px 20px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); } }
