@@ -12,7 +12,7 @@
 
   /* ═══ Pasada 1 · Portada ═══ */
   & .v5-facts { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 0 12px; margin: 2px 0 14px; max-width: 460px; }
-  & .v5-facts > div { min-width: 0; padding-left: 10px; border-left: 2px solid #8bd61f; }
+  & .v5-facts > div { min-width: 0; padding-left: 10px; border-left: 2px solid #83db18; }
   & .v5-facts dd { margin: 0; color: #fff; font: 400 25px/1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
   & .v5-facts dt { margin-top: 5px; color: #c9cfd5; font: 500 14px/1.2 Barlow, sans-serif; white-space: nowrap; }
   & .ed-how li::before { color: #1d2023; -webkit-text-stroke: 0; font-size: 60px; }
@@ -27,7 +27,7 @@
   & .v5-split .v5-line { stroke: #59626a; }
   & .v5-split b:nth-of-type(1) { grid-area: 1 / 1; } & .v5-split b:nth-of-type(2) { grid-area: 1 / 2; } & .v5-split b:nth-of-type(3) { grid-area: 2 / 1; } & .v5-split b:nth-of-type(4) { grid-area: 2 / 2; }
   & .v5-split b { position: relative; place-self: center; padding: 1px 8px; background: #1d2023; color: #fff; font: 400 clamp(22px, 7vw, 30px)/1.15 var(--display); font-variant-numeric: tabular-nums; }
-  & .v5-price p { margin: 12px 0 0; color: #3b3e38 !important; font: 500 17px/1.4 Barlow, sans-serif; }
+  & .v5-price p { margin: 12px 0 0; color: #3a4046 !important; font: 500 17px/1.4 Barlow, sans-serif; }
   @media (max-width: 619px) {
     & .r22-fin-foto { height: 250px; object-position: 58% 50%; }
     & .r22-fin-in { margin-top: -26px; position: relative; }
@@ -44,11 +44,11 @@
   & .v-book .seg .seg-k { display: none; }
   & .v-book .seg > button strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   & .v-book .seg > button small { margin: 0; text-align: center; font: 600 13px/1.2 Barlow, sans-serif !important; letter-spacing: 0 !important; text-transform: none; color: #c9cfd5 !important; }
-  & .v-book .seg > button[aria-pressed="true"] .v5-floor { fill: #35501a; }
-  & .v-book .seg > button[aria-pressed="true"] .v5-line { stroke: #8bb455; }
-  & .v-book .seg > button[aria-pressed="true"] .v5-glass { stroke: #8bd61f; }
+  & .v-book .seg > button[aria-pressed="true"] .v5-floor { fill: #2f5a0e; }
+  & .v-book .seg > button[aria-pressed="true"] .v5-line { stroke: #8dbd55; }
+  & .v-book .seg > button[aria-pressed="true"] .v5-glass { stroke: #83db18; }
   & .v-book .seg > button[aria-pressed="true"] .v5-roof { stroke: #587a30; }
-  & .v-book .seg > button[aria-pressed="true"] .v5-num { stroke: #35501a; fill: #fff; }
+  & .v-book .seg > button[aria-pressed="true"] .v5-num { stroke: #2f5a0e; fill: #fff; }
   & .v-book .seg > button[aria-pressed="true"] small { color: #fff !important; }
 
   & .v-book .v5-times { display: grid; gap: 14px; }
@@ -58,7 +58,7 @@
   & .v-book .v5-part .slots .slot { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 5px !important; height: 64px !important; min-height: 0 !important; padding: 0 2px !important; text-align: center; }
   & .v-book .v5-part .slots .slot .slot-t { font-size: 25px !important; line-height: 1 !important; }
   & .v-book .v5-part .slots .slot .slot-s { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 3px; margin: 0; font: 500 13px/1 Barlow, sans-serif !important; white-space: nowrap; letter-spacing: 0; text-transform: none; }
-  & .v-book .v5-part .slots .slot.on { background: #35501a !important; }
+  & .v-book .v5-part .slots .slot.on { background: #2f5a0e !important; }
   & .v-book .v5-part .slots .slot.on .slot-t { color: #fff !important; }
   & .v-book .v5-part .slots .slot.on .slot-s { color: #c6ee86 !important; font-weight: 600 !important; }
   & .v-book .v5-part .slots .slot.on .slot-s svg { width: 12px; height: 12px; }
@@ -92,27 +92,27 @@
   & .v-pay .turn.is-open > .turn-head .pcourt { display: none; }
   & .v-pay .turn.is-open > .turn-head h3 { font-size: 30px !important; }
   & .v-pay .pay-how .v5-court { width: 116px; flex: none; }
-  & .v-pay .pay-how .v5-court .v5-floor { fill: #35501a; }
+  & .v-pay .pay-how .v5-court .v5-floor { fill: #2f5a0e; }
   & .v-pay .pay-how .v5-court .v5-line { stroke: #9cc46a; }
   & .v-pay .pay-how .v5-court .v5-glass { stroke: #1d2023; }
   @media (min-width: 900px) { & .v5-board { margin: 18px 20px 8px; } & .v5-q { min-height: 74px; } & .v5-q b { font-size: 24px; } }
 
   /* ═══ Pasada 4 · Panel ═══ */
   & .view.admin .v5-day { all: unset; box-sizing: border-box; display: grid; gap: 4px; width: 100%; padding: 12px 14px 13px; background: #2b3035; border: 1px solid #3a4046; border-radius: 3px; color: #eceff1; cursor: pointer; }
-  & .view.admin .v5-day:focus-visible { outline: 2px solid #8bd61f; outline-offset: 2px; }
+  & .view.admin .v5-day:focus-visible { outline: 2px solid #83db18; outline-offset: 2px; }
   & .view.admin .v5-day:active { background: #31373d; }
   & .v5-day-h { display: flex; align-items: center; justify-content: space-between; }
   & .v5-day-h b { font: 600 18px/1.25 Barlow, sans-serif; }
-  & .v5-day-h svg { color: #8bd61f; }
+  & .v5-day-h svg { color: #83db18; }
   & .v5-day-n { color: #c9cfd5; font: 500 15px/1.3 Barlow, sans-serif; }
   & .v5-grid { display: grid; grid-template-columns: 16px repeat(var(--n), minmax(0, 1fr)); gap: 4px 3px; align-items: center; margin-top: 10px; }
   & .v5-grid em { justify-self: center; color: #b6bdc4; font: 600 13px/1 Barlow, sans-serif; font-style: normal; font-variant-numeric: tabular-nums; }
   & .v5-grid em small { font-size: 0; }
-  & .v5-grid em.now { color: #8bd61f; }
+  & .v5-grid em.now { color: #83db18; }
   & .v5-grid strong { font: 400 18px/1 var(--display); color: #eceff1; }
   & .v5-c { display: block; box-sizing: border-box; height: 26px; border-radius: 2px; background: #23272b; }
   & .v5-c.is-paid { background: #6a9f22; }
-  & .v5-c.is-due { background: #2b3035; border: 2px solid #8bd61f; }
+  & .v5-c.is-due { background: #2b3035; border: 2px solid #83db18; }
   & .v5-c.is-late { background: #ff857d; }
   & .v5-c.is-class { background: #8f99a2; }
   & .v5-c.is-off { background: repeating-linear-gradient(135deg, #59626a 0 2px, #23272b 2px 6px); }
@@ -127,8 +127,8 @@
   & .view.admin .tz-item:has(.v5-amt) .tz-dot { display: none; }
   & .view.admin .v5-amt { align-self: start; color: #eceff1; font: 400 24px/1.05 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
   & .view.admin .tz-item.bad .v5-amt { color: #ff857d; }
-  & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary { background: #1d2023 !important; background-image: none !important; color: #eceff1 !important; border: 1px solid #8bd61f !important; clip-path: none !important; }
-  & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary svg { color: #8bd61f; }
+  & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary { background: #1d2023 !important; background-image: none !important; color: #eceff1 !important; border: 1px solid #83db18 !important; clip-path: none !important; }
+  & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary svg { color: #83db18; }
   & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary::before, & .view.admin .tz-item:not(.bad) .tz-acts .btn-primary::after { content: none; }
   @media (max-width: 899px) { & .view.admin .tz-item:has(.v5-amt) .tz-acts { grid-column: 1 / -1; } }
   @media (min-width: 900px) {
@@ -145,10 +145,10 @@
     /* arranca a la altura de las canchas, para que "Continuar" entre sin bajar */
     & .v-book > .dock { flex-direction: column; align-items: stretch; margin-top: -184px; z-index: 3; }
     & .v-book .dock .v5-court { display: block; order: -1; margin: 0 0 14px; }
-    & .v-book .dock.show .v5-floor { fill: #35501a; }
-    & .v-book .dock.show .v5-line { stroke: #8bb455; }
-    & .v-book .dock.show .v5-glass { stroke: #8bd61f; }
-    & .v-book .dock.show .v5-num { stroke: #35501a; fill: #fff; }
+    & .v-book .dock.show .v5-floor { fill: #2f5a0e; }
+    & .v-book .dock.show .v5-line { stroke: #8dbd55; }
+    & .v-book .dock.show .v5-glass { stroke: #83db18; }
+    & .v-book .dock.show .v5-num { stroke: #2f5a0e; fill: #fff; }
     & .v-book .dock strong { font-size: 40px !important; }
   }
   @media (min-width: 1100px) {

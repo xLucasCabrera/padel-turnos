@@ -17,14 +17,14 @@
 .nx.ld :is(h1, h2) { text-transform: uppercase; line-height: .98; } .nx.ld :is(h1, h2) > span, .ld-atras > span { display: block; }
 .nx.ld h2 { position: relative; z-index: 1; font-size: 23.4vw; letter-spacing: -.005em; }
 .ld-t > p { font-size: 18px; line-height: 1.4; color: #d3d9de; max-width: 36ch; text-wrap: pretty; }
-.ld-dato { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 16px; margin: 0; padding-right: 26px; } .ld-dato dt { font: 400 clamp(46px, 14.6vw, 62px)/1 var(--display); white-space: nowrap; } .ld-dato dd { text-wrap: balance; margin: 0; max-width: 24ch; font-size: 17px; line-height: 1.3; font-weight: 600; } .ld-padel .ld-dato { color: #121412; }
+.ld-dato { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 16px; margin: 0; padding-right: 26px; } .ld-dato dt { font: 400 clamp(46px, 14.6vw, 62px)/1 var(--display); white-space: nowrap; } .ld-dato dd { text-wrap: balance; margin: 0; max-width: 24ch; font-size: 17px; line-height: 1.3; font-weight: 600; } .ld-padel .ld-dato { color: #121517; }
 .nx .ld-mas { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; font-size: 17px; border-top: 1px solid var(--l); } .ld-mas b { font-weight: 700; } .ld-mas svg { flex: none; }
 
 /* Lo que la pelota enciende al pasar */
 .ld-golpe { position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none; translate: -50% -50%; }
 .ld-golpe::before, .ld-golpe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--a); opacity: 0; }
-.ld-golpe.is-disco::before { box-shadow: 0 0 16px rgba(139,214,31,.5); transition: opacity .18s; } .ld-golpe.is-disco.on::before { opacity: 1; }
-.ld-golpe.is-pala.on::before { opacity: 0; } .ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { border-color: #ffe6bf; }
+.ld-golpe.is-disco::before { box-shadow: 0 0 16px rgba(131,219,24,.5); transition: opacity .18s; } .ld-golpe.is-disco.on::before { opacity: 1; }
+.ld-golpe.is-pala.on::before { opacity: 0; } .ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { border-color: #ffffff; }
 @keyframes ld-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.65); } }
 @keyframes ld-choque { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(7); } }
 @keyframes ld-gota { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.05); } }
@@ -53,22 +53,22 @@
 
 /* ── 2. Pádel: las palas llegan de las cuatro esquinas y se juntan con la pelota ── */
 .ld-padel { --cy: calc(64px + 52vw); padding: calc(48px + 5vw) 0 calc(56px + 7vw); }
-.ld-piso { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #eceee8; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 6vw)); }
-.ld-piso i { position: absolute; left: 50%; top: var(--cy); background: #cbcfc6; } .ld-piso i:nth-child(1) { width: 100vw; height: 2px; margin-left: -50vw; } .ld-piso i:nth-child(2) { width: 2px; height: 74vw; margin-top: -40vw; } .ld-piso i:nth-child(3) { width: 100vw; height: 2px; margin: -40vw 0 0 -50vw; }
+.ld-piso { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #eff1f0; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 6vw)); }
+.ld-piso i { position: absolute; left: 50%; top: var(--cy); background: #ccd1d5; } .ld-piso i:nth-child(1) { width: 100vw; height: 2px; margin-left: -50vw; } .ld-piso i:nth-child(2) { width: 2px; height: 74vw; margin-top: -40vw; } .ld-piso i:nth-child(3) { width: 100vw; height: 2px; margin: -40vw 0 0 -50vw; }
 .ld-palas { --k: calc(1 - var(--e)); position: relative; z-index: 3; width: 96vw; aspect-ratio: 1032 / 1126; margin-left: 2vw; }
 .ld-palas > img { position: absolute; width: 56.05%; height: 55.55%; margin: -2.52%  0 0 -3.02%; }
 .ld-palas .is-1 { left: 0; top: 0; transform: translate(calc(var(--k) * -60%), calc(var(--k) * -34%)) rotate(calc(var(--k) * -58deg)) scaleX(-1); }
 .ld-palas .is-2 { left: 50%; top: 0; transform: translate(calc(var(--k) * 60%), calc(var(--k) * -26%)) rotate(calc(var(--k) * 64deg)); }
 .ld-palas .is-3 { left: 0; top: 50%; transform: translate(calc(var(--k) * -64%), calc(var(--k) * 40%)) rotate(calc(180deg + var(--k) * 52deg)); }
 .ld-palas .is-4 { left: 50%; top: 50%; transform: translate(calc(var(--k) * 62%), calc(var(--k) * 46%)) rotate(calc(var(--k) * -60deg)) scaleY(-1); }
-.ld-padel .ld-t { margin-top: -10vw; } .nx.ld .ld-padel :is(h2, p, .ld-mas) { color: #121412; } .nx .ld-padel .ld-mas { border-color: #b9beb2; } .nx .ld-padel a:focus-visible { outline-color: #121412; }
+.ld-padel .ld-t { margin-top: -10vw; } .nx.ld .ld-padel :is(h2, p, .ld-mas) { color: #121517; } .nx .ld-padel .ld-mas { border-color: #b9c0c5; } .nx .ld-padel a:focus-visible { outline-color: #121517; }
 
 /* ── 2b. Clases ── el título pasa por detrás de las cabezas: la foto entera atrás y el recorte de arriba (misma posición) adelante */
 .ld-clase { padding-top: 34px; }
 .nx.ld .ld-clase h2 { padding: 0 var(--pad); font-size: 27.4vw; z-index: 2; } .nx.ld .ld-clase .ld-sin { width: auto; font-size: .62em; margin-top: .04em; }
 .ld-aula { position: relative; width: 116vw; margin: -29vw 0 0 -13vw; aspect-ratio: 1122 / 1202; } .ld-aula img { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; } .ld-aula > .ld-aula-capa { z-index: 4; inset: auto; left: 10.695%; top: 14.975%; width: 58.824%; height: 28.286%; } .ld-aula .ld-golpe { z-index: 4; }
 .ld-aula::after { content: ''; position: absolute; z-index: 0; inset: 0; background: linear-gradient(var(--p), transparent 16%); }
-.ld-clase .ld-t { margin-top: -9vw; padding-top: calc(34px + 5vw); padding-bottom: calc(44px + 6vw); background: #eceee8; clip-path: polygon(0 5vw, 100% 0, 100% 100%, 0 calc(100% - 6vw)); color: #121412; } .nx.ld .ld-clase .ld-t > p { color: #121412; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #121412; }
+.ld-clase .ld-t { margin-top: -9vw; padding-top: calc(34px + 5vw); padding-bottom: calc(44px + 6vw); background: #eff1f0; clip-path: polygon(0 5vw, 100% 0, 100% 100%, 0 calc(100% - 6vw)); color: #121517; } .nx.ld .ld-clase .ld-t > p { color: #121517; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #121517; }
 
 /* ── 3. Gimnasio ── */
 .ld-gym { padding: 34px 0 calc(40px + 6vw); }
@@ -91,11 +91,11 @@
 .ld-vapor { position: absolute; left: 4.5%; bottom: 57%; width: 42%; aspect-ratio: 310 / 340; } .ld-vapor img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* la cuenta sale de abajo del plato */
 .ld-t.ld-carta { z-index: 2; margin-top: -15vw; padding-bottom: calc(44px + 6vw); justify-items: center; }
-.ld-ticket { position: relative; width: min(100%, 340px); padding: calc(15vw + 6px) 22px 12px; background: #f3f4ef; color: #121412; transform: rotate(-2.2deg); }
-.ld-ticket::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 9px; background: linear-gradient(135deg, #f3f4ef 6px, transparent 6.5px) 0 0 / 12px 9px, linear-gradient(225deg, #f3f4ef 6px, transparent 6.5px) 0 0 / 12px 9px; }
+.ld-ticket { position: relative; width: min(100%, 340px); padding: calc(15vw + 6px) 22px 12px; background: #f7f9f9; color: #121517; transform: rotate(-2.2deg); }
+.ld-ticket::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 9px; background: linear-gradient(135deg, #f7f9f9 6px, transparent 6.5px) 0 0 / 12px 9px, linear-gradient(225deg, #f7f9f9 6px, transparent 6.5px) 0 0 / 12px 9px; }
 .ld-ticket > p { font-size: 19px; line-height: 1.35; text-wrap: balance; padding-bottom: 14px; }
-.ld-ticket li { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; font-weight: 600; font-size: 19px; } .ld-ticket li b { font: 400 27px/1.1 var(--display); } .ld-ticket li i { flex: 1; border-bottom: 2px dotted #a9aea2; }
-.nx .ld-ticket .ld-mas { margin-top: 10px; border-top: 2px dashed #a9aea2; } .nx .ld-ticket a:focus-visible { outline-color: #121412; }
+.ld-ticket li { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; font-weight: 600; font-size: 19px; } .ld-ticket li b { font: 400 27px/1.1 var(--display); } .ld-ticket li i { flex: 1; border-bottom: 2px dotted #a3abb2; }
+.nx .ld-ticket .ld-mas { margin-top: 10px; border-top: 2px dashed #a3abb2; } .nx .ld-ticket a:focus-visible { outline-color: #121517; }
 
 /* ── 5. Cierre ── */
 .ld-luces { position: relative; height: 92vw; overflow: hidden; overflow: clip; } .ld-luces > div { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 16 / 9; transform: translateX(-50%); } .ld-luces img { width: 100%; height: 100%; }

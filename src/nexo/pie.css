@@ -6,11 +6,11 @@
 .pie-marca, .pie-club { grid-column: 1 / -1; }
 .pie-marca > a { display: inline-block; } .pie-marca img { display: block; width: 148px; height: auto; } .pie-marca p { margin: 14px 0 0; max-width: 30ch; font-size: 17px; color: #d5dade; }
 .pie h2 { font: 400 21px/1.2 var(--display); color: #fff; text-transform: none; letter-spacing: 0; margin-bottom: 8px; }
-.pie :is(nav, address) a { display: flex; align-items: center; gap: 12px; min-height: 42px; width: fit-content; } .pie-club svg { flex: none; color: #8bd61f; } .pie address { font-style: normal; } .pie address a { color: #eceff1; }
+.pie :is(nav, address) a { display: flex; align-items: center; gap: 12px; min-height: 42px; width: fit-content; } .pie-club svg { flex: none; color: #83db18; } .pie address { font-style: normal; } .pie address a { color: #eceff1; }
 .pie-club p { display: flex; align-items: center; gap: 12px; min-height: 42px; color: #eceff1; } .pie-club b { margin-left: 8px; white-space: nowrap; font-weight: 600; color: #ffaaa4; } .pie-club b.is-si { color: #a5e34c; }
 .pie-fin { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 0 18px; padding: 20px 0 calc(26px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #30363b; font-size: 14px; color: #a0a8af; }
 .pie a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .pie :is(nav, address) a:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--accent, #8bd61f); text-underline-offset: 5px; } }
+@media (hover: hover) and (pointer: fine) { .pie :is(nav, address) a:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--accent, #83db18); text-underline-offset: 5px; } }
 @media (min-width: 700px) { .pie-in { grid-template-columns: 1.5fr 1fr 1fr 1.2fr; padding: 54px 18px 40px; } .pie-marca, .pie-club { grid-column: auto; } .pie :is(nav, address) a { min-height: 36px; } } @media (min-width: 900px) { .pie-in { padding: 64px 56px 48px; } .pie-fin { margin: 0 56px; } }
 @media (min-width: 1480px) { .pie-in { padding-inline: 40px; } .pie-fin { margin: 0 auto; max-width: 1400px; } }
 .app main > .view:is(.classes, .v-pay, .pay) { padding-bottom: 34px !important; } @media (min-width: 900px) { .app main > .view:is(.classes, .v-pay, .pay) { padding-bottom: 64px !important; } }

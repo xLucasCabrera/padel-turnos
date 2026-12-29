@@ -11,9 +11,9 @@
 .ed-t1, .ed-t2 { display: block; }
 .ed-t1 { margin-bottom: .12em; }
 .ed-band { display: inline-block; margin: 10px 0 0 -18px; padding: 14px 18px 2px; background: var(--accent); color: #000; transform: rotate(-4deg); transform-origin: left; }
-.ed-slot { display: flex; gap: 10px; align-items: baseline; margin: 0 0 8px; font: 600 15px/1.35 var(--body); color: #c9ccc4; text-wrap: balance; }
+.ed-slot { display: flex; gap: 10px; align-items: baseline; margin: 0 0 8px; font: 600 15px/1.35 var(--body); color: #c9cfd5; text-wrap: balance; }
 .ed-slot i { flex: none; width: 10px; height: 10px; background: var(--accent); transform: rotate(45deg); }
-.ed-lead { margin: 0 0 20px; font: 400 15px/1.5 var(--body); color: #c9ccc4; max-width: 30ch; }
+.ed-lead { margin: 0 0 20px; font: 400 15px/1.5 var(--body); color: #c9cfd5; max-width: 30ch; }
 .ed-actions { display: grid; gap: 8px; }
 .ed-cta { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 62px; padding: 0 22px; border: 0; font-size: 22px; text-transform: uppercase; cursor: pointer; }
 .ed-sec { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: #fff; font: 400 18px var(--display); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; }
@@ -39,14 +39,14 @@
 @keyframes edMq { to { transform: translateX(-50%); } }
 
 /* ED-P3 · Cómo funciona, precio y cierre en papel con letra negra */
-.ed-how { padding: 56px 18px 24px; background: #eceee8; color: #000; }
+.ed-how { padding: 56px 18px 24px; background: #eff1f0; color: #000; }
 .ed-how h2 { margin: 0 0 20px; font: 400 56px/.9 var(--display); text-transform: uppercase; color: #000; }
 .ed-how ol { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 18px; max-width: 620px; }
 .ed-how li { counter-increment: s; display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; }
 .ed-how li::before { content: counter(s); grid-row: span 2; font: 400 72px/.8 var(--display); color: transparent; -webkit-text-stroke: 1.5px #000; }
 .ed-how b { font: 400 22px/1.1 var(--display); text-transform: uppercase; }
-.ed-how span { color: #4a4c46; }
-.ed-price { padding: 10px 0 30px; background: #eceee8; }
+.ed-how span { color: #4a535b; }
+.ed-price { padding: 10px 0 30px; background: #eff1f0; }
 .ed-price > * { max-width: 620px; }
 .ed-price { position: relative; }
 .ed-p-big, .ed-p-split { margin: 0 18px; }
@@ -60,7 +60,7 @@
 .ed-finale { display: grid; justify-items: center; gap: 18px; padding: 48px 18px 60px; background: #000; text-align: center; }
 .ed-finale .finale-logo { width: 180px; height: auto; }
 .ed-finale .ed-cta { max-width: 420px; }
-.ed-finale .finale-more { color: #b4b7af; margin: 0; }
+.ed-finale .finale-more { color: #b6bdc4; margin: 0; }
 
 @media (min-width: 900px) {
   .ed-hero { padding-top: 10px; }

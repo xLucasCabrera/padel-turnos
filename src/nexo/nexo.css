@@ -2,7 +2,7 @@
    Todo cuelga de .nx con nombres propios (nx-…): no hereda ni pisa las hojas viejas de Canchas.
    Papeles: grafito = lo que se toca; papel claro = lo que se lee (la carta); lima llena = una sola acción principal;
    rojo = falta plata. Esquinas rectas en lo público y en los paneles, corte diagonal solo en la acción principal. */
-.nx { --p:#1d2023; --s:#23272b; --c:#2b3035; --h:#31373d; --r:#353c43; --l:#434a51; --t:#eceff1; --m:#b6bdc4; --a:#8bd61f; --bad:#ff857d; --pad:18px;
+.nx { --p:#1d2023; --s:#23272b; --c:#2b3035; --h:#31373d; --r:#353c43; --l:#434a51; --t:#eceff1; --m:#b6bdc4; --a:#83db18; --bad:#ff857d; --pad:18px;
   font: 500 16px/1.45 var(--body); color: var(--t); text-align: left; -webkit-tap-highlight-color: transparent; }
 .nx *, .nx *::before { box-sizing: border-box; }
 .nx :is(h1, h2, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
@@ -18,17 +18,17 @@
 .nx-huge { display: block; font: 400 clamp(52px, 15vw, 84px)/1 var(--display); font-variant-numeric: tabular-nums; }
 
 /* ── Botones ── */
-.nx .nx-cta { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 6px 18px 6px 6px; background: #f3f5f1; color: #121517; border-radius: 4px; font: 400 21px/1.1 var(--display); text-transform: uppercase; transition: transform .14s cubic-bezier(.2,.8,.2,1), background .15s; }
+.nx .nx-cta { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 6px 18px 6px 6px; background: #f7f9f9; color: #121517; border-radius: 4px; font: 400 21px/1.1 var(--display); text-transform: uppercase; transition: transform .14s cubic-bezier(.2,.8,.2,1), background .15s; }
 .nx .nx-cta-i { flex: none; display: grid; place-items: center; width: 50px; height: 50px; background: #1d2023; color: var(--a); border-radius: 2px; } .nx .nx-cta > span { flex: 1; text-align: left; } .nx .nx-cta > svg { flex: none; transition: transform .2s; }
 .nx .nx-cta b { font-weight: 400; font-size: 18px; white-space: nowrap; }
 .nx .nx-cta.is-line { background: none; color: var(--t); box-shadow: inset 0 0 0 1px #56606a; } .nx .nx-cta.is-line .nx-cta-i { background: #2b3035; } .nx .nx-cta.is-line:active { background: #2b3035; }
-.nx .nx-cta:active { transform: scale(.985); background: #d9ddd5; }
+.nx .nx-cta:active { transform: scale(.985); background: #d9dee1; }
 .nx .nx-cta:disabled { background: var(--r); color: #a3abb2; } .nx .nx-cta:disabled .nx-cta-i { color: inherit; }
 .nx .nx-cta:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
 .nx .nx-btn { border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 16px; background: var(--r); border: 1px solid var(--l); font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center; transition: transform .14s, background .15s; }
 .nx .nx-btn:active { transform: scale(.97); }
 .nx .nx-btn:disabled { background: none; color: #a3abb2; }
-.nx .nx-btn.is-main { background: #f3f5f1; border-color: #f3f5f1; color: #121517; } .nx .nx-btn.is-main svg { color: #3b7004; } .nx .nx-btn.is-main:disabled { background: var(--r); border-color: var(--l); color: #a3abb2; }
+.nx .nx-btn.is-main { background: #f7f9f9; border-color: #f7f9f9; color: #121517; } .nx .nx-btn.is-main svg { color: #3b7004; } .nx .nx-btn.is-main:disabled { background: var(--r); border-color: var(--l); color: #a3abb2; }
 /* En una lista la acción se repite: filo lima, no lleno. Lo lleno queda para la acción de la pantalla */
 .nx .nx-acts .nx-btn.is-main { background: var(--r); color: #fff; }
 .nx .nx-btn.is-quiet { background: none; border-color: transparent; color: var(--m); padding-inline: 10px; }
@@ -89,13 +89,13 @@
 .nx-cats { position: sticky; z-index: 5; top: 57px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 10px var(--pad); background: var(--p); margin-top: 16px; }
 .nx .nx-cats button { flex: none; min-height: 46px; padding: 0 16px; font-weight: 600; background: var(--c); white-space: nowrap; }
 .nx .nx-cats button:is([aria-current], [aria-pressed="true"]) { background: var(--t); color: #000; }
-.nx-carta { background: #eceee8; color: #121412; padding: 10px var(--pad) 44px; }
+.nx-carta { background: #eff1f0; color: #121517; padding: 10px var(--pad) 44px; }
 .nx-carta section { max-width: 760px; margin: 0 auto; padding-top: 28px; scroll-margin-top: 112px; }
 .nx-carta section:last-of-type { min-height: calc(100svh - 640px); }
 .nx-carta h2 { font-size: 40px; line-height: 1; text-transform: uppercase; margin-bottom: 8px; }
-.nx-carta li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid #c3c7bc; }
-.nx-carta li span { display: grid; } .nx-carta strong { font-size: 19px; font-weight: 600; line-height: 1.25; } .nx .nx-carta small { color: #51564c; font-size: 15px; } .nx-carta li b { font: 400 22px var(--display); white-space: nowrap; }
-.nx-carta .is-out strong { color: #63685d; } .nx-carta .is-out b { font: 600 15px var(--body); color: #63685d; }
+.nx-carta li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid #c9cfd5; }
+.nx-carta li span { display: grid; } .nx-carta strong { font-size: 19px; font-weight: 600; line-height: 1.25; } .nx .nx-carta small { color: #4a535b; font-size: 15px; } .nx-carta li b { font: 400 22px var(--display); white-space: nowrap; }
+.nx-carta .is-out strong { color: #59626a; } .nx-carta .is-out b { font: 600 15px var(--body); color: #59626a; }
 .nx-pub:has(.nx-carta) { padding-bottom: 0; }
 @media (min-width: 900px) {
   .nx { --pad: 60px; } .nx-sheet { --pad: 0px; }
@@ -120,7 +120,7 @@
 .nx-acts { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; } .nx .nx-came.is-on { background: none; border-color: var(--l); color: #b4ec62; }
 .nx-r { display: grid; justify-items: end; flex: none; }
 .nx .nx-rowb { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; } .nx-detail { flex: 1 0 100%; display: grid; justify-items: start; gap: 10px; padding: 4px 0 8px; color: #d3d9de; } .nx-lab { font-weight: 600; }
-.nx-tag { padding: 3px 9px; background: var(--r); font-size: 14px; font-weight: 600; width: fit-content; } .nx-tag.is-ok { color: #b4ec62; background: rgba(139,214,31,.13); } .nx-tag.is-bad { color: #ffaaa4; background: rgba(255,133,125,.14); }
+.nx-tag { padding: 3px 9px; background: var(--r); font-size: 14px; font-weight: 600; width: fit-content; } .nx-tag.is-ok { color: #b4ec62; background: rgba(131,219,24,.13); } .nx-tag.is-bad { color: #ffaaa4; background: rgba(255,133,125,.14); }
 .nx-chips { display: flex; flex-wrap: wrap; gap: 6px; } .nx .nx-chips button { min-height: 44px; padding: 0 14px; background: var(--r); border: 1px solid var(--l); font-weight: 600; } .nx .nx-chips button[aria-pressed="true"], .nx .nx-seg button[aria-pressed="true"] { background: var(--t); color: #000; border-color: var(--t); }
 .nx-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--p); padding: 3px; } .nx .nx-seg button { min-height: 44px; font-weight: 600; text-align: center; }
 .nx-f { display: grid; gap: 5px; min-width: 0; } .nx-f > span:first-child { font-weight: 600; font-size: 15px; } .nx-f2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
@@ -153,7 +153,7 @@
 .nx-split { display: grid; gap: 10px; } .nx-split-n { display: flex; align-items: center; justify-content: space-between; font-weight: 600; } .nx-part { display: grid; grid-template-columns: 20px 1fr 1.15fr; gap: 8px; align-items: center; } .nx-part > b { font: 400 20px var(--display); }
 .nx-rank { display: grid; gap: 10px; } .nx-rank li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; } .nx-rank i { grid-row: 2; grid-column: 1 / -1; height: 8px; background: var(--a); } .nx-rank b { font: 400 18px var(--display); }
 .nx-drawer dl { display: grid; } .nx-drawer dl div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--l); } .nx-drawer dd { font: 400 18px var(--display); } .nx-drawer p { color: var(--m); } .nx-dif { font: 400 28px var(--display); color: var(--a); } .nx-dif.is-bad { color: var(--bad); }
-.nx .nx-switch { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 112px; min-height: 48px; color: var(--m); font-weight: 600; } .nx-switch i { position: relative; width: 44px; height: 26px; background: #596168; transition: background .15s; } .nx-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; transition: transform .18s cubic-bezier(.2,.8,.2,1); } .nx-switch[aria-checked="true"] i { background: #5f9a12; } .nx-switch[aria-checked="true"] i::after { transform: translateX(18px); } .nx-switch span { min-width: 54px; }
+.nx .nx-switch { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 112px; min-height: 48px; color: var(--m); font-weight: 600; } .nx-switch i { position: relative; width: 44px; height: 26px; background: #596168; transition: background .15s; } .nx-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; transition: transform .18s cubic-bezier(.2,.8,.2,1); } .nx-switch[aria-checked="true"] i { background: #57a60a; } .nx-switch[aria-checked="true"] i::after { transform: translateX(18px); } .nx-switch span { min-width: 54px; }
 @media (min-width: 900px) {
   .nx-panel { padding: 28px 40px 70px; } .nx-panel.nx-sheet { padding: 0; } .nx-tabs { margin-inline: 0; padding: 0; } .nx .nx-tabs button { padding: 0 18px; }
   .nx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } .nx-kpis { grid-template-columns: auto 1fr; gap: 40px; align-items: center; } .nx-kpis ul { grid-template-columns: repeat(4, 1fr); }
@@ -166,7 +166,7 @@
 /* Gimnasio: tira de turnos del día */
 .nx-slotbar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
 .nx .nx-slotbar button { position: relative; display: grid; justify-items: center; align-content: center; min-height: 68px; background: var(--c); overflow: hidden; } .nx-slotbar b { font: 400 19px/1.2 var(--display); } .nx-slotbar i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--a); transform-origin: left; } .nx .nx-slotbar .is-past { color: var(--m); } .nx .nx-slotbar .is-past i { background: #7d868e; }
-.nx .nx-slotbar .is-now { box-shadow: inset 0 3px 0 var(--a); } .nx .nx-slotbar button[aria-pressed="true"] { background: var(--t); color: #000; } .nx .nx-slotbar button[aria-pressed="true"] small { color: #2b3035; } .nx .nx-slotbar button[aria-pressed="true"] i { background: #5f9a12; }
+.nx .nx-slotbar .is-now { box-shadow: inset 0 3px 0 var(--a); } .nx .nx-slotbar button[aria-pressed="true"] { background: var(--t); color: #000; } .nx .nx-slotbar button[aria-pressed="true"] small { color: #2b3035; } .nx .nx-slotbar button[aria-pressed="true"] i { background: #57a60a; }
 @media (max-width: 899px) { .nx-slotbar { grid-template-columns: repeat(4, 1fr); } }
 .nx-numf { display: flex; align-items: center; justify-content: space-between; font-weight: 600; } .nx-pricef { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .nx .nx-pricef .nx-btn { min-height: 50px; }
 
@@ -181,9 +181,9 @@
 .nx-scroll { overflow-x: auto; } .nx-week table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; } .nx-week :is(th, td) { padding: 9px 8px; text-align: right; white-space: nowrap; border-top: 1px solid var(--l); font-weight: 500; } .nx-week thead th { border: 0; color: var(--m); } .nx-week th:first-child { text-align: left; padding-left: 0; }
 @media (min-width: 900px) { .nx-areas { grid-template-columns: repeat(3, 1fr); } .nx .nx-area { min-height: 230px; } }
 
-.nx-note { position: fixed; z-index: 2000; left: 50%; top: calc(66px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 28px); padding: 10px 14px; background: #f2f4f5; color: #121412; font: 600 16px/1.3 var(--body, Barlow); box-shadow: 0 12px 34px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transform: translate(-50%, -14px); transition: opacity .18s, transform .22s cubic-bezier(.2,.8,.2,1); }
+.nx-note { position: fixed; z-index: 2000; left: 50%; top: calc(66px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 28px); padding: 10px 14px; background: #f2f4f5; color: #121517; font: 600 16px/1.3 var(--body, Barlow); box-shadow: 0 12px 34px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transform: translate(-50%, -14px); transition: opacity .18s, transform .22s cubic-bezier(.2,.8,.2,1); }
 /* Arriba y sin atajar toques: abajo tapaba el botón de la hoja siguiente */
-.nx-note.on { opacity: 1; transform: translate(-50%, 0); } .nx-note.on button { pointer-events: auto; } .nx-note:empty { padding: 0; } .nx-note > svg { flex: none; color: #3f7407; } .nx-note button { display: flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 12px; margin: -4px -8px -4px 0; background: #1d2023; color: #fff; border: 0; font: inherit; cursor: pointer; } .nx-note button:focus-visible { outline: 3px solid #3f7407; outline-offset: 2px; }
+.nx-note.on { opacity: 1; transform: translate(-50%, 0); } .nx-note.on button { pointer-events: auto; } .nx-note:empty { padding: 0; } .nx-note > svg { flex: none; color: #3b7004; } .nx-note button { display: flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 12px; margin: -4px -8px -4px 0; background: #1d2023; color: #fff; border: 0; font: inherit; cursor: pointer; } .nx-note button:focus-visible { outline: 3px solid #3b7004; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .nx *, .nx-note { transition-duration: .01ms !important; animation: none !important; } }
 @media (min-width: 1000px) { .nx-note { top: 80px; } }
 .nx-sheet .p10-l:has(~ .field-err, ~ * .field-err), .nx-sheet label:has(.field-err) .p10-l, .nx-sheet .field-err { color: #ffaaa4 !important; }

@@ -27,10 +27,10 @@ svg.lucide rect { rx: 0; ry: 0; }
  * mismo casillero con filete lima. */
 .admin .acc .acc-icon {
   width: 36px !important; height: 36px; border-radius: 2px !important;
-  background: var(--night, #070a06) !important; border: 1px solid var(--night, #070a06); color: var(--accent, #8bd61f) !important;
+  background: var(--night, #07090a) !important; border: 1px solid var(--night, #07090a); color: var(--accent, #83db18) !important;
 }
 .admin .acc.bad .acc-icon { background: var(--due) !important; border-color: var(--due); color: #fff !important; }
-.admin .acc.open > .acc-h .acc-icon { background: var(--night, #070a06) !important; border-color: var(--accent, #8bd61f); color: var(--accent, #8bd61f) !important; }
+.admin .acc.open > .acc-h .acc-icon { background: var(--night, #07090a) !important; border-color: var(--accent, #83db18); color: var(--accent, #83db18) !important; }
 .admin .acc.bad.open > .acc-h .acc-icon { background: var(--due) !important; border-color: var(--due); color: #fff !important; }
 /* La flecha de la tarjeta, mismo tamaño de casillero que el ícono */
 .admin .acc-chev { width: 20px !important; height: 20px !important; padding: 7px !important; }

@@ -5,26 +5,26 @@
 
 /* ED-B1 · Paleta oscura para toda la app (las pantallas claras pasan a noche) */
 :root {
-  --display: 'Nexo Titulos', system-ui, sans-serif;
+  --display: 'Anton', 'Impact', system-ui, sans-serif;
   --body: 'Barlow', system-ui, sans-serif;
   --ed-bg: #000;
-  --ed-panel: #141614;
-  --ed-panel-2: #1c1f1b;
-  --ed-edge: #2a2d29;
+  --ed-panel: #15181a;
+  --ed-panel-2: #1d2023;
+  --ed-edge: #2b3035;
   --ed-ink: #ffffff;
-  --ed-mute: #b4b7af;
+  --ed-mute: #b6bdc4;
   --ed-lime: var(--accent);
   --ink: #ffffff;
-  --ink-2: #b4b7af;
+  --ink-2: #b6bdc4;
   --glass: #000;
-  --card: #141614;
+  --card: #15181a;
   --tint: #0f1a0c;
-  --line: #2a2d29;
-  --line-2: #3a3d38;
-  --ok: #8bd61f;
+  --line: #2b3035;
+  --line-2: #3a4046;
+  --ok: #83db18;
   --ok-bg: #16240f;
-  --warn: #ffb347;
-  --warn-bg: #2a1d0a;
+  --warn: #ffaaa4;
+  --warn-bg: #2b3035;
   --r-s: 2px; --r-m: 2px; --r-l: 3px;
 }
 /* Anton tiene un solo peso: que el navegador no le invente negritas */
@@ -48,11 +48,11 @@ h3,
   box-shadow: none !important;
 }
 .btn-ball:active, .btn-primary:active, .ed-cta:active { transform: translateX(3px); }
-.btn-ball:disabled, .btn-primary:disabled { background: #2a2d29 !important; color: #8a8d86 !important; }
+.btn-ball:disabled, .btn-primary:disabled { background: #2b3035 !important; color: #8f99a2 !important; }
 .btn-ball:focus-visible, .btn-primary:focus-visible, .ed-cta:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 
 /* ED-B4 · Barra de arriba negra en todas las pantallas */
-.topbar, .topbar.scrolled { background: #000 !important; border-bottom: 1px solid #1c1f1b; box-shadow: none !important; }
+.topbar, .topbar.scrolled { background: #000 !important; border-bottom: 1px solid #1d2023; box-shadow: none !important; }
 .topnav button { font-weight: 400; letter-spacing: .04em; }
 
 :focus-visible { outline-color: var(--ed-lime); }
@@ -138,7 +138,7 @@ html.kb-open :root:root:root body .sheet-wrap .sheet-grip { display: none; }
 .mob-panel { display: none; }
 @media (max-width: 899px) {
   :root:root:root .app .topbar .mob-panel { display: inline-flex; align-items: center; gap: 6px; order: 10; margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 12px;
-    border: 1px solid #2a2d29; background: #141614; color: #fff; border-radius: 0; font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
+    border: 1px solid #2b3035; background: #15181a; color: #fff; border-radius: 0; font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
   :root:root:root .app .topbar .mob-panel svg { color: var(--accent); flex: none; }
   :root:root:root .app:not(.v-home) .topbar .mob-panel span { display: none; }
   :root:root:root .app:not(.v-home) .topbar .mob-panel { padding: 0; justify-content: center; width: 44px; }

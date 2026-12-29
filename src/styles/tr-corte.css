@@ -7,9 +7,9 @@
 html.vt-run .topbar { view-transition-name: none !important; }
 
 html.vt-run .tr-cortina:not(#_c) { z-index: 1000; background: none; }
-html.vt-cut .tr-cortina:not(#_c) { background: radial-gradient(120% 70% at 62% 38%, #fff 0 35%, rgba(139, 214, 31, .75) 100%); }
+html.vt-cut .tr-cortina:not(#_c) { background: radial-gradient(120% 70% at 62% 38%, #fff 0 35%, rgba(131,219,24, .75) 100%); }
 html.vt-run .tr-cortina i:not(#_c) { view-transition-name: tr-banda; left: 0; width: 55%; top: -15%; bottom: -15%; transform: none;
-  background: linear-gradient(90deg, transparent, rgba(139, 214, 31, .85) 38%, #fff 47% 53%, rgba(139, 214, 31, .85) 62%, transparent); }
+  background: linear-gradient(90deg, transparent, rgba(131,219,24, .85) 38%, #fff 47% 53%, rgba(131,219,24, .85) 62%, transparent); }
 html.vt-run::view-transition-old(tr-banda) { display: none; }
 html.vt-run::view-transition-group(tr-banda) { animation: none; }
 

@@ -40,8 +40,8 @@
       #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #1d2023; }
       #boot .boot-in { display: flex; flex-direction: column; align-items: center; gap: 26px; transform: translateY(-4vh); }
       #boot img { display: block; width: 172px; height: auto; aspect-ratio: 340 / 149; }
-      #boot .boot-bar { position: relative; overflow: hidden; width: 112px; height: 3px; background: rgba(139, 214, 31, .2); }
-      #boot .boot-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: #8bd61f;
+      #boot .boot-bar { position: relative; overflow: hidden; width: 112px; height: 3px; background: rgba(131,219,24, .2); }
+      #boot .boot-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: #83db18;
         animation: boot-run 1.05s cubic-bezier(.65, 0, .35, 1) infinite; }
       @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       #root:not(:empty) + #boot { animation: boot-out .3s cubic-bezier(.2, .8, .2, 1) .04s forwards; pointer-events: none; }
@@ -53,7 +53,7 @@
       }
     </style>
     <!-- Fuentes propias (antes Google Fonts): @font-face en src/styles/fuentes.css. Anton es la del título de la portada. -->
-    <link rel="preload" href="/fonts/nexo-titulos.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div><div id="boot" role="status" aria-label="Cargando Nexo 46"><div class="boot-in"><img src="/src/assets/boot-logo.webp" fetchpriority="high" alt="" width="172" height="75" /><span class="boot-bar"></span></div></div>

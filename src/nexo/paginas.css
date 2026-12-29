@@ -26,7 +26,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app:is(.v
 .nx-pub .nx-carta h2 { font-size: clamp(56px, 17vw, 84px); margin-bottom: 10px; } .nx-pub .nx-carta section { padding-top: 34px; }
 .nx-pub .nx-carta li { align-items: flex-start; border: 0; padding: 11px 0; } .nx-pub .nx-carta strong { font-size: 20px; } .nx-pub .nx-carta li b { font-size: 26px; line-height: 1.05; }
 
-.nx-pub .nx-carta li > i { flex: 1; align-self: flex-start; height: 17px; border-bottom: 2px dotted #a9aea2; } .nx-pub .nx-carta li > span { max-width: 68%; } .nx-pub .nx-carta li { gap: 10px; }
+.nx-pub .nx-carta li > i { flex: 1; align-self: flex-start; height: 17px; border-bottom: 2px dotted #a3abb2; } .nx-pub .nx-carta li > span { max-width: 68%; } .nx-pub .nx-carta li { gap: 10px; }
 .nx-pub .nx-price p strong { color: #fff; }
 @media (max-width: 899px) { .nx-pub .nx-carta section:nth-child(even) { max-width: none; margin: 30px calc(var(--pad) * -1) 14px; padding: calc(30px + 5vw) var(--pad) calc(24px + 5vw); background: var(--p); color: #fff; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 5vw)); } .nx.nx-pub .nx-carta section:nth-child(even) small { color: #b6bdc4; } .nx-pub .nx-carta section:nth-child(even) li > i { border-color: #5a636b; } .nx-pub .nx-carta section:nth-child(even) .is-out :is(strong, b) { color: #a3abb2; } }
 
@@ -35,10 +35,10 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app:is(.v
 /* ── CANCHAS ── */
 /* cada paso, dibujado con lo que se va a ver en la app */
 .hm-como li p { grid-column: 2; display: flex; gap: 5px; margin-top: 12px; } .hm-como li p i { font-style: normal; }
-.hm-dias i { flex: 1; max-width: 40px; height: 40px; display: grid; place-items: center; font: 400 19px/1 var(--display); background: #d9dcd3; color: #6a6f64; } .hm-dias .on { background: #121412; color: var(--a); }
+.hm-dias i { flex: 1; max-width: 40px; height: 40px; display: grid; place-items: center; font: 400 19px/1 var(--display); background: #d9dee1; color: #69737b; } .hm-dias .on { background: #121517; color: var(--a); }
 .hm-chat i { position: relative; padding: 11px 15px; background: #fff; border-radius: 3px 14px 14px 14px; font-size: 16px; line-height: 1.35; } .nx.hm .hm-chat b { display: inline; font: 400 19px/1 var(--display); letter-spacing: .04em; }
-.hm-partes i { flex: 1; max-width: 72px; height: 44px; display: grid; place-items: center; background: #121412; color: var(--a); font: 400 16px/1 var(--display); } .hm-partes i:not(.on) { background: none; box-shadow: inset 0 0 0 2px #121412; color: #121412; }
-.hm-repite i { flex: 1; max-width: 62px; padding: 7px 0; display: grid; justify-items: center; background: #121412; color: #fff; font: 400 24px/1.05 var(--display); } .hm-repite small { font: 600 13px/1.2 var(--body); color: #c3cad0; } .hm-repite i:nth-child(2) { opacity: .74; } .hm-repite i:nth-child(3) { opacity: .5; } .hm-repite i:nth-child(4) { opacity: .28; }
+.hm-partes i { flex: 1; max-width: 72px; height: 44px; display: grid; place-items: center; background: #121517; color: var(--a); font: 400 16px/1 var(--display); } .hm-partes i:not(.on) { background: none; box-shadow: inset 0 0 0 2px #121517; color: #121517; }
+.hm-repite i { flex: 1; max-width: 62px; padding: 7px 0; display: grid; justify-items: center; background: #121517; color: #fff; font: 400 24px/1.05 var(--display); } .hm-repite small { font: 600 13px/1.2 var(--body); color: #c3cad0; } .hm-repite i:nth-child(2) { opacity: .74; } .hm-repite i:nth-child(3) { opacity: .5; } .hm-repite i:nth-child(4) { opacity: .28; }
 .nx.hm { background: var(--p); }
 .hm-hero { isolation: isolate; overflow: hidden; overflow: clip; padding-top: min(64vw, 32svh); padding-bottom: 58px; }
 .hm-noche { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; transform: scaleX(-1); -webkit-mask: linear-gradient(#000 30%, transparent 80%); mask: linear-gradient(#000 30%, transparent 80%); }
@@ -46,9 +46,9 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app:is(.v
 .hm .ld-t { justify-items: stretch; } .nx.hm h1 { font-size: 20.4vw; line-height: .96; white-space: nowrap; } .nx.hm h1 b { display: inline-block; margin-left: calc(var(--pad) * -1); padding: .02em .16em .08em var(--pad); background: var(--a); color: #000; font-weight: 400; transform: rotate(-2.5deg); transform-origin: 0 50%; }
 .hm-datos { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 12px; } .hm-datos div { display: grid; } .hm-datos dd { font: 400 30px/1.1 var(--display); } .hm-datos dt { font-size: 15px; color: #d3d9de; }
 .nx.hm .ed-ticker a { color: var(--a); }
-.hm-como { margin-top: -20px; padding: 60px var(--pad) calc(44px + 5vw); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 5vw)); background: #eceee8; color: #121412; }
+.hm-como { margin-top: -20px; padding: 60px var(--pad) calc(44px + 5vw); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 5vw)); background: #eff1f0; color: #121517; }
 .nx.hm .hm-como h2 { font-size: 15.2vw; white-space: nowrap; } .hm-como ol { counter-reset: n; margin-top: 14px; } .hm-como li { counter-increment: n; display: grid; grid-template-columns: 74px 1fr; gap: 2px 0; padding: 18px 0; } .hm-como li::before { content: counter(n); grid-row: 1 / 3; font: 400 84px/.84 var(--display); }
-.hm-como li b { font: 400 25px/1.1 var(--display); } .hm-como li span { font-size: 17px; line-height: 1.4; color: #3d423a; }
+.hm-como li b { font: 400 25px/1.1 var(--display); } .hm-como li span { font-size: 17px; line-height: 1.4; color: #3a4046; }
 .hm-precio { padding: 52px 0 20px; } .hm-precio-t { padding: 0 var(--pad); display: grid; gap: 8px; } .nx.hm .hm-precio h2 { font-size: 26vw; line-height: 1; white-space: nowrap; } .hm-precio p { font-size: 19px; color: #d3d9de; max-width: 30ch; }
 .hm-cancha { position: relative; width: min(100%, 520px); margin: 10px auto 0; aspect-ratio: 650 / 941; } .hm-cancha img { width: 100%; height: 100%; mix-blend-mode: screen; }
 .hm-cancha i, .hm-cancha b { position: absolute; width: 50%; height: 50%; } .hm-cancha i { background: radial-gradient(120% 100% at 50% 50%, var(--p) 40%, rgba(29,32,35,.8)); opacity: .88; } .hm-cancha b { display: grid; place-items: center; font: 400 clamp(23px, 6.5vw, 34px)/1 var(--display); color: #fff; opacity: .55; }

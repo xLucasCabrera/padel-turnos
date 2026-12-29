@@ -9,17 +9,17 @@
      sueltas con cuadradito verde: son una sola placa negra de marcador con casilleros pegados
      (como PR23-01). Libre = LED lima; elegido = velo verde + filo y barra lima; ocupado = rayado apagado. */
   :root:root .app .v-book .seg .seg-pill {
-    background: color-mix(in srgb, #8bd61f 14%, #070a06) !important;
-    box-shadow: inset 0 -3px 0 #8bd61f, inset 0 0 0 1px color-mix(in srgb, #8bd61f 45%, transparent) !important;
+    background: color-mix(in srgb, #83db18 14%, #07090a) !important;
+    box-shadow: inset 0 -3px 0 #83db18, inset 0 0 0 1px color-mix(in srgb, #83db18 45%, transparent) !important;
   }
-  :root:root:root .app .v-book .seg button[aria-pressed='true'] :is(.seg-k, small) { color: #8bd61f !important; }
+  :root:root:root .app .v-book .seg button[aria-pressed='true'] :is(.seg-k, small) { color: #83db18 !important; }
   :root:root:root .app .v-book .seg button[aria-pressed='true'] strong { color: #fff !important; }
 
   :root:root:root:root .app .v-book .slots {
     gap: 1px !important;
     padding: 0;
-    background: #070a06; /* el resto de la última fila queda placa, no gris */
-    border: 2px solid #070a06;
+    background: #07090a; /* el resto de la última fila queda placa, no gris */
+    border: 2px solid #07090a;
     border-radius: 3px;
     overflow: hidden;
     box-shadow: 0 1px 0 rgba(255, 255, 255, .7), 0 18px 34px -22px rgba(7, 10, 6, .75);
@@ -30,37 +30,37 @@
     margin: 0 !important;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 46%),
-      color-mix(in oklab, white 3%, #070a06) !important;
+      color-mix(in oklab, white 3%, #07090a) !important;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .1) !important; /* junta fina entre casilleros */
     color: #fff;
     transform: none !important;
     transition: background-color .18s ease, box-shadow .18s ease;
   }
   :root:root:root:root .app .v-book .slots .slot .slot-t { color: #fff !important; font-variant-numeric: tabular-nums; }
-  :root:root:root:root .app .v-book .slots .slot:not(.taken):not(.on) .slot-s { color: color-mix(in oklab, white 62%, #070a06) !important; }
+  :root:root:root:root .app .v-book .slots .slot:not(.taken):not(.on) .slot-s { color: color-mix(in oklab, white 62%, #07090a) !important; }
   :root:root:root:root .app .v-book .slots .slot:not(.taken):not(.on)::after {
-    background: #8bd61f !important;
+    background: #83db18 !important;
     width: 6px !important; height: 6px !important;
-    box-shadow: 0 0 0 3px color-mix(in oklab, #8bd61f 16%, transparent), 0 0 10px color-mix(in oklab, #8bd61f 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, #83db18 16%, transparent), 0 0 10px color-mix(in oklab, #83db18 55%, transparent);
   }
   :root:root:root:root .app .v-book .slots .slot:not(.taken):not(.on):hover {
-    background: color-mix(in oklab, #8bd61f 9%, #070a06) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, #8bd61f 50%, transparent) !important;
+    background: color-mix(in oklab, #83db18 9%, #07090a) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, #83db18 50%, transparent) !important;
   }
   :root:root:root:root .app .v-book .slots .slot.on {
     background:
-      linear-gradient(180deg, color-mix(in oklab, #8bd61f 22%, transparent), color-mix(in oklab, #8bd61f 6%, transparent) 70%),
-      #070a06 !important;
-    box-shadow: inset 0 0 0 1px #8bd61f, inset 0 -4px 0 #8bd61f !important;
+      linear-gradient(180deg, color-mix(in oklab, #83db18 22%, transparent), color-mix(in oklab, #83db18 6%, transparent) 70%),
+      #07090a !important;
+    box-shadow: inset 0 0 0 1px #83db18, inset 0 -4px 0 #83db18 !important;
   }
-  :root:root:root:root .app .v-book .slots .slot.on :is(.slot-t, .slot-s) { color: #8bd61f !important; }
+  :root:root:root:root .app .v-book .slots .slot.on :is(.slot-t, .slot-s) { color: #83db18 !important; }
   :root:root:root:root .app .v-book .slots .slot.taken {
     background:
       repeating-linear-gradient(135deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 9px),
-      #070a06 !important;
+      #07090a !important;
   }
-  :root:root:root:root .app .v-book .slots .slot.taken :is(.slot-t, .slot-s) { color: color-mix(in oklab, white 46%, #070a06) !important; }
-  :root:root:root:root .app .v-book .slots .slot:focus-visible { outline: 2px solid #8bd61f !important; outline-offset: -5px !important; }
+  :root:root:root:root .app .v-book .slots .slot.taken :is(.slot-t, .slot-s) { color: color-mix(in oklab, white 46%, #07090a) !important; }
+  :root:root:root:root .app .v-book .slots .slot:focus-visible { outline: 2px solid #83db18 !important; outline-offset: -5px !important; }
 
   /* PR26-02 Pagar sin código: la caja del código era una tarjeta blanca de formulario con un
      botón gris de "deshabilitado", al lado del tablero negro "Cómo se paga". Pasa a tablero negro
@@ -68,10 +68,10 @@
      y "Entrar al grupo" apagado como rótulo de línea fina. Al escribir, vuelve el botón lima. */
   :root:root .app .v-pay .code-form.card {
     background:
-      radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, #2f7d12 26%, transparent), transparent 60%),
-      #070a06;
+      radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, #3c8a02 26%, transparent), transparent 60%),
+      #07090a;
     border: 0; color: #fff;
-    box-shadow: inset 0 3px 0 #8bd61f, inset 0 0 0 1px rgba(255, 255, 255, .08);
+    box-shadow: inset 0 3px 0 #83db18, inset 0 0 0 1px rgba(255, 255, 255, .08);
   }
   :root:root .app .v-pay .code-form .field > span {
     color: rgba(255, 255, 255, .86);
@@ -80,16 +80,16 @@
     border-bottom: 1px solid rgba(255, 255, 255, .14);
   }
   :root:root .app .v-pay .code-form .field > span::before {
-    content: ''; width: 7px; height: 7px; flex: none; background: #8bd61f;
-    box-shadow: 0 0 8px color-mix(in oklab, #8bd61f 45%, transparent);
+    content: ''; width: 7px; height: 7px; flex: none; background: #83db18;
+    box-shadow: 0 0 8px color-mix(in oklab, #83db18 45%, transparent);
   }
   :root:root .app .v-pay .code-form .code-input {
-    background: linear-gradient(rgba(255, 255, 255, .035), transparent 50%), #030502;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 -3px 0 #8bd61f;
+    background: linear-gradient(rgba(255, 255, 255, .035), transparent 50%), #030405;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 -3px 0 #83db18;
   }
-  :root:root .app .v-pay .code-form .code-input::placeholder { color: color-mix(in oklab, #8bd61f 30%, #030502); }
+  :root:root .app .v-pay .code-form .code-input::placeholder { color: color-mix(in oklab, #83db18 30%, #030405); }
   :root:root .app .v-pay .code-form .hint { color: rgba(255, 255, 255, .7); }
-  :root:root .app .v-pay .code-form .hint .nowrap { color: #8bd61f; font-weight: 600; }
+  :root:root .app .v-pay .code-form .hint .nowrap { color: #83db18; font-weight: 600; }
   :root:root .app .v-pay .code-form .field-err { color: #fff; }
   :root:root .app .v-pay .code-form .btn-primary:disabled {
     background: transparent !important; color: rgba(255, 255, 255, .62) !important;
@@ -104,9 +104,9 @@
   :root:root:root .sheet .moment:not(:has(.p15-clase)) .mo-q.is-on,
   :root:root:root .sheet .moment:not(:has(.p15-clase)) .mo-q.is-fresh,
   :root:root:root .sheet .moment.is-lit:not(:has(.p15-clase)) .mo-q.is-on {
-    background: color-mix(in srgb, #2f7d12 32%, #070a06);
-    color: #8bd61f;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 60%, transparent), inset 0 -3px 0 #8bd61f;
+    background: color-mix(in srgb, #3c8a02 32%, #07090a);
+    color: #83db18;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #83db18 60%, transparent), inset 0 -3px 0 #83db18;
     transition: background-color .6s ease-out, color .6s ease-out;
   }
 
@@ -114,39 +114,39 @@
      planchas lima llenas que peleaban con "Anotarme" (en el celular ya se resolvió en PR20-03,
      PR22-02 y PR22-03). Pasan a fichas y casilleros encendidos; en el festejo, tu lugar es el foco. */
   :root:root:root .app .classes :is(.class-levels, .class-days) .chip[aria-pressed='true'] {
-    background: color-mix(in srgb, #8bd61f 14%, #070a06) !important;
+    background: color-mix(in srgb, #83db18 14%, #07090a) !important;
     background-image: none !important;
-    box-shadow: inset 0 -3px 0 #8bd61f !important;
-    border-color: color-mix(in srgb, #8bd61f 45%, transparent) !important;
-    color: #8bd61f !important;
+    box-shadow: inset 0 -3px 0 #83db18 !important;
+    border-color: color-mix(in srgb, #83db18 45%, transparent) !important;
+    color: #83db18 !important;
   }
-  :root:root:root .app .classes .class-days .chip[aria-pressed='true'] :is(span, small, strong, b) { color: #8bd61f !important; }
-  :root:root:root .app .classes .class-spots { gap: 3px; box-shadow: inset 0 -2px 0 color-mix(in srgb, #8bd61f 55%, transparent); }
+  :root:root:root .app .classes .class-days .chip[aria-pressed='true'] :is(span, small, strong, b) { color: #83db18 !important; }
+  :root:root:root .app .classes .class-spots { gap: 3px; box-shadow: inset 0 -2px 0 color-mix(in srgb, #83db18 55%, transparent); }
   :root:root:root .app .classes .class-spots i {
     border: 0 !important; border-radius: 1px;
     background: transparent !important;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
   }
   :root:root:root .app .classes .class-spots i.on {
-    background: color-mix(in srgb, #2f7d12 40%, #070a06) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 70%, transparent), inset 0 -3px 0 #8bd61f;
+    background: color-mix(in srgb, #3c8a02 40%, #07090a) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #83db18 70%, transparent), inset 0 -3px 0 #83db18;
   }
   :root:root:root .app .classes .class-card:is(.full:not(.mine), .past) .class-spots i.on {
-    background: color-mix(in srgb, #fff 10%, #070a06) !important;
+    background: color-mix(in srgb, #fff 10%, #07090a) !important;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
   }
-  :root:root:root .app .classes .class-left.st-few::before { width: 12px; height: 3px; background: #8bd61f; box-shadow: none; }
+  :root:root:root .app .classes .class-left.st-few::before { width: 12px; height: 3px; background: #83db18; box-shadow: none; }
   :root:root:root .sheet .moment:has(.p15-clase) .mo-q.is-on,
   :root:root:root .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on {
-    background: color-mix(in srgb, #2f7d12 30%, #070a06);
-    color: #8bd61f;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8bd61f 50%, transparent), inset 0 -3px 0 #8bd61f;
+    background: color-mix(in srgb, #3c8a02 30%, #07090a);
+    color: #83db18;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #83db18 50%, transparent), inset 0 -3px 0 #83db18;
     transition: background-color .6s ease-out, color .6s ease-out;
   }
   :root:root:root:root .sheet .moment:has(.p15-clase) .mo-q.is-fresh,
   :root:root:root:root .sheet .moment.is-lit:has(.p15-clase) .mo-q.is-on.is-fresh {
-    background: color-mix(in srgb, #2f7d12 55%, #070a06);
+    background: color-mix(in srgb, #3c8a02 55%, #07090a);
     color: #fff;
-    box-shadow: inset 0 0 0 2px #8bd61f, inset 0 -4px 0 #8bd61f, 0 0 18px color-mix(in srgb, #8bd61f 35%, transparent);
+    box-shadow: inset 0 0 0 2px #83db18, inset 0 -4px 0 #83db18, 0 0 18px color-mix(in srgb, #83db18 35%, transparent);
   }
 }

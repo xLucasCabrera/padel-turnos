@@ -53,12 +53,12 @@
     content: ''; order: 5; flex: 1 1 auto; min-width: 12px; height: 1px; background: currentColor; opacity: .22;
   }
   :root:root .app .v-book .label:not(.is-done) .muted {
-    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c);
+    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4a535b);
   }
   :root:root .app .v-book .block:has(> .label:not(.is-done)) { margin-top: 26px; }
   :root:root .app .v-book .block > p.hint {
     min-height: 0; padding: 14px 16px !important; font-family: var(--body, inherit); text-transform: none;
-    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4f5a4c);
+    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4a535b);
   }
 }
 

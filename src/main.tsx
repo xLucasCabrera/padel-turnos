@@ -147,5 +147,5 @@ import './styles/r22-jugador.css' // 22/12 · lo nuevo y lo corregido de la part
 import './styles/r22-panel.css' // 22/12 · lo nuevo y lo corregido del Panel
 import './styles/v5.css' // 22/12 · 5 pasadas visuales
 import './styles/boton-claro.css' // 29/12 · botones claros con ícono, sin verde lleno
-import './nexo/logo.css' // 29/12 · la página toma la letra, los cortes y los verdes del logo
+import './nexo/logo.css' // 29/12 · los verdes y los cortes del logo
 import './nexo/nexo.css' // 29/12 · portada general, Gimnasio, Confitería y sus paneles

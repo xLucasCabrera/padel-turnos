@@ -14,7 +14,7 @@ export type Palette = {
 }
 
 export const PRESETS: Palette[] = [
-  { name: 'Nexo 46', brand: '#2f7d12', accent: '#8bd61f', night: '#070a06', players: ['#8bd61f', '#8bd61f', '#8bd61f', '#8bd61f'] }, // sobrio: un solo verde para "pagó"
+  { name: 'Nexo 46', brand: '#3c8a02', accent: '#83db18', night: '#07090a', players: ['#83db18', '#83db18', '#83db18', '#83db18'] }, // sobrio: un solo verde para "pagó"
   { name: 'Noche azul', brand: '#1d3e9e', accent: '#e6f23c', night: '#070d24', players: ['#e6f23c', '#38e0c8', '#ff7a59', '#b18cff'] },
   { name: 'Verde club', brand: '#0f7a5a', accent: '#ffd447', night: '#04140f', players: ['#ffd447', '#5fd3ff', '#ff8a65', '#c3a6ff'] },
   { name: 'Violeta', brand: '#5b2bd6', accent: '#3cf2c4', night: '#0c0720', players: ['#3cf2c4', '#ffd447', '#ff6fa8', '#7fb2ff'] },
