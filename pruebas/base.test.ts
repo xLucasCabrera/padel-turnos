@@ -217,6 +217,34 @@ describe('cancelar y devolver', () => {
     assert.equal((await tareas(c.id)).length, 0); assert.equal((await llamar('compra_ver', { p_llave_hash: c.h })).devolucion, 'hecha')
     await mp(c, 'refunded'); assert.equal((await devs(c.id)).length, 1, 'el aviso de la devolución propia no anota otra')
   })
+  test('cambiar de día: suelta el viejo, toma el nuevo y el pago no se toca', async () => {
+    const c = await comprar(); await mp(c, 'processed')
+    const mover = (mas = {}) => llamar('compra_mover', { p_personal: RECE, p_compra: c.id, p_cancha: 'c2', p_dia: dia(5), p_hora: '18:30', p_motivo: 'lluvia, lo arreglamos por teléfono', ...mas })
+    const pagos = () => sql('select id, estado, importe, dia_caja::text from club.pagos where compra_id = $1', [c.id]), antes = await pagos()
+    const r = await mover(); assert.deepEqual([r.dia, r.hora, r.hasta, r.cancha_id, r.estado], [dia(5), '18:30', '20:00', 'c2', 'confirmada'])
+    assert.deepEqual(await pagos(), antes); assert.equal((await devs(c.id)).length, 0)
+    await mover() // repetido: no anota otro cambio
+    assert.equal((await sql(`select 1 from club.historial where compra_id = $1 and accion = 'cambiada_de_dia'`, [c.id])).length, 1)
+    await llamar('turno_crear', pedir()) // el horario viejo quedó libre
+    await falla(llamar('turno_crear', pedir({ p_cancha: 'c2', p_dia: dia(5), p_hora: '18:30' })), 'ocupado')
+    assert.equal((await llamar('compra_ver', { p_llave_hash: c.h })).dia, dia(5), 'la persona ve el día nuevo en su link')
+  })
+  test('cambiar a un horario ocupado: el turno queda donde estaba', async () => {
+    const a = await comprar(), z = await comprar({ p_cancha: 'c2' }); await mp(a, 'processed'); await mp(z, 'processed')
+    const mover = (mas = {}) => llamar('compra_mover', { p_personal: RECE, p_compra: a.id, p_cancha: 'c2', p_dia: dia(3), p_hora: '20:00', p_motivo: 'lluvia', ...mas })
+    await falla(mover(), 'ocupado'); await falla(llamar('turno_crear', pedir()), 'ocupado')
+    await falla(mover({ p_dia: dia(40) }), 'fuera_de_fecha'); await falla(mover({ p_dia: dia(4), p_hora: '20:15' }), 'horario_invalido')
+    await falla(mover({ p_dia: dia(4), p_motivo: '' }), 'falta_el_motivo'); await falla(mover({ p_dia: dia(4), p_personal: PROFE }), 'sin_permiso')
+    const sin = await comprar({ p_cancha: 'c3' }); await falla(mover({ p_compra: sin.id, p_dia: dia(4) }), 'no_se_puede_mover')
+    await sql(`update club.compras set inicia_at = now() - interval '1 hour', termina_at = now() + interval '30 minutes' where id = $1`, [a.id])
+    await falla(mover({ p_dia: dia(4) }), 'ya_empezo')
+  })
+  test('dos turnos pasan a la vez al mismo horario: entra uno solo', async () => {
+    const cs = [await comprar(), await comprar({ p_cancha: 'c2' })]; for (const c of cs) await mp(c, 'processed')
+    const r = await Promise.allSettled(cs.map((c) => llamar('compra_mover', { p_personal: RECE, p_compra: c.id, p_cancha: 'c3', p_dia: dia(6), p_hora: '20:00', p_motivo: 'lluvia' })))
+    assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1)
+    assert.equal((await sql('select 1 from club.ocupaciones where soltada_at is null')).length, 2, 'ninguno se quedó sin horario')
+  })
   test('recepción con permiso y tope devuelve sola hasta ese monto', async () => {
     const u = randomUUID(); await sql('insert into auth.users values ($1)', [u])
     await llamar('personal_guardar', { p_personal: DUENA, p_usuario: u, p_nombre: 'Encargado', p_rol: 'recepcion', p_activo: true, p_puede_devolver: true, p_tope: 60000 })
