@@ -25,15 +25,15 @@
 .ld-golpe::before, .ld-golpe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--a); opacity: 0; }
 .ld-golpe.is-disco::before { box-shadow: 0 0 16px rgba(131,219,24,.5); transition: opacity .18s; } .ld-golpe.is-disco.on::before { opacity: 1; }
 .ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } :is(.ld-golpe.is-cafe, .ld-golpe.is-pala)::before, :is(.ld-golpe.is-cafe, .ld-golpe.is-pala)::after { content: none; } .ld-onda { position: absolute; pointer-events: none; }
-/* El destello del medio de las palas, del amarillo de la pelota. Quieto no se dibuja; al llegar la pelota: fogonazo, rayos por los huecos y un resplandor que se apaga */
+/* El destello del medio de las palas, del amarillo de la pelota. Suave, sin rayos ni blanco (Lucas, 29/12): un resplandor que crece y se va de a poco. Quieto no se dibuja */
 .ld-golpe.is-junta { z-index: 2; } .ld-golpe.is-junta::before, .ld-golpe.is-junta::after { content: none; } .ld-golpe.is-junta > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; opacity: 0; }
-.ld-golpe.is-junta > b { background: radial-gradient(closest-side, rgba(226,246,48,.95), rgba(212,234,30,.62) 26%, rgba(206,230,28,.26) 56%, rgba(206,230,28,0)); }
-.ld-golpe.is-junta > em { inset: 32%; width: 36%; height: 36%; background: radial-gradient(closest-side, #fff 18%, rgba(248,255,170,.95) 38%, rgba(226,246,48,.5) 64%, rgba(226,246,48,0)); }
-.is-luz > b { animation: ld-resplandor .95s cubic-bezier(.15,.75,.3,1); } .is-luz > svg { animation: ld-rayos .7s cubic-bezier(.12,.8,.25,1); } .is-luz > em { animation: ld-fogonazo .42s cubic-bezier(.2,.8,.3,1); }
-.ld-bola::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fff, #f4ff8a 46%, #e2f630); opacity: 0; } .ld-bola.is-luz::after { animation: ld-brasa .7s ease-out; } @keyframes ld-brasa { 0% { opacity: 0; } 10%, 30% { opacity: .92; } 100% { opacity: 0; } }
-@keyframes ld-resplandor { 0% { opacity: 0; transform: scale(.25); } 12% { opacity: 1; } 40% { opacity: .75; } 100% { opacity: 0; transform: scale(1.06); } }
-@keyframes ld-rayos { 0% { opacity: 0; transform: scale(.12) rotate(-7deg); } 14% { opacity: 1; } 50% { opacity: 1; } 100% { opacity: 0; transform: none; } }
-@keyframes ld-fogonazo { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+/* Muchos pasos para que la luz caiga pareja y no se le note el borde */
+.ld-golpe.is-junta > b { background: radial-gradient(closest-side, rgba(218,240,44,.52), rgba(216,238,42,.4) 16%, rgba(214,236,40,.26) 34%, rgba(212,234,38,.13) 55%, rgba(210,232,36,.045) 78%, rgba(210,232,36,0)); }
+.ld-golpe.is-junta > em { inset: 34%; width: 32%; height: 32%; background: radial-gradient(closest-side, rgba(234,251,56,.8), rgba(230,248,52,.5) 34%, rgba(224,244,48,.18) 66%, rgba(224,244,48,0)); }
+.is-luz > b { animation: ld-resplandor 1.5s linear; } .is-luz > em { animation: ld-brasa 1.15s linear; }
+.ld-bola::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #f8ffb4, #eafb38 60%, #dcf02c); opacity: 0; } .ld-bola.is-luz::after { animation: ld-brasa 1.15s linear; --m: .6; }
+@keyframes ld-brasa { 0% { opacity: 0; animation-timing-function: ease-out; } 26% { opacity: var(--m, 1); animation-timing-function: ease-in-out; } 100% { opacity: 0; } }
+@keyframes ld-resplandor { 0% { opacity: 0; transform: scale(.55); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 26% { opacity: 1; transform: scale(.86); animation-timing-function: cubic-bezier(.4,.1,.5,1); } 100% { opacity: 0; transform: scale(1.04); } }
 @keyframes ld-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.65); } }
 @keyframes ld-choque { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(7); } }
 @keyframes ld-gota { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.05); } }

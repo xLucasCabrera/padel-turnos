@@ -38,20 +38,8 @@ const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden st
 /** Lo que se enciende cuando llega la pelota: el aro del disco, el café. `w` es el ancho, en % de la foto. */
 const Golpe = ({ de, x, y, w }: { de: string; x: number; y: number; w: number }) => <i data-golpe className={`ld-golpe is-${de}`} aria-hidden style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
 
-/** La luz que larga la pelota cuando llega al medio de las cuatro palas (Lucas, 29/12): resplandor y rayos que salen por los huecos. */
-const Destello = () => (
-  <i data-golpe className="ld-golpe is-junta" aria-hidden style={{ left: '50%', top: '50%', width: '96%' }}>
-    <b />
-    <svg viewBox="-100 -100 200 200">
-      <defs><radialGradient id="ld-rayo" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100"><stop offset="0" stopColor="#fdffe0" /><stop offset=".3" stopColor="#e9fb4a" /><stop offset=".7" stopColor="#cfe81c" /><stop offset="1" stopColor="#cfe81c" stopOpacity="0" /></radialGradient></defs>
-      <g fill="url(#ld-rayo)">
-        <path d="M0-98 2.6-2.6 98 0 2.6 2.6 0 98-2.6 2.6-98 0-2.6-2.6Z" />
-        <path d="M0-52 1.9-1.9 52 0 1.9 1.9 0 52-1.9 1.9-52 0-1.9-1.9Z" transform="rotate(45)" opacity=".5" />
-      </g>
-    </svg>
-    <em />
-  </i>
-)
+/** La luz suave que larga la pelota cuando llega al medio de las cuatro palas (Lucas, 29/12). */
+const Destello = () => <i data-golpe className="ld-golpe is-junta" aria-hidden style={{ left: '50%', top: '50%', width: '96%' }}><b /><em /></i>
 
 /** Del primer turno al final del último: "8 a 23". */
 const desdeHasta = (turnos: string[], min: number) => { const h = (t: string) => +t.slice(0, 2) + +t.slice(3) / 60; return `${h(turnos[0])} a ${h(turnos[turnos.length - 1]) + min / 60}` }
