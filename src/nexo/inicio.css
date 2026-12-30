@@ -271,3 +271,4 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 @media (min-width: 600px) and (max-width: 899px) { .ld-contacto { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ld-contacto { position: relative; } .ld .ld-baja { display: none; }
 @media (min-width: 900px) { .ld .ld-baja { display: block; left: -26px; top: -32px; } .ld-fin .nx-abierto { margin-bottom: 22px; } }
+.is-vuelta .ld-golpe.is-saque::before { animation: none !important; }

@@ -79,9 +79,11 @@ const fromHash = (): { view: View; booking: string | null } => {
   return { view, booking: ref }
 }
 
-// PR2 · Transición entre pantallas (ver src/styles/premium-transicion.css)
-// Con View Transitions: la pantalla vieja queda quieta y una cortina lima/brand en diagonal (la de los cortes de cámara)
-// la cruza y deja la nueva debajo. Sin la API: cambio directo. En los dos casos la cabecera entra como zócalo.
+// Transición entre pantallas (ver src/styles/tr-corte.css): la nueva se descubre con un corte en diagonal, para un lado al
+// entrar y para el otro al volver. Sin View Transitions, o si se pidió menos movimiento: cambio directo.
+type Lado = 'entra' | 'vuelve'
+/** Qué tan adentro está cada pantalla: con eso se sabe si el atrás o el adelante del teléfono entra o vuelve. */
+const HONDO = (v: View) => v === 'inicio' ? 0 : UP[v] ? 2 : 1
 type VT = { finished: Promise<void> }
 const startVT = (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => VT }).startViewTransition?.bind(document)
 let vtSeq = 0
@@ -92,7 +94,7 @@ const settleReveal = () => {
   const els = document.querySelectorAll('main [data-anim], main .view-head > *, main .admin-bar > *, main .acc-body')
   if (els.length) gsap.getTweensOf(els).forEach((t) => t.progress(1).kill())
 }
-const swapView = (apply: () => void) => {
+const swapView = (apply: () => void, lado: Lado, corta: boolean) => {
   const root = document.documentElement
   const enter = () => {
     flushSync(apply)
@@ -106,10 +108,11 @@ const swapView = (apply: () => void) => {
   // PR5-05 · La foto de la pantalla vieja se toma con la cortina invisible (si un toque rápido corta otra cortina a medias,
   // vt-cut quedaba puesto y la franja salía quieta en la foto)
   root.classList.remove('vt-cut')
+  root.classList.toggle('vt-atras', lado === 'vuelve'); root.classList.toggle('vt-corta', corta)
   root.classList.add('vt-run')
   // La pantalla nueva se fotografía cuando ya volvió a su scroll (la portada termina de armar su alto un instante después)
   const t = startVT(() => { root.classList.add('vt-cut'); enter(); return new Promise<void>((r) => setTimeout(() => { fixScroll?.(); r() })) })
-  t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut') })
+  t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut', 'vt-atras', 'vt-corta') })
 }
 
 /* PR6-01 · Inicio queda armado. Volver a Inicio trababa ~100 ms (300 ms con la CPU 4× más lenta): la portada se armaba de
@@ -139,6 +142,7 @@ export default function App() {
   const [opening, setOpening] = useState(false)
   // PR2 · Cada pestaña recuerda su scroll (como en una app). La primera vez, arriba.
   const viewRef = useRef(view) // la pantalla pedida (se adelanta al render, por si llegan popstate y hashchange juntos)
+  const ladoRef = useRef<Lado | null>(null) // para qué lado va el corte, si el cambio lo pidió un botón de la app
   const scrollOf = useRef<Partial<Record<View, number>>>({})
   const firstView = useRef(true)
   // PR6-01 · La portada se arma la primera vez que se la ve y después queda montada
@@ -169,7 +173,7 @@ export default function App() {
     const want = { current: fromHash() }
     let busy = false
     let slow = 0
-    const on = () => {
+    const on = (ev: Event) => {
       const h = want.current = fromHash()
       const from = viewRef.current
       const apply = () => {
@@ -179,10 +183,13 @@ export default function App() {
       }
       if (h.view === from) { if (!busy) apply(); return }
       busy = true
+      const lado = ladoRef.current ?? (HONDO(h.view) > HONDO(from) ? 'entra' : 'vuelve'); ladoRef.current = null
+      // El gesto de atrás de algunos teléfonos ya trae su propia animación: ahí no va otra encima
+      const quieto = reduced() || !!(ev as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition
       if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
-      const run = () => { if (reduced()) apply(); else swapView(apply) } // menos movimiento: cambio instantáneo
+      const run = () => { if (quieto) apply(); else swapView(apply, lado, isPanel(from) && isPanel(h.view)) }
       clearTimeout(slow); setOpening(false)
       // MJ3-inicio-1 · Al Panel se entra con su código ya cargado (si en el medio se pidió otra pantalla, no se pisa)
       if (!isReady(h.view)) {
@@ -223,6 +230,7 @@ export default function App() {
     if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
     if (!same && viewRef.current === 'home' && location.hash.replace('#', '') !== h) holdCourt(true) // PR11-01 · en el mismo toque, antes de la cortina
     if (location.hash.replace('#', '') !== h) {
+      if (!same) ladoRef.current = v === 'inicio' || UP[viewRef.current] === v ? 'vuelve' : 'entra'
       location.hash = h
       history.replaceState({ [APP_STEP]: 1 }, '') // PR12-02 · el paso nuevo es de la app (el cambio de hash es inmediato)
     }
@@ -231,7 +239,7 @@ export default function App() {
   }
 
   // PR12-02 · "Volver" de la cabecera (celular, pantallas internas)
-  const back = () => { if (isAppStep()) history.back(); else go(UP[view] ?? 'inicio') }
+  const back = () => { if (isAppStep()) { ladoRef.current = 'vuelve'; history.back() } else go(UP[view] ?? 'inicio') }
 
   // PR2 · La raya de la pestaña activa se desliza (menú de arriba)
   const topInd = useRef<HTMLSpanElement>(null)

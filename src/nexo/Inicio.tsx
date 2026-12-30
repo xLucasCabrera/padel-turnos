@@ -1,5 +1,5 @@
 import letras from '../assets/letras-nexo46.webp'
-import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUpRight, CalendarCheck, ChevronRight, Coffee, GraduationCap, MapPin } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
@@ -67,9 +67,14 @@ const Contacto = () => <address className="ld-contacto"><i data-paso className="
 /** El resplandor del hilo, igual al del aro de la pesa: ancho y opacidad de cada trazo, de afuera hacia adentro. */
 const BRILLO = [[33, .01], [30, .014], [27, .018], [24, .022], [21, .028], [18, .034], [15, .04], [12, .046], [9, .05], [6, .05]]
 
+/** La portada hace su entrada una sola vez: al volver de otra pantalla ya está armada. */
+let yaEntro = false
+
 export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) {
   const store = useStore(), g = useGym(), bar = useBar(), now = useNow()
   const root = useRef<HTMLDivElement>(null)
+  const [vuelta] = useState(yaEntro)
+  useEffect(() => { yaEntro = true }, [])
   useEscenas(root)
   const onda = useRef<HTMLCanvasElement>(null)
   useOnda(onda, ONDA_CAFE)
@@ -99,7 +104,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   })
 
   return (
-    <div ref={root} className="nx ld">
+    <div ref={root} className={`nx ld${vuelta ? ' is-in is-vuelta' : ''}`}>
       <div className="ld-linea" aria-hidden><div><svg>{BRILLO.map(([w, o]) => <path key={w} strokeWidth={w} strokeOpacity={o} />)}<path className="ld-hilo" /></svg></div></div>
       <div className="ld-bola" aria-hidden><i><img src={pelota} alt="" width={384} height={24} /></i></div>
 

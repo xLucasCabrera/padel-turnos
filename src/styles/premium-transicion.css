@@ -11,29 +11,11 @@
 /* Durante la cortina la raya la desliza el navegador (View Transitions): sin transición propia para no duplicarla */
 html.vt-run .nav-ind { transition: none; }
 
-/* PR2-02 Cortina de TV entre pantallas (View Transitions). La pantalla vieja queda quieta; una franja en diagonal
-   lima con bordes brand (la de los cortes de cámara de la portada) la cruza en 0,34 s y deja la nueva detrás.
-   El borde de lo que se descubre viaja en el centro de la franja, con la misma curva, así nunca se ve la costura.
-   Sin la API (Firefox viejo, Safari < 18): cambio directo + la entrada del bloque PR2-03. */
-.tr-cortina { display: none; }
-html.vt-cut .tr-cortina { display: block; position: fixed; inset: 0; z-index: 1000; pointer-events: none; view-transition-name: tr-cortina; }
-.tr-cortina i { position: absolute; top: 0; bottom: 0; left: 35%; width: 30%; transform: skewX(-12deg);
-  background: linear-gradient(90deg, var(--night) 0 3%, var(--brand) 3% 20%, var(--accent) 20% 80%, var(--brand) 80% 97%, var(--night) 97%); }
-
-html.vt-run::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-html.vt-run::view-transition-new(root) { animation: tr-descubre .34s cubic-bezier(.65, 0, .35, 1) both; mix-blend-mode: normal; }
-html.vt-run::view-transition-group(tr-cortina) { animation: none; }
-html.vt-run::view-transition-new(tr-cortina) { animation: tr-cruza .34s cubic-bezier(.65, 0, .35, 1) both; }
-html.vt-run::view-transition-group(tr-tab-ind), html.vt-run::view-transition-group(tr-top-ind) { animation-duration: .26s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+/* La transición entre pantallas está en tr-corte.css. Acá queda solo la raya de la pestaña. */
+html.vt-run::view-transition-group(tr-tab-ind), html.vt-run::view-transition-group(tr-top-ind) { z-index: 3; animation-duration: .26s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 html.vt-run::view-transition-old(tr-tab-ind), html.vt-run::view-transition-old(tr-top-ind),
 html.vt-run::view-transition-new(tr-tab-ind), html.vt-run::view-transition-new(tr-top-ind) { animation: none; }
 html.vt-run::view-transition-old(tr-tab-ind), html.vt-run::view-transition-old(tr-top-ind) { opacity: 0; }
-/* 10,63vh = tan(12°) · media altura: la inclinación de la franja */
-@keyframes tr-descubre {
-  from { clip-path: polygon(0 0, calc(-50% + 10.63vh) 0, calc(-50% - 10.63vh) 100%, 0 100%); }
-  to { clip-path: polygon(0 0, calc(150% + 10.63vh) 0, calc(150% - 10.63vh) 100%, 0 100%); }
-}
-@keyframes tr-cruza { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
 /* PR2-03 La cabecera de la pantalla nueva entra como zócalo de TV (barrido de izquierda a derecha) y su texto detrás;
    el resto sube 10 px escalonado, sin fundido (el fundido general dejaba la pantalla lavada ~0,3 s).
