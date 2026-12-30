@@ -2,6 +2,9 @@ import { useLayoutEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 import { ALTURA } from './escena'
 
+/** Un lugar donde la pelota frena un instante (`pausa`, en ms) y sale con envión: aunque el dedo vaya lento, avanza `salto` de una. */
+type Tope = { l: number; pausa: number; salto: number; clase: string }
+
 /* La línea lima de la landing: el recorrido de la pelota del remate. Une los tres lugares (nexo = unión) y termina en
  * "Cómo llegar". Pasa por los [data-paso] de la página, en orden, siempre hacia abajo y por detrás de los textos.
  * La pelota (16 cuadros de una pelota que rueda) tiene peso: sigue al dedo con un poco de inercia. Al llegar a
@@ -13,8 +16,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     if (!el || !vela || !corte || !svg || !path || !ball || !cara) return
     const still = reduced(), N = 800
     let total = 0, alto = 0, xs: number[] = [], ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
-    let first = true, pala = -1, quieta = 0
-    let hits: { n: Element; s: Element | null; y: number; on: boolean; toco?: boolean }[] = [], cup = [0, 0, 0]
+    let first = true, quieta = 0, pego: Tope | null = null, topes: Tope[] = []
+    let hits: { n: Element; s: Element | null; y: number; on: boolean; toco?: boolean }[] = [], cup = [0, 0]
     /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
      *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
     const meta = () => {
@@ -38,7 +41,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const to = hits.findIndex((h) => h.y > p.y), a = hits[to - 1]?.y, b = hits[to]?.y
       const z = still || a === undefined || b === undefined ? 1 : 1 + .6 * Math.sin(Math.PI * (p.y - a) / (b - a)) ** 1.5
       ball.style.transform = `translate3d(${p.x}px,${p.y}px,0) scale(${z})`
-      // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza, después de la medialuna
+      // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por la punta de la medialuna
       ball.classList.toggle('en-aire', len < 60)
       // Toca el café o la paleta bajando: ahí arranca la onda (onda.ts)
       for (const h of hits) {
@@ -46,7 +49,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
         if (toca && h.toco === false && v > 0) h.n.dispatchEvent(new Event('cae'))
         h.toco = toca
       }
-      ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1] && p.x < cup[2]) ? '0' : '1'
+      ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1]) ? '0' : '1'
       cara.style.transform = `translate3d(${-24 * (Math.floor(len / 11) % 16)}px,0,0)`
       // Se enciende un pelo antes de tocar (lo que tarda el ojo) y se apaga recién bien arriba, para que no titile en el borde
       // Con un deslizón rápido manda la pantalla y no la pelota: el lugar se prende apenas llega a su altura
@@ -60,9 +63,11 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     const step = (t: number) => {
       frame = 0
       if (!total) return
-      // Recién pegó en la paleta: se queda aplastada un instante
+      // Recién pegó en la paleta, o la medialuna está tomando aire: espera un instante
       if (t < quieta) { then = t; frame = requestAnimationFrame(step); return }
-      const dt = Math.min(.05, then ? (t - then) / 1000 : .016), to = goal()
+      const dt = Math.min(.05, then ? (t - then) / 1000 : .016), meta0 = goal()
+      if (pego && (meta0 < pego.l - 12 || meta0 > pego.l + pego.salto)) pego = null
+      const to = pego ? pego.l + pego.salto : meta0
       then = t
       // Al volver a la página el scroll se repone después de armarla: la pelota ya aparece en su lugar
       if (first) { first = false; len = to }
@@ -75,9 +80,10 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       else if (to < len) len = Math.min(len, en(Math.max(m, s + window.innerHeight - top - 24)))
       const was = len
       len = still || Math.abs(to - len) < .4 ? to : len + Math.sign(to - len) * Math.min(Math.abs(to - len) * (1 - Math.exp(-dt * 17)), dt * 5600)
-      if (!still && pala > 0 && was < pala && len >= pala) { len = pala; quieta = t + 90; ball.classList.remove('pega'); void ball.offsetWidth; ball.classList.add('pega') }
+      const tope = still ? undefined : topes.find((h) => was < h.l && len >= h.l)
+      if (tope) { len = tope.l; pego = tope; quieta = t + tope.pausa; ball.classList.remove('pega', 'sale'); void ball.offsetWidth; ball.classList.add(tope.clase) }
       paint((len - was) / dt)
-      if (len !== to) frame = requestAnimationFrame(step); else then = 0
+      if (tope || len !== to) frame = requestAnimationFrame(step); else then = 0
     }
     const ask = () => { if (!frame) frame = requestAnimationFrame(step) }
     const measure = () => {
@@ -90,28 +96,34 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
       const pts = stops.map(mid)
       if (pts.length < 2) return
-      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.closest('[data-escena]'), y: mid(n!)[1], on: n!.classList.contains('on') }))
-      const plato = el.querySelector('.ld-taza'), cafe = el.querySelector('.ld-golpe.is-cafe')
-      if (cafe && plato) { const t = plato.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .93] }
+      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.classList.contains('is-boca') ? null : n!.closest('[data-escena]'), y: mid(n!)[1], on: n!.classList.contains('on') }))
+      const cafe = el.querySelector('.ld-golpe.is-cafe'), boca = el.querySelector('.ld-golpe.is-boca')
+      if (cafe && boca) cup = [mid(cafe)[1] - 4, mid(boca)[1] + .5]
       alto = box.height
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
       let d = '', a = 0, b = 0
       const curva = (x: number, y: number) => { const k = (y - b) * .55; d += d ? `C${a} ${b + k} ${x} ${y - k} ${x} ${y}` : `M${x} ${y}`; a = x; b = y }
-      let yPala = 0
+      const frena: [number, string][] = []
       pts.forEach(([x, y], i) => {
-        if (!(stops[i] as HTMLElement).dataset.rebota) return curva(x, y)
-        // La paleta mira a la derecha: la pelota le llega de ese lado, pega y vuelve a salir para ahí, en punta
+        const como = (stops[i] as HTMLElement).dataset.como
+        // La pelota nunca sube: si el envión anterior ya pasó de largo este punto, no cuenta
+        if (d && y < b + 4) return
+        if (!como) return curva(x, y)
+        // La paleta mira a la derecha: la pelota le llega de ese lado, pega y vuelve a salir para ahí, en punta.
+        // En la medialuna viene por adentro y sale por la punta, para el mismo lado
         const w = Math.min(96, box.width - x - 14), h = 60 + w * .7
-        curva(x + w, y - h)
-        d += `C${a} ${y - h * .45} ${x + w * .75} ${y - w * .42} ${x} ${y}C${x + w * .7} ${y + w * .3} ${x + w} ${y + h * .5} ${x + w} ${y + h * 1.2}`
-        a = x + w; b = y + h * 1.2; yPala = y
+        if (como === 'sale') curva(x, y)
+        else { curva(x + w, y - h); d += `C${a} ${y - h * .45} ${x + w * .75} ${y - w * .42} ${x} ${y}` }
+        d += `C${x + w * .7} ${y + w * .3} ${x + w} ${y + h * .5} ${x + w} ${y + h * 1.2}`
+        a = x + w; b = y + h * 1.2; frena.push([y, como])
       })
       const part = total ? len / total : -1
       path.setAttribute('d', d)
       total = path.getTotalLength()
       const pts2 = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(total * i / N))
       xs = pts2.map((p) => p.x); ys = pts2.map((p) => p.y)
-      y0 = pts[0][1]; pala = yPala ? en(yPala) : -1
+      y0 = pts[0][1]
+      topes = frena.map(([y, como]) => como === 'sale' ? { l: en(y), pausa: 300, salto: 74, clase: 'sale' } : { l: en(y), pausa: 90, salto: 60, clase: 'pega' }); pego = null
       len = part < 0 ? goal() : part * total
       paint(0); ask()
     }

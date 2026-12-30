@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 
 /* Lo que pasa cuando la pelota toca algo. En el café (useOnda) se calcula la ola de verdad, sobre una superficie con la forma del café:
- * sale del golpe, llega a la pared de la taza y rebota. En la paleta (useGolpePala) la pelota rebota y larga pelusa.
+ * sale del golpe, llega a la pared de la taza y rebota. En la paleta la pelota rebota y larga pelusa, y de la medialuna sale con miguitas (useSalpica).
  * Trabajan solo lo que dura el golpe; quietas no gastan nada. */
 
 const N = 84, R = N / 2 - 2
@@ -33,8 +33,20 @@ export const ONDA_CAFE: Caso = {
   gotas: [[-66, -178, 3.1], [52, -206, 2.6], [-20, -236, 3.5], [92, -138, 2.2], [16, -160, 2.7], [-104, -120, 2], [34, -112, 1.8]],
 }
 
-/** El pelotazo en la paleta: el pedazo de foto donde vuelan las pelusas y dónde pega la pelota (igual que el Golpe de Inicio.tsx). */
-export const GOLPE_PALA = { foto: [900, 964] as [number, number], cuadro: { x: 640, y: 250, w: 260, h: 460 }, e: 2, cae: { x: 767.7, y: 463.7 }, dura: 1.1 }
+type Salpica = {
+  /** A qué [data-golpe] responde, qué pedazo de foto ocupa y de dónde sale (igual que el Golpe de Inicio.tsx). */
+  golpe: string; foto: [number, number]; cuadro: { x: number; y: number; w: number; h: number }; e: number; cae: { x: number; y: number }
+  /** Cuánto dura, cuánto espera, cuántas partículas, hacia dónde (ángulo y abanico), a qué velocidad, qué tan gruesas y de qué colores. */
+  dura: number; espera: number; n: number; hacia: number; abanico: number; v: [number, number]; r: [number, number]; color: string[]
+  /** Radio de la marca que queda donde pegó. */
+  marca: number
+  /** Clase que se le pone a la capa para que se mueva a la vez. */
+  mueve?: string
+}
+/** La pelota pega en la paleta y se le sale la pelusa. */
+export const GOLPE_PALA: Salpica = { golpe: 'is-pala', foto: [900, 964], cuadro: { x: 640, y: 250, w: 260, h: 460 }, e: 2, cae: { x: 767.7, y: 463.7 }, dura: 1.1, espera: 0, n: 22, hacia: 0, abanico: 2.7, v: [190, 520], r: [1.5, 3], color: ['#e4f73a'], marca: 25 }
+/** La medialuna escupe la pelota y saltan unas miguitas. */
+export const MIGAS: Salpica = { golpe: 'is-boca', foto: [704, 493], cuadro: { x: 540, y: 330, w: 164, h: 163 }, e: 2, cae: { x: 602, y: 421 }, dura: 1.2, espera: .3, n: 9, hacia: .1, abanico: 1.7, v: [90, 260], r: [1.6, 3.4], color: ['#e9b765', '#c98338', '#f6dca4'], marca: 0, mueve: 'is-escupe' }
 
 /** Dónde va el lienzo, en % de la foto. */
 export const cuadro = ({ cuadro: c, foto: [w, h] }: Pick<Caso, 'cuadro' | 'foto'>) => ({ left: `${c.x / w * 100}%`, top: `${c.y / h * 100}%`, width: `${c.w / w * 100}%`, height: `${c.h / h * 100}%` })
@@ -153,31 +165,35 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>, caso: Caso)
   }, [lienzo, caso])
 }
 
-/** La pelota pega en la paleta y rebota (el rebote está en linea.ts): acá se le sale la pelusa y queda un instante la marca en la cara. La paleta no se mueve. */
-export function useGolpePala(lienzo: RefObject<HTMLCanvasElement | null>) {
+/** Lo que salta cuando la pelota rebota en la paleta o sale de la medialuna (el recorrido y la pausa están en linea.ts). */
+export function useSalpica(lienzo: RefObject<HTMLCanvasElement | null>, caso: Salpica) {
   useEffect(() => {
-    const cv = lienzo.current, golpe = document.querySelector('.ld-golpe.is-pala'), ctx = cv?.getContext('2d')
+    const cv = lienzo.current, golpe = document.querySelector(`.ld-golpe.${caso.golpe}`), ctx = cv?.getContext('2d')
     if (!cv || !ctx || !golpe || reduced()) return
-    const { cuadro: C, e: E, cae, dura } = GOLPE_PALA, W = cv.width = C.w * E, H = cv.height = C.h * E, X = (cae.x - C.x) * E, Y = (cae.y - C.y) * E
+    const { cuadro: C, e: E, cae, dura, n, v: [v0, v1], r: [r0, r1] } = caso, W = cv.width = C.w * E, H = cv.height = C.h * E, X = (cae.x - C.x) * E, Y = (cae.y - C.y) * E
     let frame = 0
     const arrancar = () => {
       cancelAnimationFrame(frame)
       const ve = cv.getBoundingClientRect()
       if (ve.bottom < 0 || ve.top > window.innerHeight) return
+      if (caso.mueve) { const capa = cv.parentElement!; capa.classList.remove(caso.mueve); void capa.offsetWidth; capa.classList.add(caso.mueve) }
       // Salen para el lado del rebote, en abanico; las más rápidas son las más finitas
-      const pelusa = Array.from({ length: 22 }, (_, i) => {
-        const a = (i / 21 - .5) * 2.7 + (Math.random() - .5) * .25, v = 190 + Math.random() * 330
-        return { a, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.5 + (520 - v) / 330 * 1.5, vida: .45 + Math.random() * .5 }
+      const pelusa = Array.from({ length: n }, (_, i) => {
+        const a = caso.hacia + (i / (n - 1) - .5) * caso.abanico + (Math.random() - .5) * .25, v = v0 + Math.random() * (v1 - v0)
+        return { a, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: r0 + (v1 - v) / (v1 - v0) * (r1 - r0), vida: .45 + Math.random() * .5, color: caso.color[i % caso.color.length] }
       })
       let t0 = 0
       const cuadroGolpe = (now: number) => {
         t0 ||= now
-        const t = (now - t0) / 1000
+        const t = (now - t0) / 1000 - caso.espera
         ctx.clearRect(0, 0, W, H)
         if (t > dura) return
-        const m = .62 * (1 - t / dura) ** 1.6, g = ctx.createRadialGradient(X, Y, 0, X, Y, 25 * E)
-        g.addColorStop(0, `rgba(226,246,48,${m})`); g.addColorStop(.6, `rgba(218,240,44,${m * .7})`); g.addColorStop(1, 'rgba(218,240,44,0)')
-        ctx.fillStyle = g; ctx.fillRect(X - 25 * E, Y - 25 * E, 50 * E, 50 * E)
+        if (t < 0) { frame = requestAnimationFrame(cuadroGolpe); return }
+        if (caso.marca) {
+          const M = caso.marca * E, m = .62 * (1 - t / dura) ** 1.6, g = ctx.createRadialGradient(X, Y, 0, X, Y, M)
+          g.addColorStop(0, `rgba(226,246,48,${m})`); g.addColorStop(.6, `rgba(218,240,44,${m * .7})`); g.addColorStop(1, 'rgba(218,240,44,0)')
+          ctx.fillStyle = g; ctx.fillRect(X - M, Y - M, 2 * M, 2 * M)
+        }
         ctx.lineCap = 'round'
         for (const p of pelusa) {
           const k = t / p.vida
@@ -185,7 +201,7 @@ export function useGolpePala(lienzo: RefObject<HTMLCanvasElement | null>) {
           // El aire las frena enseguida y después caen
           const f = (1 - Math.exp(-t * 5)) / 5, x = X + (Math.cos(p.a) * 16 + p.vx * f) * E, y = Y + (Math.sin(p.a) * 16 + p.vy * f + 150 * t * t) * E
           const q = Math.exp(-t * 5), largo = (.024 * q + .004) * E
-          ctx.globalAlpha = Math.min(1, (1 - k) * 2); ctx.strokeStyle = '#e4f73a'; ctx.lineWidth = p.r * E
+          ctx.globalAlpha = Math.min(1, (1 - k) * 2, Math.max(0, (H - y) / (24 * E))); ctx.strokeStyle = p.color; ctx.lineWidth = p.r * E
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * largo, y - (p.vy + 300 * t) * largo); ctx.stroke()
         }
         ctx.globalAlpha = 1
@@ -195,7 +211,7 @@ export function useGolpePala(lienzo: RefObject<HTMLCanvasElement | null>) {
     }
     golpe.addEventListener('cae', arrancar)
     return () => { golpe.removeEventListener('cae', arrancar); cancelAnimationFrame(frame) }
-  }, [lienzo])
+  }, [lienzo, caso])
 }
 
 /** El destello del medio de las cuatro palas: se larga justo cuando llega la pelota, cada vez que baja. El dibujo y los tiempos están en inicio.css. */

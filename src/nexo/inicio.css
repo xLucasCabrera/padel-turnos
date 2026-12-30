@@ -34,6 +34,7 @@
 .ld-bola::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #f8ffb4, #eafb38 60%, #dcf02c); opacity: 0; } .ld-bola.is-luz::after { animation: ld-brasa 1.15s linear; --m: .6; }
 /* Pega en la paleta: se aplasta contra la cara y se estira al salir */
 .ld-bola.pega i { animation: ld-pega .34s linear; } @keyframes ld-pega { 0%, 26% { transform: translateX(-4px) scale(.62, 1.24); } 48% { transform: scale(1.26, .84); } 72% { transform: scale(.95, 1.05); } 100% { transform: none; } }
+.ld-bola.sale i { animation: ld-sale .62s linear; } @keyframes ld-sale { 0%, 46% { transform: rotate(35deg) scale(.45); } 58% { transform: rotate(35deg) scale(1.16, .8); } 78% { transform: rotate(35deg) scale(.96, 1.04); } 100% { transform: none; } }
 @keyframes ld-brasa { 0% { opacity: 0; animation-timing-function: ease-out; } 26% { opacity: var(--m, 1); animation-timing-function: ease-in-out; } 100% { opacity: 0; } }
 @keyframes ld-resplandor { 0% { opacity: 0; transform: scale(.55); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 26% { opacity: 1; transform: scale(.86); animation-timing-function: cubic-bezier(.4,.1,.5,1); } 100% { opacity: 0; transform: scale(1.04); } }
 @keyframes ld-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.65); } }
@@ -104,7 +105,11 @@
 .ld-amigos { position: absolute; z-index: 0; inset: 0; width: 100%; height: 74%; object-fit: cover; object-position: 50% 0; } .ld-mesa::after { content: ''; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 70%; background: linear-gradient(0deg, var(--p) 40%, transparent); }
 .ld-apagado { position: absolute; z-index: 0; inset: 0; background: var(--p); opacity: .5; } .is-golpe .ld-apagado { opacity: 0; }
 .nx.ld .ld-mesa h2 { position: absolute; left: var(--pad); bottom: 62vw; font-size: 21vw; }
-.ld-taza { position: absolute; z-index: 3; left: -4vw; bottom: 0; width: 112vw; } .ld-sube { position: relative; transform: translateY(calc((1 - var(--e)) * 22%)); } .ld-sube > img { width: 100%; height: auto; }
+.ld-taza { position: absolute; z-index: 3; left: -5vw; bottom: 0; width: 111vw; } .ld-sube { position: relative; transform: translateY(calc((1 - var(--e)) * 22%)); } .ld-sube > img { width: 100%; height: auto; }
+/* La medialuna va suelta, atrás de la taza: cuando llega la pelota se infla apenas y la escupe por la punta (Lucas, 29/12: "algo tranqui") */
+.ld-sube > .ld-medialuna { position: absolute; z-index: -1; left: 44.886%; top: 55.984%; width: 44.318%; transform-origin: 30% 80%; } .ld-golpe.is-boca::before, .ld-golpe.is-boca::after { content: none; }
+.is-escupe .ld-medialuna { animation: ld-escupe .95s linear; }
+@keyframes ld-escupe { 0% { transform: none; animation-timing-function: cubic-bezier(.4,0,.5,1); } 29% { transform: translateX(-1.2%) rotate(-2.6deg) scale(1.035, 1.075); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 41% { transform: translateX(1.4%) rotate(1.6deg) scale(1.045, .945); animation-timing-function: ease-in-out; } 60% { transform: rotate(-.7deg) scale(.99, 1.02); animation-timing-function: ease-in-out; } 80% { transform: rotate(.25deg) scale(1.004, .994); animation-timing-function: ease-in-out; } 100% { transform: none; } }
 .ld-vapor { position: absolute; left: 4.5%; bottom: 57%; width: 42%; aspect-ratio: 310 / 340; } .ld-vapor img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* la cuenta sale de abajo del plato */
 .ld-t.ld-carta { z-index: 2; margin-top: -15vw; padding-bottom: calc(44px + 6vw); justify-items: center; }

@@ -12,7 +12,8 @@ import clase from '../assets/clase.webp'
 import claseCapa from '../assets/capa-clase.webp'
 import sala from '../assets/sala.webp'
 import amigos from '../assets/amigos.webp'
-import cafe from '../assets/capa-cafe.webp'
+import cafe from '../assets/capa-taza.webp'
+import medialuna from '../assets/capa-medialuna.webp'
 import vapor from '../assets/capa-vapor.webp'
 import fCanchas from '../assets/boton-canchas.webp'
 import fClases from '../assets/boton-clases.webp'
@@ -30,12 +31,12 @@ import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
-import { cuadro, GOLPE_PALA, ONDA_CAFE, useDestello, useGolpePala, useOnda } from './onda'
+import { cuadro, GOLPE_PALA, MIGAS, ONDA_CAFE, useDestello, useOnda, useSalpica } from './onda'
 import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
-/** `rebota`: la pelota pega ahí y sale para el otro lado (linea.ts). */
-const Paso = ({ x, y, rebota }: { x: number; y: number; rebota?: boolean }) => <i data-paso data-rebota={rebota || undefined} aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
+/** `rebota`: la pelota pega en la paleta y vuelve; `sale`: la escupe la medialuna (linea.ts). */
+const Paso = ({ x, y, como }: { x: number; y: number; como?: 'rebota' | 'sale' }) => <i data-paso data-como={como} aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
 /** Lo que se enciende cuando llega la pelota: el aro del disco, el café. `w` es el ancho, en % de la foto. */
 const Golpe = ({ de, x, y, w }: { de: string; x: number; y: number; w: number }) => <i data-golpe className={`ld-golpe is-${de}`} aria-hidden style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
 
@@ -62,7 +63,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const onda = useRef<HTMLCanvasElement>(null)
   useOnda(onda, ONDA_CAFE)
   const ondaPala = useRef<HTMLCanvasElement>(null)
-  useGolpePala(ondaPala)
+  useSalpica(ondaPala, GOLPE_PALA)
+  const migas = useRef<HTMLCanvasElement>(null)
+  useSalpica(migas, MIGAS)
   useDestello(root)
   useNexo(root)
   const mine = myTurn(store)
@@ -128,7 +131,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-aula">
           <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(GOLPE_PALA)} aria-hidden />
           <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
-          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} rebota />
+          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} como="rebota" />
         </div>
         <div className="ld-t">
           <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
@@ -154,7 +157,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <span className="ld-cel"><Paso x={52} y={3} /></span>
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" /><i className="ld-apagado" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
-          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><canvas ref={onda} className="ld-onda" style={cuadro(ONDA_CAFE)} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
+          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><img className="ld-medialuna" src={medialuna} alt="" width={312} height={217} loading="lazy" decoding="async" /><canvas ref={migas} className="ld-onda" style={cuadro(MIGAS)} aria-hidden /><canvas ref={onda} className="ld-onda" style={cuadro(ONDA_CAFE)} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /><Paso x={31} y={76} /><Paso x={63} y={80.5} /><Golpe de="boca" x={85.5} y={85.4} w={6} /><Paso x={85.5} y={85.4} como="sale" /></div>
         </div>
         <div className="ld-t ld-carta">
           <span className="ld-cel"><Paso x={97.6} y={9} /></span>
