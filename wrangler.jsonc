@@ -12,6 +12,7 @@
     { "name": "LIMITE", "namespace_id": "4601", "simple": { "limit": 20, "period": 60 } },
     { "name": "LIMITE_ENTRAR", "namespace_id": "4602", "simple": { "limit": 6, "period": 60 } }
   ],
+  "keep_vars": true, // no borrar en cada publicación las variables de texto cargadas en Cloudflare (solo existe acá arriba; vale para todos los entornos)
   "observability": { "enabled": true },
   "previews": {},
   // Pruebas: otro Worker, padel-turnos-pruebas, con sus propias claves. "npx wrangler deploy --env pruebas"
