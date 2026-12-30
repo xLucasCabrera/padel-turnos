@@ -10,7 +10,6 @@ import pesas from '../assets/capa-pesas.webp'
 import gotas from '../assets/gotas.webp'
 import tiza from '../assets/tiza.webp'
 import clase from '../assets/clase.webp'
-import claseCapa from '../assets/capa-clase.webp'
 import sala from '../assets/sala.webp'
 import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-taza.webp'
@@ -146,9 +145,8 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       {CLASSES.length > 0 && <section id="ld-clase" className="ld-clase" data-escena>
         <h2><span>Aprendé</span> <span className="ld-sin">con profe.</span></h2>
         <div className="ld-aula">
-          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(GOLPE_PALA)} aria-hidden />
-          <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
-          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} como="rebota" />
+          <img src={clase} alt="Una alumna le pega a la pelota y el profe la mira sonriendo" width={1000} height={1169} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(GOLPE_PALA)} aria-hidden />
+          <i className="ld-centro" data-centro style={{ top: '43.7%' }} /><Golpe de="pala" x={62.6} y={43.7} w={13} /><Paso x={62.6} y={43.7} como="rebota" />
         </div>
         <div className="ld-t">
           <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>

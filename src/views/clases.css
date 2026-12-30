@@ -78,3 +78,4 @@
 @media (max-width: 599px) { .nx.cl .el-dia span { font-size: min(3.4vw, 15px); } }
 @media (max-width: 599px) { .nx.cl .cl-clase > img.cl-men { object-position: 72% 20%; } }
 @media (max-width: 599px) { .nx.cl .el-modos { flex-wrap: nowrap; justify-content: space-between; gap: 0; } .nx.cl .el-modos button { font-size: min(4.9vw, 28px); white-space: nowrap; } }
+@media (min-width: 600px) and (max-width: 899px) { .nx.cl .el-cabeza > img { object-position: 50% 36%; } }

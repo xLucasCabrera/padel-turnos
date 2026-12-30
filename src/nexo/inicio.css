@@ -93,11 +93,11 @@
 .ld-palas .is-4 { left: 50%; top: 50%; transform: translate(calc(var(--k) * 62%), calc(var(--k) * 46%)) rotate(calc(var(--k) * -60deg)) scaleY(-1); }
 .ld-padel .ld-t { margin-top: 22.5vw; } .nx.ld .ld-padel :is(h2, p, .ld-mas) { color: #121517; } .nx .ld-padel .ld-mas { border-color: #b9c0c5; } .nx .ld-padel a:focus-visible { outline-color: #121517; }
 
-/* ── 2b. Clases ── el título pasa por detrás de las cabezas: la foto entera atrás y el recorte de arriba (misma posición) adelante */
+/* ── 2b. Clases ── la foto arranca atrás del título y las caras quedan justo debajo; sobra cancha a la derecha para la computadora */
 .ld-clase { padding-top: 34px; }
 .nx.ld .ld-clase h2 { padding: 0 var(--pad); font-size: 27.4vw; z-index: 2; } .nx.ld .ld-clase .ld-sin { width: auto; font-size: .62em; margin-top: .04em; }
-.ld-aula { position: relative; width: 116vw; margin: -29vw 0 0 -13vw; aspect-ratio: 1122 / 1202; } .ld-aula img { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; } .ld-aula > .ld-aula-capa { z-index: 4; inset: auto; left: 10.695%; top: 14.975%; width: 58.824%; height: 28.286%; } .ld-aula .ld-golpe { z-index: 4; }
-.ld-aula::after { content: ''; position: absolute; z-index: 0; inset: 0; background: linear-gradient(var(--p), transparent 16%); }
+.ld-aula { position: relative; width: 132vw; margin: -19vw 0 0; aspect-ratio: 1000 / 1169; } .ld-aula img { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; } .ld-aula .ld-golpe { z-index: 4; }
+.ld-aula::after { content: ''; position: absolute; z-index: 0; inset: 0; background: linear-gradient(var(--p), rgba(29,32,35,.55) 9%, transparent 24%); }
 .ld-clase .ld-t { margin-top: -9vw; padding-top: calc(34px + 5vw); padding-bottom: calc(44px + 6vw); background: #eff1f0; clip-path: polygon(0 5vw, 100% 0, 100% 100%, 0 calc(100% - 6vw)); color: #121517; } .nx.ld .ld-clase .ld-t > p { color: #121517; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #121517; }
 
 /* ── 3. Gimnasio ── */
@@ -171,7 +171,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 
 @media (min-width: 600px) and (max-width: 899px) {
   .ld-hero { --f: min(25vw, 19svh); } .ld-palas { width: 46vw; margin: 6vw 0 0 27vw; } .ld-tras { height: calc(2px + 72vw); } .ld-tras img { top: -3vw; width: 118vw; } .ld-padel .ld-t { margin-top: 17vw; } .nx.ld h2, .nx.ld .ld-gym h2 { font-size: 17vw; } .ld-hombre { width: 48vw; margin-top: -30vw; } .ld-gym .ld-t { margin-top: -24vw; max-width: 56vw; }
-  .nx.ld .ld-clase h2 { font-size: 21vw; } .ld-aula { width: 100vw; margin: -24vw 0 0; }
+  .nx.ld .ld-clase h2 { font-size: 21vw; } .ld-aula { width: 112vw; margin: -17vw 0 0; }
   .ld-mesa { height: 96vw; } .ld-taza { width: 72vw; left: 4vw; } .nx.ld .ld-mesa h2 { bottom: 42vw; font-size: 17vw; } .ld-luces { height: 56.25vw; } .ld-fin .ld-t { margin-top: -10vw; } .nx.ld .ld-fin h2 { font-size: 13vw; }
 }
 @media (min-width: 900px) {
@@ -187,8 +187,8 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-padel { display: grid; grid-template-columns: 50vw 1fr; align-items: center; padding: 110px 0 140px; } .ld-tras { right: auto; width: 50vw; height: 100%; clip-path: polygon(0 0, 100% 0, calc(100% - 5vw) 100%, 0 100%); } .ld-tras img { top: 5%; width: auto; height: 84%; } .ld-tras::after { content: ''; position: absolute; inset: 66% 0 0; background: linear-gradient(rgba(29,32,35,0), var(--p) 66%); } .ld-palas { width: 29vw; max-width: 560px; margin: 0 0 0 9.5vw; } .ld-padel .ld-t { margin: 0; padding: 0 var(--pad) 0 3.6vw; }
   .ld-piso { clip-path: polygon(0 0, 100% 3vw, 100% 100%, 0 calc(100% - 3vw)); }
   .ld-clase { height: min(58vw, 900px); padding: 3.6vw 0 0; } .nx.ld .ld-clase h2 { font-size: min(17.4vw, 262px); } .nx.ld .ld-clase .ld-sin { font-size: .5em; margin-top: .14em; }
-  .ld-aula { position: absolute; right: max(0px, calc(50vw - 800px)); bottom: 0; width: auto; height: 100%; margin: 0; } .ld-aula::after { background: linear-gradient(90deg, var(--p), transparent 24%, transparent 84%, var(--p)), linear-gradient(var(--p), transparent 18%, transparent 80%, var(--p)); }
-  .ld-clase .ld-t { margin: 26px 0 0; padding-top: 0; padding-bottom: 0; background: none; clip-path: none; color: #fff; max-width: calc(var(--pad) + 480px); } .nx.ld .ld-clase .ld-t > p { color: #eef2f4; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #000; }
+  .ld-aula { position: absolute; right: calc(max(0px, 50vw - 800px) - min(9vw, 170px)); bottom: 0; width: auto; height: 100%; margin: 0; } .ld-aula::after { background: linear-gradient(90deg, var(--p), transparent 16%, transparent 84%, var(--p)), linear-gradient(var(--p), transparent 18%, transparent 80%, var(--p)); }
+  .ld-clase .ld-t { margin: 26px 0 0; padding-top: 0; padding-bottom: 0; background: none; clip-path: none; color: #fff; max-width: calc(var(--pad) * 2 + 424px); } .nx.ld .ld-clase .ld-t > p { color: #eef2f4; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #000; }
   .ld-gym { height: min(63vw, 945px); padding: 3.6vw 0 0; } .nx.ld .ld-gym h2 { font-size: min(20vw, 300px); } .nx.ld .ld-sin { width: auto; font-size: .46em; margin-top: .16em; } .ld-sala img { object-position: 50% 60%; transform: scale(1.06); transform-origin: 0 50%; }
   .ld-hombre { position: absolute; right: max(2vw, calc(50vw - 720px)); bottom: 1.2vw; width: auto; height: 90%; margin: 0; aspect-ratio: 558 / 960; } .ld-gym .ld-t { margin-top: 30px; }
   .ld-mesa { height: min(63vw, 970px); } .ld-mesa::before { height: 3vw; }

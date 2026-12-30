@@ -44,7 +44,7 @@ type Salpica = {
   mueve?: string
 }
 /** La pelota pega en la paleta y se le sale la pelusa. */
-export const GOLPE_PALA: Salpica = { golpe: 'is-pala', foto: [900, 964], cuadro: { x: 640, y: 250, w: 260, h: 460 }, e: 2, cae: { x: 767.7, y: 463.7 }, dura: 1.1, espera: 0, n: 22, hacia: 0, abanico: 2.7, v: [190, 520], r: [1.5, 3], color: ['#e4f73a'], marca: 25 }
+export const GOLPE_PALA: Salpica = { golpe: 'is-pala', foto: [1000, 1169], cuadro: { x: 496, y: 296, w: 260, h: 460 }, e: 2, cae: { x: 626, y: 510.9 }, dura: 1.1, espera: 0, n: 22, hacia: 0, abanico: 2.7, v: [190, 520], r: [1.5, 3], color: ['#e4f73a'], marca: 25 }
 /** La medialuna escupe la pelota y saltan unas miguitas. */
 export const MIGAS: Salpica = { golpe: 'is-boca', foto: [704, 493], cuadro: { x: 540, y: 330, w: 164, h: 163 }, e: 2, cae: { x: 602, y: 421 }, dura: 1.2, espera: .3, n: 9, hacia: .1, abanico: 1.7, v: [90, 260], r: [1.6, 3.4], color: ['#e9b765', '#c98338', '#f6dca4'], marca: 0, mueve: 'is-escupe' }
 
