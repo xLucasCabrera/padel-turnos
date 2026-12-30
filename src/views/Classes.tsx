@@ -5,7 +5,7 @@ import fotoInt from '../assets/leccion-intermedio.webp'
 import fotoAva from '../assets/leccion-avanzado.webp'
 import fotoMen from '../assets/leccion-menores.webp'
 import { flushSync } from 'react-dom'
-import { Bell, Check, Loader2, UserMinus, UserRound, Wallet } from 'lucide-react'
+import { Bell, Check, Loader2, UserMinus, UserRound } from 'lucide-react'
 import {
   CLASSES, COACHES, COURTS, LEVELS, WEEKDAYS, WEEKDAYS_LONG, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
@@ -293,19 +293,27 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const title = stage === 'done' ? '¡Anotado!' : stage === 'mine' ? 'Tu lugar' : stage === 'left' ? 'Te bajaste' : stage === 'full' ? (frozen ? 'Se completó' : 'Clase completa') : stage === 'waiting' ? 'En lista de espera' : stage === 'started' ? 'La clase ya empezó' : 'Anotarme a la clase'
   const you = myIdx >= 0 ? live[myIdx] : null
   return (
-    <Sheet open onClose={close} title={title} footer={
+    <Sheet open onClose={close} title={title} className="clh" footer={
       // R3-VERIF3-1 · El botón principal va en el pie fijo (como Reservar): con el teclado abierto sigue a la vista
-      stage === 'full' ? <button type="submit" form="cls-wait" className="btn btn-primary btn-lg btn-block"><Bell size={18} /> Avisame si se libera</button>
-        : stage === 'form' || stage === 'paying' ? <button type="button" className="btn btn-mp btn-lg btn-block" onClick={() => join(true)} disabled={stage === 'paying'}>
-            {stage === 'paying' ? <><Loader2 className="spin" size={18} /> Procesando pago…</> : <><Wallet size={20} aria-hidden /> Anotarme y pagar {money(price)}</>}
-          </button> : undefined}>
+      stage === 'full' ? <button type="submit" form="cls-wait" className="clh-ir"><b>Avisame si se libera</b><i aria-hidden><Bell size={26} /></i></button>
+        : stage === 'form' || stage === 'paying' ? <>
+          {/* Pagar va primero y anotarse para pagar en el club, después (Lucas, 30/12) */}
+          <button type="submit" form="cls-join" className="clh-ir" disabled={stage === 'paying'}>
+            <b>{stage === 'paying' ? 'Procesando pago…' : 'Anotarme y pagar'}</b><i>{stage === 'paying' ? <Loader2 className="spin" size={26} aria-hidden /> : money(price)}</i>
+          </button>
+          <button type="button" className="clh-otro" onClick={() => join(false)} disabled={stage === 'paying'}><span>Anotarme y pagar en el club</span></button>
+        </> : undefined}>
       <span ref={mark} hidden />
       {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
       {stage !== 'done' && (
-        <div className="checkout-amount class-sheet-amount">
-          <small>{k.level} · Profe {k.coach}</small>
-          <strong>{when}</strong>
-          <span>{money(price)} la clase · {where}</span>
+        <div className="clh-clase">
+          <img className={k.level === 'Menores' ? 'cl-men' : undefined} src={FOTO[k.level]} alt="" />
+          <div className="clh-datos">
+            <h4>{k.level}</h4>
+            <strong>{k.time}</strong>
+            <p>{Mayus(WEEKDAYS_LONG[fromIso(date).getDay()])} {fromIso(date).getDate()}<br />Hasta las {classEnd(k)}<br />Con {k.coach}, {where.toLowerCase()}</p>
+          </div>
+          {stage !== 'started' && <Lugares people={stage === 'mine' ? live : people} cap={k.capacity} me={stage === 'mine' ? myIdx : -1} pide={stage === 'form' || stage === 'paying'} kids={k.level === 'Menores'} />}
         </div>
       )}
 
@@ -341,7 +349,6 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
               ? <span className="class-you-st is-paid"><Check size={16} /> Pagado con Mercado Pago</span>
               : <span className="class-you-st">Pagás {money(price)} en el club antes de empezar</span>}
           </div>
-          <ClassPeople people={live} cap={k.capacity} me={myIdx} kids={k.level === 'Menores'} />
           <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
           {askLeave
             ? <button className="btn btn-due btn-lg btn-block" data-confirm autoFocus onBlur={() => setAskLeave(false)} onClick={leave}><UserMinus size={18} /> Sí, bajarme de la clase</button>
@@ -359,13 +366,11 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       )}
 
       {(stage === 'form' || stage === 'paying') && (
-        // R2-clases · CB-8: es un formulario: Enter (o "Ir" del teclado del celular) en el último campo anota pagando en el club
-        <form className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join(false) }}>
-          {people.length > 0 && <ClassPeople people={people} cap={k.capacity} me={-1} kids={k.level === 'Menores'} />}
+        // R2-clases · CB-8: es un formulario: Enter (o "Ir" del teclado del celular) en el último campo hace lo mismo que el botón principal: anotarse y pagar
+        <form id="cls-join" className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join(true) }}>
           <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
           {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o <ClubLink text={`Hola, ya hay alguien anotado con mi WhatsApp en la clase del ${when}.`}>escribile al club</ClubLink>.</p>}
-          <button type="submit" className="btn btn-ghost-dark btn-lg btn-block class-later" disabled={stage === 'paying'}>Anotarme y pagar en el club</button>
           <p className="hint center">Demo: el pago es simulado, no se cobra nada.</p>
         </form>
       )}
@@ -384,22 +389,19 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   )
 }
 
-/** Quiénes ya están anotados (vos, marcado). En Menores no se muestran los nombres de los demás chicos. */
-function ClassPeople({ people, cap, me, kids }: { people: { name: string; payment?: unknown }[]; cap: number; me: number; kids: boolean }) {
+/** Los lugares de la clase, como en la tarjeta de afuera: quién está en cada uno y la pelota en el tuyo. En Menores no se muestran los nombres de los demás chicos. */
+function Lugares({ people, cap, me, pide, kids }: { people: { name: string }[]; cap: number; me: number; pide: boolean; kids: boolean }) {
   return (
-    <div className="class-people">
-      <h4 className="label">Ya anotados ({people.length} de {cap})</h4>
-      {(!kids || me >= 0) && <ul>
-        {people.map((p, i) => kids && i !== me ? null : (
-          <li key={i} className={i === me ? 'is-me' : ''}>
-            {/* PR15-03 · Cada anotado con su ficha de iniciales, como en el marcador */}
-            <b className="p15-ini" aria-hidden>{initials(p.name)}</b>
-            <span>{p.name}{i === me && <span className="tag">Vos</span>}</span>
-            {p.payment ? <small className="ok-text">Pagó</small> : <small>Paga en el club</small>}
+    <ol className="clh-lugares" aria-label={`${people.length} de ${cap} lugares ocupados`}>
+      {Array.from({ length: Math.max(cap, people.length) }, (_, i) => {
+        const p = people[i], yo = i === me || (pide && i === people.length)
+        return (
+          <li key={i} className={yo ? 'yo' : p ? 'on' : ''}>
+            <b aria-hidden>{!yo && p && (kids ? <UserRound size={20} /> : initials(p.name))}</b>
+            <span>{yo ? (p ? 'Vos' : 'Tu lugar') : !p ? 'Libre' : kids ? 'Ocupado' : p.name}</span>
           </li>
-        ))}
-      </ul>}
-      {kids && <p className="hint">Son chicos y chicas: los nombres los ve solo el club.</p>}
-    </div>
+        )
+      })}
+    </ol>
   )
 }

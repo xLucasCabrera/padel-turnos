@@ -280,7 +280,7 @@ export const buzz = (pattern: number | number[] = 10) => {
   try { navigator.vibrate?.(pattern) } catch { /* sin permiso: nada */ }
 }
 
-export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ open, onClose, title, children, footer, className = '' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; className?: string }) {
   const wrap = useRef<HTMLDivElement>(null)
   const id = useRef(`sheet-${++sheetSeq}`)
   const close = useRef(onClose)
@@ -541,7 +541,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   return createPortal(
     <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current} style={open ? undefined : { pointerEvents: 'none' }}>
       <div className="sheet-bg" onClick={onClose} aria-hidden />
-      <div className="sheet" data-swap={swapping ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <div className={`sheet ${className}`} data-swap={swapping ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
           <h3 id={id.current} tabIndex={-1}>{title}</h3>
