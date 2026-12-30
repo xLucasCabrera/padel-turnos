@@ -5,8 +5,7 @@
    Corte: la punta en diagonal de la N, en íconos y fotos que se tocan. */
 :root { --verde-logo: linear-gradient(118deg, #92e11f 0 50%, #6cc40f 50.3%, #57a80a); --punta: polygon(0 0, 100% 0, 100% 58%, 58% 100%, 0 100%); }
 .nx.nx.hm h1 b { background: var(--verde-logo); padding-top: .2em; }
-.nx.nx .nx-cta-i, .nx.nx .ld-dos button > i { clip-path: var(--punta); border-radius: 0; }
-.nx.nx .ld-dos button { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); border-radius: 0; }
+.nx.nx .nx-cta-i { clip-path: var(--punta); border-radius: 0; }
 /* La luz verde del club también detrás del café y de la jugadora */
 .nx .pg-hero.is-bar { background: radial-gradient(58% 72% at 78% 34%, rgba(92,100,107,.5), rgba(58,64,70,.26) 55%, transparent 78%), var(--p); }
 .nx.nx.is-on .hm-cancha b, .nx.nx .is-on .hm-cancha b { color: #fff; }

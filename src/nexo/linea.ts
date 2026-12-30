@@ -31,6 +31,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const p = pt(len)
       // La línea ya está dibujada entera: se descubre corriendo una ventana. Solo se mueven capas, la página no se vuelve a pintar
       corte.style.transform = `translate3d(0,${p.y - alto}px,0)`
+      // Al arrancar, la línea aparece de a poco: un pedacito suelto arriba de la pelota parecía un error
+      corte.style.opacity = `${Math.min(1, Math.max(0, (len - 24) / 90))}`
       vela.style.transform = `translate3d(0,${alto - p.y}px,0)`
       // Entre golpe y golpe la pelota se acerca un poco y pica chica justo donde enciende algo
       const to = hits.findIndex((h) => h.y > p.y), a = hits[to - 1]?.y, b = hits[to]?.y

@@ -1,6 +1,6 @@
 import letras from '../assets/letras-nexo46.webp'
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
-import { CalendarCheck, ChevronRight, Coffee, Dumbbell, GraduationCap } from 'lucide-react'
+import { ArrowDown, CalendarCheck, ChevronRight, Coffee, GraduationCap } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
 import pala from '../assets/pala.webp'
@@ -45,8 +45,8 @@ const Ir = ({ icono, children, ...a }: { icono: Icono; children: ReactNode; href
   <a className="nx-cta" {...a}><Dentro icono={icono}>{children}</Dentro></a>
 
 /** Botón de la portada: no cambia de página, baja hasta la sección que lo muestra (Lucas, 29/12). */
-const Baja = ({ a, foto, icono: I, name, children }: { a: string; foto: string; icono: Icono; name: string; children: ReactNode }) =>
-  <button type="button" onClick={() => irA(a)}><img src={foto} alt="" width={360} height={470} /><i aria-hidden><I size={22} /></i><span><b>{name}</b><small>{children}</small></span></button>
+const Baja = ({ a, foto, name, children }: { a: string; foto: string; name: string; children: ReactNode }) =>
+  <button type="button" onClick={() => irA(a)}><img src={foto} alt="" width={400} height={436} /><span><b>{name}<ArrowDown strokeWidth={2.6} aria-hidden /></b><small>{children}</small></span></button>
 
 /* ───────── LANDING ─────────
  * Cada bloque hace una sola cosa (Lucas, 29/12): portada = ganas de venir; pádel = verte jugando; gimnasio = entrenar
@@ -90,9 +90,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <p>Pádel, gimnasio y confitería.</p>
           {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
           <div className="ld-dos">
-            <Baja a="ld-padel" foto={fCanchas} icono={Pala} name="Canchas">Quiero jugar</Baja>
-            {CLASSES.length > 0 && <Baja a="ld-clase" foto={fClases} icono={GraduationCap} name="Clases">Quiero aprender</Baja>}
-            <Baja a="ld-gym" foto={fGym} icono={Dumbbell} name="Gym">Quiero entrenar</Baja>
+            <Baja a="ld-padel" foto={fCanchas} name="Canchas">Quiero jugar</Baja>
+            {CLASSES.length > 0 && <Baja a="ld-clase" foto={fClases} name="Clases">Quiero aprender</Baja>}
+            <Baja a="ld-gym" foto={fGym} name="Gym">Quiero entrenar</Baja>
           </div>
         </div>
         <Paso x={97.6} y={64} />
