@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import {
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
-  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, slotOwner, voidPays,
+  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
   type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
@@ -433,18 +433,19 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   const [time, setTime] = useState(start?.t ?? '')
   const [done, setDone] = useState<Single | null>(null)
   const sug = nextFree(date)
-  const busy = (t: string) => { const x = slotAt(store, court, date, t); return !x ? (weekly ? weekIssue(t) : '') : x.kind === 'fixed' ? `fijo ${x.booking.group}` : x.kind === 'single' ? `suelto ${x.single.name}` : x.kind === 'class' ? 'clase' : `bloqueado (${x.block.reason})` }
+  const busy = (t: string) => { if (weekly) return weekIssue(t); const x = slotAt(store, court, date, t); return !x ? '' : x.kind === 'fixed' ? `fijo ${x.booking.group}` : x.kind === 'single' ? `suelto ${x.single.name}` : x.kind === 'class' ? 'clase' : `bloqueado (${x.block.reason})` }
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const phoneBad = !!phone.trim() && !normPhone(phone)
   // R22 · "Todas las semanas" lo guarda como turno fijo, con esa persona de titular
   const [weekly, setWeekly] = useState(false)
   const wd = fromIso(date).getDay()
+  // La cancha del fijo se sortea en cada fecha: alcanza con que quede un lugar a esa hora, sin cruces desde la primera fecha
+  const laneFor = (tt: string) => freeLane(store, wd, tt, new Date(Math.max(+now, +slotDate(date, '00:00'))))
   const weekIssue = (tt: string) => {
-    const f = slotOwner(store.bookings, court, wd, tt); if (f) return `fijo ${f.group}`
-    if (CLASSES.some((k) => k.courtId === court && k.weekday === wd && k.time === tt)) return 'clase'
-    const y = store.singles.find((z) => z.courtId === court && z.time === tt && z.date >= date && fromIso(z.date).getDay() === wd)
-    return y ? `suelto ${y.name} el ${fmtDay(y.date)}` : ''
+    const x = laneFor(tt); if (!x) return 'sin canchas para un fijo'
+    if (x.after) return `turno suelto de ${x.after.name} el ${fmtDay(x.after.date)}`
+    const bl = blockAt(store.blocks, courtOfLane(x.lane, date, tt), date, tt); return bl ? `bloqueado (${bl.reason})` : ''
   }
   // R3-QA-5 · El precio vigente en ESA fecha (si la dueña no lo tocó a mano)
   const [ownPrice, setOwnPrice] = useState<number | '' | null>(null)
@@ -454,7 +455,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   // Pago único: el turno se registra ya cobrado, así que hay que decir cómo pagó
   const [paid, setPaid] = useState<'' | Payment['method']>('')
   const [tried, setTried] = useState(false)
-  const free = TIMES.filter((x) => !slotAt(store, court, date, x) && slotDate(date, x) > now && !(weekly && weekIssue(x)))
+  const free = TIMES.filter((x) => slotDate(date, x) > now && (weekly ? !weekIssue(x) : !slotAt(store, court, date, x)))
   const t = free.includes(time) ? time : free[0] ?? ''
 
   const save = () => {
@@ -472,14 +473,15 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
   }
   const saveWeekly = () => {
     if (!paid) return
-    if (slotAt(store, court, date, t) || weekIssue(t)) { setTime(''); focusFirstError(); return }
+    const x = laneFor(t)
+    if (!x || weekIssue(t)) { setTime(''); focusFirstError(); return }
     const n = name.trim()
     // Si el primer turno no es el más próximo de ese día, el fijo arranca en la fecha elegida
     const later = date > iso(addDays(new Date(), 6))
-    const b = actions.addBooking({ courtId: court, weekdays: [wd], time: t, group: `Turno de ${n}`, players: [{ name: n, phone: normPhone(phone) ?? '' }, ...Array.from({ length: 3 }, () => ({ name: '', phone: '' }))] }, later ? new Date(`${date}T00:00`).toISOString() : undefined, { method: paid, date })
+    const b = actions.addBooking({ courtId: x.lane, weekdays: [wd], time: t, group: `Turno de ${n}`, players: [{ name: n, phone: normPhone(phone) ?? '' }, ...Array.from({ length: 3 }, () => ({ name: '', phone: '' }))] }, later ? new Date(`${date}T00:00`).toISOString() : undefined, { method: paid, date })
     if (!b) return
     shownAt.current = Date.now()
-    setDone({ id: '', createdAt: '', courtId: court, date, time: t, name: n, phone: normPhone(phone) ?? '', price: priceOn(store.settings, date), payment: { paidAt: '', method: paid } })
+    setDone({ id: '', createdAt: '', courtId: courtOn(b, date), date, time: t, name: n, phone: normPhone(phone) ?? '', price: priceOn(store.settings, date), payment: { paidAt: '', method: paid } })
     setBooked(b)
   }
   const [booked, setBooked] = useState<FixedBooking | null>(null)
@@ -492,10 +494,10 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
     <Sheet open onClose={closeDone} title="Turno guardado" footer={
       <div className="mj3-op-foot">
         <button className={`btn btn-lg ${done.phone ? 'btn-ghost-dark' : 'btn-primary btn-block'}`} onClick={closeDone} autoFocus={!done.phone}>Listo</button>
-        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, booked ? `Hola ${first(done.name)}! Quedó tu turno fijo en Nexo 46: todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time} en la ${courtName(done.courtId)}, desde el ${fmtDay(done.date)}. La primera fecha ya está paga; las que siguen se pagan de a una con este link: ${joinUrl(booked)}` : singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
+        {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, booked ? `Hola ${first(done.name)}! Quedó tu turno fijo en Nexo 46: todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time} desde el ${fmtDay(done.date)}, que les toca la ${courtName(done.courtId)}. La cancha va cambiando semana a semana. La primera fecha ya está paga; las que siguen se pagan de a una con este link: ${joinUrl(booked)}` : singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
       </div>
     }>
-      <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {courtName(done.courtId)}, {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}, desde el ${fmtDay(done.date)}` : `${fmtDay(done.date)} a las ${done.time}`}.</p>
+      <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}. El ${fmtDay(done.date).toLowerCase()} juega en la ${courtName(done.courtId)}, y después va cambiando` : `${courtName(done.courtId)}, ${fmtDay(done.date)} a las ${done.time}`}.</p>
       {code && <p className="hint">Es un turno fijo. Código del grupo: <strong>{fmtCode(code)}</strong>. Lo encontrás en Números y reportes, Grupos fijos.</p>}
       <p className="hint">{done.phone ? 'Si querés, mandale la confirmación por WhatsApp. El mensaje ya está escrito.' : `Cobrado: ${money(done.price)}.`}</p>
     </Sheet>
@@ -512,9 +514,9 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
       {sug && !weekly && (sug.c !== court || sug.t !== t) && (
         <button className="mj3-op-sug" onClick={() => { setCourt(sug.c); setTime(sug.t) }}>Próximo libre: <strong>{courtName(sug.c)} · {sug.t}</strong> <span>Usar</span></button>
       )}
-      <div className="seg-plain" role="group" aria-label="Cancha">
+      {weekly ? <p className="hint">La cancha se sortea y va cambiando semana a semana.</p> : <div className="seg-plain" role="group" aria-label="Cancha">
         {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={court === c.id} onClick={() => setCourt(c.id)}>{c.name}</button>)}
-      </div>
+      </div>}
       <div className="filter-row">
         <label className="field">
           <span>{weekly ? 'Primera fecha' : 'Fecha'}</span>
@@ -528,7 +530,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
           </select>
         </label>
       </div>
-      {tried && !t && <em className="field-err" role="alert">{free.length ? 'Ese horario se ocupó. Elegí otro libre.' : 'Esta cancha no tiene horarios libres ese día. Probá otra cancha u otra fecha.'}</em>}
+      {tried && !t && <em className="field-err" role="alert">{free.length ? 'Ese horario se ocupó. Elegí otro libre.' : weekly ? 'Ese día no quedan horarios para un turno fijo. Probá otra fecha.' : 'Esta cancha no tiene horarios libres ese día. Probá otra cancha u otra fecha.'}</em>}
       <label className="field">
         <span>Nombre</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Quién reserva" aria-invalid={(tried && !name.trim()) || undefined} aria-describedby={tried && !name.trim() ? 'err-sname' : undefined} autoComplete="off" autoCapitalize="words" autoCorrect="off" spellCheck={false} enterKeyHint="next" />

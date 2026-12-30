@@ -440,7 +440,7 @@ export default function Admin() {
   }, [pend, gone, q])
   const found = useMemo((): { k: string; title: string; sub: string; view: { tool: Tool; q: string; focus?: Focus } }[] => !nq ? [] : [
     ...bookings.filter((b) => match(`${b.group} ${b.code} ${b.code.replace(/[^A-Z0-9]/gi, '')} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`))
-      .map((b) => ({ k: b.id, title: b.group, sub: `Turno fijo · ${courtDays(b)} ${b.time} · ${courtName(b.courtId)} · código ${b.code} · titular ${titular(b).name}`, view: { tool: 'grupos' as Tool, q: b.group } })),
+      .map((b) => ({ k: b.id, title: b.group, sub: `Turno fijo · ${courtDays(b)} ${b.time} · código ${b.code} · titular ${titular(b).name}`, view: { tool: 'grupos' as Tool, q: b.group } })),
     // Primero lo que viene (lo más cercano arriba); después lo ya jugado, del más nuevo al más viejo
     ...[
       ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ date: x.date, time: x.time, mins: 90, k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${blockAt(store.blocks, x.courtId, x.date, x.time) ? ' · suspendido' : x.payment ? ' · pagó' : ''}`, open: x.id })),

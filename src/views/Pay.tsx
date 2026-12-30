@@ -5,7 +5,7 @@ import texVidrio from '../assets/pagar-vidrio.webp'
 import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Share2, UserMinus, UserPlus } from 'lucide-react'
-import { COURTS, actions, courtOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
+import { actions, courtOn, courtNameOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
 import { CourtArt, CourtBoard } from '../courtart'
 import { DemoPago, Procesando } from '../pago'
@@ -194,7 +194,6 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
     </div>
   )
 
-  const court = COURTS.find((c) => c.id === b.courtId)!
   const copy = async () => {
     try { await navigator.clipboard.writeText(fmtCode(b.code)); setCopied('ok'); setTimeout(() => setCopied(null), 1800) }
     catch { setCopied('fail') } // sin permiso para copiar (pasa dentro de Instagram)
@@ -264,7 +263,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texVidrio})` }} />
         <button className="head-link" onClick={() => setBookingRef(null)}><ChevronLeft size={16} /> Cambiar de grupo</button>
         <h1 className="view-title">{b.group}</h1>
-        <p className="muted">{court.name} · {scheduleText(b)}&nbsp;hs · titular: {owner.name.replace(/ (?=\S+$)/, '\u00a0')}</p>{/* PR7-05 la inicial no queda sola */}
+        <p className="muted">{scheduleText(b)}&nbsp;hs · titular: {owner.name.replace(/ (?=\S+$)/, '\u00a0')}</p>{/* PR7-05 la inicial no queda sola */}
         <div className="code-strip">
           <span className="code-strip-label">Código</span>
           <strong className="code">{fmtCode(b.code)}</strong>
@@ -313,7 +312,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <section key={d} data-date={d} className={`occ card turn turn-${st} ${open ? 'is-open' : ''} ${settled === d ? 'is-settled' : ''}`} data-anim>
             <button className="turn-head" aria-expanded={open} onClick={() => setOpenDate(open ? '' : d)}>
               <div>
-                <h3>{fmtDay(d)} <span>{timeOn(b, d)}&nbsp;hs</span></h3>
+                <h3>{fmtDay(d)} <span>{timeOn(b, d)}&nbsp;hs, {courtNameOn(b, d).replace(' ', '\u00a0')}</span></h3>
                 <TurnBadge st={st} miss={miss.length} />
                 {live && <span className="r22-live">Jugando ahora</span>}
                 <small className="turn-sub">
@@ -389,7 +388,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         )
       })}
       {turns.length === 0 && <p className="card occ-empty" data-anim>Este grupo no tiene turnos en las próximas semanas.</p>}
-      <ClubFaq hours={settings.deadlineHours} release={settings.policy === 'release'} group={b.group} owner={iOwn} schedule={`${court.name}, ${scheduleText(b)} hs`} />
+      <ClubFaq hours={settings.deadlineHours} release={settings.policy === 'release'} group={b.group} owner={iOwn} schedule={`${scheduleText(b)} hs`} />
 
       {take && <TakeSpot b={b} date={take.date} idx={take.idx} onClose={() => setTake(null)} onKnown={() => setWhoTick(whoTick + 1)} />}
       <Checkout key={target ? `${target.b.id}${target.date}` : 'none'} target={target} onClose={endPay} />
@@ -531,11 +530,11 @@ export const joinUrl = (b: FixedBooking) => `${appUrl()}#pay-${b.code}~${packGro
 /** WhatsApp sin destinatario: el grupo elige a quién mandarle el código. */
 /** MJ1-pagar · Mensaje claro para el grupo: cuándo y dónde se juega, el link y el código por si no abre. */
 export const shareLink = (b: FixedBooking) => wa(
-  `Jugamos al pádel en Nexo 46 con ${b.group}: ${scheduleText(b)} hs, ${COURTS.find((c) => c.id === b.courtId)?.name ?? ''}.\n` +
+  `Jugamos al pádel en Nexo 46 con ${b.group}: ${scheduleText(b)} hs.\n` +
   `Entrá acá, sin registrarte, y elegí tu nombre o tomá un lugar: ${joinUrl(b)}\n` +
   `Si el link no abre, en Pagar poné el código ${fmtCode(b.code)}.`)
 /** R3-QA-1 · Reemplazo de una fecha: el link lleva la fecha y el lugar que quedó libre, y el mensaje dice cuál es. */
 export const subLink = (b: FixedBooking, date: string, idx: number) => wa(
-  `${holderAt(b, date, idx)?.name || 'Un jugador'} no puede el ${fmtDay(date).toLowerCase()} a las ${timeOn(b, date)} hs en ${COURTS.find((c) => c.id === courtOn(b, date))?.name ?? ''} (Nexo 46, ${b.group}).\n` +
+  `${holderAt(b, date, idx)?.name || 'Un jugador'} no puede el ${fmtDay(date).toLowerCase()} a las ${timeOn(b, date)} hs en ${courtNameOn(b, date)} (Nexo 46, ${b.group}).\n` +
   `¿Tomás su lugar? Entrá acá y anotate: ${joinUrl(b)}~${date.replace(/-/g, '')}.${idx}`)
 const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`

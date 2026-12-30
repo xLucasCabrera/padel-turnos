@@ -3,7 +3,7 @@ import { CalendarCheck, Check, ChevronRight, Clock, GraduationCap } from 'lucide
 import noche from '../assets/capa-noche.webp'
 import jugador from '../assets/capa-jugador.webp'
 import aerea from '../assets/cancha-aerea.webp'
-import { useStore, oweOn, missText, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
+import { useStore, oweOn, missText, money, classPrice, freeLane, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
 import { Dentro } from '../nexo/Boton'
 import { Cierre, Luces } from '../nexo/Cierre'
@@ -16,19 +16,15 @@ import '../nexo/paginas.css'
 const WANTED = ['20:00', '18:30', '21:30', '17:00', '09:30', '11:00', '15:30', '08:00', '12:30', '14:00']
 // PR6-02 · Libre con la misma regla de Reservar (turno fijo, clase o turno suelto ya vendido ese día y hora): el cartel
 // no puede ofrecer un horario que al tocar el botón aparece OCUPADO
-export function freeBoard(bookings: FixedBooking[], singles: Single[]) {
-  const today = iso(new Date())
-  const out: { day: string; time: string; court: string; wd: number; courtId: string }[] = []
+export function freeBoard(s: Pick<ReturnType<typeof useStore>, 'bookings' | 'singles' | 'pools'>) {
+  const out: { day: string; time: string; wd: number }[] = []
   WEEK_ORDER.forEach((wd, n) => {
     // Se va cambiando de horario de un día al otro para que el marcador no repita siempre el mismo
     const order = [...WANTED.slice(n % 3), ...WANTED.slice(0, n % 3)]
-    for (const t of order) {
-      const c = COURTS.find((x) => !slotOwner(bookings, x.id, wd, t) && !CLASSES.some((k) => k.courtId === x.id && k.weekday === wd && k.time === t)
-        && !singles.some((y) => y.courtId === x.id && y.time === t && y.date >= today && new Date(`${y.date}T00:00`).getDay() === wd))
-      if (c) { out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time: t, court: c.name, wd, courtId: c.id }); break }
-    }
+    const time = order.find((t) => { const x = freeLane(s, wd, t); return x && !x.after })
+    if (time) out.push({ day: WEEKDAYS_LONG[wd].toUpperCase(), time, wd })
   })
-  return out.length ? out : [{ day: 'LUNES', time: '20:00', court: '', wd: 1, courtId: '' }]
+  return out
 }
 
 
@@ -48,13 +44,13 @@ export function myTurn(s: ReturnType<typeof useStore>) {
 
 export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
   const store = useStore()
-  const { settings, bookings, singles } = store
+  const { settings, bookings, singles, pools } = store
   const mine = myTurn(store)
-  const board = useMemo(() => freeBoard(bookings, singles), [bookings, singles])
+  const board = useMemo(() => freeBoard({ bookings, singles, pools }), [bookings, singles, pools])
   const root = useRef<HTMLDivElement>(null)
   const slot = board[0]
   // El botón lleva a Reservar con un horario libre ya elegido (el primero del tablero)
-  const toBook = (s = slot) => (s.courtId ? go('book', `${s.courtId}-${s.wd}-${s.time.replace(':', '')}`) : go('book'))
+  const toBook = (s: (typeof board)[number] | undefined = slot) => (s ? go('book', `${s.wd}-${s.time.replace(':', '')}`) : go('book'))
 
   useEscenas(root)
   useLayoutEffect(() => { const id = requestAnimationFrame(() => root.current?.classList.add('is-in')); return () => cancelAnimationFrame(id) }, [])
@@ -73,7 +69,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       onClick={(e) => { e.preventDefault(); toBook(s) }}
       onFocus={(e) => { const a = e.currentTarget, tin = a.closest('.ed-ticker-in') as HTMLElement | null; if (!tin || !a.matches(':focus-visible')) return; tin.style.animation = 'none'; a.scrollIntoView({ block: 'nearest', inline: 'center' }) }}
       onBlur={(e) => { const tin = e.currentTarget.closest('.ed-ticker-in') as HTMLElement | null; if (tin) { tin.style.animation = ''; tin.parentElement!.scrollLeft = 0 } }}>
-      Libre {s.day.charAt(0) + s.day.slice(1).toLowerCase()} {s.time} <b>{s.court}</b>
+      Libre {s.day.charAt(0) + s.day.slice(1).toLowerCase()} {s.time}
     </a>
   ))
 
@@ -112,7 +108,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
       <section className="hm-como">
         <h2>Cómo funciona</h2>
         <ol>
-          <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span><p className="hm-dias" aria-hidden>{'LMXJVSD'.split('').map((d, i) => <i key={d} className={[0, 2, 4].includes(i) ? 'on' : ''}>{d}</i>)}</p></li>
+          <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo y la cancha va cambiando.</span><p className="hm-dias" aria-hidden>{'LMXJVSD'.split('').map((d, i) => <i key={d} className={[0, 2, 4].includes(i) ? 'on' : ''}>{d}</i>)}</p></li>
           <li><b>Pagá el turno</b><span>Entero, en un solo pago. Cuando se confirma, el turno queda registrado a tu nombre.</span><p className="hm-pago" aria-hidden><i>{money(settings.pricePerSlot)}</i><i className="on"><Check size={20} /> Registrado</i></p></li>
           <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador toma su lugar.</span><p className="hm-chat" aria-hidden><i>Los lunes a las 20. Entrá con <b>K7P2QM</b></i></p></li>
           <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. Cada fecha se paga de a una, hasta {settings.deadlineHours} h antes{settings.policy === 'release' ? '; si no, se libera solo esa.' : '.'}</span><p className="hm-repite" aria-hidden>{[0, 1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + n * 7); return <i key={n}><small>Lun</small>{d.getDate()}</i> })}</p></li>

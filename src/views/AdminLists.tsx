@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
-import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
+import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 
@@ -322,7 +322,7 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
             <button className="group-row" aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}>
               <div className="pname">
                 <strong>{b.group}</strong>
-                <small>{courtLabel(b)} · {fmtCode(b.code)} · titular {titular(b).name}</small>
+                <small>{scheduleText(b)} · {fmtCode(b.code)} · titular {titular(b).name}</small>
                 <span className="group-badges">
                   {debt > 0 ? <span className="badge bad">Debe {money(debt)}</span> : <span className="badge ok">Al día</span>}
                   {free > 0 && <span className="badge free">{free === 1 ? '1 lugar libre' : `${free} lugares libres`}</span>}
@@ -337,7 +337,7 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
       {/* PM3-1 En el celular el grupo se abre en una hoja (como la ficha del turno); en la compu sigue desplegándose en la lista */}
       {gMob && (() => { const g = list.find((x) => x.b.id === open); return (
         <Sheet open={!!g} onClose={() => setOpen(null)} title={g ? g.b.group : 'Grupo'}>
-          {g && <div className="pm3-gsheet" id="pm3g"><p className="pm3-gsub">{courtLabel(g.b)} · {fmtCode(g.b.code)}</p><GroupDetail b={g.b} collected={g.collected} debts={all.filter((d) => d.bookingId === g.b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} /></div>}
+          {g && <div className="pm3-gsheet" id="pm3g"><p className="pm3-gsub">{scheduleText(g.b)} · {fmtCode(g.b.code)}</p><GroupDetail b={g.b} collected={g.collected} debts={all.filter((d) => d.bookingId === g.b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} /></div>}
         </Sheet>) })()}
       </>}
     </section>
@@ -358,6 +358,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   const t = titular(b)
   const debt = debts.reduce((n, d) => n + d.amount, 0)
   const today = iso(new Date())
+  const nextDate = turnDates(b, startOfWeek(), 5).find((d) => slotDate(d, timeOn(b, d)) > new Date() && turnStatus(store, b, d) !== 'suspended')
 
   // Historial: las últimas 8 fechas jugadas o por jugar esta semana, de la más nueva a la más vieja
   const history = turnDates(b, addDays(startOfWeek(), -7 * 7), 9).filter((d) => d <= iso(addDays(new Date(), 6))).reverse().slice(0, 8).map((d) => {
@@ -374,8 +375,8 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
     <div className="group-detail">
       <dl className="group-stats">
         <div><dt>Cobrado en total</dt><dd>{money(collected)}</dd></div>
-        <div><dt>Cancha</dt><dd>{COURTS.find((c) => c.id === b.courtId)!.name}</dd></div>
-        <div><dt>Horario</dt><dd>{courtLabel(b).split(', ').slice(1).join(', ')}</dd></div>
+        <div><dt>Cancha</dt><dd>{nextDate ? <>{courtNameOn(b, nextDate)} <small>el {fmtDay(nextDate).toLowerCase()}, va cambiando</small></> : 'Va cambiando'}</dd></div>
+        <div><dt>Horario</dt><dd>{scheduleText(b)}</dd></div>
         <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
       </dl>
 
@@ -391,7 +392,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
         </div>}
       </div>
 
-      {moving && <p className="mj3-note">Esta semana todavía juegan en la {COURTS.find((c) => c.id === moving.courtId)!.name}, {moving.weekdays.map((w) => `${WEEKDAYS_LONG[w]} ${moving.times?.[w] ?? moving.time}`).join(' y ')}. El horario nuevo rige desde el {fmtDay(moving.until)}.</p>}
+      {moving && <p className="mj3-note">Esta semana todavía juegan {moving.weekdays.map((w) => `${WEEKDAYS_LONG[w]} ${moving.times?.[w] ?? moving.time}`).join(' y ')}. El horario nuevo rige desde el {fmtDay(moving.until)}.</p>}
 
       <h4 className="mj3-h">Jugadores</h4>
       <ul className="plist">
@@ -443,7 +444,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
       {ask === 'mover' && <div ref={showNow}><MoveForm b={b} onDone={() => setAsk('')} /></div>}
       {ask === 'baja' && (
         <div className="mj3-confirm" role="group" aria-label="Confirmar baja" ref={showNow}>
-          <strong>¿Dar de baja {b.group} ({courtLabel(b)})?</strong>
+          <strong>¿Dar de baja {b.group} ({scheduleText(b)})?</strong>
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
@@ -540,11 +541,11 @@ const showNow = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest
 function MoveForm({ b, onDone }: { b: FixedBooking; onDone: () => void }) {
   const store = useStore()
   const [from, setFrom] = useState(b.weekdays[0])
-  const [to, setTo] = useState({ weekday: b.weekdays[0], time: timeOfDay(b, b.weekdays[0]), courtId: b.courtId })
-  const same = to.weekday === from && to.time === timeOfDay(b, from) && to.courtId === b.courtId
+  const [to, setTo] = useState({ weekday: b.weekdays[0], time: timeOfDay(b, b.weekdays[0]) })
+  const same = to.weekday === from && to.time === timeOfDay(b, from)
   const issue = moveIssue(store, b, from, to)
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
-  const pickFrom = (wd: number) => { setFrom(wd); setTo({ weekday: wd, time: timeOfDay(b, wd), courtId: b.courtId }) }
+  const pickFrom = (wd: number) => { setFrom(wd); setTo({ weekday: wd, time: timeOfDay(b, wd) }) }
   return (
     <div className="mj3-confirm r22-move" role="group" aria-label="Cambiar el turno fijo">
       <strong>Pasar {b.group} a otro horario</strong>
@@ -553,9 +554,8 @@ function MoveForm({ b, onDone }: { b: FixedBooking; onDone: () => void }) {
       <div className="r22-three">
         <label className="field"><span>Día</span><select value={to.weekday} onChange={(e) => setTo({ ...to, weekday: +e.target.value })}>{WEEK_ORDER.map((w) => <option key={w} value={w}>{cap(WEEKDAYS_LONG[w])}</option>)}</select></label>
         <label className="field"><span>Horario</span><select value={to.time} onChange={(e) => setTo({ ...to, time: e.target.value })}>{TIMES.map((t) => <option key={t}>{t}</option>)}</select></label>
-        <label className="field"><span>Cancha</span><select value={to.courtId} onChange={(e) => setTo({ ...to, courtId: e.target.value })}>{COURTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       </div>
-      {issue ? <p className="field-err" role="alert">{issue}</p> : <p className="hint">Rige desde el {fmtDay(moveFrom())}: esta semana se juega como siempre. Lo ya pagado de fechas que vienen pasa a la fecha nueva.{b.weekdays.length > 1 && to.courtId !== b.courtId ? ' La cancha cambia para todos sus días.' : ''}</p>}
+      {issue ? <p className="field-err" role="alert">{issue}</p> : <p className="hint">Rige desde el {fmtDay(moveFrom())}: esta semana se juega como siempre. Lo ya pagado de fechas que vienen pasa a la fecha nueva. La cancha se sigue sorteando en cada fecha.</p>}
       <div className="mj3-row">
         <button className="btn btn-sm btn-primary" disabled={same || !!issue} onClick={() => { if (moveBooking(b.id, from, to)) onDone() }}>Guardar el cambio</button>
         <button className="btn btn-sm btn-ghost-dark" onClick={onDone}>Cancelar</button>

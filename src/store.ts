@@ -12,7 +12,10 @@ import { useSyncExternalStore } from 'react'
 export type Player = { name: string; phone: string; since?: string; before?: Player }
 export type FixedBooking = {
   id: string
+  /** El LUGAR del grupo en el sorteo de ese horario, no la cancha en la que juega: la cancha de cada fecha sale de courtOn. */
   courtId: string
+  /** Lugar en el sorteo de los días que no usan `courtId`. */
+  lanes?: Record<number, string>
   weekdays: number[] // 0=dom … 6=sáb
   time: string // "20:00": horario de todos los días…
   /** …salvo los que tengan uno propio: { 4: "18:30" } = el jueves a las 18:30 */
@@ -28,7 +31,7 @@ export type FixedBooking = {
   /** Horarios anteriores del grupo (si se movió): cada uno vale para las fechas anteriores a `until`. */
   prev?: Sched[]
 }
-export type Sched = { until: string; courtId: string; weekdays: number[]; time: string; times?: Record<number, string> }
+export type Sched = { until: string; courtId: string; lanes?: Record<number, string>; weekdays: number[]; time: string; times?: Record<number, string> }
 export type UnpaidPolicy = 'keep' | 'release'
 export type Settings = {
   pricePerSlot: number
@@ -77,6 +80,8 @@ type State = {
   cash?: Record<string, CashDayInfo>
   /** A quiénes ya se avisó de cada cancha cerrada: `${bloqueo}|${persona}`. */
   told?: Record<string, true>
+  /** Canchas que entran en el sorteo de un horario (`día|hora`), cuando cambiaron por una clase: cada entrada rige desde `from`. */
+  pools?: Record<string, Pool[]>
   /** Hasta qué fecha se generaron turnos sueltos de ejemplo. */
   seededTo?: string
 }
@@ -113,9 +118,11 @@ const readJson = <T,>(k: string, ok: (v: unknown) => boolean, d: T): T => {
 export const CLASSES: ClassSlot[] = readJson(CLS_KEY, (v) => Array.isArray(v) && v.every((k) => k && typeof k.id === 'string' && typeof k.time === 'string'), DEFAULT_CLASSES.map((k) => ({ ...k })))
 export const COACHES: Coach[] = readJson(PROF_KEY, (v) => Array.isArray(v) && v.every((c) => c && typeof c.name === 'string'), DEFAULT_COACHES.map((c) => ({ ...c })))
 export function saveClasses(list: ClassSlot[]) {
+  const pools = repool(state, list)
+  if (typeof pools === 'string') return
   CLASSES.splice(0, CLASSES.length, ...[...list].sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time)))
   try { localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)) } catch {}
-  set({ ...state })
+  set({ ...state, pools })
 }
 export function saveCoaches(list: Coach[]) {
   COACHES.splice(0, COACHES.length, ...list)
@@ -145,6 +152,8 @@ export function futureSignups(k: ClassSlot, now = new Date()) {
 export function deleteClass(id: string) {
   const k = CLASSES.find((c) => c.id === id)
   if (!k) return
+  const pools = repool(state, CLASSES.filter((c) => c.id !== id))
+  if (typeof pools === 'string') return
   const fut = new Set(futureSignups(k).map((x) => x.key))
   try { localStorage.setItem(CLS_GONE, JSON.stringify([...goneClasses().filter((c) => c.id !== id), k])) } catch {}
   CLASSES.splice(0, CLASSES.length, ...CLASSES.filter((c) => c.id !== id))
@@ -156,12 +165,14 @@ export function deleteClass(id: string) {
     const paid = list.filter((p) => p.payment)
     if (paid.length) signups[leftKey(key)] = [...(signups[leftKey(key)] ?? []), ...paid]
   }
-  set({ ...state, signups, log: addLog({ kind: 'ajuste', text: `Se borró la clase de ${k.level.toLowerCase()} del ${WEEKDAYS_LONG[k.weekday]} ${k.time} (profe ${k.coach})` }) })
+  set({ ...state, pools, signups, log: addLog({ kind: 'ajuste', text: `Se borró la clase de ${k.level.toLowerCase()} del ${WEEKDAYS_LONG[k.weekday]} ${k.time} (profe ${k.coach})` }) })
 }
 /** R1-QA-2 · Mover una clase (día u horario): los anotados de fechas futuras pasan a la fecha nueva de esa misma semana en adelante. */
 export function moveClass(next: ClassSlot) {
   const old = CLASSES.find((c) => c.id === next.id)
   if (!old) return saveClasses([...CLASSES, next])
+  const pools = repool(state, CLASSES.map((c) => (c.id === next.id ? next : c)))
+  if (typeof pools === 'string') return
   const shift = (next.weekday - old.weekday + 7) % 7
   const fut = futureSignups(old)
   const wait = readWait()
@@ -175,7 +186,7 @@ export function moveClass(next: ClassSlot) {
   try { localStorage.setItem(WAIT, JSON.stringify(wait)) } catch {}
   CLASSES.splice(0, CLASSES.length, ...CLASSES.map((c) => (c.id === next.id ? next : c)).sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time)))
   try { localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)) } catch {}
-  set({ ...state, signups })
+  set({ ...state, pools, signups })
 }
 /** La clase que ocupa una cancha en una fecha y horario (si hay). */
 export const classAt = (courtId: string, date: string, time: string) =>
@@ -451,7 +462,7 @@ function demoLog(bookings: FixedBooking[], freed: State['freed']): LogEntry[] {
   const start = addDays(startOfWeek(), -28)
   const log: LogEntry[] = bookings.map((b, k) => {
     const at = addDays(start, -k - 1); at.setHours(10 + k, 15 * k)
-    return { id: `l-r${b.id}`, at: at.toISOString(), kind: 'reserva', bookingId: b.id, text: `${b.players[0].name} reservó ${courtLabel(b)}` }
+    return { id: `l-r${b.id}`, at: at.toISOString(), kind: 'reserva', bookingId: b.id, text: `${b.players[0].name} reservó ${scheduleText(b)}` }
   })
   for (const k of Object.keys(freed)) {
     const [bookingId, date, idx] = k.split('|')
@@ -465,7 +476,34 @@ export const timeOfDay = (b: FixedBooking, wd: number) => b.times?.[wd] ?? b.tim
 /** El horario que regía en una fecha (si el grupo se movió, las fechas viejas conservan el suyo). */
 export const schedOn = (b: FixedBooking, date: string): Omit<Sched, 'until'> => b.prev?.find((p) => date < p.until) ?? b
 export const timeOn = (b: FixedBooking, date: string) => { const s = schedOn(b, date); return s.times?.[fromIso(date).getDay()] ?? s.time }
-export const courtOn = (b: FixedBooking, date: string) => schedOn(b, date).courtId
+/* ───────── La cancha del turno fijo va cambiando (pedido del dueño, 30/12) ─────────
+ * Nadie elige cancha en el turno fijo: se sortea para cada fecha y nunca repite la de la semana anterior.
+ * Cada grupo tiene un lugar en el sorteo de su horario; cada semana todos los lugares se corren al azar la misma cantidad,
+ * así dos grupos nunca caen en la misma cancha y la de una fecha es siempre la misma, se mire cuando se mire.
+ * Las canchas con clase a esa hora no entran. */
+export type Pool = { from: string; courts: string[]; /** lugares cuya cancha tomó una clase: juegan en este otro */ as?: Record<string, string> }
+const classFree = (wd: number, time: string, list: ClassSlot[] = CLASSES) => COURTS.map((c) => c.id).filter((c) => !list.some((k) => k.courtId === c && k.weekday === wd && k.time === time))
+const poolOn = (wd: number, time: string, date: string): Pool => state?.pools?.[`${wd}|${time}`]?.filter((p) => p.from <= date).at(-1) ?? { from: '', courts: classFree(wd, time) }
+const WEEK0 = Date.UTC(2026, 0, 5) // un lunes
+const spins = new Map<string, number[]>()
+/** Cuánto se corrieron los lugares hasta esa semana: cada semana, al azar, entre 1 y (canchas − 1). */
+function spin(key: string, k: number, date: string) {
+  if (k < 2) return 0
+  const [y, m, d] = date.split('-').map(Number), w = Math.max(0, Math.floor((Date.UTC(y, m - 1, d) - WEEK0) / 604800000))
+  const id = `${key}|${k}`, sum = spins.get(id) ?? [0]
+  for (let i = sum.length; i <= w; i++) sum.push((sum[i - 1] + 1 + Math.floor(hash(`cancha${key}s${i}`) * 9973) % (k - 1)) % k)
+  spins.set(id, sum)
+  return sum[w]
+}
+/** La cancha que le toca a un lugar en una fecha. */
+export function courtOfLane(lane: string, date: string, time: string, pool?: Pool) {
+  const wd = fromIso(date).getDay(), p = pool ?? poolOn(wd, time, date), i = p.courts.indexOf(p.as?.[lane] ?? lane)
+  return i < 0 ? lane : p.courts[(i + spin(`${wd}|${time}`, p.courts.length, date)) % p.courts.length]
+}
+const laneOf = (x: Pick<Sched, 'courtId' | 'lanes'>, wd: number) => x.lanes?.[wd] ?? x.courtId
+/** La cancha en la que juega un turno fijo en una fecha. */
+export const courtOn = (b: FixedBooking, date: string) => courtOfLane(laneOf(schedOn(b, date), fromIso(date).getDay()), date, timeOn(b, date))
+export const courtNameOn = (b: FixedBooking, date: string) => COURTS.find((c) => c.id === courtOn(b, date))?.name ?? ''
 /** "lun y jue 20:00" o, si cambian, "lun 20:00 y jue 18:30". */
 export const scheduleText = (b: FixedBooking) => {
   const ds = WEEK_ORDER.filter((d) => b.weekdays.includes(d))
@@ -474,9 +512,6 @@ export const scheduleText = (b: FixedBooking) => {
   return same ? `${join(ds.map((d) => WEEKDAYS[d].toLowerCase()))} ${timeOfDay(b, ds[0])}` : join(ds.map((d) => `${WEEKDAYS[d].toLowerCase()} ${timeOfDay(b, d)}`))
 }
 export const courtDays = (b: FixedBooking) => WEEK_ORDER.filter((d) => b.weekdays.includes(d)).map((d) => WEEKDAYS[d].toLowerCase()).join(' y ')
-export const courtLabel = (b: FixedBooking) =>
-  `${COURTS.find((c) => c.id === b.courtId)?.name ?? ''}, ${scheduleText(b)}`
-
 /** Ejemplo: en el próximo turno de "Los del Lunes", Nico se bajó y hay una vacante. */
 function demoFreed(b: FixedBooking): State['freed'] {
   const now = new Date()
@@ -583,7 +618,7 @@ function demoBlocks(): Block[] {
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'nexo46-demo-v11' // R2-QA-5 · v11: Los del Lunes juega solo los lunes
+const KEY = 'nexo46-demo-v12' // v12: la cancha del turno fijo cambia en cada fecha
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 /** Datos guardados de antes del pago único: los de EJEMPLO pasan a estar pagos enteros. Lo cargado a mano no se toca. */
@@ -680,7 +715,7 @@ export const actions = {
     const date = pay.date ?? firstTurnOf(nb, state.settings)?.date
     if (!date) return null
     const paid = wholePay(state.settings, nb.id, date, { paidAt: new Date().toISOString(), method: pay.method, name: who })
-    set({ ...state, bookings: [...state.bookings, nb], payments: { ...state.payments, ...paid }, log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${courtLabel(nb)} (${nb.group}) y pagó el ${fmtDay(date)}` }) })
+    set({ ...state, bookings: [...state.bookings, nb], payments: { ...state.payments, ...paid }, log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${scheduleText(nb)} (${nb.group}) y pagó el ${fmtDay(date)}` }) })
     return nb
   },
   /** El titular se baja de una fecha: su lugar queda libre para que lo tome otro con el código. */
@@ -896,12 +931,59 @@ function addLog(e: Omit<LogEntry, 'id' | 'at'>): LogEntry[] {
   return [...state.log, { ...e, id: `l${Date.now()}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() }]
 }
 
-/** ¿Hay un turno fijo que ocupa esta cancha/día/hora? */
-export function slotOwner(bookings: FixedBooking[], courtId: string, weekday: number, time: string) {
+/** Los turnos fijos de un día y horario, con su lugar en el sorteo. */
+export function fixedIn(bookings: FixedBooking[], weekday: number, time: string) {
   const today = iso(new Date())
-  const at = (x: Omit<Sched, 'until'>) => x.courtId === courtId && x.weekdays.includes(weekday) && (x.times?.[weekday] ?? x.time) === time
+  const at = (x: Omit<Sched, 'until'>) => x.weekdays.includes(weekday) && (x.times?.[weekday] ?? x.time) === time
   // Un grupo que se mueve la semana que viene todavía juega esta semana en su horario viejo
-  return bookings.find((b) => at(b) || b.prev?.some((p) => p.until > today && at(p)))
+  return bookings.flatMap((b) => { const x = at(b) ? b : b.prev?.find((p) => p.until > today && at(p)); return x ? [{ b, lane: laneOf(x, weekday) }] : [] })
+}
+/** Un lugar para un turno fijo nuevo en ese día y horario, o null si no queda. De los libres, el que puede arrancar antes:
+ *  `after` es el último turno único ya vendido con el que se cruzaría (el fijo arranca después). */
+export function freeLane(s: Pick<State, 'bookings' | 'singles' | 'pools'>, weekday: number, time: string, from = new Date(), except?: string): { lane: string; after?: Single } | null {
+  const own = fixedIn(s.bookings.filter((b) => b.id !== except), weekday, time), day = iso(from)
+  // Vale solo una cancha que entre en el sorteo desde hoy en adelante
+  const h = s.pools?.[`${weekday}|${time}`] ?? [], cur = h.filter((p) => p.from <= day).at(-1), pools = [cur ?? { from: '', courts: classFree(weekday, time) }, ...h.filter((p) => p.from > day)]
+  const used = new Set(own.flatMap((x) => [x.lane, ...pools.map((p) => p.as?.[x.lane] ?? x.lane)]))
+  const lanes = COURTS.map((c) => c.id).filter((c) => !used.has(c) && pools.every((p) => p.courts.includes(c)))
+  const sold = s.singles.filter((x) => x.time === time && fromIso(x.date).getDay() === weekday && slotDate(x.date, x.time) > from)
+  const out = lanes.map((lane) => ({ lane, after: sold.filter((x) => courtOfLane(lane, x.date, time) === x.courtId).sort((a, b) => b.date.localeCompare(a.date))[0] as Single | undefined }))
+  return out.sort((a, b) => (a.after?.date ?? '').localeCompare(b.after?.date ?? ''))[0] ?? null
+}
+/** Reparte los días de un turno fijo nuevo. `startAt`: desde cuándo corre, si se cruza con turnos únicos ya vendidos. */
+export function planFixed(s: Pick<State, 'bookings' | 'singles' | 'pools'>, times: Record<number, string>): { courtId: string; lanes?: Record<number, string>; startAt?: string } | null {
+  const lanes: Record<number, string> = {}
+  let last = 0
+  for (const [d, t] of Object.entries(times)) {
+    const x = freeLane(s, +d, t)
+    if (!x) return null
+    lanes[+d] = x.lane
+    if (x.after) last = Math.max(last, +slotDate(x.after.date, t) + 91 * 60_000)
+  }
+  const all = Object.values(lanes)
+  if (!all.length) return null
+  return { courtId: all[0], ...(all.some((x) => x !== all[0]) ? { lanes } : {}), ...(last ? { startAt: new Date(last).toISOString() } : {}) }
+}
+/** Qué pasa con el sorteo de los turnos fijos si las clases pasan a ser `next`. Texto: por qué no se puede; si no, los sorteos nuevos. */
+export function repool(s: State, next: ClassSlot[]): string | NonNullable<State['pools']> {
+  const pools = { ...s.pools }, today = iso(new Date())
+  for (const wd of WEEK_ORDER) for (const time of TIMES) {
+    const key = `${wd}|${time}`, before = classFree(wd, time), after = classFree(wd, time, next)
+    if (before.join() === after.join()) continue
+    const own = fixedIn(s.bookings, wd, time), h = s.pools?.[key]
+    if (!h && !s.bookings.some((b) => [b, ...(b.prev ?? [])].some((x) => x.weekdays.includes(wd) && (x.times?.[wd] ?? x.time) === time))) continue
+    if (own.length > after.length) return `A esa hora ya hay ${own.length} ${own.length === 1 ? 'turno fijo' : 'turnos fijos'} y no queda cancha para la clase.`
+    const busy = [...s.singles.filter((x) => x.time === time).map((x) => ({ date: x.date, courts: [x.courtId] })), ...s.blocks.filter((x) => x.times.includes(time)).map((x) => ({ date: x.date, courts: x.courtIds }))].filter((x) => x.date >= today && fromIso(x.date).getDay() === wd)
+    // Si solo se suma una cancha, no hay apuro: lo ya avisado y lo ya vendido no cambia
+    const more = before.every((c) => after.includes(c))
+    const from = more ? [iso(addDays(startOfWeek(), 7)), ...busy.map((x) => iso(addDays(fromIso(x.date), 1)))].sort().at(-1)! : today
+    const free = after.filter((c) => !own.some((x) => x.lane === c)), as: Record<string, string> = {}
+    for (const x of own) if (!after.includes(x.lane)) as[x.lane] = free.shift()!
+    const pool: Pool = { from, courts: after, ...(Object.keys(as).length ? { as } : {}) }
+    if (!more) for (const x of busy) for (const o of own) if (x.courts.length < COURTS.length && x.courts.includes(courtOfLane(o.lane, x.date, time, pool))) return `El ${fmtDay(x.date).toLowerCase()} a esa hora no hay cómo reacomodar a ${o.b.group}: la otra cancha ya está ocupada.`
+    pools[key] = [...(h ?? [{ from: '', courts: before }]).filter((p) => p.from < from), pool]
+  }
+  return pools
 }
 
 export function paidCount(payments: State['payments'], b: FixedBooking, date: string) {
@@ -1004,10 +1086,10 @@ const b64 = {
 }
 export const packGroup = (b: FixedBooking) =>
   b64.enc(JSON.stringify([b.group, b.courtId, b.weekdays, b.time, b.times ?? 0, b.players.map((p) => p.name), b.createdAt, b.bookedAt ?? 0,
-    turnDates(b, startOfWeek(), 5).filter((d) => slotDate(d, timeOn(b, d)) > new Date() && !missingParts(state.payments, b, d).length)]))
+    turnDates(b, startOfWeek(), 5).filter((d) => slotDate(d, timeOn(b, d)) > new Date() && !missingParts(state.payments, b, d).length), b.lanes ?? 0]))
 export function unpackGroup(code: string, packed: string): FixedBooking | null {
   try {
-    const [group, courtId, weekdays, time, times, names, createdAt, bookedAt, paid] = JSON.parse(b64.dec(packed))
+    const [group, courtId, weekdays, time, times, names, createdAt, bookedAt, paid, lanes] = JSON.parse(b64.dec(packed))
     const okTime = (t: unknown) => typeof t === 'string' && TIMES.includes(t)
     const okDay = (d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6
     if (!/^[A-Z0-9]{6}$/.test(code) || typeof group !== 'string' || !COURTS.some((c) => c.id === courtId)) return null
@@ -1015,9 +1097,11 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
     if (!Array.isArray(names) || names.length !== 4 || !names.every((n) => typeof n === 'string')) return null
     const own: Record<number, string> = {}
     if (times && typeof times === 'object') for (const [d, t] of Object.entries(times)) if (okDay(+d) && okTime(t)) own[+d] = t as string
+    const lane: Record<number, string> = {}
+    if (lanes && typeof lanes === 'object') for (const [d, c] of Object.entries(lanes)) if (okDay(+d) && COURTS.some((x) => x.id === c)) lane[+d] = c as string
     const at = typeof createdAt === 'string' && !Number.isNaN(+new Date(createdAt)) ? createdAt : new Date().toISOString()
     return {
-      id: `b${code}`, code, courtId, weekdays, time, ...(Object.keys(own).length ? { times: own } : {}), group: group.slice(0, 40),
+      id: `b${code}`, code, courtId, weekdays, time, ...(Object.keys(own).length ? { times: own } : {}), ...(Object.keys(lane).length ? { lanes: lane } : {}), group: group.slice(0, 40),
       players: names.map((n: string) => ({ name: n.slice(0, 30), phone: '' })), createdAt: at, ...(typeof bookedAt === 'string' && !Number.isNaN(+new Date(bookedAt)) ? { bookedAt } : {}),
       ...(Array.isArray(paid) && paid.length ? { paid: paid.filter((d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d)).slice(0, 40) } : {}),
     }
@@ -1035,16 +1119,10 @@ export function firstTurnOf(b: FixedBooking, settings: Settings, now = new Date(
     const bl = blockAt(blocks, courtOn(b, d), d, timeOn(b, d))
     if (bl) { skipped.push({ date: d, reason: bl.reason }); continue }
     // R1-QA-9 · Un turno suelto ya vendido ocupa solo su fecha: el fijo arranca la semana siguiente
-    if (singleAt(singles, b.courtId, d, timeOn(b, d))) { skipped.push({ date: d, reason: 'turno suelto', single: true }); continue }
+    if (singleAt(singles, courtOn(b, d), d, timeOn(b, d))) { skipped.push({ date: d, reason: 'turno suelto', single: true }); continue }
     return { date: d, time: timeOn(b, d), limit: turnLimit(b, d, settings), skipped }
   }
   return null
-}
-/** NEXO-2 · Un turno único ocupa solo su fecha: un fijo que pisa turnos únicos ya dados arranca después del último de ellos.
- *  Devuelve desde cuándo (para createdAt), o undefined si no pisa ninguno. */
-export function startAfterSingles(courtId: string, times: Record<number, string>, now = new Date()) {
-  const last = state.singles.filter((x) => x.courtId === courtId && times[fromIso(x.date).getDay()] === x.time && slotDate(x.date, x.time) > now).map((x) => slotDate(x.date, x.time)).sort((a, b) => +b - +a)[0]
-  return last ? new Date(+last + 91 * 60_000).toISOString() : undefined
 }
 /** MJ1-reservar · Fecha y hora cortas para textos: "Lun 15/12 20:00". */
 export const fmtWhen = (d: Date) => `${fmtDay(iso(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -1129,7 +1207,7 @@ export function cancelBooking(bookingId: string, collectDebt: boolean) {
   const subsNext = Object.fromEntries(Object.entries(state.subs).filter(([k]) => keep(k)))
   const freed = Object.fromEntries(Object.entries(state.freed).filter(([k]) => keep(k))) as State['freed']
   try { localStorage.setItem(GONE, JSON.stringify([...goneBookings().filter((x) => x.id !== b.id), b])) } catch {}
-  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), subs: subsNext, freed, ...(back.size ? { owed: [...(state.owed ?? []), ...back.values()] } : {}), log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group} (${courtLabel(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
+  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), subs: subsNext, freed, ...(back.size ? { owed: [...(state.owed ?? []), ...back.values()] } : {}), log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group} (${scheduleText(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
 }
 const GONE = 'nexo46-bajas'
 /** Turnos fijos dados de baja (para que sus pagos viejos sigan apareciendo en Movimientos con el nombre del grupo). */
@@ -1355,28 +1433,20 @@ export function blockHits(s: State, bl: Omit<Block, 'id' | 'createdAt' | 'reason
 
 /** Desde cuándo rige una mudanza de grupo: el lunes que viene (esta semana se juega como siempre). */
 export const moveFrom = () => iso(addDays(startOfWeek(), 7))
-/** Qué impide pasar un grupo a otra cancha, día u horario ('' si se puede). */
-export function moveIssue(s: State, b: FixedBooking, fromWd: number, to: { courtId: string; weekday: number; time: string }): string {
-  if (to.courtId === b.courtId && to.weekday === fromWd && to.time === timeOfDay(b, fromWd)) return ''
+/** Qué impide pasar un grupo a otro día u horario ('' si se puede). La cancha se sortea también en el horario nuevo. */
+export function moveIssue(s: State, b: FixedBooking, fromWd: number, to: { weekday: number; time: string }): string {
+  if (to.weekday === fromWd && to.time === timeOfDay(b, fromWd)) return ''
   if (to.weekday !== fromWd && b.weekdays.includes(to.weekday)) return `El grupo ya juega los ${WEEKDAYS_LONG[to.weekday]}.`
-  const since = moveFrom(), court = COURTS.find((c) => c.id === to.courtId)!.name
-  // Al cambiar de cancha se mudan todos sus días
-  for (const wd of b.weekdays) {
-    const d = wd === fromWd ? to.weekday : wd, t = wd === fromWd ? to.time : timeOfDay(b, wd)
-    const at = `${WEEKDAYS_LONG[d]} ${t} en la ${court}`
-    const f = slotOwner(s.bookings.filter((x) => x.id !== b.id), to.courtId, d, t)
-    if (f) return `El ${at} ya juega ${f.group}.`
-    const k = CLASSES.find((x) => x.courtId === to.courtId && x.weekday === d && x.time === t)
-    if (k) return `El ${at} hay clase de ${k.level.toLowerCase()}.`
-    const x = s.singles.find((y) => y.courtId === to.courtId && y.time === t && y.date >= since && fromIso(y.date).getDay() === d)
-    if (x) return `El ${fmtDay(x.date)} a las ${t} la ${court} tiene un turno suelto de ${x.name}. Movelo primero.`
-  }
+  const x = freeLane(s, to.weekday, to.time, fromIso(moveFrom()), b.id)
+  if (!x) return `El ${WEEKDAYS_LONG[to.weekday]} a las ${to.time} no queda ninguna cancha para un turno fijo.`
+  if (x.after) return `El ${fmtDay(x.after.date).toLowerCase()} a las ${to.time} la cancha que le toca tiene un turno suelto de ${x.after.name}. Movelo primero.`
   return ''
 }
 /** Muda un turno fijo desde el lunes que viene. Lo ya jugado, sus deudas y sus pagos no cambian; los pagos de fechas que vienen pasan a la fecha nueva. */
-export function moveBooking(bookingId: string, fromWd: number, to: { courtId: string; weekday: number; time: string }) {
+export function moveBooking(bookingId: string, fromWd: number, to: { weekday: number; time: string }) {
   const b = state.bookings.find((x) => x.id === bookingId)
   if (!b || moveIssue(state, b, fromWd, to)) return false
+  const lanes = Object.fromEntries(b.weekdays.map((wd) => (wd === fromWd ? [to.weekday, to.weekday === fromWd && to.time === timeOfDay(b, wd) ? laneOf(b, wd) : freeLane(state, to.weekday, to.time, fromIso(moveFrom()), b.id)!.lane] : [wd, laneOf(b, wd)]))) as Record<number, string>
   const until = moveFrom()
   const shift = ((to.weekday + 6) % 7) - ((fromWd + 6) % 7)
   const newDate = (d: string) => (d >= until && fromIso(d).getDay() === fromWd ? iso(addDays(fromIso(d), shift)) : d)
@@ -1384,13 +1454,13 @@ export function moveBooking(bookingId: string, fromWd: number, to: { courtId: st
   const all = Object.fromEntries(b.weekdays.map((wd) => (wd === fromWd ? [to.weekday, to.time] : [wd, timeOfDay(b, wd)]))) as Record<number, string>
   const weekdays = Object.keys(all).map(Number), time = all[weekdays[0]]
   const times = Object.fromEntries(Object.entries(all).filter(([, t]) => t !== time)) as Record<number, string>
-  const { times: _, prev: old = [], ...rest } = b
+  const { times: _, lanes: __, prev: old = [], ...rest } = b
   // Dos mudanzas en la misma semana: el horario del medio nunca llegó a regir
-  const prev = old.at(-1)?.until === until ? old : [...old, { until, courtId: b.courtId, weekdays: b.weekdays, time: b.time, ...(b.times ? { times: b.times } : {}) }]
+  const prev = old.at(-1)?.until === until ? old : [...old, { until, courtId: b.courtId, weekdays: b.weekdays, time: b.time, ...(b.times ? { times: b.times } : {}), ...(b.lanes ? { lanes: b.lanes } : {}) }]
   const since = (p: Player): Player => ({ ...p, ...(p.since ? { since: newDate(p.since) } : {}) })
-  const next: FixedBooking = { ...rest, courtId: to.courtId, weekdays, time, ...(Object.keys(times).length ? { times } : {}), prev, players: b.players.map(since) }
+  const next: FixedBooking = { ...rest, courtId: lanes[weekdays[0]], ...(Object.values(lanes).some((x) => x !== lanes[weekdays[0]]) ? { lanes } : {}), weekdays, time, ...(Object.keys(times).length ? { times } : {}), prev, players: b.players.map(since) }
   set({ ...state, bookings: state.bookings.map((x) => (x.id === bookingId ? next : x)), payments: move(state.payments), subs: move(state.subs), freed: move(state.freed),
-    log: addLog({ kind: 'ajuste', bookingId, text: `${b.group} pasa de ${courtLabel(b)} a ${courtLabel(next)}, desde el ${fmtDay(until)}` }) })
+    log: addLog({ kind: 'ajuste', bookingId, text: `${b.group} pasa de ${scheduleText(b)} a ${scheduleText(next)}, desde el ${fmtDay(until)}` }) })
   return true
 }
 /** Corrige el nombre o el WhatsApp de un jugador fijo (es la misma persona: sus pagos la siguen). */

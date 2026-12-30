@@ -45,7 +45,7 @@ export function Cabeza({ once, setOnce }: { once: boolean; setOnce: (v: boolean)
         </div>
         {/* Los dos textos ocupan el mismo lugar: al cambiar de uno a otro, lo de abajo no se mueve */}
         <div className="el-que">
-          <p id="el-que-fijo" className={once ? '' : 'on'} aria-hidden={once}><b>Es tuyo todas las semanas.</b> Elegís uno o varios días y ese horario queda para tu grupo. Cada fecha se paga por separado.</p>
+          <p id="el-que-fijo" className={once ? '' : 'on'} aria-hidden={once}><b>Es tuyo todas las semanas.</b> Elegís uno o varios días y ese horario queda para tu grupo. La cancha la sorteamos nosotros y va cambiando semana a semana.</p>
           <p id="el-que-unico" className={once ? 'on' : ''} aria-hidden={!once}><b>Jugás una sola vez.</b> Elegís una fecha de las próximas dos semanas y un horario que esté libre. Se paga entero al reservar.</p>
         </div>
       </div>
@@ -102,14 +102,14 @@ export function Horas({ list, value, onPick, label }: { list: Hora[]; value?: st
 }
 
 /** Lo que llevás elegido: barra fija abajo en el celular, ficha al costado en la compu. */
-export function Barra({ court, ready, wait, title, corto, when, pago, price, onGo }: { court: string; ready: boolean; wait: string; title: string; /** el mismo dato en un renglón, para la barra del celular */ corto?: string; when: string; /** qué cubre ese precio */ pago: string; price: number; onGo: () => void }) {
+export function Barra({ court, ready, wait, title, corto, when, pago, price, onGo }: { /** sin cancha: turno fijo, se sortea en cada fecha */ court?: string; ready: boolean; wait: string; title: string; /** el mismo dato en un renglón, para la barra del celular */ corto?: string; when: string; /** qué cubre ese precio */ pago: string; price: number; onGo: () => void }) {
   return (
     <div className={`el-barra ${ready ? 'show' : ''}`}>
-      <CourtArt techada={techada(court)} label={num(court)} />
+      <CourtArt techada={!!court && techada(court)} label={court ? num(court) : undefined} />
       <div>
         {!ready && <p>{wait}</p>}
         {ready && <strong>{corto && corto !== title ? <><span className="el-pc">{title}</span><span className="el-cel">{corto}</span></> : title}</strong>}
-        <small className="el-pc">{COURTS.find((c) => c.id === court)!.name}, {when}</small>
+        <small className="el-pc">{court ? `${COURTS.find((c) => c.id === court)!.name}, ${when}` : `${when[0].toUpperCase()}${when.slice(1)}, en cancha a sortear`}</small>
         <small className="el-cel">{money(price)} {pago}</small>
         <span className="el-precio"><b>{money(price)}</b> {pago}</span>
       </div>

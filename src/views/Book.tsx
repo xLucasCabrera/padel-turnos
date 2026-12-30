@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotAt, slotDate, slotOwner, startAfterSingles, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, courtNameOn, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
@@ -16,33 +16,35 @@ const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone
 type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
 
 /**
- * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
+ * PR6-02 · Lo que trae el botón de la portada: #book-<día>-<hhmm> (ej. #book-1-2000 = lunes, 20:00). Los links viejos traían la cancha adelante: se ignora.
  * Sin eso Reservar arranca vacío: ningún día tildado y ningún paso con tilde que el cliente no marcó.
  */
 const fromLink = () => {
-  const m = /^#book-(c\d)-([0-6])-(\d{2})(\d{2})$/.exec(location.hash)
-  if (!m || !COURTS.some((c) => c.id === m[1])) return null
-  const t = `${m[3]}:${m[4]}`
-  return { court: m[1], day: +m[2], time: TIMES.includes(t) ? t : null }
+  const m = /^#book-(?:c\d-)?([0-6])-(\d{2})(\d{2})$/.exec(location.hash)
+  if (!m) return null
+  const t = `${m[2]}:${m[3]}`
+  return { day: +m[1], time: TIMES.includes(t) ? t : null }
 }
 
 export default function Book({ onBooked }: { onBooked: (id: string, code: string) => void }) {
-  const { bookings, settings, singles } = useStore()
+  const { bookings, settings, singles, pools } = useStore()
   const [link] = useState(fromLink)
-  const [court, setCourt] = useState(link?.court ?? COURTS[0].id)
+  const [court, setCourt] = useState(COURTS[0].id) // solo para el turno único: en el fijo la cancha se sortea en cada fecha
   const [days, setDays] = useState<number[]>(link ? [link.day] : [])
   // Horario por día: con "mismo horario" se elige uno para todos; si no, uno por día
   // PR6-02 · El horario del cartel se elige solo si sigue libre (si lo tomaron mientras tanto, queda para elegir)
-  // Ocupado por otro turno fijo o una clase en ese día y horario. R1-QA-9 · Un turno suelto ocupa solo su fecha: no bloquea
-  // el turno fijo de todas las semanas (el fijo arranca la semana siguiente, ver soloUntil)
-  const takenAt = (c: string, d: number, t: string) =>
-    !!slotOwner(bookings, c, d, t) || CLASSES.some((k) => k.courtId === c && k.weekday === d && k.time === t)
+  // Ocupado: a esa hora no queda ninguna cancha para un turno fijo (entre otros fijos y clases). R1-QA-9 · Un turno suelto
+  // ocupa solo su fecha: no bloquea el turno fijo de todas las semanas (el fijo arranca la semana siguiente, ver soloUntil)
+  const live = { bookings, singles, pools }
+  const takenAt = (d: number, t: string) => !freeLane(live, d, t)
+  const draft = (ds: number[], tm: Record<number, string>, plan: NonNullable<ReturnType<typeof planFixed>>) => { const first = tm[ds[0]]; const { startAt, ...lane } = plan
+    return { id: '', code: '', ...lane, weekdays: ds, time: first, times: tm, group: '', players: [], createdAt: startAt ?? new Date().toISOString(), bookedAt: new Date().toISOString() } }
   /** R1-QA-9 · Si la próxima fecha de ese día y horario ya tiene un turno suelto, desde qué fecha arranca el fijo. */
-  const soloUntil = (c: string, ds: number[], t: string) => {
-    const from = startAfterSingles(c, Object.fromEntries(ds.map((d) => [d, t])))
-    return from ? firstTurnOf({ id: '', code: '', courtId: c, weekdays: ds, time: t, group: '', players: [], createdAt: from }, settings)?.date ?? null : null
+  const soloUntil = (ds: number[], t: string) => {
+    const tm = Object.fromEntries(ds.map((d) => [d, t])), plan = planFixed(live, tm)
+    return plan?.startAt ? firstTurnOf(draft(ds, tm, plan), settings)?.date ?? null : null
   }
-  const [times, setTimes] = useState<Record<number, string>>(() => (link?.time && !takenAt(link.court, link.day, link.time) ? { [link.day]: link.time } : {}))
+  const [times, setTimes] = useState<Record<number, string>>(() => (link?.time && !takenAt(link.day, link.time) ? { [link.day]: link.time } : {}))
   // El link se usa una vez: la dirección vuelve a #book (atrás o recargar ya no repite la elección)
   useLayoutEffect(() => { if (link) history.replaceState(history.state, '', '#book') }, [link])
   // Si llega un link así con Reservar ya abierto (la vista no se vuelve a montar), se aplica igual
@@ -51,8 +53,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       const l = fromLink()
       if (!l) return
       history.replaceState(history.state, '', '#book')
-      setOnce(false); setCourt(l.court); setDays([l.day]); setSame(true)
-      setTimes(l.time && !takenAt(l.court, l.day, l.time) ? { [l.day]: l.time } : {})
+      setOnce(false); setDays([l.day]); setSame(true)
+      setTimes(l.time && !takenAt(l.day, l.time) ? { [l.day]: l.time } : {})
     }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
@@ -93,10 +95,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   const ordered = WEEK_ORDER.filter((d) => days.includes(d))
   const day = ordered.includes(active) ? active : ordered[0]
-  const takenOn = (d: number, t: string) => takenAt(court, d, t)
-  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? (days.length ? soloUntil(court, days, t) : null) : day !== undefined ? soloUntil(court, [day], t) : null })),
+  const takenOn = takenAt
+  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? (days.length ? soloUntil(days, t) : null) : day !== undefined ? soloUntil([day], t) : null })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bookings, singles, settings, court, days, same, day])
+    [bookings, singles, pools, settings, days, same, day])
   const current = same ? (ordered.length && ordered.every((d) => times[d] === times[ordered[0]]) ? times[ordered[0]] : undefined) : times[day]
   const pick = (t: string) => {
     if (same) setTimes(Object.fromEntries(days.map((d) => [d, t])))
@@ -107,13 +109,13 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       if (next !== undefined) setActive(next)
     }
   }
-  // Cuántos horarios libres le quedan a cada día en esta cancha (y a cada horario, en la semana, mientras no se eligió el día)
-  const freeOn = (d: number) => TIMES.filter((t) => !takenAt(court, d, t)).length
+  // Cuántos horarios libres le quedan a cada día (y a cada horario, en la semana, mientras no se eligió el día)
+  const freeOn = (d: number) => TIMES.filter((t) => !takenAt(d, t)).length
   const ready = ordered.length > 0 && ordered.every((d) => times[d])
   // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
   const chosen = Object.fromEntries(ordered.map((d) => [d, times[d]]))
-  const startAt = ready ? startAfterSingles(court, chosen) : undefined
-  const preview = ready ? firstTurnOf({ id: '', code: '', courtId: court, weekdays: ordered, time: times[ordered[0]], times: chosen, group: '', players: [], createdAt: startAt ?? new Date().toISOString(), bookedAt: new Date().toISOString() }, settings) : null
+  const plan = ready ? planFixed(live, chosen) : null, startAt = plan?.startAt
+  const preview = plan ? firstTurnOf(draft(ordered, chosen, plan), settings) : null
   const late = startAt && preview ? `Ese horario ya tiene un turno único dado. Tu turno fijo arranca el ${fmtDay(preview.date).toLowerCase()}.` : null
   const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
   // Un día o varios: al sumar otro, el horario ya elegido se mantiene si ese día también está libre
@@ -141,7 +143,6 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
   const valid = group.trim() && !nameIssue(players[0].name) && !phoneIssue(players[0].phone)
-  const courtName = COURTS.find((c) => c.id === court)!.name
 
   const confirm = () => {
     setTried(true)
@@ -153,8 +154,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     // MJ1-reservar-1 · Último control antes de guardar: el horario elegido tiene que seguir libre
     // Se mira lo guardado en este momento: pudo cambiar mientras se procesaba el pago
     // La primera fecha es la que se está pagando: si la ocuparon o ya empezó, no se cobra
-    const gone = !preview || slotDate(preview.date, preview.time) <= new Date() || !!slotAt(stateNow(), court, preview.date, preview.time)
-    const lost = ordered.filter((d) => (gone && preview?.time === times[d] && new Date(`${preview.date}T12:00`).getDay() === d) || !!slotOwner(stateNow().bookings, court, d, times[d]) || CLASSES.some((k) => k.courtId === court && k.weekday === d && k.time === times[d]))
+    // El sorteo se hace con lo guardado ahora: si otro tomó un lugar en el medio, a este grupo le toca otro
+    const st0 = stateNow(), now0 = planFixed(st0, chosen), ft0 = now0 ? firstTurnOf(draft(ordered, chosen, now0), settings) : null
+    const lost = ordered.filter((d) => !freeLane(st0, d, times[d]) || (preview && ft0?.date !== preview.date && preview.time === times[d] && new Date(`${preview.date}T12:00`).getDay() === d))
     if (lost.length) {
       setClash(`Alguien reservó ${lost.map((d) => `el ${WEEKDAYS_LONG[d]} a las ${times[d]}`).join(' y ')} antes que vos. No se te cobró nada. Elegí otro horario: tus datos quedan cargados.`)
       setTimes((x) => { const n = { ...x }; for (const d of lost) delete n[d]; return n })
@@ -163,7 +165,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     }
     const first = times[ordered[0]]
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
-    const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, startAfterSingles(court, chosen), { method: 'mercadopago' })
+    if (!now0) return
+    const { startAt: begin, ...lane } = now0
+    const b = actions.addBooking({ ...lane, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, begin, { method: 'mercadopago' })
     if (!b) { // sin fechas abiertas en las próximas ocho semanas
       setClash('El club tiene cerrado ese horario en las próximas semanas. No se te cobró nada. Elegí otro.')
       setOpen(false)
@@ -176,11 +180,11 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const nx = turnDates(b, startOfWeek(now), 6).find((d) => d > ft.date && slotDate(d, timeOn(b, d)) > now && turnStatus(st, b, d, now) === 'open')
     setBooked({
       start: `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs`,
-      next: nx ? { when: fmtDay(nx), limit: `${fmtWhen(turnLimit(b, nx, settings))} hs` } : null,
+      next: nx ? { when: `${fmtDay(nx)}, ${courtNameOn(b, nx)}`, limit: `${fmtWhen(turnLimit(b, nx, settings))} hs` } : null,
       price: priceOn(settings, ft.date), note: late ?? skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
-      caption: `${courtName} · ${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtName,
-      wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá las fechas y tomá tu lugar: ${link}`)}`,
+      caption: `${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtNameOn(b, ft.date),
+      wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${schedule} hs. La cancha va cambiando: la primera fecha, ${fmtDay(ft.date).toLowerCase()}, nos toca la ${courtNameOn(b, ft.date)}. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá las fechas y tomá tu lugar: ${link}`)}`,
     })
     setTimes({}); setGroup(''); saveMe(players[0]); setPlayers(blank()); setTried(false)
   }
@@ -205,7 +209,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     <div ref={ref} className="nx el">
       <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} />
       <div className="el-cuerpo">
-      <Paso title="Elegí la cancha"><Canchas court={court} onPick={(id) => { if (id === court) return; setCourt(id); setTimes({}); setClash('') }} /></Paso>
+      {once && <Paso title="Elegí la cancha"><Canchas court={court} onPick={(id) => { if (id === court) return; setCourt(id) }} /></Paso>}
 
       {once ? <Once court={court} /> : <>
       <Paso title="Elegí los días" note="Uno o varios">
@@ -240,7 +244,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
           </div>
         )}
         {days.length > 0 && slots.every((x) => x.taken) && (
-          <p className="el-aviso" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Uno por día»' : ''} u otro día.</p>
+          <p className="el-aviso" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'}. Probá {same && days.length > 1 ? '«Uno por día» u ' : ''}otro día.</p>
         )}
         {days.length === 0 ? <p className="el-nota">Primero elegí el día. Acá te mostramos los horarios libres.</p>
           : <Horas label="Horarios" value={current} onPick={(t) => { pick(t); setClash('') }} list={slots.map(({ t, taken, from }) => ({ t, taken, note: from ? `desde ${fmtDay(from).replace(/^\S+ /, '')}` : undefined, label: taken ? `${t} ocupado` : from ? `${t} libre desde el ${fmtDay(from).toLowerCase()}` : `${t} libre, hasta ${addMinutes(t, 90)}` }))} />}
@@ -248,7 +252,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
       <p className="el-grupo" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
 
-      <Barra court={court} ready={ready} wait="Elegí día y horario para ver tu turno." title={dockTitle} corto={dockShort} when="todas las semanas" pago="cada fecha" price={price} onGo={() => setOpen(true)} />
+      <Barra ready={ready} wait="Elegí día y horario para ver tu turno." title={dockTitle} corto={dockShort} when="todas las semanas" pago="cada fecha" price={price} onGo={() => setOpen(true)} />
       </>}
       </div>
 
@@ -256,7 +260,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         open={!once && open && (ready || !!booked)}
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
-        summary={`${courtName} · ${schedule}`} firstTurn={preview}
+        summary={schedule} firstTurn={preview}
         price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
@@ -289,20 +293,20 @@ function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
     <div className="r22-done">
       <div className="r22-tk">
         <h3 ref={title} tabIndex={-1} className="r22-tk-t"><span>{bk.day}</span> <span>{bk.time}</span> <em><i>es tuyo.</i></em></h3>
-        <p className="r22-tk-s">{bk.court} · {bk.group} · todas las semanas</p>
+        <p className="r22-tk-s">{bk.group} · todas las semanas</p>
         <CodeTiles code={fmtCode(bk.code)} />
       </div>
       <p className="muted">Queda a tu nombre, {bk.first}. Con el código, tu equipo ve las fechas y cada uno toma su lugar.</p>
       {/* MJ1-reservar-2 · Qué quedó pago y cuál es el pago que sigue, con fecha */}
       {(
         <dl className="mj1-next">
-          <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
+          <div><dt>Primer turno</dt><dd>{bk.start} <span>en la {bk.court}</span></dd></div>
           <div><dt>Pagaste</dt><dd>{money(bk.price)} <span>en un solo pago</span></dd></div>
           {bk.next && <div><dt>El que sigue</dt><dd>{bk.next.when} <span>se paga hasta el {bk.next.limit}</span></dd></div>}
         </dl>
       )}
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      <p className="mj1-rule">Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'}</p>
+      <p className="mj1-rule">La cancha se sortea en cada fecha: la ves siempre en tu grupo. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'}</p>
       <div className="r22-done-b">
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
@@ -372,7 +376,7 @@ function BookSheet(p: {
       </div>
     }>
       <div {...quieto(paying)}>
-      <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}</p>
+      <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}<small>La cancha va cambiando semana a semana. Al reservar te decimos cuál te toca.</small></p>
       {p.firstTurn && holidayOf(p.firstTurn.date) && <p className="r22-hol">Ese día es {holidayOf(p.firstTurn.date)}: <ClubLink text={`Hola, ¿el club abre el ${fmtDay(p.firstTurn.date)}? Quiero arrancar un turno fijo ese día.`}>confirmá con el club que abre</ClubLink>.</p>}
       {p.note && <p className="qa2-skip">{p.note}</p>}
       <label className="field">
