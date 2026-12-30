@@ -26,6 +26,7 @@ npm run local   # todo andando, con pagos simulados; muestra las direcciones y l
 3. Cada minuto se revisan los cobros vencidos. Antes de soltar un horario se cancela la orden, así no se puede pagar después.
 4. Si Mercado Pago no responde, el horario no se vende: pasa a Pendientes.
 5. Un pago que llega tarde se confirma si el horario sigue libre, se ofrece si ya se avisó que lo perdió, o se devuelve una sola vez.
+6. Un pago ya confirmado se controla una vez por día durante 30 días y una por semana hasta los 180, por si lo devuelven desde la cuenta de Mercado Pago o lo desconocen y el aviso se pierde. Una devolución parcial solo avisa: no se anota sola en la caja.
 
 Elegido por nosotros, se cambia en `club.ajustes` o en la migración: 30 minutos para aceptar un pago tardío, hasta 2 reservas sin pagar por teléfono.
 
@@ -54,7 +55,11 @@ El resto del equipo lo suma la dueña desde el Panel.
 
 ## Falta comprobar con cuentas reales
 
-- Que Mercado Pago acepte órdenes de 10 minutos y excluya `ticket` y `atm`.
-- Los nombres de campos y errores de su respuesta, y qué código da cuando no alcanza el saldo para devolver.
+Ya comprobado con cuentas de prueba (30/12/2026): órdenes de 10 minutos, vencimiento, pago aprobado sin aviso y devolución total.
+
+- El aviso y su firma, condición para cobrar de verdad.
+- Que la pantalla de pago no ofrezca efectivo.
+- Un contracargo y una devolución parcial: están probados solo con Mercado Pago simulado.
+- Qué código da cuando no alcanza el saldo para devolver.
 - Una compra pagada con dos medios.
 - El recorrido desde Instagram en Android y iPhone.

@@ -241,6 +241,48 @@ describe('cancelar y devolver', () => {
   })
 })
 
+describe('control de los pagos ya confirmados', () => {
+  const toca = (c: C, edad = '2 days') => sql(`update club.cobros_mp set control_at = now(), creado_at = now() - $2::interval where id = $1`, [c.cobro, edad])
+  const revisar = (n = 6) => llamar('cobros_para_revisar', { p_limite: n })
+  const proximo = async (c: C) => (await sql(`select round(extract(epoch from control_at - now()) / 3600)::int h from club.cobros_mp where id = $1`, [c.cobro]))[0].h
+
+  test('todos los días el primer mes, cada semana hasta los 180 y después nunca más', async () => {
+    const c = await comprar(); await mp(c, 'processed'); assert.deepEqual(await revisar(), [], 'recién confirmado no toca')
+    for (const [edad, horas] of [['2 days', 24], ['31 days', 168], ['179 days', 168]] as const) {
+      await toca(c, edad); assert.deepEqual(await revisar(), [c.cobro]); assert.deepEqual(await revisar(), [], 'dos revisiones no toman el mismo')
+      assert.equal(await proximo(c), 1, 'si no responde, en una hora'); await mp(c, 'processed'); assert.equal(await proximo(c), horas)
+    }
+    await toca(c, '181 days'); assert.deepEqual(await revisar(), []); assert.equal(await proximo(c), null)
+    assert.equal((await tareas()).length, 0); assert.equal(await estado(c.id), 'confirmada')
+  })
+  test('encuentra la devolución hecha por fuera y deja de controlar', async () => {
+    const c = await comprar(); await mp(c, 'processed'); await toca(c); assert.deepEqual(await revisar(), [c.cobro]); await mp(c, 'refunded')
+    assert.equal((await tareas(c.id))[0].tipo, 'devuelto_afuera'); await toca(c); assert.deepEqual(await revisar(), []); assert.equal(await proximo(c), null)
+  })
+  test('el contracargo avisa una vez por novedad, aunque ya esté explicado', async () => {
+    const c = await comprar(); await mp(c, 'processed'); await mp(c, 'charged_back', { detalle: 'in_process' }); await mp(c, 'charged_back', { detalle: 'in_process' })
+    const [t, ...mas] = await tareas(c.id); assert.equal(t.tipo, 'contracargo'); assert.equal(mas.length, 0)
+    await llamar('pendiente_explicar', { p_personal: DUENA, p_id: t.id, p_texto: 'mandé el comprobante' })
+    await toca(c); assert.deepEqual(await revisar(), [c.cobro], 'se sigue mirando hasta que se resuelva')
+    await mp(c, 'charged_back', { detalle: 'in_process' }); assert.equal((await tareas(c.id)).length, 0)
+    await mp(c, 'charged_back', { detalle: 'settled' }); assert.equal((await tareas(c.id)).length, 1)
+  })
+  test('una devolución parcial avisa una vez y no toca el turno ni la caja', async () => {
+    const c = await comprar(); await mp(c, 'processed'); for (let i = 0; i < 2; i++) await mp(c, 'processed', { detalle: 'partially_refunded' })
+    const t = await tareas(c.id); assert.equal(t.length, 1); assert.equal(t[0].tipo, 'devuelto_afuera'); assert.equal(await estado(c.id), 'confirmada')
+    assert.equal((await llamar('cierre_ver', { p_personal: DUENA, p_dia: dia(0) })).medios[0].esperado, 60000)
+  })
+  test('lo urgente va primero y el control usa como mucho 3 lugares', async () => {
+    const horas = ['08:00', '09:30', '11:00', '12:30'], pagos = []
+    for (const p_hora of horas) { const c = await comprar({ p_hora }); await mp(c, 'processed'); await toca(c); pagos.push(c.cobro) }
+    const u = await comprar(); await sql('update club.cobros_mp set proxima_consulta_at = now() where id = $1', [u.cobro])
+    assert.deepEqual(await revisar(1), [u.cobro]); assert.equal((await revisar()).length, 3); assert.equal((await revisar()).length, 1)
+  })
+  test('un cobro cancelado sin pago no se controla', async () => {
+    const c = await comprar(); await vencer(c); await mp(c, 'canceled'); await toca(c); assert.deepEqual(await revisar(), []); assert.equal(await proximo(c), null)
+  })
+})
+
 describe('caja y permisos', () => {
   test('lo que entra con la caja de hoy cerrada va a la siguiente', async () => {
     await llamar('cierre_hacer', { p_personal: DUENA, p_dia: dia(0), p_mercadopago: 0, p_posnet: 0 })

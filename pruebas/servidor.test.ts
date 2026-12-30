@@ -89,6 +89,17 @@ describe('comprar un turno', () => {
     await s.pagar(a.orden); await minuto(); await minuto()
     assert.deepEqual(s.mp.devueltas, [a.orden]); assert.equal((await ver(a.llave)).devolucion, 'hecha'); assert.equal((await ver(z.llave)).estado, 'confirmada')
   })
+  test('devuelven un turno ya confirmado desde Mercado Pago y el aviso se pierde: lo encuentra el control', async () => {
+    const c = await comprar({ dia: dia(4) }); await s.pagar(c.orden, false); assert.equal((await ver(c.llave, true)).estado, 'confirmada')
+    s.ordenes.get(c.orden)!.status = 'refunded'; await minuto()
+    const tareas = () => sql(`select tipo from club.pendientes where compra_id = $1 and cerrado_at is null`, [c.id])
+    assert.equal((await tareas()).length, 0, 'todavía no toca')
+    const toca = () => sql(`update club.cobros_mp set control_at = now() where orden_mp = $1`, [c.orden])
+    await toca(); s.mp.caido = true; await minuto(); s.mp.caido = false
+    assert.equal((await tareas()).length, 0); assert.equal((await ver(c.llave)).estado, 'confirmada', 'sin respuesta no cambia nada')
+    await toca(); await minuto(); assert.deepEqual(await tareas(), [{ tipo: 'devuelto_afuera' }])
+    await sql(`update club.pendientes set cerrado_at = now() where compra_id = $1`, [c.id]) // las pruebas del Panel arrancan sin tareas
+  })
   test('otro sitio, otra llave o datos raros no pasan', async () => {
     assert.equal((await web.post('/api/turnos', pedido(), { origin: 'https://otro.test' })).estado, 403)
     assert.equal((await web.post('/api/turnos', pedido({ telefono: '123' }))).j.error, 'telefono_invalido')
