@@ -21,6 +21,7 @@ const precargaFoto: Plugin = {
   transformIndexHtml: {
     order: 'post',
     handler(_html, ctx) {
+      if (ctx.path !== '/index.html') return // solo la portada muestra esa foto
       const f = Object.keys(ctx.bundle ?? {}).find((k) => /capa-jugadora-.*\.webp$/.test(k))
       return f ? [{ tag: 'link', attrs: { rel: 'preload', href: '/' + f, as: 'image', type: 'image/webp', fetchpriority: 'high' }, injectTo: 'head' }] : []
     },
@@ -28,6 +29,8 @@ const precargaFoto: Plugin = {
 }
 export default defineConfig({
   plugins: [react(), ...(process.env.SINGLEFILE ? [singleSinPublic, viteSingleFile()] : [precargaFoto])],
+  // La demo sigue siendo index.html; /turno/ y /personal/ son las pantallas conectadas al servidor (etapa 2) y no entran en el archivo único
+  build: process.env.SINGLEFILE ? {} : { rollupOptions: { input: ['index.html', 'turno/index.html', 'personal/index.html'] } },
   // Para mostrarla desde VS Code (pestaña Puertos): Vite rechaza direcciones que no conoce, se permite la de los túneles
   server: { allowedHosts: ['.devtunnels.ms'] },
   preview: { allowedHosts: ['.devtunnels.ms'] },

@@ -1,9 +1,26 @@
-// Cloudflare Workers (sitio estático). Producción (main) usa "wrangler deploy"; las vistas previas de PR usan
-// "wrangler preview", que exige el bloque "previews" (puede ir vacío).
+// Cloudflare Workers: la web (dist/) y el servidor (/api). Producción (main) usa "wrangler deploy"; las vistas previas de PR usan
+// "wrangler preview", que exige el bloque "previews" (puede ir vacío: sin claves, /api responde "sin_configurar").
+// Las claves se cargan como secretos en Cloudflare. La lista está en servidor/README.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "padel-turnos",
+  "main": "servidor/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
-  "previews": {}
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  "triggers": { "crons": ["* * * * *"] }, // pagos sin aviso, vencimientos y devoluciones
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "4601", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMITE_ENTRAR", "namespace_id": "4602", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "observability": { "enabled": true },
+  "previews": {},
+  // Pruebas: otro Worker, padel-turnos-pruebas, con sus propias claves. "npx wrangler deploy --env pruebas"
+  "env": {
+    "pruebas": {
+      "ratelimits": [
+        { "name": "LIMITE", "namespace_id": "4611", "simple": { "limit": 20, "period": 60 } },
+        { "name": "LIMITE_ENTRAR", "namespace_id": "4612", "simple": { "limit": 6, "period": 60 } }
+      ]
+    }
+  }
 }

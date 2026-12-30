@@ -15,6 +15,11 @@ npm run build        # producción en dist/
 npm run build:single # un solo index.html para compartir
 ```
 
+## Turno real (etapa 2, solo pruebas)
+
+`/turno/` y `/personal/` son las pantallas conectadas a un servidor y una base compartida. La demo no cambia.
+Cómo funciona, cómo probarlo y qué claves lleva: [servidor/README.md](servidor/README.md).
+
 ## Stack
 React 18 + TypeScript + Vite, GSAP para animaciones, lucide-react para íconos.
 
