@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Pasos } from '../nexo/Pasos'
 import fotoProfe from '../assets/clase.webp'
 import fotoIni from '../assets/leccion-iniciacion.webp'
 import fotoInt from '../assets/leccion-intermedio.webp'
@@ -93,6 +94,12 @@ export default function Classes() {
         </div>
       </header>
 
+      <Pasos pasos={[
+        ['Elegís tu clase', 'Por nivel, por día o por profe.'],
+        ['Te anotás', `${money(price)}: pagás en el momento o en el club.`],
+        ['Venís a jugar', 'Si no podés, bajate antes de que empiece y otro toma el lugar.'],
+      ]} />
+
       {/* Los profes filtran la única agenda de la pantalla (Lucas, 30/12: antes había dos, una debajo de la otra) */}
       {profes.length > 0 && (
         <section className="cl-profes" aria-labelledby="cl-lp">
@@ -170,7 +177,7 @@ export default function Classes() {
         </section>
       )}
 
-      <p className="cl-nota">{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
+      <p className="cl-nota">{classCourts()}</p>
 
       {open && <SignUpSheet k={open.k} date={open.date} onClose={() => setOpen(null)} />}
     </div>

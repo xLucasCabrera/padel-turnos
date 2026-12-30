@@ -32,25 +32,6 @@ export function Cabeza({ once, setOnce, precio }: { once: boolean; setOnce: (v: 
   )
 }
 
-/** Qué pasa después de elegir. Reemplaza al "Cómo funciona" de la pantalla de Canchas (Lucas, 30/12). */
-export function Pasos({ once, precio, horas, libera }: { once: boolean; precio: string; horas: number; libera: boolean }) {
-  const pasos = once ? [
-    ['Elegís y pagás', `${precio} por la cancha entera, en un solo pago.`],
-    ['Queda a tu nombre', 'El turno se registra apenas se confirma el pago, a nombre de una sola persona.'],
-    ['Venís a jugar', 'Si no podés venir, avisale antes al club.'],
-  ] : [
-    ['Pagás en el momento', `${precio} por la primera fecha, con la cancha entera, en un solo pago.`],
-    ['Queda a tu nombre', 'El horario es tuyo todas las semanas. Lo reserva y lo paga una sola persona.'],
-    ['Las demás fechas, de a una', `Entrás con tu código y pagás cada una hasta ${horas} h antes de jugar.${libera ? ' Si no se paga, se libera solo esa.' : ''}`],
-  ]
-  return (
-    <section className="el-pasos" aria-labelledby="el-como">
-      <h2 id="el-como">Cómo funciona</h2>
-      <ol>{pasos.map(([t, d]) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>
-    </section>
-  )
-}
-
 /** Las canchas sobre su propia foto (solo turno único: en el fijo se sortea). */
 export function Canchas({ list, value, onPick }: { list: { id: string; name: string }[]; value: string; onPick: (id: string) => void }) {
   return (

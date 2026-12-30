@@ -1,4 +1,5 @@
 import { Cierre } from './Cierre'
+import { Pasos } from './Pasos'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import cafe from '../assets/capa-cafe.webp'
@@ -84,6 +85,11 @@ export default function Confiteria() {
         <h2>{mios.length === 1 ? 'Tu pedido' : 'Tus pedidos'}</h2>
         <ul>{mios.map((o) => <li key={o.id}><span><strong>Pedido {o.num}</strong><small className={o.state === 'anulado' ? 'is-red' : ''}>{ESTADO[o.state](o)}</small><small>{o.lines.map((l) => `${l.qty} ${l.name}`).join(', ')}</small></span></li>)}</ul>
       </section>}
+      {abierto && <Pasos pasos={[
+        ['Elegís de la carta', 'Tocá el + y se suma a tu pedido.'],
+        ['Pagás desde el celular', 'Recién ahí el pedido entra a la barra.'],
+        mesa ? ['Te lo llevamos', `A la mesa ${mesa}.`] : ['Lo retirás en la barra', 'Te avisamos en esta página cuando está listo.'],
+      ]} />}
       {cats.length > 1 && <nav className="nx-cats" aria-label="Secciones de la carta" ref={nav}>
         {cats.map((c, i) => <button key={c} type="button" aria-current={at === c ? 'true' : undefined} onClick={() => { fijo.current = Date.now() + 900; setAt(c); document.getElementById(`carta-${i}`)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }) }}>{c}</button>)}
       </nav>}

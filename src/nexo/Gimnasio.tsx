@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Pasos } from './Pasos'
 import { ArrowRight, CalendarPlus } from 'lucide-react'
 import cabeza from '../assets/gym-cabeza.webp'
 import tarde from '../assets/gym-tarde.webp'
@@ -138,6 +139,12 @@ export default function Gimnasio() {
       {mes && <section className="gy-mio gy-listo" role="status"><h2>Mes pago</h2><strong><span>Elegí tus días</span></strong>
         <p>{mes.name}, ya tenés tu mes de gimnasio. {mes.nuevo ? 'Empieza a correr con tu primer día.' : `Va hasta el ${dia(mes.until)}.`}{mes.code && <> Tu código es <b>{fmtCode(mes.code)}</b>: con eso entrás desde cualquier celular.</>}</p></section>}
 
+      <Pasos pasos={[
+        ['Pagás el mes', 'Acá o en el local, donde te dan un código.'],
+        ['Elegís días y horario', 'Quedan registrados en el momento.'],
+        ['Es tuyo todo el mes', `Al vencer tenés ${GRACE} días para renovar y no perder el lugar.`],
+      ]} />
+
       <section className="el-semana gy-semana" ref={caja} aria-label="Elegí tus días y tu horario">
         {edit && <p className="gy-edit"><span>Estás cambiando tu horario.</span><button type="button" onClick={limpiar}>Dejarlo como estaba</button></p>}
         <h2 className="gy-pide">¿Qué días venís?</h2>
@@ -171,15 +178,6 @@ export default function Gimnasio() {
             )
           })}
         </div>
-      </section>
-
-      <section className="el-pasos" aria-labelledby="gy-como">
-        <h2 id="gy-como">Cómo funciona</h2>
-        <ol>
-          <li><div><h3>Pagás el mes</h3><p>{precio}, acá en la página o en el local. Si pagás en el local te dan un código.</p></div></li>
-          <li><div><h3>Elegís días y horario</h3><p>Con el mes pago, o con tu código, marcás tus días y quedan registrados en el momento.</p></div></li>
-          <li><div><h3>Es tuyo todo el mes</h3><p>Los mismos días, a la misma hora. Cuando se cumple tenés {GRACE} días para renovar y seguir con el mismo lugar.</p></div></li>
-        </ol>
       </section>
 
       <Barra ready={hay && !!first && !same && !ficha && !entra} title={hay ? `${cortos(open)}, ${slotText(slot!).replace(/ /g, '\u00a0')}` : ''} detalle={hay && !edit && !mes ? `Primero se paga el mes, ${precio}` : hay ? (n => n === 1 ? 'Queda 1 lugar' : `Quedan ${n} lugares`)(roomFor(g, open, slot!, edit?.id)) : ''} onGo={seguir} />

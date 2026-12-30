@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Pasos } from '../nexo/Pasos'
 import gsap from 'gsap'
 import fotoAmigos from '../assets/pagar-amigos.webp'
 import texVidrio from '../assets/pagar-vidrio.webp'
@@ -8,7 +9,6 @@ import { ArrowRight, Check, ChevronLeft, Copy, Share2 } from 'lucide-react'
 import { CambiarFecha } from './CambiarFecha'
 import { AVISO_H, COURTS, reglaFaltas, canReschedule, absencesOf, actions, courtOn, courtNameOn, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, useStore, fmtCode, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, leaveStep, reduced, useReveal } from '../ui'
-import { CourtArt } from '../courtart'
 import { DemoPago, Procesando } from '../pago'
 import { ClubFaq } from './Club'
 import { CodeEntry } from './Join'
@@ -125,32 +125,20 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         <p className="muted">Entrá con tu código: ves tus fechas y pagás cada una en un solo pago.</p>
       </header>
       {bookingRef && <p className="note card" data-anim role="alert">No encontramos ese turno en este celular. Abrí el link que guardaste en WhatsApp al reservar, pedíselo al club, o probá con K7P-2QM.</p>}
-      {/* PR3: entrada de Pagar con el sistema de la app. El código va en un casillero de marcador y "Cómo se paga" es un
-          zócalo negro con la cancha (el hilo de toda la demo). En escritorio, los dos bloques lado a lado.
-          Mismo flujo: se entra con el código. */}
+      <Pasos pasos={[
+        ['Entrás con tu código', 'El que te dimos al reservar.'],
+        ['Pagás la fecha', 'Entera, en un solo pago con Mercado Pago.'],
+        ['Queda confirmada', 'En el momento.'],
+      ]} />
+      {/* Se entra con el código, en un casillero de marcador */}
       <div className="pay-entry">
         <div className="pay-entry-main">
           <CodeEntry onFound={(x) => setBookingRef(x.code)} />
         </div>
-        <section className="pay-how" data-anim aria-labelledby="pay-how-t">
-          <div className="pay-how-top">
-            <div>
-              <small className="pay-how-k">1 turno · 1 pago</small>
-              <h2 className="pay-how-t" id="pay-how-t">Cómo se paga</h2>
-              <p className="pay-how-p">Cada fecha se paga entera, una sola vez. La paga la persona que reservó.</p>
-            </div>
-            <CourtArt />
-          </div>
-          <ol>
-            <li><strong>Entrás con tu código</strong><small>El que te dimos al reservar</small></li>
-            <li><strong>Pagás la fecha</strong><small>Entera, con Mercado Pago</small></li>
-            <li><strong>Turno confirmado</strong><small>En el momento</small></li>
-          </ol>
-          <a className="pay-how-cta" href="#book">
-            <span><small>¿Todavía no tenés turno?</small><strong>Reservar turno</strong></span>
-            <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
-          </a>
-        </section>
+        <a className="pay-how-cta" href="#book">
+          <span><small>¿Todavía no tenés turno?</small><strong>Reservar turno</strong></span>
+          <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
+        </a>
       </div>
     </div>
   )

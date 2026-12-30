@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Pasos } from '../nexo/Pasos'
 import { ChevronRight, MessageCircle } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, aNombre, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, reglaFaltas, AVISO_H, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
 import { Mes } from './elegir'
-import { Barra, Cabeza, Canchas, Pasos, Resumen, Semana, useSinTapar, type Dia, type Hora } from './horario'
+import { Barra, Cabeza, Canchas, Resumen, Semana, useSinTapar, type Dia, type Hora } from './horario'
 import { Once } from './Once'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
@@ -187,6 +188,15 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   return (
     <div ref={ref} className="nx el">
       <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setMe((p) => (p.name || p.phone ? p : blank())) }} precio={money(price)} />
+      <Pasos pasos={once ? [
+        ['Elegís y pagás', `${money(price)} por la cancha entera, en un solo pago.`],
+        ['Queda a tu nombre', 'Se registra apenas se confirma el pago.'],
+        ['Venís a jugar', 'Si no podés venir, avisale antes al club.'],
+      ] : [
+        ['Elegís días y horario', `Pagás la primera fecha, ${money(price)}, en un solo pago.`],
+        ['Queda a tu nombre', 'El horario es tuyo todas las semanas.'],
+        ['Las demás fechas, de a una', `Con tu código, hasta ${settings.deadlineHours} h antes.${settings.policy === 'release' ? ' Si no se paga, se libera solo esa.' : ''}`],
+      ]} />
       {once ? <><Canchas list={COURTS} value={court} onPick={setCourt} /><Once court={court} /></> : <>
       <Semana label="Días de la semana" dias={dias} dia={String(active)} onDia={(d) => setActive(+d)} horas={horas} value={times[active]} onHora={pick}
         aviso={clash && <p className="el-aviso" role="alert">{clash}</p>}
@@ -195,7 +205,6 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <p className="el-grupo">¿Ya tenés un turno fijo? <a href="#pay">Entrá con tu código</a></p>
       <Barra ready={ready && !!plan} title={dockTitle} detalle={`${money(price)} cada fecha`} onGo={() => setOpen(true)} />
       </>}
-      <Pasos once={once} precio={money(price)} horas={settings.deadlineHours} libera={settings.policy === 'release'} />
 
       <BookSheet
         open={!once && open && (ready || !!booked)}
