@@ -15,9 +15,9 @@ import amigos from '../assets/amigos.webp'
 import cafe from '../assets/capa-taza.webp'
 import medialuna from '../assets/capa-medialuna.webp'
 import vapor from '../assets/capa-vapor.webp'
-import fCanchas from '../assets/boton-canchas.webp'
-import fClases from '../assets/boton-clases.webp'
-import fGym from '../assets/boton-gym.webp'
+import fCanchas from '../assets/acceso-canchas.webp'
+import fClases from '../assets/acceso-clases.webp'
+import fGym from '../assets/acceso-gym.webp'
 import { CLASSES, TIMES, classPrice, money, share, useStore } from '../store'
 import type { View } from '../App'
 import { ClubContact } from '../views/Club'
@@ -50,8 +50,8 @@ const Ir = ({ icono, children, ...a }: { icono: Icono; children: ReactNode; href
   <a className="nx-cta" {...a}><Dentro icono={icono}>{children}</Dentro></a>
 
 /** Botón de la portada: no cambia de página, baja hasta la sección que lo muestra (Lucas, 29/12). */
-const Baja = ({ a, foto, name, children }: { a: string; foto: string; name: string; children: ReactNode }) =>
-  <button type="button" onClick={() => irA(a)}><img src={foto} alt="" width={400} height={436} /><span><b>{name}<ArrowDown strokeWidth={2.6} aria-hidden /></b><small>{children}</small></span></button>
+const Baja = ({ a, foto, ve, name, children }: { a: string; foto: string; ve: string; name: string; children: ReactNode }) =>
+  <button type="button" onClick={() => irA(a)}><i aria-hidden><img src={foto} alt="" width={480} height={580} style={{ objectPosition: ve }} /></i><span><ArrowDown strokeWidth={2.8} aria-hidden /><b>{name}</b><small>{children}</small></span></button>
 
 /* ───────── LANDING ─────────
  * Cada bloque hace una sola cosa (Lucas, 29/12): portada = ganas de venir; pádel = verte jugando; gimnasio = entrenar
@@ -100,12 +100,12 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <p>Pádel, gimnasio y confitería.</p>
           {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
           <div className="ld-dos">
-            <Baja a="ld-padel" foto={fCanchas} name="Canchas">Quiero jugar</Baja>
-            {CLASSES.length > 0 && <Baja a="ld-clase" foto={fClases} name="Clases">Quiero aprender</Baja>}
-            <Baja a="ld-gym" foto={fGym} name="Gym">Quiero entrenar</Baja>
+            <Baja a="ld-padel" foto={fCanchas} ve="50% 30%" name="Canchas">Quiero jugar</Baja>
+            {CLASSES.length > 0 && <Baja a="ld-clase" foto={fClases} ve="22% 0" name="Clases">Quiero aprender</Baja>}
+            <Baja a="ld-gym" foto={fGym} ve="0% 0" name="Gym">Quiero entrenar</Baja>
           </div>
         </div>
-        <Paso x={97.6} y={64} />
+        <Paso x={97.6} y={64} /><span className="ld-cel"><Paso x={97.6} y={98} /></span>
       </section>
 
       <section id="ld-padel" className="ld-padel" data-escena>

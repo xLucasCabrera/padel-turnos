@@ -52,23 +52,30 @@
 /* "En" y las letras del logo miden lo mismo de alto (.863em, la mayúscula de Anton) y se apoyan en la misma línea */
 .nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .18em; height: calc(var(--f) * .74); font-size: .444em; }
 .nx.ld h1 b { display: block; } .nx.ld h1 b img { display: block; height: .863em; width: auto; max-width: none; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
-.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(200px + var(--f) * .86); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
-.ld-jug > img { width: 100%; height: 100%; }
+.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(228px + var(--f) * .86); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
+.ld-jug { pointer-events: none; } .ld-jug > img { width: 100%; height: 100%; }
 .ld-jug > .ld-gotas { position: absolute; left: -45%; top: -65%; width: 169%; height: auto; max-width: none; }
-.ld-hero .ld-t { padding-top: 14px; padding-bottom: 22px; gap: 14px; justify-items: stretch; }
+.ld-hero .ld-t { padding-top: 14px; padding-bottom: 0; gap: 14px; justify-items: stretch; }
 /* Dónde frena la página al tocar un botón de la portada: justo debajo de la barra, con la escena ya armada */
 @media (max-width: 599px) { .ld-padel { scroll-margin-top: -16vw; } .ld-gym { scroll-margin-top: -5vw; } }
 .nx.ld h2:focus { outline: none; }
-/* Los tres accesos: una franja clara con la gente parada encima (Lucas, 29/12: no le gustaban las tarjetas con foto) */
-.ld-dos { --alto: 128px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: -8px; }
-.nx .ld-dos button { position: relative; display: grid; grid-template-rows: var(--alto) auto; padding: 0; background: none; color: #15181a; text-align: left; }
-.ld-dos img { display: block; width: 100%; height: var(--alto); object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
-.ld-dos span { display: grid; gap: 3px; padding: 10px 2px 11px 11px; align-content: start; background: #eff1f0; transition: background .14s; } .ld-dos button:last-child span { clip-path: polygon(0 -2px, 100% -2px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); }
-.ld-dos button + button::before { content: ''; position: absolute; z-index: 1; left: 0; bottom: 13px; width: 1px; height: 36px; background: #bfc6ca; }
-.ld-dos b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 1.05em; overflow: hidden; font: 400 clamp(21px, 6.2vw, 27px)/1.05 var(--display); text-transform: uppercase; } .ld-dos svg { flex: none; width: 15px; height: 15px; color: #3c8a02; }
-.nx.ld .ld-dos small { font: 600 clamp(11.5px, 3.4vw, 15px)/1.2 var(--body); color: #3a4046; }
-.ld-dos button:active span { background: #d9dee0; } .ld-dos button:active img { transform: scale(1.04); }
-.nx .ld-dos button:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; z-index: 2; }
+/* En vertical la pelota baja por el borde, por delante de los accesos */
+@media (max-width: 899px) and (min-height: 501px) { .ld-hero .ld-t { z-index: 1; } }
+/* Los tres accesos: una sola tira de noche, de borde a borde, cortada en diagonal (Lucas, 29/12: ni tarjetas ni gente suelta). La foto se pasa
+   del botón hasta la diagonal (--d) y el botón entero se toca */
+.ld-dos { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --alto: 236px; --d: 15px; position: relative; display: grid; grid-template-columns: 1.13fr 1fr 1fr; width: 100vw; max-width: none; height: var(--alto); margin: 2px calc(var(--pad) * -1) 0; clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(182,189,196,.5) 30%, transparent 80%); }
+.ld-dos:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; }
+.nx .ld-dos button { position: relative; display: block; min-width: 0; padding: 0; background: none; color: #fff; text-align: left; }
+.ld-dos i { position: absolute; inset: 0 calc(1.5px - var(--d)); overflow: hidden; background: #15181a; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
+.ld-dos button:first-child i { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); } .ld-dos button:last-child i { right: 0; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, 100% 100%, 0 100%); }
+.ld-dos img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.ld-dos i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.88) 24%, rgba(29,32,35,.42) 40%, rgba(29,32,35,0) 58%); }
+.ld-dos span { position: absolute; left: 4px; bottom: 20px; display: grid; gap: 5px; } .ld-dos button:first-child span { left: var(--pad); }
+.ld-dos svg { width: 20px; height: 20px; margin: 0 0 2px -2px; color: #83db18; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.ld-dos b { font: 400 clamp(26px, 8vw, 34px)/1 var(--display); text-transform: uppercase; }
+.nx.ld .ld-dos small { font: 600 clamp(12px, 3.35vw, 14px)/1.2 var(--body); color: #e6eaec; white-space: nowrap; }
+.ld-dos button:active img { transform: scale(1.05); } .ld-dos button:active svg { transform: translateY(4px); }
+.nx .ld-dos button:focus-visible { outline: none; } .ld-dos button:focus-visible span { outline: 3px solid var(--a); outline-offset: 5px; }
 
 /* ── 2. Pádel: las palas llegan de las cuatro esquinas y se juntan con la pelota ── */
 .ld-padel { padding: calc(48px + 5vw) 0 calc(56px + 7vw); }
@@ -154,7 +161,7 @@
 } }
 /* La línea pasa por detrás de los títulos; la figura sigue adelante */
 .nx.ld :is(.ld-gym, .ld-mesa) h2 { z-index: 3; } .ld-hombre, .ld-taza { z-index: 4; }
-@media (max-width: 599px) and (max-height: 720px) { .ld-dos { --alto: 98px; } .ld-jug { bottom: calc(172px + var(--f) * .86); height: calc(var(--f) * 2.75); right: calc(50% - var(--f) * 1.5); } }
+@media (max-width: 599px) and (max-height: 720px) { .ld-dos { --alto: 184px; } .ld-jug { bottom: calc(186px + var(--f) * .86); height: calc(var(--f) * 2.75); right: calc(50% - var(--f) * 1.5); } }
 /* La barra flota sobre la portada y se vuelve lisa apenas se baja */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar { background: transparent !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; transition: background .2s; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar.scrolled { background: #1d2023 !important; }
@@ -171,7 +178,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
   .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; height: calc(var(--f) * .66); }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
-  .ld-hero .ld-t { padding-top: 26px; padding-bottom: 40px; justify-items: start; gap: 18px; }
+  .ld-hero .ld-t { padding-top: 26px; padding-bottom: 0; justify-items: start; gap: 18px; }
   .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
   .nx.ld h2 { font-size: min(10.4vw, 156px); }
   .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 620px)); }
@@ -202,10 +209,9 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 .nx.ld .ld-fin .r22-club-l { order: -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px !important; width: 100%; max-width: 540px; margin: 6px 0 8px; } .nx.ld .ld-fin .r22-club { width: 100%; }
 .nx.ld .ld-fin .r22-club-l a { flex-direction: column; justify-content: center; gap: 9px !important; min-height: 88px !important; border: 1px solid #434a51; border-radius: 4px; background: #23282c; text-decoration: none !important; } .nx.ld .ld-fin .r22-club-l svg { width: 24px; height: 24px; }
 @media (hover: hover) and (pointer: fine) { .nx.ld .ld-fin .r22-club-l a:hover { background: #30363b; border-color: #6b757d; } }
-@media (min-width: 600px) { .ld-dos { --alto: 148px; width: 100%; max-width: 690px; } .ld-dos span { padding: 13px 14px 14px 18px; } .ld-dos b { font-size: 32px; gap: 9px; } .ld-dos svg { width: 20px; height: 20px; } .ld-dos button + button::before { bottom: 17px; height: 44px; } }
-@media (min-width: 600px) and (max-height: 820px) { .ld-dos { --alto: 116px; } .ld-hero { --f: min(19.6vw, 32svh); } }
-@media (hover: hover) and (pointer: fine) { .ld-dos button:hover span { background: #fff; } .ld-dos button:hover img { transform: scale(1.05); } }
-@media (max-width: 345px) { .ld-dos span { padding: 10px 2px 11px 7px; } .ld-dos b { gap: 2px; } .ld-dos svg { width: 12px; height: 12px; } .nx.ld .ld-dos small { font-size: 11px; letter-spacing: -.02em; } }
-@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-dos { --alto: 0px; margin-top: 0; } .ld-dos img { visibility: hidden; } .ld-dos span { padding-block: 9px; } .ld-hero .ld-t { padding: 10px var(--pad) 12px; gap: 8px; } .ld-hero { min-height: 100svh; --f: min(12vw, 18svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
+@media (min-width: 600px) { .ld-dos { --alto: 216px; --d: 20px; } .ld-dos span { left: 8px; bottom: 26px; } .ld-dos b { font-size: 40px; } .nx.ld .ld-dos small { font-size: 16px; } .ld-dos svg { width: 24px; height: 24px; } }
+@media (min-width: 900px) { .ld-dos { --alto: 210px; width: min(54vw, 760px); margin-left: 0; grid-template-columns: repeat(3, 1fr); clip-path: polygon(calc(var(--d) * 2) 14px, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); } .nx .ld-dos button:first-child span { left: 22px; } .ld-dos b { font-size: min(3.5vw, 40px); } .nx.ld .ld-dos small { font-size: min(1.5vw, 16px); } }
+@media (min-width: 600px) and (max-height: 820px) { .ld-dos { --alto: 190px; } .ld-hero { --f: min(19.6vw, 32svh); } }
+@media (hover: hover) and (pointer: fine) { .ld-dos button:hover img { transform: scale(1.05); } .ld-dos button:hover svg { transform: translateY(4px); } }
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-dos { --alto: 96px; } .ld-dos span { bottom: 10px; gap: 2px; } .ld-dos svg { display: none; } .ld-dos b { font-size: 30px; } .ld-hero .ld-t { padding: 10px var(--pad) 0; gap: 8px; } .ld-hero { min-height: 100svh; --f: min(12vw, 18svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
 @media (max-width: 599px) { .ld-hero:has(.r22-mine) { --f: min(31vw, 15.5svh); } .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(240px + var(--f) * .86); } }
-@media (min-width: 346px) and (max-width: 385px) { .ld-dos b { font-size: 22px; } .ld-dos svg { width: 13px; height: 13px; } }
