@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, MessageCircle, Plus } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, courtNameOn, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
-import { Barra, Cabeza, Canchas, Horas, Paso, useSinTapar } from './elegir'
+import { Barra, Cabeza, Canchas, Horas, Mes, Paso, useSinTapar } from './elegir'
 import { Once } from './Once'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
@@ -13,7 +13,7 @@ const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 
-type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; dates: ReturnType<typeof monthOf>; wa: string; start: string; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<día>-<hhmm> (ej. #book-1-2000 = lunes, 20:00). Los links viejos traían la cancha adelante: se ignora.
@@ -184,6 +184,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       price: priceOn(settings, ft.date), note: late ?? skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
       caption: `${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtNameOn(b, ft.date),
+      dates: monthOf(b, now),
       wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${schedule} hs. La cancha va cambiando: la primera fecha, ${fmtDay(ft.date).toLowerCase()}, nos toca la ${courtNameOn(b, ft.date)}. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá las fechas y tomá tu lugar: ${link}`)}`,
     })
     setTimes({}); setGroup(''); saveMe(players[0]); setPlayers(blank()); setTried(false)
@@ -305,8 +306,9 @@ function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
           {bk.next && <div><dt>El que sigue</dt><dd>{bk.next.when} <span>se paga hasta el {bk.next.limit}</span></dd></div>}
         </dl>
       )}
+      <Mes dates={bk.dates} />
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      <p className="mj1-rule">La cancha se sortea en cada fecha: la ves siempre en tu grupo. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'}</p>
+      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'}</p>
       <div className="r22-done-b">
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>

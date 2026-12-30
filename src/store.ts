@@ -410,6 +410,11 @@ export function turnStatus(s: Turns, b: FixedBooking, date: string, now = new Da
   return miss === 4 && rulesFor(s.settings, b, date).policy === 'release' ? 'released' : 'late'
 }
 /** Fechas del turno entre dos semanas (incluye suspendidas), en orden. */
+/** El mes que ya queda ocupado en la agenda: las próximas cuatro semanas de un turno fijo, cada fecha con su cancha. */
+export function monthOf(b: FixedBooking, now = new Date()) {
+  const st = stateNow(), all = turnDates(b, startOfWeek(now), 10).filter((d) => slotDate(d, timeOn(b, d)) > now && turnStatus(st, b, d, now) !== 'released')
+  return all.length ? all.filter((d) => d < iso(addDays(fromIso(all[0]), 28))).map((date) => ({ date, time: timeOn(b, date), court: courtNameOn(b, date) })) : []
+}
 export function turnDates(b: FixedBooking, fromWeek: Date, weeks: number) {
   const out: string[] = []
   for (let k = 0, ws = fromWeek; k < weeks; k++, ws = addDays(ws, 7)) out.push(...allOccurrencesInWeek(b, ws))
@@ -477,23 +482,21 @@ export const timeOfDay = (b: FixedBooking, wd: number) => b.times?.[wd] ?? b.tim
 export const schedOn = (b: FixedBooking, date: string): Omit<Sched, 'until'> => b.prev?.find((p) => date < p.until) ?? b
 export const timeOn = (b: FixedBooking, date: string) => { const s = schedOn(b, date); return s.times?.[fromIso(date).getDay()] ?? s.time }
 /* ───────── La cancha del turno fijo va cambiando (pedido del dueño, 30/12) ─────────
- * Nadie elige cancha en el turno fijo: se sortea para cada fecha y nunca repite la de la semana anterior.
- * Cada grupo tiene un lugar en el sorteo de su horario; cada semana todos los lugares se corren al azar la misma cantidad,
+ * Nadie elige cancha en el turno fijo: cada semana le toca otra, y pasa por todas antes de repetir.
+ * Cada grupo tiene un lugar en el sorteo de su horario; cada semana todos los lugares se corren la misma cantidad,
  * así dos grupos nunca caen en la misma cancha y la de una fecha es siempre la misma, se mire cuando se mire.
  * Las canchas con clase a esa hora no entran. */
 export type Pool = { from: string; courts: string[]; /** lugares cuya cancha tomó una clase: juegan en este otro */ as?: Record<string, string> }
 const classFree = (wd: number, time: string, list: ClassSlot[] = CLASSES) => COURTS.map((c) => c.id).filter((c) => !list.some((k) => k.courtId === c && k.weekday === wd && k.time === time))
 const poolOn = (wd: number, time: string, date: string): Pool => state?.pools?.[`${wd}|${time}`]?.filter((p) => p.from <= date).at(-1) ?? { from: '', courts: classFree(wd, time) }
 const WEEK0 = Date.UTC(2026, 0, 5) // un lunes
-const spins = new Map<string, number[]>()
-/** Cuánto se corrieron los lugares hasta esa semana: cada semana, al azar, entre 1 y (canchas − 1). */
+/** Cuánto se corrieron los lugares hasta esa semana. El arranque y el sentido salen al azar para cada horario, y el paso es
+ *  siempre el mismo: así un grupo pasa por todas las canchas antes de repetir una. */
 function spin(key: string, k: number, date: string) {
   if (k < 2) return 0
   const [y, m, d] = date.split('-').map(Number), w = Math.max(0, Math.floor((Date.UTC(y, m - 1, d) - WEEK0) / 604800000))
-  const id = `${key}|${k}`, sum = spins.get(id) ?? [0]
-  for (let i = sum.length; i <= w; i++) sum.push((sum[i - 1] + 1 + Math.floor(hash(`cancha${key}s${i}`) * 9973) % (k - 1)) % k)
-  spins.set(id, sum)
-  return sum[w]
+  const start = Math.floor(hash(`cancha${key}`) * 9973) % k, step = k < 3 || hash(`sentido${key}`) < 0.5 ? 1 : k - 1
+  return (start + w * step) % k
 }
 /** La cancha que le toca a un lugar en una fecha. */
 export function courtOfLane(lane: string, date: string, time: string, pool?: Pool) {
@@ -618,7 +621,7 @@ function demoBlocks(): Block[] {
 }
 
 /* ───────────── Store (localStorage) ───────────── */
-const KEY = 'nexo46-demo-v12' // v12: la cancha del turno fijo cambia en cada fecha
+const KEY = 'nexo46-demo-v13' // v12: la cancha del turno fijo cambia en cada fecha
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
 /** Datos guardados de antes del pago único: los de EJEMPLO pasan a estar pagos enteros. Lo cargado a mano no se toca. */

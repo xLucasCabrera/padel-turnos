@@ -115,3 +115,13 @@
 /* Panel, ficha del grupo: el lugar libre se lee sobre grafito, y la fecha de la cancha va chica */
 html:root:root .group-detail li.free .pname strong:not(#_g):not(#_g):not(#_g) { color: #83db18 !important; }
 html:root:root .group-stats dd small { display: block; margin-top: 3px; font: 500 12.5px/1.3 var(--body, inherit); letter-spacing: 0; text-transform: none; color: #b6bdc4; }
+
+/* El mes de un turno fijo: fecha, hora y la cancha que toca */
+html:root .el-mes { margin: 16px 0; }
+html:root .el-mes h4 { margin: 0 0 8px; color: #fff; font: 600 15px/1.3 var(--body, inherit); letter-spacing: 0; text-transform: none; }
+html:root .el-mes ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+html:root .el-mes li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; margin: 0; padding: 10px 12px; background: rgb(255 255 255 / .07); color: #eceff1; }
+html:root .el-mes b { font: 400 18px/1.2 var(--display); color: #fff; }
+html:root .el-mes span { font-size: 13.5px; color: #b6bdc4; font-variant-numeric: tabular-nums; }
+html:root .el-mes em { grid-column: 1 / -1; font: 600 14px/1.3 var(--body, inherit); color: #83db18; }
+@media (min-width: 700px) { html:root .el-mes ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode, type Ref } from 'react'
 import { CalendarCheck, Check, ChevronRight, Lock, Repeat2 } from 'lucide-react'
 import foto from '../assets/canchas-piso.webp'
-import { COURTS, TIMES, addMinutes, money } from '../store'
+import { COURTS, TIMES, addMinutes, fmtDay, money } from '../store'
 import { CourtArt } from '../courtart'
 import { reduced } from '../ui'
 import './elegir.css'
@@ -115,5 +115,16 @@ export function Barra({ court, ready, wait, title, corto, when, pago, price, onG
       </div>
       <button type="button" className="el-ir" onClick={onGo} disabled={!ready}>Continuar<ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
     </div>
+  )
+}
+
+/** El mes de un turno fijo: cada fecha con la cancha que le toca. La usan la confirmación, el alta del Panel y la ficha del grupo. */
+export function Mes({ dates, title = 'Ya quedan en la agenda' }: { dates: { date: string; time: string; court: string }[]; title?: string }) {
+  if (!dates.length) return null
+  return (
+    <section className="el-mes">
+      <h4>{title}</h4>
+      <ol>{dates.map((d) => <li key={d.date + d.time}><b>{fmtDay(d.date)}</b><span>{d.time}</span><em>{d.court}</em></li>)}</ol>
+    </section>
   )
 }

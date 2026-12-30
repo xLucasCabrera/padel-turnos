@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import {
+  monthOf,
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
   type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
@@ -8,6 +9,7 @@ import {
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { cobrarCon } from '../undo'
 import { joinUrl } from './Pay'
+import { Mes } from './elegir'
 import { useEdgeFade, useMob } from './AdminLists'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
@@ -497,8 +499,9 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
         {done.phone && <a className="btn btn-primary btn-lg" href={waLink(done.phone, booked ? `Hola ${first(done.name)}! Quedó tu turno fijo en Nexo 46: todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time} desde el ${fmtDay(done.date)}, que les toca la ${courtName(done.courtId)}. La cancha va cambiando semana a semana. La primera fecha ya está paga; las que siguen se pagan de a una con este link: ${joinUrl(booked)}` : singleReminder(done))} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (early()) { e.preventDefault(); return } setTimeout(onClose, 300) }}><MessageCircle size={20} /> Confirmar por WhatsApp</a>}
       </div>
     }>
-      <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}. El ${fmtDay(done.date).toLowerCase()} juega en la ${courtName(done.courtId)}, y después va cambiando` : `${courtName(done.courtId)}, ${fmtDay(done.date)} a las ${done.time}`}.</p>
+      <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}. El ${fmtDay(done.date).toLowerCase()} juega en la ${courtName(done.courtId)}` : `${courtName(done.courtId)}, ${fmtDay(done.date)} a las ${done.time}`}.</p>
       {code && <p className="hint">Es un turno fijo. Código del grupo: <strong>{fmtCode(code)}</strong>. Lo encontrás en Números y reportes, Grupos fijos.</p>}
+      {booked && <Mes dates={monthOf(booked)} />}
       <p className="hint">{done.phone ? 'Si querés, mandale la confirmación por WhatsApp. El mensaje ya está escrito.' : `Cobrado: ${money(done.price)}.`}</p>
     </Sheet>
   )
