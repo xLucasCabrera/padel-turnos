@@ -57,6 +57,9 @@ const Baja = ({ a, foto, ve, name, children }: { a: string; foto: string; ve: st
 /* ───────── LANDING ─────────
  * Cada bloque hace una sola cosa (Lucas, 29/12): portada = ganas de venir; pádel = verte jugando; gimnasio = entrenar
  * sin amontonarse; confitería = quedarse un rato más; cierre = saber dónde y cuándo. Lo demás vive en la página de cada lugar. */
+/** El resplandor del hilo, igual al del aro de la pesa: ancho y opacidad de cada trazo, de afuera hacia adentro. */
+const BRILLO = [[33, .01], [30, .014], [27, .018], [24, .022], [21, .028], [18, .034], [15, .04], [12, .046], [9, .05], [6, .05]]
+
 export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) {
   const store = useStore(), g = useGym(), bar = useBar(), now = useNow()
   const root = useRef<HTMLDivElement>(null)
@@ -90,7 +93,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
   return (
     <div ref={root} className="nx ld">
-      <div className="ld-linea" aria-hidden><div><svg><path /></svg></div></div>
+      <div className="ld-linea" aria-hidden><div><svg>{BRILLO.map(([w, o]) => <path key={w} strokeWidth={w} strokeOpacity={o} />)}<path className="ld-hilo" /></svg></div></div>
       <div className="ld-bola" aria-hidden><i><img src={pelota} alt="" width={384} height={24} /></i></div>
 
       <section className="ld-hero" data-escena>

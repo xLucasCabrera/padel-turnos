@@ -7,7 +7,8 @@
 .ld section { position: relative; }
 .ld img { display: block; }
 .ld-linea { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; will-change: transform; } .ld-linea > div { position: absolute; inset: 0; will-change: transform; }
-.ld-linea svg { display: block; width: 100%; height: 100%; } .ld-linea path { fill: none; stroke: var(--a); stroke-width: 2.5; }
+.ld-linea svg { display: block; width: 100%; height: 100%; } /* El hilo brilla como el aro de la pesa. El resplandor son trazos anchos y casi transparentes: un desenfoque del alto de la página sería lento */
+.ld-linea path { fill: none; stroke: var(--a); stroke-linejoin: round; } .ld-linea .ld-hilo { stroke-width: 3; stroke-opacity: 1; }
 .ld-bola { position: absolute; z-index: 5; left: -12px; top: -12px; width: 24px; height: 24px; pointer-events: none; will-change: transform; } .ld-bola::before { content: ''; position: absolute; inset: 0 -6px -10px 0; background: radial-gradient(closest-side, rgba(10,12,14,.5), transparent); }
 .ld-bola.en-aire::before { opacity: 0; } .ld-bola i { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; } .ld-bola img { max-width: none; width: 384px; height: 24px; }
 .ld-compu { display: none; }

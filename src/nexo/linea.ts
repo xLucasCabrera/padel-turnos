@@ -118,7 +118,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
         a = x + w; b = y + h * 1.2; frena.push([y, como])
       })
       const part = total ? len / total : -1
-      path.setAttribute('d', d)
+      svg.querySelectorAll('path').forEach((x) => x.setAttribute('d', d))
       total = path.getTotalLength()
       const pts2 = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(total * i / N))
       xs = pts2.map((p) => p.x); ys = pts2.map((p) => p.y)
