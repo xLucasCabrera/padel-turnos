@@ -8,7 +8,7 @@
 .pg-capa { position: absolute; z-index: 3; }
 .pg-hero.is-gym { height: 86vw; } .nx .pg-hero.is-gym h1 { padding-top: 6vw; font-size: 24.8vw; } .pg-hero.is-gym .pg-capa { width: 60vw; height: auto; right: 1vw; top: 17vw; } .pg-hero.is-gym > p { position: absolute; left: 0; bottom: 14px; width: 42vw; padding-right: 0; }
 .pg-hero.is-gym::after { content: ''; position: absolute; z-index: 3; inset: auto 0 0; height: 24vw; background: linear-gradient(0deg, var(--p), transparent); }
-.pg-hero.is-bar { height: 92vw; } .nx .pg-hero.is-bar h1 { padding-top: 8vw; font-size: 21.4vw; } .pg-hero.is-bar .pg-capa { width: 104vw; left: 4vw; bottom: -13vw; } .pg-hero.is-bar .pg-capa > img { width: 100%; height: auto; } .pg-hero.is-bar > p { margin-top: 2vw; }
+.pg-hero.is-bar { height: 92vw; } .nx .pg-hero.is-bar h1 { padding-top: 8vw; font-size: 21.4vw; } .pg-hero.is-bar .pg-capa { width: 104vw; left: 4vw; bottom: -7vw; } .pg-hero.is-bar .pg-capa > img { width: 100%; height: auto; } .pg-hero.is-bar > p { margin-top: 2vw; }
 
 /* ── Horarios del gimnasio: tablero abierto, sin cajas ── */
 .nx-pub .nx-slots { gap: 0; border-top: 1px solid var(--l); } .nx-pub .nx-slots li { border-bottom: 1px solid var(--l); }

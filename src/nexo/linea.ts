@@ -14,7 +14,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     const still = reduced(), N = 800
     let total = 0, alto = 0, xs: number[] = [], ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
     let first = true
-    let hits: { n: Element; s: Element | null; y: number; on: boolean }[] = [], cup = [0, 0, 0]
+    let hits: { n: Element; s: Element | null; y: number; on: boolean }[] = [], cup = [0, 0, 0], taza: Element | null = null, mojada = false
     /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
      *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
     const meta = () => {
@@ -36,8 +36,12 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const to = hits.findIndex((h) => h.y > p.y), a = hits[to - 1]?.y, b = hits[to]?.y
       const z = still || a === undefined || b === undefined ? 1 : 1 + .6 * Math.sin(Math.PI * (p.y - a) / (b - a)) ** 1.5
       ball.style.transform = `translate3d(${p.x}px,${p.y}px,0) scale(${z})`
-      // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza
+      // Llegó: ahora el pin es la pelota. Y en el café cae adentro y vuelve a salir por debajo de la taza, después de la medialuna
       ball.classList.toggle('en-aire', len < 60)
+      // Toca el café bajando: ahí arranca la onda (onda.ts)
+      const toca = cup[0] > 0 && p.y > cup[0] - 9
+      if (toca && !mojada && v > 0) taza?.dispatchEvent(new Event('cae'))
+      mojada = toca
       ball.style.opacity = len > total - 14 || (p.y > cup[0] && p.y < cup[1] && p.x < cup[2]) ? '0' : '1'
       cara.style.transform = `translate3d(${-24 * (Math.floor(len / 11) % 16)}px,0,0)`
       // Se enciende un pelo antes de tocar (lo que tarda el ojo) y se apaga recién bien arriba, para que no titile en el borde
@@ -80,8 +84,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const pts = stops.map(mid)
       if (pts.length < 2) return
       hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.closest('[data-escena]'), y: mid(n!)[1], on: n!.classList.contains('on') }))
-      const cafe = el.querySelector('.ld-golpe.is-cafe'), taza = el.querySelector('.ld-taza')
-      if (cafe && taza) { const t = taza.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .6] }
+      const plato = el.querySelector('.ld-taza'), cafe = taza = el.querySelector('.ld-golpe.is-cafe')
+      if (cafe && plato) { const t = plato.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .93] }
       alto = box.height
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
       const d = pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, '')

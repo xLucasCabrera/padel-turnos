@@ -30,6 +30,7 @@ import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
+import { cuadro, useOnda } from './onda'
 import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
@@ -54,6 +55,8 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const store = useStore(), g = useGym(), bar = useBar(), now = useNow()
   const root = useRef<HTMLDivElement>(null)
   useEscenas(root)
+  const onda = useRef<HTMLCanvasElement>(null)
+  useOnda(onda)
   useNexo(root)
   const mine = myTurn(store)
   const menores = CLASSES.some((c) => c.level === 'Menores'), cupo = Math.max(0, ...CLASSES.map((c) => c.capacity))
@@ -144,7 +147,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <span className="ld-cel"><Paso x={52} y={3} /></span>
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" /><i className="ld-apagado" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
-          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
+          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><canvas ref={onda} className="ld-onda" style={cuadro} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
         </div>
         <div className="ld-t ld-carta">
           <span className="ld-cel"><Paso x={97.6} y={9} /></span>

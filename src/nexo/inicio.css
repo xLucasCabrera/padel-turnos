@@ -1,7 +1,7 @@
 /* ═════ LANDING ═════ Un partido de noche contado en capas. De atrás para adelante: foto o fondo (0), título (1),
    línea (2), figura recortada (3 y 4), pelota (5), textos y botones (6). Las capas se mueven con --e y --s (ver escena.ts).
    Regla de color (Lucas, 29/12: "muy colorida"): blanco, negro y grafito, con el lima en la pelota, su línea, el aro del disco y los botones.
-   Color solo en dos fotos, que a Lucas le gustaron: los amigos en ámbar y las canchas del cierre en verde. Regla de peso ("se está haciendo pesada"): al deslizar solo cambian transform y opacity; nada de
+   Color solo en las canchas del cierre (verde) y en lo que se come: el café marrón y la medialuna dorada; los amigos van en blanco y negro. Regla de peso ("se está haciendo pesada"): al deslizar solo cambian transform y opacity; nada de
    filtros, máscaras, mezclas ni sombras animadas. El brillo y las sombras ya vienen en las fotos. */
 .ld { position: relative; isolation: isolate; background: var(--p); overflow: hidden; overflow: clip; --e: 0; --s: 0; }
 .ld section { position: relative; }
@@ -24,7 +24,7 @@
 .ld-golpe { position: absolute; aspect-ratio: 1; border-radius: 50%; pointer-events: none; translate: -50% -50%; }
 .ld-golpe::before, .ld-golpe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--a); opacity: 0; }
 .ld-golpe.is-disco::before { box-shadow: 0 0 16px rgba(131,219,24,.5); transition: opacity .18s; } .ld-golpe.is-disco.on::before { opacity: 1; }
-.ld-golpe.is-pala.on::before { opacity: 0; } .ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { border-color: #ffffff; }
+.ld-golpe.is-pala.on::before { opacity: 0; } .ld-golpe.is-disco { aspect-ratio: 248 / 262; } .ld-golpe.is-cafe { aspect-ratio: 3.2; } .ld-golpe.is-cafe::before, .ld-golpe.is-cafe::after { content: none; } .ld-onda { position: absolute; pointer-events: none; }
 @keyframes ld-onda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.65); } }
 @keyframes ld-choque { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(7); } }
 @keyframes ld-gota { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.05); } }
@@ -121,7 +121,6 @@
   .ld-sala img { transition: opacity .4s; } .ld-hombre > .ld-tiza { transform: scale(.9); transform-origin: 74% 74%; transition: opacity .3s, transform 1.6s cubic-bezier(.1,.7,.2,1); } .is-golpe .ld-hombre > .ld-tiza { transform: scale(1.04); }
   .ld-ticket { translate: 0 -24%; transition: translate .7s cubic-bezier(.2,.9,.25,1); } .is-golpe .ld-ticket { translate: 0; }
   .ld-gotas { scale: .35; opacity: 0; transition: scale 1.1s .18s cubic-bezier(.08,.8,.2,1), opacity .12s .18s; } .is-in .ld-gotas { scale: 1; opacity: 1; } .ld-apagado { transition: opacity .5s; }
-  .ld-golpe.is-cafe.on::before { animation: ld-gota .9s ease-out; } .ld-golpe.is-cafe.on::after { animation: ld-gota .9s .22s ease-out backwards; }
   .ld .r22-club-l svg.on { animation: ld-pin .6s cubic-bezier(.3,.7,.3,1); }
   .ld-vapor img { opacity: 0; animation: ld-humo 5.2s linear infinite paused; } :is(.is-on, .pg-hero) .ld-vapor img { animation-play-state: running; } .ld-vapor img + img { animation-delay: -2.6s; }
 }
