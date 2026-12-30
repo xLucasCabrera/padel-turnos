@@ -162,7 +162,7 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
           {!TIMES.some((h) => slotDate(dia, h) > now) && <p className="nx-empty">Hoy ya no quedan horarios. Elegí otro día.</p>}
         </>}
         {que === 'fijo' && <>
-          <p className="dt-ayuda">Tocá la hora en cada día que juega. La cancha se sortea y va cambiando.</p>
+          <p className="dt-ayuda">Tocá la hora en cada día que juega. La cancha se sortea y va cambiando. <span className="dt-marca">Los marcados están libres.</span></p>
           <table className="dt-g dt-sem"><thead><tr><th><span className="nx-sr">Horario</span></th>{WEEK_ORDER.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
             <tbody>{TIMES.map((h) => <tr key={h}><th scope="row">{h}</th>{WEEK_ORDER.map((d) => { const on = veces[d] === h, si = on || !!freeLane(s, d, h); return (
               <td key={d}>{si ? <button type="button" className="dt-si" aria-pressed={on} aria-label={`${WEEKDAYS_LONG[d]} a las ${h}`} onClick={() => setVeces(({ [d]: _, ...o }) => (on ? o : { ...o, [d]: h }))}>{on ? <Check size={20} aria-hidden /> : <><span>Libre</span><i aria-hidden /></>}</button> : <span className="dt-no" aria-label="Completo"><i aria-hidden>Completo</i></span>}</td>) })}</tr>)}</tbody></table>
@@ -175,10 +175,10 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
           {!clases.length && <p className="nx-empty">No hay clases cargadas en estos días.</p>}
         </>}
         {que === 'gimnasio' && <>
-          <p className="dt-ayuda">{caso === 'renueva' ? 'Esta persona ya tiene su lugar. Para cambiarle el horario, andá a Gimnasio, Socios.' : 'Lugares libres en cada turno. Tocá los días que viene, o dejalo sin marcar y los elige con su código.'}</p>
+          <p className="dt-ayuda">{listo ? 'Lugares libres en cada turno.' : caso === 'renueva' ? 'Esta persona ya tiene su lugar. Para cambiarle el horario, andá a Gimnasio, Socios.' : 'Lugares libres en cada turno. Tocá los días que viene, o dejalo sin marcar y los elige con su código.'}</p>
           <table className="dt-g dt-sem"><thead><tr><th><span className="nx-sr">Horario</span></th>{WEEK_ORDER.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
             <tbody>{SLOTS.map((h) => <tr key={h}><th scope="row">{slotText(h)}</th>{WEEK_ORDER.map((d) => { const abre = g.settings.days.includes(d), n = abre ? weekLeft(g, d, h) : 0, on = caso !== 'renueva' && gh === h && gd.includes(d); return (
-              <td key={d}>{n > 0 ? <button type="button" className="dt-si" disabled={caso === 'renueva'} aria-pressed={on} aria-label={`${WEEKDAYS_LONG[d]} de ${slotText(h)}, ${plural(n, 'lugar', 'lugares')}`} onClick={() => tocaGim(d, h)}>{on ? <Check size={20} aria-hidden /> : <b>{n}</b>}</button> : <span className="dt-no" aria-label={abre ? 'Completo' : 'No abre'}><i aria-hidden>{abre ? 'Completo' : 'Cerrado'}</i></span>}</td>) })}</tr>)}</tbody></table>
+              <td key={d}>{n > 0 ? <button type="button" className="dt-si" disabled={caso === 'renueva'} aria-pressed={on} aria-label={`${WEEKDAYS_LONG[d]} de ${slotText(h)}, ${plural(n, 'lugar', 'lugares')}`} onClick={() => tocaGim(d, h)}>{on ? <Check size={20} aria-hidden /> : <b>{n}</b>}</button> : <span className="dt-no" aria-label={abre ? 'Completo' : 'No abre'}><i aria-hidden>{abre ? 'Completo' : 'Cerrado'}</i>{abre && <b aria-hidden>0</b>}</span>}</td>) })}</tr>)}</tbody></table>
         </>}
       </section>
 
@@ -189,7 +189,7 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
         <ul>{(listo.id && !espera ? [listo.lineas[0], vencio ? 'No se pagó a tiempo o se canceló: la cancha quedó libre' : 'Ya está pago'] : listo.lineas).map((l) => <li key={l}>{l}</li>)}</ul>
         {listo.tel ? <a className="nx-btn is-main is-wide" target="_blank" rel="noreferrer" href={waLink(listo.tel, listo.msg)}><MessageCircle size={18} aria-hidden /> {espera ? 'Mandar el link por WhatsApp' : listo.code ? 'Mandárselo por WhatsApp' : 'Confirmarle por WhatsApp'}</a> : <p className="dt-nota">{listo.code ? 'Sin WhatsApp: dictale el código o anotáselo en un papel.' : 'Sin WhatsApp cargado: confirmáselo vos.'}</p>}
         <div className={`dt-dos${listo.code ? '' : ' is-una'}`}>{listo.code && <button type="button" className="nx-btn" onClick={copiar}><Copy size={18} aria-hidden /> <span aria-live="polite">{copio || (espera ? 'Copiar el link' : 'Copiar código')}</span></button>}<a className="nx-btn" {...link(ir, listo.ver)}>Ver dónde quedó</a></div>
-        <button type="button" className="nx-cta" onClick={otro}><Dentro icono={Plus} flecha={false}>Dar otro turno</Dentro></button>
+        {listo.tel ? <button type="button" className="nx-btn is-wide" onClick={otro}><Plus size={18} aria-hidden /> Dar otro turno</button> : <button type="button" className="nx-cta" onClick={otro}><Dentro icono={Plus} flecha={false}>Dar otro turno</Dentro></button>}
       </section> : <form className="dt-lado" ref={forma} onSubmit={guardar} noValidate>
         <div className={`dt-elegido${elegido ? ' on' : ''}`} aria-live="polite"><strong>{elegido?.a ?? (que === 'gimnasio' ? 'Elige después' : que === 'clase' ? 'Tocá una clase' : 'Tocá un horario libre')}</strong><small>{elegido?.b ?? (que === 'gimnasio' ? 'Se lleva el código y marca sus días en la página' : que === 'fijo' ? 'Uno o varios días por semana' : que === 'clase' ? 'Una hora y media, por persona' : 'Una hora y media de juego')}</small>
           {que === 'fijo' && fechas.length > 0 && <ol>{fechas.map((f) => <li key={f.date}><b>{fmtDay(f.date).replace(/^\S+ /, '')}</b>{f.court}</li>)}</ol>}</div>

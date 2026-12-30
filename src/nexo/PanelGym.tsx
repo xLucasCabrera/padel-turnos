@@ -71,7 +71,7 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
     </section>
     <Semana g={g} />
     <CobrarMes g={g} who={pay} onClose={() => setPay(null)} />
-    <Sheet open={add} onClose={() => setAdd(false)} title={`Anotar, ${dayLabel(date).toLowerCase()} de ${slotText(slot)}`}><div className="nx nx-sheet nx-panel"><p className="nx-sub">Para alguien que viene solo ese día, fuera de su horario. Si va a venir siempre, anotalo en Personas.</p><Who key={`${add}`} g={g} button="Anotar" onDone={(w) => {
+    <Sheet open={add} onClose={() => setAdd(false)} title={`Anotar, ${dayLabel(date).toLowerCase()} de ${slotText(slot)}`}><div className="nx nx-sheet nx-panel"><p className="nx-sub">Para alguien que viene solo ese día, fuera de su horario. Si va a venir siempre, cobrale el mes en Dar un turno, Gimnasio.</p><Who key={`${add}`} g={g} button="Anotar" onDone={(w) => {
       const r = gym.book({ ...w, date, slot }); if ('issue' in r) return r.issue === 'dup' ? 'Esa persona ya está anotada en este turno.' : ISSUE[r.issue]
       if (slotStart(date, slot) <= now) gym.came(r.visit, true)
       setAdd(false); notify(`${w.name} quedó en el turno de ${slotText(slot)}`); return ''

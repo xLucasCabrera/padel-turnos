@@ -38,3 +38,6 @@
 .dt-codigo.is-hora small { display: block; font: 600 16px/1.3 var(--body); color: #434a51; }
 @media (min-width: 720px) { .dt-clases { grid-template-columns: 1fr 1fr; } }
 @media (hover: hover) and (pointer: fine) { .nx.nx-panel .dt-clases .dt-si:not([aria-pressed="true"]):hover { background: #4a535b; } }
+.dt-no b { display: none; } .dt-marca { display: none; }
+@media (max-width: 599px) { .dt-marca { display: inline; } .dt-sem .dt-no b { display: inline; font: 400 18px var(--display); } }
+@media (min-width: 1000px) { form.dt-lado { grid-template-columns: 1.35fr 1fr; } form.dt-lado > * { grid-column: 1 / -1; } form.dt-lado > .nx-f:has([name="tel"]):has(+ .nx-f) { grid-column: 1; } form.dt-lado > .nx-f:has([name="tel"]) + .nx-f { grid-column: 2; } }

@@ -46,8 +46,8 @@ function Ficha({ p, now, ir }: { p: Persona; now: Date; ir: Ir }) {
   return <article>
     <button type="button" className="nx-btn is-quiet pn-atras" onClick={() => ir({ sec: 'personas' })}><ArrowLeft size={18} aria-hidden /> Personas</button>
     <header className="pn-ficha-h"><h2 ref={h} tabIndex={-1}>{p.nombre}</h2><p>{p.tel ? fmtPhone(p.tel) : 'Sin WhatsApp cargado'}</p>
-      {normPhone(p.tel) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(p.tel, `Hola ${primero(p.nombre)}, te escribimos de Nexo 46.`)}><WhatsApp size={18} /> Escribirle</a>}
-      <a className="nx-btn" {...link(ir, { sec: 'dar', q: `p|${p.key}` })}><CalendarPlus size={18} aria-hidden /> Darle un turno</a></header>
+      <div>{normPhone(p.tel) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(p.tel, `Hola ${primero(p.nombre)}, te escribimos de Nexo 46.`)}><WhatsApp size={18} /> Escribirle</a>}
+      <a className="nx-btn" {...link(ir, { sec: 'dar', q: `p|${p.key}` })}><CalendarPlus size={18} aria-hidden /> Darle un turno</a></div></header>
     {p.debe.length > 0 ? <section className="pn-debe"><div><h3>Debe</h3><b>{money(debe)}</b></div><ul>{p.debe.map((x) => <li key={x.k}><span>{x.que}</span><b>{money(x.monto)}</b></li>)}</ul><button type="button" className="nx-btn is-main" onClick={() => setCobra(true)}>Cobrar</button></section>
       : <p className="pn-aldia">No debe nada</p>}
     {p.favor.length > 0 && <p className="pn-aldia">Tiene {money(p.favor.reduce((n, x) => n + x.amount, 0))} a favor</p>}

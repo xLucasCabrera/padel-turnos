@@ -4,6 +4,7 @@ import { actions, money, type Owed } from '../store'
 import { Sheet, buzz, shieldTaps } from '../ui'
 import { METHODS, methodName, type Method } from '../nexo/persist'
 import { PayButtons, notify } from '../nexo/bits'
+import { cajaCerrada } from '../undo'
 import { club, primero, type Cobro } from './datos'
 
 /** Cobrar eligiendo qué se paga. Con una sola cosa va directo al medio de pago. */
@@ -14,11 +15,11 @@ export function CobrarHoja({ que, onClose }: { que: Cobro; onClose: () => void }
   const pagar = (m: Method) => {
     if (hecho.current || !van.length) return
     hecho.current = true
-    const atras: (() => void)[] = []; let mal = '', monto = 0
+    const atras: (() => string | void)[] = []; let mal = '', monto = 0
     for (const x of van) { const r = x.hacer(m); if (typeof r === 'string') mal = r; else { atras.unshift(r); monto += x.monto } }
     if (!atras.length) { hecho.current = false; setErr(mal); return }
     buzz([10, 30, 14]); shieldTaps(); onClose()
-    notify(`Cobraste ${money(monto)} a ${que.nombre}, ${methodName(m).toLowerCase()}${mal ? `. ${mal}` : ''}`, () => { atras.forEach((f) => f()); notify('Cobro deshecho') })
+    notify(`Cobraste ${money(monto)} a ${que.nombre}, ${methodName(m).toLowerCase()}${mal ? `. ${mal}` : ''}`, () => { const no = atras.map((f) => f()).find(Boolean); notify(no || 'Cobro deshecho') })
   }
   return <Sheet open onClose={onClose} title={`Cobrar a ${primero(que.nombre)}`}><div className="nx nx-sheet nx-panel pn-hoja">
     {que.items.length > 1
@@ -32,14 +33,15 @@ export function CobrarHoja({ que, onClose }: { que: Cobro; onClose: () => void }
 
 /** Lo que alguien pagó y no se juega: se devuelve o queda a favor. */
 export function DevolverHoja({ o, onClose }: { o: Owed; onClose: () => void }) {
-  const [como, setComo] = useState(false)
-  const listo = (t: string, f: () => void) => { f(); shieldTaps(); onClose(); notify(t) }
+  const [como, setComo] = useState(false), [err, setErr] = useState('')
+  const listo = (t: string, f: () => boolean) => { const ok = f(); shieldTaps(); onClose(); notify(ok ? t : 'Eso ya se había resuelto en otra pantalla') }
   return <Sheet open onClose={onClose} title={`${money(o.amount)} de ${primero(o.name)}`}><div className="nx nx-sheet nx-panel pn-hoja">
     <p className="nx-sub">{o.what.replace(' · ', ', ')}. {o.why}. Pagó {o.method === 'efectivo' ? 'en efectivo' : 'por Mercado Pago'}.</p>
     {como ? <>
       <p className="nx-lab">¿Cómo se lo devolviste?</p>
-      <div className="nx-row2"><button type="button" className="nx-btn is-main" onClick={() => listo(`Devolución de ${money(o.amount)} anotada`, () => actions.resolveOwed(o, 'devuelto', 'efectivo'))}>En efectivo</button>
+      <div className="nx-row2"><button type="button" className="nx-btn is-main" onClick={() => { if (cajaCerrada()) { setErr('La caja de recepción ya se cerró hoy. Reabrila en Caja y cobros, o devolvé por Mercado Pago.'); return } listo(`Devolución de ${money(o.amount)} anotada`, () => actions.resolveOwed(o, 'devuelto', 'efectivo')) }}>En efectivo</button>
         <button type="button" className="nx-btn is-main" onClick={() => listo(`Devolución de ${money(o.amount)} anotada`, () => actions.resolveOwed(o, 'devuelto', 'mercadopago'))}>Por Mercado Pago</button></div>
+      {err && <p className="nx-err" role="alert">{err}</p>}
       <button type="button" className="nx-btn is-quiet" onClick={() => setComo(false)}>Volver</button>
     </> : <div className="nx-row2">
       <button type="button" className="nx-btn is-main" onClick={() => setComo(true)}>Devolver la plata</button>
@@ -50,7 +52,8 @@ export function DevolverHoja({ o, onClose }: { o: Owed; onClose: () => void }) {
 
 /** Una caja que no dio justo sigue pendiente hasta que alguien anota qué pasó. */
 export function ExplicarHoja({ k, que, det, onClose }: { k: string; que: string; det: string; onClose: () => void }) {
-  const [t, setT] = useState('')
+  // Si al cerrar ya se escribió qué pasó, viene puesto y solo se confirma
+  const [t, setT] = useState(() => det.split('. Nota: ')[1] ?? '')
   return <Sheet open onClose={onClose} title={que}><form className="nx nx-sheet nx-panel pn-hoja" onSubmit={(e) => { e.preventDefault(); if (!t.trim()) return; club.explica(k, t.trim()); onClose(); notify('Quedó explicada', () => club.explica(k, '')) }}>
     <p className="nx-sub">{det}</p>
     <label className="nx-f"><span>¿Qué pasó?</span><input value={t} onChange={(e) => setT(e.target.value)} maxLength={120} placeholder="Ej: faltó anotar un vuelto" autoComplete="off" /></label>

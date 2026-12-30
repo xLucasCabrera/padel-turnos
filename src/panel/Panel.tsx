@@ -5,6 +5,7 @@ import { Ban, Banknote, CalendarDays, CalendarPlus, Coffee, Dumbbell, Globe, Gra
 import logo from '../assets/logo-dark.webp'
 import { COURTS, fmtCode, fmtDay, iso, scheduleText, useStore } from '../store'
 import type { View } from '../App'
+import { fmtPhone } from '../views/Join'
 import { Sheet, shieldTaps } from '../ui'
 import { UndoBar } from '../undo'
 import { useGym } from '../nexo/gym'
@@ -109,9 +110,10 @@ function Buscador({ s, b, todas, ir, abierto, abrir, calla }: { s: ReturnType<ty
   const hay = useMemo(() => {
     if (n.length < 2) return []
     const out: { k: string; t: string; d: string; ir: Ruta }[] = []
-    for (const p of todas) if (plain(p.nombre).includes(n) || (dig.length >= 4 && p.tel.replace(/\D/g, '').includes(dig))) out.push({ k: `p${p.key}`, t: p.nombre, d: [p.fijos[0] && 'Turno fijo', p.socio?.held && 'Gimnasio'].filter(Boolean).join(', ') || 'Persona', ir: { sec: 'personas', q: p.key } })
+    for (const p of todas) if (plain(p.nombre).includes(n) || (dig.length >= 4 && p.tel.replace(/\D/g, '').includes(dig))) out.push({ k: `p${p.key}`, t: p.nombre, d: [p.fijos[0] && 'Turno fijo', p.socio?.held && 'Gimnasio'].filter(Boolean).join(', ') || (p.tel ? fmtPhone(p.tel) : 'Sin WhatsApp cargado'), ir: { sec: 'personas', q: p.key } })
     out.splice(5)
-    for (const x of s.bookings) if (plain(x.group).includes(n) || (cod.length >= 3 && x.code.startsWith(cod))) out.push({ k: x.id, t: x.group, d: `Turno fijo, ${scheduleText(x)}. Código ${fmtCode(x.code)}`, ir: { sec: 'agenda', sub: 'fijos', q: x.group } })
+    // Quien ya salió por su nombre no se repite; por código sí, que lleva derecho al turno
+    for (const x of s.bookings) if ((plain(x.group).includes(n) && !out.some((y) => y.t === x.group)) || (cod.length >= 3 && x.code.startsWith(cod))) out.push({ k: x.id, t: x.group, d: `Turno fijo, ${scheduleText(x)}. Código ${fmtCode(x.code)}`, ir: { sec: 'agenda', sub: 'fijos', q: x.group } })
     const t = today()
     for (const x of s.singles) if (x.date >= t && (plain(x.name).includes(n) || (cod.length >= 3 && !!x.code?.startsWith(cod)))) out.push({ k: x.id, t: `${x.name}, ${fmtDay(x.date).toLowerCase()} ${x.time}`, d: `Turno único, ${COURTS.find((k) => k.id === x.courtId)?.name}${x.code ? `. Código ${fmtCode(x.code)}` : ''}`, ir: { sec: 'agenda', q: `${x.date}|${x.id}` } })
     for (const x of b.tabs) if (plain(x.name).includes(n)) out.push({ k: x.id, t: x.name, d: 'Cuenta abierta en la barra', ir: { sec: 'confiteria', sub: 'cuentas' } })

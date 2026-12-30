@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Download, Lock, TriangleAlert } from 
 import { addMonths, creditsOf, debtsOf, fmtDay, iso, money, monthLabel, monthName, owedOf, ymOf } from '../store'
 import { METHODS, methodName, today } from '../nexo/persist'
 import { openCaja, sum, type Bar } from '../nexo/bar'
-import { gymDebts, type Gym } from '../nexo/gym'
+import { gymDebts, people, type Gym } from '../nexo/gym'
 import { DayNav, Sure, Tabs, downloadCsv, hhmm, notify, plural } from '../nexo/bits'
 import { CajaView } from '../nexo/PanelBar'
 import { Occupancy, OwedList } from '../views/AdminOps'
@@ -55,7 +55,7 @@ function Dia({ s, b, now, pagos, r, ir }: P) {
         <div className="pn-filtros" role="group" aria-label="De qué negocio">{[null, 0, 1, 2].map((x) => <button key={`${x}`} type="button" aria-pressed={lugar === x} onClick={() => va({ q: x === null ? (date === t ? '' : date) : `${date}|${x}` })}>{x === null ? 'Todo el club' : LUGARES[x]}</button>)}</div></div>
       <dl>{METHODS.map((m) => <div key={m.id}><dt>{m.name}</dt><dd>{money(suma(ve.filter((p) => p.medio === m.id)))}</dd></div>)}</dl>
     </div>
-    <section className="nx-box"><div className="nx-box-h"><h2>{plural(ve.length, 'cobro', 'cobros')}</h2>{ve.length > 0 && <button type="button" className="nx-btn is-quiet" onClick={csv}><Download size={16} aria-hidden /> Bajar Excel</button>}</div>
+    <section className="nx-box"><div className="nx-box-h"><h2>{plural(ve.length, 'cobro', 'cobros')}</h2>{ve.length > 0 && <button type="button" className="nx-btn is-quiet" onClick={csv}><Download size={16} aria-hidden /> Descargar Excel</button>}</div>
       {!ve.length && <p className="nx-empty">{date === t ? 'Todavía no entró nada hoy.' : 'No entró nada ese día.'}</p>}
       <ul className="pn-cobros">{(mas ? ve : ve.slice(0, 14)).map((p) => { const I = ICONOS[p.lugar]; return <li key={`${p.lugar}${p.k}`}><i title={LUGARES[p.lugar]}><I size={18} /><span className="nx-sr">{LUGARES[p.lugar]}</span></i><span><strong>{p.nombre}</strong><small>{hhmm(p.at)}, {p.que}</small></span><span className="nx-r"><b>{money(p.monto)}</b><small>{methodName(p.medio)}</small></span>
         {p.anular && <Sure className="nx-btn is-quiet" yes="¿Anular? Sí" onYes={() => notify(p.anular!())}>Anular</Sure>}</li> })}</ul>
@@ -67,14 +67,14 @@ function Dia({ s, b, now, pagos, r, ir }: P) {
 
 /** Cierre de mes: cada cobro cuenta en el mes en que se pagó, aunque se juegue después. */
 function Mes({ s, g, b, c, now, pagos, r, ir }: P) {
-  const este = ymOf(today(now)), ym = /^\d{4}-\d\d$/.test(r.q) ? r.q : este, [y, m] = ym.split('-').map(Number), desde = `${ym}-01`, hasta = iso(new Date(y, m, 0))
+  const este = ymOf(today(now)), ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(r.q) ? r.q : este, [y, m] = ym.split('-').map(Number), desde = `${ym}-01`, hasta = iso(new Date(y, m, 0))
   const va = (n: number) => { const x = addMonths(ym, n); ir({ sec: 'plata', sub: 'mes', q: x === este ? '' : x }, true) }
   const l = useMemo(() => pagos.filter((p) => ymOf(iso(new Date(p.at))) === ym), [pagos, ym]), sale = useMemo(() => salidas(s, b, desde, hasta), [s, b, desde, hasta])
   const filas = LUGARES.map((nombre, i) => { const e = suma(l.filter((p) => p.lugar === i)), dev = suma(sale.filter((x) => x.lugar === i && x.tipo === 'Devolución')), gas = suma(sale.filter((x) => x.lugar === i && x.tipo === 'Gasto')); return { nombre, e, dev, gas, q: e - dev - gas } })
   const tot = filas.reduce((n, x) => ({ e: n.e + x.e, dev: n.dev + x.dev, gas: n.gas + x.gas, q: n.q + x.q }), { e: 0, dev: 0, gas: 0, q: 0 })
   const retiros = suma(sale.filter((x) => x.tipo === 'Retiro')), despues = suma(l.filter((p) => ymOf(p.uso) > ym)), antes = suma(l.filter((p) => ymOf(p.uso) < ym)), previo = suma(pagos.filter((p) => ymOf(iso(new Date(p.at))) < ym && ymOf(p.uso) === ym))
   const caja = openCaja(b), trabaCaja = caja && iso(new Date(caja.at)) <= hasta, sinExplicar = difs(s, b).filter((x) => ymOf(x.fecha) === ym && !c.explica[x.k]), hecho = c.meses[ym], termino = ym < este
-  const deben = debtsOf(s, now).reduce((n, d) => n + d.amount, 0) + gymDebts(g).length * g.settings.priceMonth + b.tabs.reduce((n, x) => n + sum(x.lines), 0)
+  const deben = debtsOf(s, now).reduce((n, d) => n + d.amount, 0) + (gymDebts(g).length + people(g).filter((p) => p.held && p.pass && p.pass.until < today(now) && !gymDebts(g).some((d) => d.key === p.key)).length) * g.settings.priceMonth + b.tabs.reduce((n, x) => n + sum(x.lines), 0)
   const recep = new Set(l.filter((p) => p.lugar !== 2 && p.medio === 'efectivo').map((p) => iso(new Date(p.at))).filter((d) => d < today(now) && !s.closes.some((x) => x.date === d))).size
   const pasos: [boolean, string][] = [
     [termino, termino ? 'El mes ya terminó' : `Se puede cerrar desde el ${fmtDay(`${addMonths(ym, 1)}-01`).toLowerCase()}`],
@@ -100,7 +100,7 @@ function Mes({ s, g, b, c, now, pagos, r, ir }: P) {
         {hecho ? <><p className="nx-sub">Lo cerró {hecho.quien} el {fmtDay(iso(new Date(hecho.at))).toLowerCase()} con {money(hecho.total)}.{hecho.total !== tot.q ? ` Después cambió: ahora da ${money(tot.q)}.` : ''}</p><Sure className="nx-btn is-quiet" yes="¿Abrir el mes de nuevo? Sí" onYes={() => { club.mes(ym, null); notify('El mes quedó abierto') }}>Abrirlo de nuevo</Sure></>
           : <><ul>{pasos.map(([ok, x], i) => <li key={i} className={ok ? 'is-ok' : ''}>{ok ? <Check size={18} aria-hidden /> : <TriangleAlert size={18} aria-hidden />}{x}</li>)}</ul>
             <button type="button" className="nx-btn is-main" disabled={!termino || !!trabaCaja} onClick={() => { club.mes(ym, tot.q); notify(`${monthLabel(ym)} quedó cerrado`, () => club.mes(ym, null)) }}><Lock size={18} aria-hidden /> Cerrar {monthName(ym)}</button></>}
-        <button type="button" className="nx-btn" onClick={csv} disabled={!l.length}><Download size={18} aria-hidden /> Bajar Excel</button></section>
+        <button type="button" className="nx-btn" onClick={csv} disabled={!l.length}><Download size={18} aria-hidden /> Descargar Excel</button></section>
     </div>
   </>
 }

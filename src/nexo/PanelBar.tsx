@@ -227,7 +227,7 @@ function Ventas({ b }: { b: Bar }) {
     <div className="nx-kpis"><div className="is-big"><small>Vendido</small><b>{money(total)}</b><em>{plural(list.length, 'venta', 'ventas')}{list.length ? `, ${money(Math.round(total / list.length))} en promedio` : ''}</em></div>
       <ul>{METHODS.map((x) => <li key={x.id}><span>{x.name}</span><b>{money(m[x.id])}</b></li>)}</ul></div>
     {top.length > 0 && <section className="nx-box"><h2>Lo que más salió</h2><ol className="nx-rank">{top.map((t) => <li key={t.pid}><span>{t.name}</span><i style={{ width: `${(t.qty / top[0].qty) * 100}%` }} aria-hidden /><b>{t.qty}</b></li>)}</ol></section>}
-    <section className="nx-box"><div className="nx-box-h"><h2>Ventas</h2>{all.length > 0 && <button type="button" className="nx-btn is-quiet" onClick={csv}><Download size={16} aria-hidden /> Bajar Excel</button>}</div>
+    <section className="nx-box"><div className="nx-box-h"><h2>Ventas</h2>{all.length > 0 && <button type="button" className="nx-btn is-quiet" onClick={csv}><Download size={16} aria-hidden /> Descargar Excel</button>}</div>
       {!all.length && <p className="nx-empty">{date === today() ? 'Todavía no hay ventas hoy.' : 'No hubo ventas ese día.'}</p>}
       <ul className="nx-list is-tight">{(more ? all : all.slice(0, 12)).map((s) => <SaleRow key={s.id} b={b} s={s} open={op === s.id} onOpen={() => setOp(op === s.id ? null : s.id)} />)}</ul>
       {all.length > 12 && !more && <button type="button" className="nx-btn is-wide" onClick={() => setMore(true)}>Ver las {all.length}</button>}

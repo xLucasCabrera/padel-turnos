@@ -130,7 +130,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
           ? <button className="btn btn-ghost-dark pc-del" type="button" onClick={onDelete}><Trash2 size={16} aria-hidden /> Sí, borrarla</button>
           : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => { setSure(true); setSureMove(false) }}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
       </div>
-      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en Plata, Devoluciones.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
+      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en Caja y cobros, Devoluciones.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
     </form>
   )
 }

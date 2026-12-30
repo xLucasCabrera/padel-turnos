@@ -41,7 +41,6 @@
 .nx .nx-btn:disabled { background: none; color: #a3abb2; }
 .nx .nx-btn.is-main { background: #f7f9f9; border-color: #f7f9f9; color: #121517; } .nx .nx-btn.is-main svg { color: #3b7004; } .nx .nx-btn.is-main:disabled { background: var(--r); border-color: var(--l); color: #a3abb2; }
 /* En una lista la acción se repite: filo lima, no lleno. Lo lleno queda para la acción de la pantalla */
-.nx .nx-acts .nx-btn.is-main { background: var(--r); color: #fff; }
 .nx .nx-btn.is-quiet { background: none; border-color: transparent; color: var(--m); padding-inline: 10px; }
 .nx .nx-btn.is-bad { background: none; border-color: var(--bad); color: var(--bad); }
 .nx .nx-btn.is-sure { background: var(--bad); border-color: var(--bad); color: #000; }

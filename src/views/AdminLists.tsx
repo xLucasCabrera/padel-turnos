@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, History, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { cobrarCon } from '../undo'
+import { CobrarDos } from '../undo'
 import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editTitular, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, money, paidAmount, payKey, useStore, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
@@ -65,7 +65,7 @@ const PERIODS = [
   { id: 'todo', label: 'Todo', days: Infinity },
 ] as const
 
-const dayLong = (d: Date) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric' })
+const dayLong = (d: Date) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric' }).replace(/-/g, '/')
 const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -296,7 +296,7 @@ export function Groups({ initialQ = '', tab = 'fijos', anotar }: { initialQ?: st
           {q && <button className="mj3-clear" onClick={() => setQ('')} aria-label="Borrar búsqueda"><X size={16} /></button>}
         </label>
         {tab === 'fijos' && <div className="chips" role="group" aria-label="Filtrar turnos fijos">
-          {([['todos', 'Todos'], ['deuda', 'Con deuda'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
+          {([['todos', 'Todos'], ['deuda', 'Deben'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
             <button key={id} className="chip" aria-pressed={f === id} onClick={() => setF(id)}>{label} <span>{count(id)}</span></button>
           ))}
         </div>}
@@ -381,7 +381,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           {debt > 0 ? <span className="mj3-debt">Debe {money(debt)} · {debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}</span> : <span className="mj3-ok">No debe nada</span>}
         </div>
         {editing ? <PlayerForm name={t.name} phone={t.phone} onCancel={() => setEditing(false)} onSave={(v) => { editTitular(b.id, v); setEditing(false) }} /> : <div className="mj3-row">
-          {debt > 0 && <button className="btn btn-sm btn-primary" onClick={() => cobrarCon(t.name, debt, () => debts.forEach((d) => actions.collect(d, 'efectivo')))}><Banknote size={16} /> Cobrar {money(debt)} en efectivo</button>}
+          {debt > 0 && <CobrarDos className="btn btn-sm btn-primary" who={t.name} amount={debt} run={(m) => debts.forEach((d) => actions.collect(d, m))}>Cobrar {money(debt)}</CobrarDos>}
           {t.phone && <a className="btn btn-sm btn-ghost-dark" href={waLink(t.phone, debt > 0 ? remind : `Hola ${t.name.split(' ')[0]}, te escribimos de Nexo 46.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {debt > 0 ? 'Avisarle' : 'Escribirle'} por WhatsApp</a>}
           <button className="btn btn-sm btn-ghost-dark" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden /> Cambiar nombre o WhatsApp</button>
         </div>}
@@ -420,7 +420,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
-            {futurePaid > 0 && <li>Ya pagó {money(futurePaid)} de fechas que vienen: te queda en Plata, Devoluciones.</li>}
+            {futurePaid > 0 && <li>Ya pagó {money(futurePaid)} de fechas que vienen: te queda en Caja y cobros, Devoluciones.</li>}
             <li>Lo cobrado antes sigue en Movimientos.</li>
           </ul>
           <div className="mj3-row">
@@ -456,15 +456,15 @@ function ClassLists({ q, anotar }: { q: string; anotar?: (q: string) => void }) 
         return (
           <li key={key} className="card">
             <div className="mj3-class-h">
-              <strong>{WEEKDAYS_LONG[k.weekday][0].toUpperCase() + WEEKDAYS_LONG[k.weekday].slice(1)} {d.slice(8)}/{d.slice(5, 7)}, {k.time}. {k.level}</strong>
+              <strong>{WEEKDAYS_LONG[k.weekday][0].toUpperCase() + WEEKDAYS_LONG[k.weekday].slice(1)} {+d.slice(8)}/{+d.slice(5, 7)}, {k.time}. {k.level}</strong>
               <small>{k.coach} · {list.length}/{k.capacity} anotados{wait.length ? ` · ${wait.length} en espera` : ''}</small>
             </div>
             <ul className="plist">
               {list.map((p, i) => (
                 <li key={i} className={match(p) && (nq || dq) ? 'mj3-hit' : ''}>
                   <span className="avatar">{initials(p.name)}</span>
-                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga en el club'}</small></div>
-                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrarCon(p.name, classPriceOn(store.settings, d), () => actions.payClass(key, i, 'efectivo'))}><Banknote size={16} /> Cobrar en efectivo</button>}
+                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga al llegar'}</small></div>
+                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <CobrarDos className="btn btn-sm btn-primary" who={p.name} amount={classPriceOn(store.settings, d)} run={(m) => actions.payClass(key, i, m)}>Cobrar {money(classPriceOn(store.settings, d))}</CobrarDos>}
                   {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46 por la clase de ${k.level.toLowerCase()} del ${fmtDay(d)} a las ${k.time}.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
                 </li>
               ))}

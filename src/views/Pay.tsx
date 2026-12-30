@@ -393,7 +393,7 @@ const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
 /** El turno de una sola vez, para quien lo reservó en la página o se lo dieron en el mostrador. */
 function TurnoUnico({ x, salir }: { x: Single; salir: () => void }) {
   const d = fromIso(x.date), cuando = `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`, cancha = COURTS.find((c) => c.id === x.courtId)!.name
-  const ya = slotOver(x.date, x.time), pagado = x.payment ? x.payment.amount ?? x.price : 0
+  const cierre = blockAt(useStore().blocks, x.courtId, x.date, x.time), ya = slotOver(x.date, x.time), pagado = x.payment ? x.payment.amount ?? x.price : 0
   return (
     <div className="view v-pay v-uno">
       <header className="view-head group-head ed-has-tex">
@@ -402,10 +402,11 @@ function TurnoUnico({ x, salir }: { x: Single; salir: () => void }) {
         <h1 className="view-title">Tu turno</h1>
         <p className="muted">Código {fmtCode(x.code!)}, a nombre de {x.name}</p>
       </header>
-      <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{ya ? 'ya se jugó.' : x.espera ? 'te espera.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
-      <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : x.espera ? `Te guardamos la cancha hasta las ${String(new Date(x.espera).getHours()).padStart(2, '0')}:${String(new Date(x.espera).getMinutes()).padStart(2, '0')}.` : 'Se paga en el club.'}</p>
-      {!pagado && x.espera && <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => actions.paySingle(x.id, 'mercadopago')}>Pagar {money(x.price)} con Mercado Pago</button>}
-      {!ya && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>}
+      <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{cierre ? 'no se juega.' : ya ? 'ya se jugó.' : x.espera && !pagado ? 'te espera.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
+      {!(cierre && !pagado) && <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : x.espera ? `Te guardamos la cancha hasta las ${String(new Date(x.espera).getHours()).padStart(2, '0')}:${String(new Date(x.espera).getMinutes()).padStart(2, '0')}.` : 'Se paga en el club.'}</p>}
+      {cierre && <p className="uno-pago"><strong>El club cerró esa cancha: {cierre.reason.toLowerCase()}.</strong> {pagado ? 'Escribile para pasar el turno a otro día o que te devuelvan la plata.' : 'No hay nada para pagar. Podés elegir otro horario.'}</p>}
+      {!pagado && !cierre && x.espera && <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => actions.paySingle(x.id, 'mercadopago')}>Pagar {money(x.price)} con Mercado Pago</button>}
+      {!ya && !(cierre && !pagado) && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>}
       <a className="btn btn-ghost-dark btn-lg btn-block" href="#book">Reservar otro turno</a>
     </div>
   )
