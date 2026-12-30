@@ -423,6 +423,9 @@ export default function Admin() {
     if (!tool) return
     const onBack = (e: MouseEvent) => {
       if (!(e.target as HTMLElement | null)?.closest?.('.topbar .p12-back')) return
+      // Se llegó derecho desde la pantalla Hoy ("Falta cobrar"): vuelve ahí, no al inicio de Canchas
+      const st = history.state as (PanelStep & { n46?: 1 }) | null
+      if (st?.n46 && !st.pan) return
       e.preventDefault(); e.stopPropagation(); backTo.current()
     }
     window.addEventListener('click', onBack, true)
