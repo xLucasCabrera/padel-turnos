@@ -48,6 +48,10 @@
 .ld-hero { --f: min(35.6vw, 19svh); min-height: max(100svh, 560px); margin-top: -57px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; overflow: clip; }
 .ld-noche { position: absolute; z-index: 0; inset: 0; overflow: hidden; } .ld-noche img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; transform: translateY(calc(var(--s) * 10%)) scale(1.06); }
 .ld-noche::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent); }
+.ld-monte { position: absolute; z-index: 0; pointer-events: none; overflow: visible; width: calc(var(--f) * 4.5); left: calc(50% - var(--f) * 1.47); bottom: calc(171px + var(--f) * 1.93); transform: translateY(calc(var(--s) * 22%)); -webkit-mask: linear-gradient(#000 40%, transparent 88%); mask: linear-gradient(#000 40%, transparent 88%); }
+.ld-monte .is-nieve { fill: #aab3ba; opacity: .4; } .ld-monte .is-verde { fill: #6cc40f; opacity: .42; }
+@media (min-width: 600px) and (max-width: 899px) { .ld-monte { bottom: calc(171px + var(--f) * 2.55); } }
+@media (min-width: 900px) { .ld-monte { width: calc(var(--f) * 5.6); left: calc(var(--pad) + var(--f) * 1.1); bottom: auto; top: 9svh; } }
 .nx.ld .ld-hero h1 { padding: 0 var(--pad); font-size: var(--f); line-height: .94; }
 .ld-atras { position: relative; z-index: 1; transform: translateY(calc(var(--s) * 34%)); }
 /* "En" y las letras del logo miden lo mismo de alto (.863em, la mayúscula de Anton) y se apoyan en la misma línea */
@@ -141,7 +145,7 @@
 @keyframes ld-prende { 0% { opacity: .84; } 12% { opacity: .1; } 22% { opacity: .75; } 34% { opacity: .2; } 46% { opacity: .5; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   /* El saque: se prende la luz, ella salta, el título cae detrás y la cinta se pega */
-  .ld-noche img { opacity: 0; transition: opacity .5s; } .is-in .ld-noche img { opacity: 1; }
+  .ld-noche img, .ld-monte { opacity: 0; transition: opacity .5s; } .is-in .ld-noche img, .is-in .ld-monte { opacity: 1; }
   .ld-jug > img:first-child { translate: 9% 11%; scale: .94; rotate: 5deg; opacity: 0; transition: translate .55s cubic-bezier(.16,.9,.25,1), scale .55s cubic-bezier(.16,.9,.25,1), rotate .55s cubic-bezier(.16,.9,.25,1), opacity .14s; } .is-in .ld-jug > img:first-child { translate: 0; scale: 1; rotate: 0deg; opacity: 1; }
   .ld-atras > span { translate: 0 22%; opacity: 0; transition: translate .42s .1s cubic-bezier(.16,.9,.25,1), opacity .12s .1s; } .ld-atras > span + span { transition-delay: .16s; } .is-in .ld-atras > span { translate: 0; opacity: 1; }
   .nx.ld h1 b { clip-path: inset(0 100% 0 0); transition: clip-path .34s .24s cubic-bezier(.2,.8,.2,1); } .nx.ld.is-in h1 b { clip-path: inset(0 0 0 0); }

@@ -1,3 +1,4 @@
+import { Montana } from './Montana'
 import letras from '../assets/letras-nexo46.webp'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUpRight, ChevronRight, MapPin } from 'lucide-react'
@@ -109,6 +110,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
       <section className="ld-hero" data-escena>
         <div className="ld-noche" data-capa aria-hidden><img src={noche} alt="" width={900} height={1210} /></div>
+        <Montana />
         <h1><span className="ld-atras" data-capa><span>Nos</span> <span>vemos</span></span> <span className="ld-en">en <b><img src={letras} alt="Nexo 46" width={899} height={164} /></b></span></h1>
         <div className="ld-jug" data-capa><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><img className="ld-gotas" src={gotas} alt="" width={900} height={900} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
         <div className="ld-t">
