@@ -6,20 +6,17 @@ import { MoneyInput, Sheet, buzz, shieldTaps } from '../ui'
 import { bar, barNow, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, ordersOf, plain, ranking, rebase, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
 import { METHODS, methodName, today, uid, useNow, type Method } from './persist'
 import { Pedidos, QrMesas } from './PanelPedidos'
-import { DayNav, Notes, PayButtons, Sure, Tabs, dayLabel, downloadCsv, hhmm, notify, plural, useSub } from './bits'
+import { DayNav, PayButtons, Sure, Tabs, dayLabel, downloadCsv, hhmm, notify, plural } from './bits'
 
-const SUBS = ['vender', 'pedidos', 'cuentas', 'ventas', 'caja', 'carta'] as const
-type SubId = typeof SUBS[number]
 
 /* La venta a medio cargar no se pierde al mirar otra pantalla ni al recargar */
 type Draft = { lines: Line[]; tab?: { id: string; name: string; base: Line[] } }
 const DRAFT = 'nexo46-venta-a-medias'
 const readDraft = (): Draft => { try { const v = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); return v && Array.isArray(v.lines) ? v : { lines: [] } } catch { return { lines: [] } } }
 
-export default function PanelBar() {
+export default function PanelBar({ sub, setSub }: { sub: string; setSub: (s: string) => void }) {
   const b = useBar()
   useNow() // “Hoy” y el aviso de caja vieja se corrigen solos a medianoche
-  const [sub, setSub] = useSub<SubId>('adminBar', SUBS)
   const [draft, setDraftState] = useState<Draft>(readDraft)
   const cur = useRef(draft) // lo último, sin esperar al render: dos toques seguidos no cobran dos veces
   const setDraft = (d: Draft) => { cur.current = d; setDraftState(d); try { sessionStorage.setItem(DRAFT, JSON.stringify(d)) } catch {} }
@@ -37,16 +34,14 @@ export default function PanelBar() {
     setDraft({ lines: t.lines, tab: { id: t.id, name: t.name, base: t.lines } }); setSub('vender')
   }
   return (
-    <div className="nx nx-panel nx-bar">
-      <header className="nx-ph"><h1>Confitería</h1></header>
-      <Tabs items={[{ id: 'vender', label: 'Vender' }, { id: 'pedidos', label: 'Pedidos', badge: nuevos }, { id: 'cuentas', label: 'Cuentas', badge: b.tabs.length }, { id: 'ventas', label: 'Ventas' }, { id: 'caja', label: 'Caja' }, { id: 'carta', label: 'Carta' }]} value={sub} onChange={setSub} />
+    <div className="nx-bar">
+      <Tabs items={[{ id: 'vender', label: 'Vender' }, { id: 'pedidos', label: 'Pedidos', badge: nuevos }, { id: 'cuentas', label: 'Cuentas', badge: b.tabs.length }, { id: 'carta', label: 'Carta' }, { id: 'ventas', label: 'Ventas' }, { id: 'caja', label: 'Caja' }]} value={sub} onChange={setSub} />
       {sub === 'vender' && <Vender b={b} draft={draft} cur={cur} setDraft={setDraft} toCaja={() => setSub('caja')} />}
       {sub === 'pedidos' && <Pedidos b={b} />}
       {sub === 'cuentas' && <Cuentas b={b} openTab={openTab} dropped={(id) => { if (cur.current.tab?.id === id) setDraft({ lines: [] }) }} toSell={() => { if (cur.current.tab) setDraft({ lines: [] }); setSub('vender') }} />}
       {sub === 'ventas' && <Ventas b={b} />}
       {sub === 'caja' && <CajaView b={b} />}
       {sub === 'carta' && <Carta b={b} onReset={() => setDraft({ lines: [] })} />}
-      <Notes />
     </div>
   )
 }
@@ -273,7 +268,7 @@ function OpenCaja({ b }: { b: Bar }) {
 }
 const KIND: Record<Move['kind'], [string, string]> = { gasto: ['Gasto', 'En qué se gastó'], retiro: ['Retiro', 'Quién se lo llevó'], ingreso: ['Ingreso', 'De dónde salió'] }
 const Dif = ({ c }: { c: Caja }) => { const d = (c.counted ?? 0) - (c.expected ?? 0); return <span className={`nx-tag${d ? ' is-bad' : ' is-ok'}`}>{d === 0 ? 'Dio justo' : d > 0 ? `Sobraron ${money(d)}` : `Faltaron ${money(-d)}`}</span> }
-function CajaView({ b }: { b: Bar }) {
+export function CajaView({ b }: { b: Bar }) {
   const c = openCaja(b)
   const [kind, setKind] = useState<Move['kind']>('gasto'), [amount, setAmount] = useState<number | ''>(''), [text, setText] = useState('')
   const [counted, setCounted] = useState<number | ''>(''), [note, setNote] = useState('')

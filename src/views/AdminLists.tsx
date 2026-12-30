@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
+import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
 import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
@@ -258,14 +258,13 @@ export function Movements() {
 type GFilter = 'todos' | 'deuda' | 'libres' | 'aldia'
 const digits = (t: string) => t.replace(/\D/g, '')
 
-export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
+export function Groups({ initialQ = '', tab = 'fijos' }: { initialQ?: string; tab?: 'fijos' | 'clases' } = {}) {
   const store = useStore()
   const { bookings, payments, settings } = store
   const [q, setQ] = useState(initialQ)
   const [f, setF] = useState<GFilter>('todos')
   const [open, setOpen] = useState<string | null>(null)
   const gMob = useMob()
-  const [tab, setTab] = useState<'fijos' | 'clases'>('fijos')
   const [gone, setGone] = useState('')
 
   const all = useMemo(() => debtsOf(store), [store])
@@ -290,10 +289,6 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
 
   return (
     <section className="groups">
-      <div className="mj3-tabs" role="group" aria-label="Qué mirar">
-        <button className="chip" aria-pressed={tab === 'fijos'} onClick={() => setTab('fijos')}><Users size={16} aria-hidden /> Turnos fijos</button>
-        <button className="chip" aria-pressed={tab === 'clases'} onClick={() => setTab('clases')}><GraduationCap size={16} aria-hidden /> Clases</button>
-      </div>
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
@@ -453,7 +448,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
-            {futurePaid > 0 && <li>Ya pagaron {money(futurePaid)} de fechas que vienen: te queda en “Devolver o reprogramar”, dentro de Cobrar.</li>}
+            {futurePaid > 0 && <li>Ya pagaron {money(futurePaid)} de fechas que vienen: te queda en Plata, Devoluciones.</li>}
             <li>Lo cobrado antes sigue en Movimientos.</li>
           </ul>
           <div className="mj3-row">
@@ -489,7 +484,7 @@ function ClassLists({ q }: { q: string }) {
         return (
           <li key={key} className="card">
             <div className="mj3-class-h">
-              <strong>{k.level} · {WEEKDAYS_LONG[k.weekday]} {fmtDay(d)} {k.time}</strong>
+              <strong>{WEEKDAYS_LONG[k.weekday][0].toUpperCase() + WEEKDAYS_LONG[k.weekday].slice(1)} {d.slice(8)}/{d.slice(5, 7)}, {k.time}. {k.level}</strong>
               <small>{k.coach} · {list.length}/{k.capacity} anotados{wait.length ? ` · ${wait.length} en espera` : ''}</small>
             </div>
             <ul className="plist">
@@ -497,7 +492,7 @@ function ClassLists({ q }: { q: string }) {
                 <li key={i} className={match(p) && (nq || dq) ? 'mj3-hit' : ''}>
                   <span className="avatar">{initials(p.name)}</span>
                   <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga en el club'}</small></div>
-                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrarCon(p.name, classPriceOn(store.settings, d), () => actions.payClass(key, i, 'efectivo'))}><Banknote size={16} /> Cobró en efectivo</button>}
+                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrarCon(p.name, classPriceOn(store.settings, d), () => actions.payClass(key, i, 'efectivo'))}><Banknote size={16} /> Cobrar en efectivo</button>}
                   {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46 por la clase de ${k.level.toLowerCase()} del ${fmtDay(d)} a las ${k.time}.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
                 </li>
               ))}

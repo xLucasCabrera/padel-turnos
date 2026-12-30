@@ -185,7 +185,7 @@ const WaBtn = ({ phone, text, label, children }: { phone: string; text: string; 
 const freeTimes = (s: ReturnType<typeof useStore>, court: string, date: string) => TIMES.filter((t) => slotDate(date, t) > new Date() && !slotAt(s, court, date, t))
 
 /** PM2-1 / R22 · Ficha de un turno suelto: cobrar, recordar, pasarlo a otra cancha u horario, o cancelarlo (también si ya está pago). */
-function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
+export function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const store = useStore()
   const x = store.singles.find((y) => y.id === id)
   const last = useRef(x)
@@ -225,7 +225,7 @@ function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <p className="hint">{s.payment ? 'Lo que pagó sigue valiendo para la fecha nueva.' : 'El precio no cambia.'} Avisale por WhatsApp cuando lo cambies.</p>
       </> : <>
-        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Lo que pagó está en “Devolver o reprogramar”, dentro de Cobrar.' : ''}</p>}
+        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Lo que pagó está en Plata, Devoluciones.' : ''}</p>}
         {late && <p className="due-text">{slotLive(s.date, s.time) ? 'Está jugando ahora y no pagó' : 'Ya se jugó y no está pago'}: debe {money(s.price)}.</p>}
         {x && !(started && s.payment && !off) && <div className="pm-sheet-cancel r22-acts">
           <button className="btn btn-sm btn-ghost-dark" onClick={() => setTo({ courtId: s.courtId, date: s.date < todayIso() ? todayIso() : s.date, time: s.time })}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
@@ -237,7 +237,7 @@ function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 /** R22 · A quiénes avisar de una cancha cerrada. Se abre al cerrarla y se puede volver a abrir desde el día. */
-function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onClose: () => void; fresh?: boolean }) {
+export function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onClose: () => void; fresh?: boolean }) {
   const store = useStore()
   const hits = useMemo(() => blockHits(store, bl), [store.bookings, store.singles, store.signups, store.payments, bl]) // eslint-disable-line react-hooks/exhaustive-deps
   const key = (h: BlockHit) => `${bl.id}|${h.key}`
@@ -263,7 +263,8 @@ function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onClose: ()
           })}
         </ul>
       </>}
-      {back > 0 && <p className="hint">Ya habían pagado {money(back)}. Lo tenés en “Devolver o reprogramar”, dentro de Cobrar.</p>}
+      {!fresh && <div className="pm-sheet-cancel r22-acts"><ConfirmButton className="btn btn-sm btn-ghost-dark" yes="¿Abrir la cancha de nuevo? Sí" onConfirm={() => { actions.removeBlock(bl.id); onClose() }}><RotateCcw size={16} /> Quitar el cierre</ConfirmButton></div>}
+      {back > 0 && <p className="hint">Ya habían pagado {money(back)}. Lo tenés en Plata, Devoluciones.</p>}
     </Sheet>
   )
 }
@@ -317,7 +318,7 @@ export function OwedList() {
 }
 
 /** Ficha de un turno fijo en una fecha: quién juega, cobrar el turno entero en efectivo y recordar por WhatsApp. */
-function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClose: () => void }) {
+export function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClose: () => void }) {
   const store = useStore()
   const st = turnStatus(store, b, date)
   const time = timeOn(b, date)
@@ -349,7 +350,7 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {fin.dia ? `${b.group} faltó dos veces ${losDias(wd)} en el mismo mes. Ese horario quedó libre para otro grupo, y siguen con ${scheduleText(sigue)}.` : `${b.group} faltó dos veces en el mismo mes. El horario (${fin.antes}) quedó libre para otro grupo.`}</p>
-      {fin.adelantado && <p className="hint">Tenían fechas pagas por adelantado. Están en “Devolver o reprogramar”, dentro de Cobrar.</p>}
+      {fin.adelantado && <p className="hint">Tenían fechas pagas por adelantado. Están en Plata, Devoluciones.</p>}
     </Sheet>
   )
   return (
@@ -361,7 +362,7 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
     ) : <p className="mj3-op-ok" role="status"><Check size={18} /> Turno pago{pago ? `: ${pago.name ?? owner.name}, ${pago.method === 'efectivo' ? 'en efectivo' : 'por Mercado Pago'}` : ''}.</p>}>
       <p className="mj3-op-sub">{courtName(courtOn(b, date))} · {fmtDay(date)} · {time} a {addMinutes(time, 90)} · titular {owner.name}</p>
       {st === 'released' && <p className="note card">Esta fecha se liberó porque no se pagó a tiempo. La cancha quedó libre para un turno suelto.</p>}
-      {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagaron está en “Devolver o reprogramar”, dentro de Cobrar.' : ''}</p>}
+      {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagaron está en Plata, Devoluciones.' : ''}</p>}
       {st === 'late' && <p className="due-text">Venció el plazo: el turno lo debe el titular.</p>}
       {canReschedule(store, b, date) && <CambiarFecha b={b} date={date} onDone={setPasada} />}
       {(falta || canMarkAbsent(store, b, date)) && (
@@ -401,7 +402,7 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
 }
 
 /** Ficha de una clase en una fecha: anotados (cobrar en efectivo) y lista de espera (avisar por WhatsApp). */
-function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
+export function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
   const store = useStore()
   const key = classKey(k.id, date)
   const people = store.signups[key] ?? []
@@ -469,14 +470,15 @@ function PayDots({ paid }: { paid: boolean[] }) {
   )
 }
 
-function SingleSheet({ onClose }: { onClose: () => void }) {
+/** `en`: el hueco de la agenda que se tocó. */
+export function SingleSheet({ onClose, en }: { onClose: () => void; en?: { courtId: string; date: string; time: string } }) {
   const store = useStore()
   const now = new Date()
   // MJ3-operacion · arranca en el próximo horario libre (cualquier cancha) para cargarlo en pocos toques
   const nextFree = (d: string) => { for (const t of TIMES) for (const c of COURTS) if (slotDate(d, t) > now && !slotAt(store, c.id, d, t)) return { c: c.id, t }; return null }
   // R2-VISUAL-14 · Abre en el primer día con horarios libres (hoy, si queda alguno)
-  const [firstDay] = useState(() => { for (let i = 0; i < 21; i++) { const d = iso(addDays(new Date(), i)); if (nextFree(d)) return d } return todayIso() })
-  const [start] = useState(() => nextFree(firstDay))
+  const [firstDay] = useState(() => { if (en) return en.date; for (let i = 0; i < 21; i++) { const d = iso(addDays(new Date(), i)); if (nextFree(d)) return d } return todayIso() })
+  const [start] = useState(() => en ? { c: en.courtId, t: en.time } : nextFree(firstDay))
   const [court, setCourt] = useState(start?.c ?? COURTS[0].id)
   const [date, setDate] = useState(firstDay)
   const [time, setTime] = useState(start?.t ?? '')
@@ -547,7 +549,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {done.name}: {code ? `todos los ${WEEKDAYS_LONG[fromIso(done.date).getDay()]} a las ${done.time}. El ${fmtDay(done.date).toLowerCase()} juega en la ${courtName(done.courtId)}` : `${courtName(done.courtId)}, ${fmtDay(done.date)} a las ${done.time}`}.</p>
-      {code && <p className="hint">Es un turno fijo. Código del grupo: <strong>{fmtCode(code)}</strong>. Lo encontrás en Números y reportes, Grupos fijos.</p>}
+      {code && <p className="hint">Es un turno fijo. Código del grupo: <strong>{fmtCode(code)}</strong>. Lo encontrás en Agenda, Turnos fijos.</p>}
       {booked && <Mes dates={monthOf(booked)} />}
       <p className="hint">{done.phone ? 'Si querés, mandale la confirmación por WhatsApp. El mensaje ya está escrito.' : `Cobrado: ${money(done.price)}.`}</p>
     </Sheet>
@@ -561,7 +563,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
         <button className="chip" aria-pressed={!weekly} onClick={() => setWeekly(false)}>Una vez</button>
         <button className="chip" aria-pressed={weekly} onClick={() => setWeekly(true)}>Todas las semanas</button>
       </div>
-      {sug && !weekly && (sug.c !== court || sug.t !== t) && (
+      {sug && !en && !weekly && (sug.c !== court || sug.t !== t) && (
         <button className="mj3-op-sug" onClick={() => { setCourt(sug.c); setTime(sug.t) }}>Próximo libre: <strong>{courtName(sug.c)} · {sug.t}</strong> <span>Usar</span></button>
       )}
       {weekly ? <p className="hint">La cancha se sortea y va cambiando semana a semana.</p> : <div className="seg-plain" role="group" aria-label="Cancha">
@@ -612,7 +614,7 @@ function SingleSheet({ onClose }: { onClose: () => void }) {
 }
 
 const REASONS = ['Torneo', 'Mantenimiento', 'Clase', 'Evento']
-function BlockSheet({ onClose }: { onClose: () => void }) {
+export function BlockSheet({ onClose }: { onClose: () => void }) {
   const store = useStore()
   const now = new Date()
   // Lo que ya empezó no se suspende: hoy se puede cerrar desde el próximo turno
@@ -695,7 +697,7 @@ function BlockSheet({ onClose }: { onClose: () => void }) {
             {fixed.length > 0 && <p><strong>Turnos fijos suspendidos esa fecha:</strong> {fixed.join(', ')}. No se les cobra.</p>}
             {single.length > 0 && <p><strong>Turnos sueltos suspendidos:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. No se les cobra.</p>}
             {classes.length > 0 && <p><strong>Clases suspendidas:</strong> {classes.join(', ')} ({hits.filter((h) => h.key.startsWith('k')).length} anotados).</p>}
-            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Te queda en “Devolver o reprogramar”, dentro de Cobrar.</p>}
+            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Te queda en Plata, Devoluciones.</p>}
             <p className="hint">Al cerrar te mostramos a quiénes avisar por WhatsApp ({hits.length}).</p>
           </div>
         </div>

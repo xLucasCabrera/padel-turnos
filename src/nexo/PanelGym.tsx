@@ -7,30 +7,21 @@ import { fmtPhone, nameIssue, phoneIssue, typedPhone } from '../views/Join'
 import './horario.css'
 import { GRACE, ISSUE, SLOTS, closedFor, currentSlot, gym, gymDebts, gymIncome, gymTotal, heldPlans, heldUntil, lastPass, leftAt, passOn, people, planText, rosterAt, slotOnAt, slotOverAt, slotStart, slotText, takenAt, useGym, weekLeft, type Debt, type Gym, type Person, type Plan, type Visit } from './gym'
 import { METHODS, methodName, today, useNow, type Method } from './persist'
-import { DayNav, Notes, PayButtons, Sure, Tabs, dayLabel, first, hhmm, notify, plural, useSub } from './bits'
+import { DayNav, PayButtons, Sure, Tabs, dayLabel, first, hhmm, notify, plural } from './bits'
 import { Meter } from './Cierre'
 
-const SUBS = ['turnos', 'personas', 'cobros', 'ajustes'] as const
-type SubId = typeof SUBS[number]
 /** Hay que cobrarle: vence en 3 días o menos, está vencido con el lugar guardado, o recién se anotó. */
-const porCobrar = (p: Person, t: string) => p.held && (!p.pass || p.pass.until <= iso(addDays(fromIso(t), 3)))
+export const porCobrar = (p: Person, t: string) => p.held && (!p.pass || p.pass.until <= iso(addDays(fromIso(t), 3)))
 const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-export default function PanelGym() {
+/** La parte del Gimnasio en el panel único. Los cobros están en Plata y los precios en Ajustes. */
+export default function PanelGym({ sub, setSub, nuevo }: { sub: string; setSub: (s: string) => void; nuevo?: boolean }) {
   const g = useGym(), now = useNow()
-  const [sub, setSub] = useSub<SubId>('adminGym', SUBS)
   const soon = people(g).filter((p) => porCobrar(p, today(now))).length
-  return (
-    <div className="nx nx-panel nx-gym">
-      <header className="nx-ph"><h1>Gimnasio</h1></header>
-      <Tabs items={[{ id: 'turnos', label: 'Turnos' }, { id: 'personas', label: 'Personas', badge: soon }, { id: 'cobros', label: 'Cobros' }, { id: 'ajustes', label: 'Ajustes' }]} value={sub} onChange={setSub} />
-      {sub === 'turnos' && <Turnos g={g} now={now} />}
-      {sub === 'personas' && <Personas g={g} />}
-      {sub === 'cobros' && <Cobros g={g} />}
-      {sub === 'ajustes' && <Ajustes g={g} />}
-      <Notes />
-    </div>
-  )
+  return <>
+    <Tabs items={[{ id: 'turnos', label: 'Turnos' }, { id: 'socios', label: 'Socios', badge: soon }]} value={sub} onChange={setSub} />
+    {sub === 'socios' ? <Personas g={g} nuevo={nuevo} /> : <Turnos g={g} now={now} />}
+  </>
 }
 
 function Turnos({ g, now }: { g: Gym; now: Date }) {
@@ -136,8 +127,8 @@ function CobrarMes({ g, who, onClose }: { g: Gym; who: { name: string; phone: st
     <PayButtons onPay={pay} verb={`Cobrar ${price} con`} /></div>}</Sheet>
 }
 
-function Personas({ g }: { g: Gym }) {
-  const t = today(), [q, setQ] = useState(''), [add, setAdd] = useState(false), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
+function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
+  const t = today(), [q, setQ] = useState(''), [add, setAdd] = useState(nuevo), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
   const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [m, setM] = useState<Method | ''>('')
   const digits = q.replace(/\D/g, ''), all = people(g), list = all.filter((p) => !q.trim() || plain(p.name).includes(plain(q.trim())) || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits)))
   const urge = list.filter((p) => porCobrar(p, t)), lost = list.filter((p) => !p.held), ok = list.filter((p) => p.held && !porCobrar(p, t))
@@ -187,22 +178,6 @@ function Personas({ g }: { g: Gym }) {
   </>
 }
 
-function Cobros({ g }: { g: Gym }) {
-  const [date, setDate] = useState(today()), [pay, setPay] = useState<Debt | null>(null)
-  const inc = gymIncome(g, date), debts = gymDebts(g), [more, setMore] = useState(false)
-  return <>
-    <DayNav date={date} onChange={setDate} max={today()} />
-    <div className="nx-kpis"><div className="is-big"><small>Cobrado</small><b>{money(gymTotal(g, date))}</b><em>{plural(inc.length, 'cobro', 'cobros')}</em></div>
-      <ul>{METHODS.map((m) => <li key={m.id}><span>{m.name}</span><b>{money(inc.reduce((n, x) => n + (x.pay.method === m.id ? x.pay.amount : 0), 0))}</b></li>)}</ul></div>
-    {debts.length > 0 && <section className="nx-box"><div className="nx-box-h"><h2>Vinieron y falta cobrar el mes</h2><b className="nx-sum is-red">{money(debts.length * g.settings.priceMonth)}</b></div><ul className="nx-list">{(more ? debts : debts.slice(0, 6)).map((v) => <li key={v.key}><span><strong>{v.name}</strong><small>Vino {dayLabel(v.date).toLowerCase()} de {slotText(v.slot)}</small></span><b className="is-red">{money(g.settings.priceMonth)}</b>
-      <div className="nx-acts"><button type="button" className="nx-btn is-main" onClick={() => setPay(v)}>Cobrar</button>{normPhone(v.phone) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(v.phone, `Hola ${first(v.name)}, te falta pagar el mes de gimnasio en Nexo 46: ${money(g.settings.priceMonth)}. Lo podés pagar en la recepción. ¡Gracias!`)}><MessageCircle size={18} aria-hidden /> Recordar</a>}</div></li>)}</ul>{debts.length > 6 && !more && <button type="button" className="nx-btn is-wide" onClick={() => setMore(true)}>Ver los {debts.length}</button>}</section>}
-    <section className="nx-box"><h2>Cobros</h2>{!inc.length && <p className="nx-empty">{date === today() ? 'Todavía no hay cobros hoy.' : 'No hubo cobros ese día.'}</p>}
-      <ul className="nx-list is-tight">{inc.map((x) => <li key={x.id}><span><strong>{x.name}</strong><small>{hhmm(x.pay.at)}, {x.what}</small></span><span className="nx-r"><b>{money(x.pay.amount)}</b><small>{methodName(x.pay.method)}</small></span>
-        <Sure className="nx-btn is-quiet" yes="¿Anular? Sí" onYes={() => { gym.voidPay(x.id); notify(`Se anuló el cobro a ${x.name}`) }}>Anular</Sure></li>)}</ul></section>
-    <CobrarMes g={g} who={pay} onClose={() => setPay(null)} />
-  </>
-}
-
 function Num({ label, value, min, max, onSave }: { label: string; value: number; min: number; max: number; onSave: (n: number) => void }) {
   return <div className="nx-numf"><span>{label}</span><span className="nx-step"><button type="button" disabled={value <= min} onClick={() => onSave(value - 1)} aria-label={`Una menos, ${label.toLowerCase()}`}>−</button><b aria-live="polite">{value}</b><button type="button" disabled={value >= max} onClick={() => onSave(value + 1)} aria-label={`Una más, ${label.toLowerCase()}`}>+</button></span></div>
 }
@@ -211,7 +186,8 @@ function Price({ label, value, onSave }: { label: string; value: number; onSave:
   return <form className="nx-pricef" onSubmit={(e) => { e.preventDefault(); if (v && v !== value) { onSave(v); notify('Precio guardado. Los meses ya pagos no cambian') } }}>
     <label className="nx-f"><span>{label}</span><MoneyInput value={v} onChange={setV} /></label><button type="submit" className="nx-btn is-main" disabled={!v || v === value}>Guardar</button></form>
 }
-function Ajustes({ g }: { g: Gym }) {
+export function AjustesGym() {
+  const g = useGym()
   const s = g.settings, t = today()
   const [date, setDate] = useState(t), [slots, setSlots] = useState<string[]>([]), [reason, setReason] = useState('')
   const hit = slots.reduce((n, x) => n + takenAt(g, date, x), 0), next = g.closures.filter((c) => c.date >= t).sort((a, b) => a.date.localeCompare(b.date))

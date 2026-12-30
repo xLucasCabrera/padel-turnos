@@ -42,13 +42,13 @@ export function Notes() {
 }
 
 /** Botones de medio de pago: un toque cobra. */
-export function PayButtons({ onPay, disabled, verb = 'Cobrar con' }: { onPay: (m: Method) => void; disabled?: boolean; verb?: string }) {
+export function PayButtons({ onPay, disabled, verb = 'Cobrar con', medios }: { onPay: (m: Method) => void; disabled?: boolean; verb?: string; medios?: Method[] }) {
   // La hoja sube bajo el dedo: el segundo toque de un toque doble no cobra
   const at = useRef(0)
   useEffect(() => { at.current = Date.now() }, [])
   return (
     <div className="nx-pays">
-      {METHODS.map((m) => <button key={m.id} type="button" className={`nx-pay ${m.id}`} disabled={disabled} onClick={(e) => { if (Date.now() - at.current > 450 || !e.currentTarget.closest('.nx-sheet')) onPay(m.id) }} aria-label={`${verb} ${m.name}`}>{m.name}</button>)}
+      {METHODS.filter((m) => !medios || medios.includes(m.id)).map((m) => <button key={m.id} type="button" className={`nx-pay ${m.id}`} disabled={disabled} onClick={(e) => { if (Date.now() - at.current > 450 || !e.currentTarget.closest('.nx-sheet')) onPay(m.id) }} aria-label={`${verb} ${m.name}`}>{m.name}</button>)}
     </div>
   )
 }
@@ -61,18 +61,6 @@ export function Sure({ children, yes, onYes, className = 'nx-btn' }: { children:
   return <button type="button" className={`${className}${ask ? ' is-sure' : ''}`} onKeyDown={(e) => { if (e.repeat) e.preventDefault() }} onClick={() => { if (!ask) { at.current = Date.now(); setAsk(true) } else if (Date.now() - at.current > 350) { setAsk(false); onYes() } }}>{ask ? yes : children}</button>
 }
 
-/** Pestañas del panel: viven en la dirección (#adminBar-caja) para poder recargar, sin sumar pasos al "atrás". */
-export function useSub<T extends string>(prefix: string, ids: readonly T[]): [T, (t: T) => void] {
-  const read = () => ids.find((i) => location.hash === `#${prefix}-${i}`) ?? ids[0]
-  const [sub, setSub] = useState<T>(read)
-  useEffect(() => {
-    const f = () => { if (location.hash.split('-')[0] === `#${prefix}`) setSub(read()) }
-    addEventListener('hashchange', f); addEventListener('popstate', f)
-    return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return [sub, (t) => { history.replaceState(history.state, '', t === ids[0] ? `#${prefix}` : `#${prefix}-${t}`); setSub(t); window.scrollTo(0, 0) }]
-}
 export function Tabs<T extends string>({ items, value, onChange }: { items: { id: T; label: string; badge?: number }[]; value: T; onChange: (t: T) => void }) {
   const box = useRef<HTMLElement>(null)
   useEffect(() => { const el = box.current?.querySelector<HTMLElement>('[aria-current]'), b = box.current; if (el && b) b.scrollTo({ left: el.offsetLeft - (b.clientWidth - el.offsetWidth) / 2 }) }, [value])
