@@ -92,7 +92,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       top = box.top + window.scrollY
       const mid = (n: Element) => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top] }
       // Hay puntos solo del celular y solo de la compu: los que no se ven no cuentan
-      const pin = el.querySelector('.r22-club-l svg')
+      const pin = el.querySelector('.ld-pin svg')
       const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
       const pts = stops.map(mid)
       if (pts.length < 2) return

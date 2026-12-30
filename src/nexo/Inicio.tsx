@@ -1,6 +1,6 @@
 import letras from '../assets/letras-nexo46.webp'
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
-import { ArrowDown, CalendarCheck, ChevronRight, Coffee, GraduationCap } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CalendarCheck, ChevronRight, Coffee, GraduationCap, MapPin } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
 import tresCanchas from '../assets/canchas-fondo.webp'
@@ -21,13 +21,13 @@ import fClases from '../assets/acceso-clases.webp'
 import fGym from '../assets/acceso-gym.webp'
 import { CLASSES, TIMES, classPrice, money, share, useStore } from '../store'
 import type { View } from '../App'
-import { ClubContact } from '../views/Club'
 import { myTurn } from '../views/Home'
 import { SLOTS, SLOT_MIN, useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
 import { Dentro, type Icono } from './Boton'
-import { Pala } from './Iconos'
+import { Instagram, Pala, WhatsApp } from './Iconos'
+import { CLUB, clubIg, clubWa } from '../club'
 import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
@@ -53,6 +53,13 @@ const Ir = ({ icono, children, ...a }: { icono: Icono; children: ReactNode; href
 /** Botón de la portada: no cambia de página, baja hasta la sección que lo muestra (Lucas, 29/12). */
 const Baja = ({ a, foto, ve, name, children }: { a: string; foto: string; ve: string; name: string; children: ReactNode }) =>
   <button type="button" onClick={() => irA(a)}><i aria-hidden><img src={foto} alt="" width={480} height={580} style={{ objectPosition: ve }} /></i><span><ArrowDown strokeWidth={2.8} aria-hidden /><b>{name}</b><small>{children}</small></span></button>
+
+/** Cómo encontrar al club: manda «Cómo llegar», donde termina la línea de la pelota; los otros dos van sin caja (Lucas, 29/12). */
+const Contacto = () => <address className="ld-contacto"><i data-paso className="ld-baja" aria-hidden />
+  <a className="ld-ir" href={CLUB.mapUrl} target="_blank" rel="noreferrer"><i className="ld-pin" aria-hidden><Paso x={50} y={-34} /><MapPin size={28} /></i><span><b>Cómo llegar</b><small>{CLUB.address}</small></span><ArrowUpRight size={28} strokeWidth={2.4} aria-hidden /></a>
+  <a href={clubWa('Hola, tengo una consulta sobre Nexo 46.')} target="_blank" rel="noreferrer"><WhatsApp size={28} /><span><b>Escribinos</b><small>{CLUB.whatsapp}</small></span></a>
+  <a href={clubIg} target="_blank" rel="noreferrer"><Instagram size={28} /><span><b>Instagram</b><small>@{CLUB.instagram}</small></span></a>
+</address>
 
 /* ───────── LANDING ─────────
  * Cada bloque hace una sola cosa (Lucas, 29/12): portada = ganas de venir; pádel = verte jugando; gimnasio = entrenar
@@ -178,10 +185,10 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       <section className="ld-fin" data-escena=".3">
         <Luces />
         <div className="ld-t">
-          <Paso x={1.6} y={34} />
+          <Paso x={1.6} y={30} />
           <h2>Estamos acá.</h2>
           <Abierto now={now} />
-          <ClubContact text="Hola, tengo una consulta sobre Nexo 46." />
+          <Contacto />
         </div>
       </section>
     </div>
