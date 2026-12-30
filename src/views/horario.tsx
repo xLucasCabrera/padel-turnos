@@ -1,0 +1,175 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import portada from '../assets/canchas-piso.webp'
+import manana from '../assets/franja-manana.webp'
+import tarde from '../assets/franja-tarde.webp'
+import noche from '../assets/canchas-noche.webp'
+import './horario.css'
+
+/* La pantalla "Elegí tu horario" (30/12, aprobada por Lucas), en piezas sueltas. Ninguna lee el store: todo llega por props,
+   así la misma pantalla sirve para la demo y para los turnos reales. Van adentro de un contenedor con las clases "nx el". */
+
+const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Título, las dos modalidades justo debajo y qué es cada una. */
+export function Cabeza({ once, setOnce }: { once: boolean; setOnce: (v: boolean) => void }) {
+  return (
+    <header className="view-head el-cabeza">
+      <img src={portada} alt="" width={1400} height={788} decoding="async" />
+      <div className="el-ancho">
+        <h1><span>Elegí tu</span> <span>horario</span></h1>
+        <div className="el-modos" role="group" aria-label="Qué turno querés">
+          <button type="button" aria-pressed={!once} aria-describedby="el-que-fijo" onClick={() => setOnce(false)}>Turno fijo</button>
+          <button type="button" aria-pressed={once} aria-describedby="el-que-unico" onClick={() => setOnce(true)}>Turno único</button>
+        </div>
+        {/* Los dos textos ocupan el mismo lugar: al cambiar de uno a otro, lo de abajo no se mueve */}
+        <div className="el-que">
+          <p id="el-que-fijo" className={once ? '' : 'on'} aria-hidden={once}><b>Es tuyo todas las semanas.</b> Elegí un día y su horario, y sumá otro si juegan más veces. La cancha la sorteamos y va cambiando.</p>
+          <p id="el-que-unico" className={once ? 'on' : ''} aria-hidden={!once}><b>Jugás una sola vez.</b> Elegí la cancha y tocá un horario libre de las próximas dos semanas.</p>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/** Las canchas sobre su propia foto (solo turno único: en el fijo se sortea). */
+export function Canchas({ list, value, onPick }: { list: { id: string; name: string }[]; value: string; onPick: (id: string) => void }) {
+  return (
+    <div className="el-canchas">
+      <img src={portada} alt="" width={1400} height={788} decoding="async" />
+      <div role="group" aria-label="Cancha">
+        {list.map((c) => <button type="button" key={c.id} aria-pressed={value === c.id} onClick={() => onPick(c.id)}><b>{c.name}</b></button>)}
+      </div>
+    </div>
+  )
+}
+
+/** Esta semana / La que viene. */
+export function Semanas({ value, onPick }: { value: number; onPick: (n: number) => void }) {
+  return (
+    <div className="el-semanas" role="group" aria-label="Semana">
+      {['Esta semana', 'La que viene'].map((t, i) => <button type="button" key={t} aria-pressed={value === i} onClick={() => onPick(i)}>{t}</button>)}
+    </div>
+  )
+}
+
+export type Dia = { id: string; /** lo grande: "Lun" o "31" */ title: string; /** arriba, chico: "Jue" */ sub?: string; /** el horario que ya tiene elegido */ time?: string; full?: boolean; /** para el lector de pantalla */ label: string }
+export type Hora = { t: string; taken: boolean; label: string; /** una aclaración corta debajo de la hora */ note?: string }
+
+const PARTES = [
+  { name: 'Mañana', foto: manana, es: (t: string) => t < '13:00' },
+  { name: 'Tarde', foto: tarde, es: (t: string) => t >= '13:00' && t < '18:00' },
+  { name: 'Noche', foto: noche, es: (t: string) => t >= '18:00' },
+]
+const corta = (t: string) => t.replace(/^0/, '').replace(':00', '')
+const fin = (t: string, min = 90) => { const [h, m] = t.split(':').map(Number), x = h * 60 + m + min; return `${String((x / 60) | 0).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
+
+/** Los días como pestañas y, debajo, solo los horarios del día abierto. El hilo baja del día y la pelota cae en la hora. */
+export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso }: {
+  dias: Dia[]; dia: string; onDia: (id: string) => void
+  horas: Hora[]; value?: string; onHora: (t: string) => void
+  /** "Días de la semana" o "Fecha" */ label: string; aviso?: ReactNode
+}) {
+  const caja = useRef<HTMLElement>(null)
+  const [hilo, setHilo] = useState<{ d: string; x: number; y: number } | null>(null)
+  const nombre = dias.find((d) => d.id === dia)?.label ?? ''
+  useLayoutEffect(() => {
+    const el = caja.current
+    if (!el) return
+    // Con offset y no con getBoundingClientRect: así no molesta la entrada animada de las horas
+    const lugar = (q: string) => {
+      const e = el.querySelector<HTMLElement>(q)
+      if (!e) return null
+      let x = 0, y = 0
+      for (let n: HTMLElement | null = e; n && n !== el; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop }
+      return { x, y, w: e.offsetWidth, h: e.offsetHeight }
+    }
+    const medir = () => {
+      const a = value ? lugar('.el-dia[aria-current="true"]') : null, b = value ? lugar('.el-h[aria-pressed="true"]') : null
+      if (!a || !b) return setHilo(null)
+      const x0 = a.x + a.w / 2, y0 = a.y + a.h - 6, x = b.x + b.w - 7, y = b.y + 2, h = y - y0
+      const d = `M${x0} ${y0} C${x0} ${y0 + h * 0.45} ${x + (innerWidth > 899 ? 60 : x > x0 ? 26 : -26)} ${y - h * 0.55} ${x} ${y}`
+      setHilo((v) => (v?.d === d ? v : { d, x, y }))
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [dia, value, dias, horas])
+  return (
+    <section className="el-semana" ref={caja} aria-label={label}>
+      {aviso}
+      <div className="el-dias" role="group" aria-label={label}>
+        {dias.map((d) => (
+          <button type="button" key={d.id} className="el-dia" aria-current={d.id === dia} disabled={d.full && !d.time && d.id !== dia}
+            aria-label={`${d.label}${d.time ? `, elegiste ${d.time}` : ''}${d.full ? ', completo' : ''}`} onClick={() => onDia(d.id)}>
+            {d.sub && <small>{d.sub}</small>}<b>{d.title}</b>{(d.time || !d.sub) && <span>{d.time}</span>}
+          </button>
+        ))}
+      </div>
+      <div className="el-franjas">
+        {PARTES.map((p, i) => {
+          const hs = horas.filter((h) => p.es(h.t)), sig = horas.find((h) => PARTES[i + 1]?.es(h.t))
+          return hs.length > 0 && (
+            <div key={p.name} className={`el-franja is-${i}`} role="group" aria-label={`${p.name}, ${nombre}`}>
+              <img src={p.foto} alt="" width={1400} height={788} decoding="async" />
+              <h2>{p.name} <small>de {corta(hs[0].t)} a {corta(sig?.t ?? fin(hs.at(-1)!.t))}</small></h2>
+              <div className="el-horas" key={dia} style={{ '--c': hs.length } as React.CSSProperties}>
+                {hs.map((h, k) => (
+                  <button type="button" key={h.t} className="el-h" style={{ '--i': i * 3 + k } as React.CSSProperties} disabled={h.taken} aria-pressed={!h.taken && value === h.t} aria-label={h.label} onClick={() => onHora(h.t)}>
+                    <b>{h.t}</b>{h.note && !h.taken && <small>{h.note}</small>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {hilo && <div className="el-hilo" key={dia + value} aria-hidden>
+        <svg>{[[12, 0.14], [7, 0.22], [3, 1]].map(([w, o]) => <path key={w} pathLength={1} d={hilo.d} strokeWidth={w} opacity={o} />)}</svg>
+        <i style={{ left: hilo.x, top: hilo.y }} />
+      </div>}
+    </section>
+  )
+}
+
+/** Lo que llevás elegido, en grande. */
+export function Resumen({ title, vacio, turnos, fechas, children }: {
+  title: string; /** qué hacer cuando todavía no hay nada */ vacio: string
+  turnos: { dia: string; hora: string }[]; /** las próximas fechas, con su cancha */ fechas?: { fecha: string; dia: string; cancha: string }[]
+  children?: ReactNode
+}) {
+  return (
+    <section className={`el-resumen ${turnos.length ? '' : 'is-vacio'}`} aria-live="polite">
+      <h2>{turnos.length ? title : 'Tu turno'}</h2>
+      {!turnos.length ? <p className="el-vacio">{vacio}</p> : <ul className={turnos.length > 3 ? 'is-muchos' : ''}>{turnos.map((t) => <li key={t.dia}>{t.dia} <em>{t.hora}</em></li>)}</ul>}
+      <div className="el-mas">
+        {!!fechas?.length && <><p>Las próximas fechas que quedan a tu nombre</p>
+          <ol>{fechas.map((f) => <li key={f.fecha}><b>{f.fecha}</b><small>{f.dia}</small><small>{f.cancha}</small></li>)}</ol></>}
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** Barra fija de abajo: aparece cuando ya hay un turno elegido. */
+export function Barra({ ready, title, detalle, onGo }: { ready: boolean; title: string; detalle: string; onGo: () => void }) {
+  return (
+    <div className={`el-barra ${ready ? 'show' : ''}`}>
+      <div><strong>{title}</strong><small>{detalle}</small></div>
+      <button type="button" className="el-ir" onClick={onGo} disabled={!ready}>Continuar</button>
+    </div>
+  )
+}
+
+/** En el celular, el horario recién elegido no queda debajo de la barra Continuar. */
+export function useSinTapar(elegido: string | undefined) {
+  useEffect(() => {
+    if (!elegido) return
+    const id = window.setTimeout(() => {
+      const h = document.querySelector('.el-h[aria-pressed="true"]'), barra = document.querySelector('.el-barra.show')
+      const tapa = h && barra ? h.getBoundingClientRect().bottom - barra.getBoundingClientRect().top + 16 : 0
+      if (tapa > 0) window.scrollBy({ top: tapa, behavior: reducido() ? 'auto' : 'smooth' })
+    }, 320)
+    return () => clearTimeout(id)
+  }, [elegido])
+}

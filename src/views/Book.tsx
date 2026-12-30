@@ -4,7 +4,8 @@ import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
-import { Barra, Cabeza, Canchas, Horas, Mes, Paso, useSinTapar } from './elegir'
+import { Mes } from './elegir'
+import { Barra, Cabeza, Canchas, Resumen, Semana, useSinTapar, type Dia, type Hora } from './horario'
 import { Once } from './Once'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
@@ -30,9 +31,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const { bookings, settings, singles, pools } = useStore()
   const [link] = useState(fromLink)
   const [court, setCourt] = useState(COURTS[0].id) // solo para el turno único: en el fijo la cancha se sortea en cada fecha
-  const [days, setDays] = useState<number[]>(link ? [link.day] : [])
-  // Horario por día: con "mismo horario" se elige uno para todos; si no, uno por día
-  // PR6-02 · El horario del cartel se elige solo si sigue libre (si lo tomaron mientras tanto, queda para elegir)
+  // Cada día lleva su propio horario: se toca el día, después la hora, y con eso queda sumado al turno.
+  // PR6-02 · El horario del link se elige solo si sigue libre (si lo tomaron mientras tanto, queda para elegir)
   // Ocupado: a esa hora no queda ninguna cancha para un turno fijo (entre otros fijos y clases). R1-QA-9 · Un turno suelto
   // ocupa solo su fecha: no bloquea el turno fijo de todas las semanas (el fijo arranca la semana siguiente, ver soloUntil)
   const live = { bookings, singles, pools }
@@ -53,7 +53,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       const l = fromLink()
       if (!l) return
       history.replaceState(history.state, '', '#book')
-      setOnce(false); setDays([l.day]); setSame(true)
+      setOnce(false); setActive(l.day)
       setTimes(l.time && !takenAt(l.day, l.time) ? { [l.day]: l.time } : {})
     }
     window.addEventListener('hashchange', on)
@@ -79,10 +79,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     }, reduced() ? 450 : 650)
     return () => { window.clearTimeout(id); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); window.removeEventListener('keydown', stop) }
   }, [link])
-  const [same, setSame] = useState(true)
   // NEXO-2 · Pedido de Lucas (29/12): turno fijo de uno o varios días, o un turno único en una fecha
   const [once, setOnce] = useState(false)
-  const [active, setActive] = useState(1)
+  const [active, setActive] = useState(() => link?.day ?? WEEK_ORDER.find((d) => TIMES.some((t) => !takenAt(d, t))) ?? 1)
   const [group, setGroup] = useState('')
   const blank = (): Player[] => { const me = loadMe(bookings); return [{ name: me.name, phone: fmtPhone(me.phone) }, ...empty().slice(1)] }
   const [players, setPlayers] = useState<Player[]>(blank)
@@ -93,53 +92,32 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [booked, setBooked] = useState<Booked | null>(null)
   const ref = useReveal<HTMLDivElement>()
 
-  const ordered = WEEK_ORDER.filter((d) => days.includes(d))
-  const day = ordered.includes(active) ? active : ordered[0]
-  const takenOn = takenAt
-  const slots = useMemo(() => TIMES.map((t) => ({ t, taken: same ? days.some((d) => takenOn(d, t)) : day !== undefined && takenOn(day, t), from: same ? (days.length ? soloUntil(days, t) : null) : day !== undefined ? soloUntil([day], t) : null })),
+  const ordered = WEEK_ORDER.filter((d) => times[d])
+  const dias = useMemo<Dia[]>(() => WEEK_ORDER.map((d) => ({ id: String(d), title: WEEKDAYS[d], time: times[d], full: TIMES.every((t) => takenAt(d, t)), label: WEEKDAYS_LONG[d] })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bookings, singles, pools, settings, days, same, day])
-  const current = same ? (ordered.length && ordered.every((d) => times[d] === times[ordered[0]]) ? times[ordered[0]] : undefined) : times[day]
-  const pick = (t: string) => {
-    if (same) setTimes(Object.fromEntries(days.map((d) => [d, t])))
-    else {
-      setTimes((x) => ({ ...x, [day]: t }))
-      // Pasa solo al próximo día sin horario
-      const next = ordered.find((d) => d !== day && !times[d])
-      if (next !== undefined) setActive(next)
-    }
-  }
-  // Cuántos horarios libres le quedan a cada día (y a cada horario, en la semana, mientras no se eligió el día)
-  const freeOn = (d: number) => TIMES.filter((t) => !takenAt(d, t)).length
-  const ready = ordered.length > 0 && ordered.every((d) => times[d])
+    [bookings, singles, pools, times])
+  const horas = useMemo<Hora[]>(() => TIMES.map((t) => {
+    const taken = takenAt(active, t), from = taken ? null : soloUntil([active], t)
+    return { t, taken, note: from ? `desde ${fmtDay(from).replace(/^\S+ /, '')}` : undefined, label: `${WEEKDAYS_LONG[active]} ${t}, ${taken ? 'ocupado' : from ? `libre desde el ${fmtDay(from).toLowerCase()}` : `libre, hasta ${addMinutes(t, 90)}`}` }
+  }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bookings, singles, pools, settings, active])
+  const pick = (t: string) => { setClash(''); setTimes(({ [active]: antes, ...x }) => (antes === t ? x : { ...x, [active]: t })) }
+  const ready = ordered.length > 0
   // QA2-jugador-2/3 · Lo que se anuncia sale de la primera fecha real: el precio que rige ese día y sin las fechas suspendidas por el club
   const chosen = Object.fromEntries(ordered.map((d) => [d, times[d]]))
   const plan = ready ? planFixed(live, chosen) : null, startAt = plan?.startAt
   const preview = plan ? firstTurnOf(draft(ordered, chosen, plan), settings) : null
   const late = startAt && preview ? `Ese horario ya tiene un turno único dado. Tu turno fijo arranca el ${fmtDay(preview.date).toLowerCase()}.` : null
   const price = preview ? priceOn(settings, preview.date) : settings.pricePerSlot
-  // Un día o varios: al sumar otro, el horario ya elegido se mantiene si ese día también está libre
-  const toggleDay = (d: number) => {
-    const next = days.includes(d) ? days.filter((x) => x !== d) : [...days, d]
-    setDays(next); setClash('')
-    if (next.length < 2) {
-      const keep = next.length ? times[next[0]] ?? '' : ''
-      setSame(true); setTimes(keep && !takenOn(next[0], keep) ? { [next[0]]: keep } : {})
-    } else if (same) setTimes(current && next.every((x) => !takenOn(x, current)) ? Object.fromEntries(next.map((x) => [x, current])) : {})
-    else { setTimes((x) => Object.fromEntries(Object.entries(x).filter(([k]) => next.includes(+k)))); setActive(next.length > days.length ? d : next.includes(active) ? active : next[0]) }
-  }
-  const setMode = (v: boolean) => {
-    setSame(v)
-    if (v) setTimes({})
-    else setActive(ordered[0] ?? 1)
-  }
-  // Texto corto para la barra de "Continuar": primero lo que se acaba de elegir (días y hora)
-  const shortDays = ordered.map((d) => WEEKDAYS[d])
-  const dockTitle = same ? `${shortDays.length > 1 ? `${shortDays.slice(0, -1).join(', ')} y ${shortDays.at(-1)}` : shortDays[0] ?? ''} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS[d]}\u00a0${times[d] ?? '—'}`).join(', ')
-  // En la barra del celular entra un renglón: con muchos días se cuentan
-  const dockShort = ordered.length > (same ? 3 : 2) ? (same ? `${ordered.length} días · ${current ?? ''}` : `${ordered.length} días por semana`) : dockTitle
-  useSinTapar(!once && ready ? times[day] : undefined)
-  const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
+  // Texto corto para la barra de "Continuar"
+  const same = ordered.every((d) => times[d] === times[ordered[0]]), y = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] ?? '')
+  const Mayus = (t: string) => t[0].toUpperCase() + t.slice(1)
+  const dockTitle = !ready ? '' : same ? `${ordered.length === 1 ? Mayus(WEEKDAYS_LONG[ordered[0]]) : y(ordered.map((d) => WEEKDAYS[d]))} a las ${times[ordered[0]]}`
+    : ordered.length > 2 ? `${ordered.length} días por semana` : ordered.map((d) => `${WEEKDAYS[d]}\u00a0${times[d]}`).join(', ')
+  const proximas = plan ? monthOf(draft(ordered, chosen, plan)).slice(0, 4).map((x) => { const f = new Date(`${x.date}T12:00`); return { fecha: `${f.getDate()}/${f.getMonth() + 1}`, dia: Mayus(WEEKDAYS_LONG[f.getDay()]), cancha: x.court } }) : []
+  useSinTapar(!once ? times[active] : undefined)
+  const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${times[ordered[0]] ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
   const valid = group.trim() && !nameIssue(players[0].name) && !phoneIssue(players[0].phone)
@@ -167,7 +145,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
     if (!now0) return
     const { startAt: begin, ...lane } = now0
-    const b = actions.addBooking({ ...lane, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, begin, { method: 'mercadopago' })
+    const b = actions.addBooking({ ...lane, weekdays: ordered, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, begin, { method: 'mercadopago' })
     if (!b) { // sin fechas abiertas en las próximas ocho semanas
       setClash('El club tiene cerrado ese horario en las próximas semanas. No se te cobró nada. Elegí otro.')
       setOpen(false)
@@ -209,59 +187,23 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   return (
     <div ref={ref} className="nx el">
       <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} />
-      <div className="el-cuerpo">
-      {once && <Paso title="Elegí la cancha"><Canchas court={court} onPick={(id) => { if (id === court) return; setCourt(id) }} /></Paso>}
-
-      {once ? <Once court={court} /> : <>
-      <Paso title="Elegí los días" note="Uno o varios">
-        {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
-        <div className="el-dias" role="group" aria-label="Días de la semana, uno o varios">
-          {WEEK_ORDER.map((d) => {
-            const n = freeOn(d), on = days.includes(d)
-            return (
-              <button type="button" key={d} className="el-dia" aria-pressed={on} disabled={!n && !on} aria-label={`${WEEKDAYS_LONG[d]}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`} onClick={() => toggleDay(d)}>
-                <b>{WEEKDAYS[d]}</b><small className="el-libres">{n === 0 ? 'Completo' : n === 1 ? '1 libre' : `${n} libres`}</small>
-              </button>
-            )
-          })}
-        </div>
-      </Paso>
-
-      <Paso title="Elegí el horario" note="Una hora y media">
-        {clash && <p className="el-aviso" role="alert">{clash}</p>}
-        {days.length > 1 && (
-          <div className="el-tabs" role="group" aria-label="Horario de cada día">
-            <button type="button" aria-pressed={same} onClick={() => { if (!same) setMode(true) }}>Mismo horario</button>
-            <button type="button" aria-pressed={!same} onClick={() => { if (same) setMode(false) }}>Uno por día</button>
-          </div>
-        )}
-        {!same && days.length > 1 && (
-          <div className={`el-tabs is-dias ${ordered.length > 3 ? 'is-muchos' : ''}`} style={{ '--n': ordered.length } as React.CSSProperties} role="group" aria-label="Día que estás eligiendo">
-            {ordered.map((d) => (
-              <button type="button" key={d} aria-pressed={d === day} aria-label={`${WEEKDAYS_LONG[d]}, ${times[d] ?? 'sin horario'}`} onClick={() => setActive(d)}>
-                <b>{WEEKDAYS[d]}</b><small>{times[d] ?? 'Elegí'}</small>
-              </button>
-            ))}
-          </div>
-        )}
-        {days.length > 0 && slots.every((x) => x.taken) && (
-          <p className="el-aviso" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'}. Probá {same && days.length > 1 ? '«Uno por día» u ' : ''}otro día.</p>
-        )}
-        {days.length === 0 ? <p className="el-nota">Primero elegí el día. Acá te mostramos los horarios libres.</p>
-          : <Horas label="Horarios" value={current} onPick={(t) => { pick(t); setClash('') }} list={slots.map(({ t, taken, from }) => ({ t, taken, note: from ? `desde ${fmtDay(from).replace(/^\S+ /, '')}` : undefined, label: taken ? `${t} ocupado` : from ? `${t} libre desde el ${fmtDay(from).toLowerCase()}` : `${t} libre, hasta ${addMinutes(t, 90)}` }))} />}
-      </Paso>
-
-      <p className="el-grupo" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
-
-      <Barra ready={ready} wait="Elegí día y horario para ver tu turno." title={dockTitle} corto={dockShort} when="todas las semanas" pago="cada fecha" price={price} onGo={() => setOpen(true)} />
+      {once ? <><Canchas list={COURTS} value={court} onPick={setCourt} /><Once court={court} /></> : <>
+      <Semana label="Días de la semana" dias={dias} dia={String(active)} onDia={(d) => setActive(+d)} horas={horas} value={times[active]} onHora={pick}
+        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>} />
+      <Resumen title="Tu turno, todas las semanas" vacio="Tocá un día arriba y después el horario. Si juegan más de una vez por semana, repetí con otro día."
+        turnos={ordered.map((d) => ({ dia: Mayus(WEEKDAYS_LONG[d]), hora: times[d] }))} fechas={proximas}>
+        {ready && !plan && <p className="el-nota">Esa combinación de días no entra en el sorteo de canchas. Probá cambiar un horario.</p>}
+        {late && <p className="el-nota">{late}</p>}
+      </Resumen>
+      <p className="el-grupo">¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
+      <Barra ready={ready && !!plan} title={dockTitle} detalle={`${money(price)} cada fecha`} onGo={() => setOpen(true)} />
       </>}
-      </div>
 
       <BookSheet
         open={!once && open && (ready || !!booked)}
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
-        dias={days.length} summary={schedule} firstTurn={preview}
+        dias={ordered.length} summary={schedule} firstTurn={preview}
         price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
@@ -378,7 +320,7 @@ function BookSheet(p: {
       </div>
     }>
       <div {...quieto(paying)}>
-      <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}<small>La cancha va cambiando semana a semana. Al reservar te decimos cuál te toca.</small></p>
+      <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}<small>La cancha va cambiando semana a semana.</small></p>
       {p.firstTurn && holidayOf(p.firstTurn.date) && <p className="r22-hol">Ese día es {holidayOf(p.firstTurn.date)}: <ClubLink text={`Hola, ¿el club abre el ${fmtDay(p.firstTurn.date)}? Quiero arrancar un turno fijo ese día.`}>confirmá con el club que abre</ClubLink>.</p>}
       {p.note && <p className="qa2-skip">{p.note}</p>}
       <label className="field">
