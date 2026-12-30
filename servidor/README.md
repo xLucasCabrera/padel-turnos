@@ -63,3 +63,7 @@ Ya comprobado con cuentas de prueba (30/12/2026): órdenes de 10 minutos, vencim
 - Qué código da cuando no alcanza el saldo para devolver.
 - Una compra pagada con dos medios.
 - El recorrido desde Instagram en Android y iPhone.
+
+## Antes de abrir
+
+- Prender en Supabase la protección contra contraseñas filtradas ("Leaked password protection", en Auth, proveedor Email). [Pide el plan Pro](https://supabase.com/docs/guides/auth/password-security). Mientras tanto, contraseñas largas y que no se usen en otro lado.
