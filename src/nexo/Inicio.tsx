@@ -111,7 +111,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       <section className="ld-hero" data-escena>
         <div className="ld-noche" data-capa aria-hidden><img src={noche} alt="" width={900} height={1210} /></div>
         <img className="ld-monte" data-capa src={monte} alt="" aria-hidden width={1300} height={525} />
-        <h1><span className="ld-atras" data-capa><span>Nos</span> <span>vemos</span></span> <span className="ld-en">en <b><img src={letras} alt="Nexo 46" width={899} height={164} /></b></span></h1>
+        <h1><span className="ld-atras" data-capa><span>Nos</span> <span>vemos</span></span> <span className="ld-en"><span className="ld-y">en</span> <b><img src={letras} alt="Nexo 46" width={899} height={164} /></b></span></h1>
         <div className="ld-jug" data-capa><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><img className="ld-gotas" src={gotas} alt="" width={900} height={900} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
         <div className="ld-t">
           <p className="ld-tres"><span>Pádel</span><i aria-hidden /><span>gimnasio</span><i aria-hidden /><span>confitería</span></p>

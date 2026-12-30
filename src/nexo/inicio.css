@@ -44,6 +44,11 @@
 @keyframes ld-pin { 0% { transform: none; } 30% { transform: translateY(-9px) scale(1.25); } 62% { transform: translateY(2px) scale(1.1, .88); } 100% { transform: none; } }
 @keyframes ld-humo { 0% { opacity: 0; transform: translate(0, 12%) scale(.86); } 30% { opacity: .95; } 100% { opacity: 0; transform: translate(7%, -20%) scale(1.22); } }
 
+/* Letra de la portada (Lucas, 30/12: NEXO 46 queda igual y cambia lo demás): Saira, cuadrada y ancha como el logo sin ser la del logo.
+   size-adjust la deja del mismo ancho que Anton, así no se mueve ningún tamaño */
+@font-face { font-family: 'Saira Portada'; font-weight: 900; font-display: block; src: url('../assets/saira-900.woff2') format('woff2'); size-adjust: 74%; }
+@media (max-width: 899px) { .nx.ld h1 > .ld-en { margin-bottom: .32em; } }
+.ld-hero { --display: 'Saira Portada', 'Anton', sans-serif; } .ld-hero :is(h1, .ld-tres, .ld-dos b) { font-weight: 900 !important; }
 /* ── 1. Portada: el título atrás, la jugadora adelante ── */
 .ld-hero { --f: min(35.6vw, 19svh); min-height: max(100svh, 560px); margin-top: -57px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; overflow: clip; }
 .ld-noche { position: absolute; z-index: 0; inset: 0; overflow: hidden; } .ld-noche img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; transform: translateY(calc(var(--s) * 10%)) scale(1.06); }
@@ -52,10 +57,10 @@
 .ld-monte { --o: .8; position: absolute; z-index: 0; max-width: none; height: auto; pointer-events: none; opacity: var(--o); width: calc(var(--f) * 4.5); left: calc(50% - var(--f) * 1.5); bottom: calc(171px + var(--f) * 1.7); transform: translateY(calc(var(--s) * 22%)); }
 @media (min-width: 600px) and (max-width: 899px) { .ld-monte { bottom: calc(171px + var(--f) * 2.3); } }
 @media (min-width: 900px) { .ld-monte { width: calc(var(--f) * 5.6); left: calc(var(--pad) + var(--f) * 1.1); bottom: auto; top: 9svh; } }
-.nx.ld .ld-hero h1 { padding: 0 var(--pad); font-size: var(--f); line-height: .94; }
+.nx.ld .ld-hero h1 { padding: 0 var(--pad); font-size: var(--f); line-height: .635; letter-spacing: -.002em; } .ld-atras { display: block; margin-bottom: .1em; }
 .ld-atras { position: relative; z-index: 1; transform: translateY(calc(var(--s) * 34%)); }
-/* "En" y las letras del logo miden lo mismo de alto (.863em, la mayúscula de Anton) y se apoyan en la misma línea */
-.nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .18em; height: calc(var(--f) * .74); font-size: .444em; }
+/* "En" y las letras del logo miden lo mismo de alto y se apoyan en la misma línea */ .ld-y { font-size: 1.69em; line-height: 1; }
+.nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .15em; height: calc(var(--f) * .55); font-size: .404em; } .ld-en { --display: 'Saira Portada'; letter-spacing: -.02em; }
 .nx.ld h1 b { display: block; } .nx.ld h1 b img { display: block; height: .863em; width: auto; max-width: none; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
 .ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(171px + var(--f) * 1.05); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
 .ld-jug { pointer-events: none; } .ld-jug > img { width: 100%; height: 100%; }
@@ -184,7 +189,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-cel { display: none; } .ld-compu { display: inline; }
   .nx.ld { --pad: max(56px, calc(50vw - 700px)); } .ld-t { gap: 22px; } .ld-t > p { font-size: 20px; } .ld-t > .nx-ir, .ld-mas { max-width: 400px; }
   .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
-  .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; height: calc(var(--f) * .66); }
+  .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .66; margin-bottom: .07em; } .nx.ld h1 > .ld-en { font-size: .5em; height: calc(var(--f) * .58); }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
   .ld-hero .ld-t { padding-top: 26px; padding-bottom: 0; justify-items: start; gap: 18px; }
   .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
@@ -236,7 +241,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 /* Celular: menos aire entre el título, la tira de accesos y las palas (Lucas, 29/12) */
 @media (max-width: 599px) { .ld-hero .ld-t { padding-top: 0; margin-top: -6px; } .ld-hero .ld-dos { margin-top: -8px; } .ld-dos span { bottom: 12px; } }
 /* Las tres cosas del club: chico, pegado abajo de "En Nexo 46" y separado por guiones (Lucas, 29/12) */
-.nx.ld .ld-hero .ld-tres { display: flex; align-items: center; gap: .36em; max-width: none; margin: 0; font: 400 max(18px, calc(var(--f) * .168))/1.14 var(--display); letter-spacing: .02em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.nx.ld .ld-hero .ld-tres { display: flex; align-items: center; gap: .36em; max-width: none; margin: 0; font: 400 max(18px, calc(var(--f) * .182))/1.14 var(--display); letter-spacing: .01em; text-transform: uppercase; color: #fff; white-space: nowrap; }
 .ld-tres i { flex: none; width: .42em; height: max(2px, .11em); background: var(--a); }
 /* Celular mediano: la pala y la pelota entran debajo de la barra */
 @media (max-width: 599px) and (min-height: 721px) and (max-height: 800px) { .ld-jug { height: calc(var(--f) * 2.8); right: calc(50% - var(--f) * 1.5); } }
