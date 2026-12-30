@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import fotoProfe from '../assets/clase.webp'
-import caraLaura from '../assets/profe-laura.webp'
-import caraDiego from '../assets/profe-diego.webp'
-import caraMartin from '../assets/profe-martin.webp'
 import pala from '../assets/pala.webp'
 import fotoIni from '../assets/leccion-iniciacion.webp'
 import fotoInt from '../assets/leccion-intermedio.webp'
@@ -22,8 +19,6 @@ import './clases.css'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
 
 const FOTO: Record<Level, string> = { Iniciación: fotoIni, Intermedio: fotoInt, Avanzado: fotoAva, Menores: fotoMen }
-// Retratos de ejemplo de los profes de ejemplo. Un profe cargado en el Panel sin foto muestra la pala, nunca la cara de otro
-const CARA: Record<string, string> = { Laura: caraLaura, Diego: caraDiego, Martín: caraMartin }
 /** Para quién es cada nivel: se lee al tocarlo, en el lugar del texto general. */
 const PARA: Record<Level, [string, string]> = {
   Iniciación: ['Para arrancar.', 'Nunca jugaste o jugás hace poco. Golpes básicos y reglas.'],
@@ -114,12 +109,13 @@ export default function Classes() {
           <div className="cl-lp">
             <h2 id="cl-lp">Los profes</h2>
             <p>Tocá a cada uno y mirá sus horarios fijos.</p>
+            <img src={pala} alt="" width={600} height={660} loading="lazy" decoding="async" />
           </div>
           <div className="cl-caras" role="group" aria-label="Profe">
             {profes.map(({ name, turnos }, i) => (
               <button type="button" key={name} className={`${i % porFila ? '' : 'is-izq'} ${i % porFila === porFila - 1 || i === profes.length - 1 ? 'is-der' : ''} ${name.length > 8 ? 'is-largo' : ''}`} style={{ flexBasis: `${100 / porFila - 1}%` }} aria-pressed={name === elegido.name} disabled={!turnos.length} onClick={() => setProfe(name)}
                 aria-label={`${name}: ${turnos.length ? turnos.map(({ k }) => WEEKDAYS_LONG[k.weekday]).join(', ') : 'sin clases de este nivel'}`}>
-                <i><img className={CARA[name] ? undefined : 'is-pala'} src={CARA[name] ?? pala} alt="" width={468} height={650} decoding="async" /></i>
+                <i />
                 <b>{name}</b>
                 <small>{turnos.length ? [...new Set(turnos.map(({ k }) => WEEKDAYS[k.weekday]))].join(', ') : 'Otro nivel'}</small>
               </button>

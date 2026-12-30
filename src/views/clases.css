@@ -41,28 +41,26 @@
 .nx.cl .is-fuera > img { opacity: .45; } .nx.cl .is-fuera .cl-datos strong { color: #7a858b; }
 .nx.cl .el-hilo i { width: 34px; height: 34px; margin: -17px; }
 
-/* ── Los profes ── tres fotos cortadas en diagonal, como los accesos de la portada; abajo, los horarios del elegido */
-.nx.cl .cl-lp { padding: 16px var(--pad) 0; }
-.nx.cl .cl-lp h2 { margin: 0; color: #fff; font: 400 clamp(38px, 11vw, 72px)/1.05 var(--display); }
-.nx.cl .cl-lp p { margin-top: 4px; color: #d3d9de; font: 500 17px/1.45 var(--body); }
-.nx.cl .cl-caras { --d: 13px; display: flex; flex-wrap: wrap; gap: 3px 0; margin-top: 16px; }
-.nx.cl .cl-caras button { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 3px; flex: 1 1 0; min-width: 0; height: 252px; padding: 0 4px 18px 16px; text-align: left; }
-.nx.cl .cl-caras i { position: absolute; z-index: 0; inset: 0 calc(1.5px - var(--d)); overflow: hidden; background: #262a2e; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
+/* ── Los profes ── sin fotos de personas (Lucas, 30/12): nombres grandes en pestañas cortadas en diagonal; la elegida se une al papel de sus horarios */
+.nx.cl .cl-lp { position: relative; overflow: hidden; padding: 16px var(--pad) 20px; }
+.nx.cl .cl-lp h2 { position: relative; z-index: 1; margin: 0; color: #fff; font: 400 clamp(44px, 13.4vw, 92px)/1.05 var(--display); }
+.nx.cl .cl-lp p { position: relative; z-index: 1; max-width: 21ch; margin-top: 4px; color: #d3d9de; font: 500 17px/1.45 var(--body); }
+.nx.cl .cl-lp img { position: absolute; right: -26px; top: 14px; width: 176px; height: auto; }
+.nx.cl .cl-caras { --d: 11px; display: flex; flex-wrap: wrap; gap: 3px 0; background: var(--neg); }
+.nx.cl .cl-caras button { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; flex: 1 1 0; min-width: 0; min-height: 96px; padding: 12px 2px 12px 18px; color: #fff; text-align: left; }
+.nx.cl .cl-caras i { position: absolute; z-index: 0; inset: 0 calc(1.5px - var(--d)); background: #2d3338; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); transition: background .2s; }
 .nx.cl .cl-caras .is-izq i { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
 .nx.cl .cl-caras .is-der i { right: 0; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, 100% 100%, 0 100%); }
-.nx.cl .cl-caras i::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(transparent 46%, rgb(21 24 26 / .86) 84%); }
-.nx.cl .cl-caras i::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 7px; background: var(--lima); transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--cur); }
-.nx.cl .cl-caras [aria-pressed="true"] i::after { transform: none; }
-.nx.cl .cl-caras img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: .62; transition: opacity .3s, transform .5s var(--cur); }
-.nx.cl .cl-caras img.is-pala { object-fit: contain; object-position: 50% 20%; padding: 18px 18px 60px; }
-.nx.cl .cl-caras [aria-pressed="true"] img { opacity: 1; transform: scale(1.04); }
-.nx.cl .cl-caras button:disabled img { opacity: .2; }
-.nx.cl .cl-caras :is(b, small) { position: relative; z-index: 3; max-width: 100%; overflow-wrap: anywhere; }
-.nx.cl .cl-caras b { color: #fff; font: 400 clamp(25px, 7.6vw, 54px)/1.08 var(--display); text-transform: uppercase; }
 .nx.cl .cl-caras .is-izq.is-der i { clip-path: none; }
-.nx.cl .cl-caras .is-largo b { font-size: clamp(18px, 5vw, 36px); }
-.nx.cl .cl-caras small { color: #e3e7e9; font: 600 min(3.8vw, 18px)/1.25 var(--body); }
-.nx.cl .cl-turnos { background: #eff1f0; color: var(--neg); margin-bottom: 30px; padding: 6px 0 14px; }
+.nx.cl .cl-caras i::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--lima); transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--cur); }
+.nx.cl .cl-caras [aria-pressed="true"] { color: var(--neg); } .nx.cl .cl-caras [aria-pressed="true"] i { background: #eff1f0; } .nx.cl .cl-caras [aria-pressed="true"] i::after { transform: none; }
+.nx.cl .cl-caras button:disabled { color: #a3abb0; } .nx.cl .cl-caras button:disabled i { background: #1f2327; }
+.nx.cl .cl-caras :is(b, small) { position: relative; z-index: 1; max-width: 100%; overflow-wrap: anywhere; }
+.nx.cl .cl-caras b { font: 400 clamp(28px, 8.6vw, 62px)/1.08 var(--display); text-transform: uppercase; }
+.nx.cl .cl-caras .is-largo b { font-size: clamp(18px, 5vw, 40px); }
+.nx.cl .cl-caras [aria-pressed="true"] small { color: #414b51; }
+.nx.cl .cl-caras small { color: #d5dade; font: 600 min(3.8vw, 19px)/1.25 var(--body); }
+.nx.cl .cl-turnos { background: #eff1f0; color: var(--neg); position: relative; margin-top: -1px; margin-bottom: 30px; padding: 6px 0 14px; }
 .nx.cl .cl-turnos li { animation: el-sube .35s var(--cur) backwards; } .nx.cl .cl-turnos li:nth-child(2) { animation-delay: .05s; } .nx.cl .cl-turnos li:nth-child(n + 3) { animation-delay: .1s; }
 .nx.cl .cl-turnos li + li { border-top: 2px solid #d5dade; margin: 0 var(--pad); } .nx.cl .cl-turnos li + li button { padding-left: 0; padding-right: 0; }
 .nx.cl .cl-turnos button { display: grid; grid-template-columns: min(31vw, 210px) minmax(0, 1fr) auto 24px; align-items: center; gap: 0 10px; width: 100%; min-height: 78px; padding: 8px var(--pad); text-align: left; }
@@ -71,7 +69,7 @@
 .nx.cl .cl-turnos small { display: block; margin-top: 2px; color: #414b51; font: 500 16px/1.25 var(--body); }
 .nx.cl .cl-turnos em { color: #357a02; font: 700 16px/1.2 var(--body); white-space: nowrap; } .nx.cl .cl-turnos .is-llena { color: #59636a; }
 .nx.cl .cl-turnos svg { transition: transform .2s var(--cur); } .nx.cl .cl-turnos button:active svg { transform: translateX(4px); }
-@media (hover: hover) { .nx.cl .cl-caras button:not(:disabled):hover img { opacity: 1; } .nx.cl .cl-turnos button:hover svg { transform: translateX(6px); } }
+@media (hover: hover) { .nx.cl .cl-caras button:not(:disabled, [aria-pressed="true"]):hover i { background: #3b4247; } .nx.cl .cl-turnos button:hover svg { transform: translateX(6px); } }
 .nx.cl .el-modos button { color: #ccd3d7; } .nx.cl .el-modos button[aria-pressed="true"] { color: #fff; }
 
 .nx.cl .cl-nota { padding: 18px var(--pad) 34px; color: #b4bcc1; font: 500 15px/1.45 var(--body); max-width: none; }
@@ -87,12 +85,13 @@
   .nx.cl .cl-datos h3 { font-size: 30px; } .nx.cl .cl-datos p { font-size: 18px; }
   .nx.cl .cl-pie { width: 330px; margin-left: 56px; padding: 0; align-content: center; gap: 16px 14px; }
   .nx.cl .cl-pie ol li { width: 58px; height: 58px; }
-  .nx.cl .cl-lp { padding-top: 30px; } .nx.cl .cl-lp p { font-size: 19px; }
-  .nx.cl .cl-caras { --d: 34px; margin: 24px var(--pad) 0; } .nx.cl .cl-caras button { height: 400px; padding: 0 20px 26px 40px; } .nx.cl .cl-caras img { object-position: 50% 14%; }
-  .nx.cl .cl-turnos { margin: 0 var(--pad) 48px; padding: 10px 0 18px; } .nx.cl .cl-turnos li + li { margin: 0 40px; } .nx.cl .cl-turnos button { grid-template-columns: 230px minmax(0, 1fr) auto 30px; min-height: 104px; padding: 8px 40px; } .nx.cl .cl-turnos :is(small, em) { font-size: 19px; }
+  .nx.cl .cl-lp { padding-top: 30px; padding-bottom: 40px; } .nx.cl .cl-lp p { font-size: 19px; }
+  .nx.cl .cl-lp img { right: calc(var(--pad) + 30px); top: 6px; width: 270px; }
+  .nx.cl .cl-caras { --d: 20px; margin: 0 var(--pad); } .nx.cl .cl-caras button { min-height: 150px; padding: 18px 20px 18px 40px; }
+  .nx.cl .cl-turnos { margin: -1px var(--pad) 48px; padding: 10px 0 18px; } .nx.cl .cl-turnos li + li { margin: 0 40px; } .nx.cl .cl-turnos button { grid-template-columns: 230px minmax(0, 1fr) auto 30px; min-height: 104px; padding: 8px 40px; } .nx.cl .cl-turnos :is(small, em) { font-size: 19px; }
   .nx.cl .cl-mias ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 12px; max-width: 880px; }
 }
 @media (max-width: 599px) { .nx.cl .el-dia span { font-size: min(3.4vw, 15px); } }
 @media (max-width: 599px) { .nx.cl .cl-clase > img.cl-men { object-position: 72% 20%; } }
 @media (max-width: 599px) { .nx.cl .el-modos { flex-wrap: nowrap; justify-content: space-between; gap: 0; } .nx.cl .el-modos button { font-size: min(4.9vw, 28px); white-space: nowrap; } }
-@media (min-width: 600px) and (max-width: 899px) { .nx.cl .cl-caras { --d: 24px; } .nx.cl .cl-caras button { height: 340px; padding-left: 24px; } .nx.cl .el-cabeza > .el-ancho { padding-top: 200px; } .nx.cl .el-cabeza > img { top: 0; left: 16%; width: 100%; height: 100%; object-position: 0 34%; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); } }
+@media (min-width: 600px) and (max-width: 899px) { .nx.cl .cl-caras { --d: 16px; } .nx.cl .cl-caras button { min-height: 120px; padding-left: 26px; } .nx.cl .cl-caras .is-izq { padding-left: var(--pad); } .nx.cl .el-cabeza > .el-ancho { padding-top: 200px; } .nx.cl .el-cabeza > img { top: 0; left: 16%; width: 100%; height: 100%; object-position: 0 34%; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); } }
