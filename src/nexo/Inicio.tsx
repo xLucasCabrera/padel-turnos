@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Rea
 import { ArrowDown, ArrowUpRight, CalendarCheck, ChevronRight, Coffee, GraduationCap, MapPin } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
-import tresCanchas from '../assets/canchas-fondo.webp'
+import tresCanchas from '../assets/canchas-piso.webp'
 import pala from '../assets/pala.webp'
 import pelota from '../assets/pelota.webp'
 import pesas from '../assets/capa-pesas.webp'

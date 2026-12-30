@@ -84,7 +84,7 @@
 .ld-padel { padding: calc(2px + 5vw) 0 calc(56px + 7vw); }
 .ld-piso { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #eff1f0; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 6vw)); }
 .ld-tras { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(2px + 99vw); overflow: hidden; background: linear-gradient(var(--p) 6vw, #0c100d 64vw); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 7vw)); }
-.ld-tras img { position: absolute; left: 50%; top: calc(2px + 5vw); width: 150vw; height: auto; max-width: none; transform: translateX(-50%); }
+.ld-tras img { position: absolute; left: 50%; top: calc(2px + 5vw); width: 150vw; height: auto; max-width: none; transform: translateX(-50%); -webkit-mask: linear-gradient(transparent, #000 18%, #000 78%, transparent); mask: linear-gradient(transparent, #000 18%, #000 78%, transparent); }
 .ld-palas { --k: calc(1 - var(--e)); position: relative; z-index: 3; width: 56vw; aspect-ratio: 1032 / 1126; margin: 14vw 0 0 22vw; }
 .ld-palas > img { position: absolute; width: 56.05%; height: 55.55%; margin: -2.52%  0 0 -3.02%; }
 .ld-palas .is-1 { left: 0; top: 0; transform: translate(calc(var(--k) * -60%), calc(var(--k) * -34%)) rotate(calc(var(--k) * -58deg)) scaleX(-1); }
