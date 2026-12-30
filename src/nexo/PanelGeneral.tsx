@@ -5,7 +5,7 @@ import fotoGym from '../assets/acceso-gym.webp'
 import fotoBar from '../assets/capa-taza.webp'
 import { WEEKDAYS, WEEKDAYS_LONG, addDays, buildReport, countText, dayCount, debtsOf, fmtDay, fromIso, iso, money, monthName, useStore } from '../store'
 import type { View } from '../App'
-import { currentSlot, gymDebts, gymTotal, slotOnAt, slotText, useGym, visitsAt } from './gym'
+import { currentSlot, gymDebts, gymTotal, slotOnAt, slotText, takenAt, useGym } from './gym'
 import { barTotal, live, openCaja, ordersOf, salesOn, sum, useBar } from './bar'
 import { today, useNow } from './persist'
 import { plural } from './bits'
@@ -27,13 +27,13 @@ export default function PanelGeneral({ go }: { go: (v: View, ref?: string) => vo
   const slot = currentSlot(now), caja = openCaja(b), nuevos = ordersOf(b).filter((o) => o.state === 'nuevo').length, ventas = salesOn(b, t).filter(live).length, fecha = fromIso(t)
   const areas: { view: View; foto: string; now: string }[] = [
     { view: 'admin', foto: fotoCanchas, now: `${countText(dayCount(s, t))}` },
-    { view: 'adminGym', foto: fotoGym, now: slot ? `${slotOnAt(t, slot, now) ? 'Ahora' : `De ${slotText(slot)}`}: ${visitsAt(g, t, slot).length} de ${g.settings.capacity}` : 'Terminó por hoy' },
+    { view: 'adminGym', foto: fotoGym, now: slot ? `${slotOnAt(t, slot, now) ? 'Ahora' : `De ${slotText(slot)}`}: ${takenAt(g, t, slot)} de ${g.settings.capacity}` : 'Terminó por hoy' },
     { view: 'adminBar', foto: fotoBar, now: nuevos ? plural(nuevos, 'pedido para preparar', 'pedidos para preparar') : caja ? plural(ventas, 'venta hoy', 'ventas hoy') : 'Caja cerrada' },
   ]
   const deben = debtsOf(s, now), gd = gymDebts(g)
   const falta = [
     { i: 0, view: 'admin' as View, ref: 'cobrar', n: deben.length, que: plural(deben.length, 'pago vencido', 'pagos vencidos'), $: suma(deben.map((d) => d.amount)) },
-    { i: 1, view: 'adminGym' as View, ref: 'cobros', n: gd.length, que: plural(gd.length, 'turno sin pagar', 'turnos sin pagar'), $: suma(gd.map((v) => v.price)) },
+    { i: 1, view: 'adminGym' as View, ref: 'cobros', n: gd.length, que: plural(gd.length, 'mes sin pagar', 'meses sin pagar'), $: gd.length * g.settings.priceMonth },
     { i: 2, view: 'adminBar' as View, ref: 'cuentas', n: b.tabs.length, que: plural(b.tabs.length, 'cuenta abierta', 'cuentas abiertas'), $: suma(b.tabs.map((y) => sum(y.lines))) },
   ].filter((x) => x.n > 0)
   const link = (v: View, ref?: string) => ({ href: `#${ref ? `${v}-${ref}` : v}`, onClick: (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v, ref) } })

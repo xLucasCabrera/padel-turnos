@@ -164,7 +164,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '74%' }} /><img className="ld-tiza" src={tiza} alt="" width={410} height={442} loading="lazy" decoding="async" /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={36.4} y={74} w={44.8} /><Paso x={36.4} y={74} /></div>
         <div className="ld-t">
           <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días, en turnos de dos horas para {g.settings.capacity} personas</dd></dl>
-          <Ir icono={CalendarCheck} {...link('gimnasio')}>Sacar turno</Ir>
+          <Ir icono={CalendarCheck} {...link('gimnasio')}>Elegir mi horario</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={84} /></span>
       </section>

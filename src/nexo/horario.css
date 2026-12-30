@@ -1,0 +1,20 @@
+/* Gimnasio por mes: elegir días y horario fijo (público y panel) */
+.gh-elegir { scroll-margin-top: 76px; }
+.nx.nx-pub .gh-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; overflow: visible; margin: 0; padding: 0; }
+.nx.nx-pub .gh-dias button { width: auto; height: 64px; } .nx-pub .gh-dias b { font-size: clamp(19px, 5.6vw, 28px); }
+.gh-guia { color: var(--m); margin: -4px 0 16px; }
+.nx-pub .gh-precio { align-items: end; }
+.gh-mio li { flex-wrap: wrap; } .gh-mio li > span { flex: 1 1 220px; min-width: 0; } .gh-mio li.is-out { box-shadow: inset 4px 0 0 var(--l); }
+.gh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gh-edit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px 10px 16px; margin-bottom: 18px; background: var(--c); box-shadow: inset 4px 0 0 var(--a); }
+.gh-when { align-items: start; } .nx-when.gh-when b { font-size: 27px; } .gh-when b:first-child::first-letter { text-transform: uppercase; } .gh-when b:last-child { white-space: nowrap; }
+.nx-sheet .nx-when.gh-when { padding-bottom: 4px !important; margin-bottom: 0; } .nx-sheet .gh-desde { color: var(--m); margin: 0 0 14px; padding-top: 0; } .nx-sheet .gh-nota { color: var(--m); font-size: 15px; text-align: center; margin-top: 10px; }
+@media (min-width: 900px) { .nx.nx-pub .gh-dias { grid-template-columns: repeat(7, 104px); } .nx-pub .gh-precio { grid-template-columns: 260px 1fr; } }
+
+/* Panel: lugares fijos de la semana */
+.gh-sem { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; margin: 0 -3px; }
+.gh-sem th { text-align: center; font-weight: 600; font-size: 14px; color: var(--m); padding: 4px 0; } .gh-sem tbody th { text-align: left; white-space: nowrap; } .gh-sem thead th:first-child { width: 58px; }
+.gh-sem td { height: 38px; text-align: center; font: 400 18px/1 var(--display); background: var(--r); } .gh-sem td.is-few { color: #b4ec62; } .gh-sem td.is-full { background: #15181a; color: var(--m); } .gh-sem td.is-off { background: none; color: var(--m); }
+.gh-cuando { display: grid; gap: 8px; } .gh-cuando > span { font-weight: 600; } .gh-cuando .nx-chips button small { margin-left: 6px; font-weight: 400; }
+.nx .nx-chips button[aria-pressed="true"] small { color: #3a4046; }
+.nx-pub > .gh-precio { padding-bottom: 14px; }

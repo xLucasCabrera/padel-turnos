@@ -1,22 +1,28 @@
-import { addDays, fromIso, iso, normPhone, slotDate } from '../store'
+import { WEEKDAYS_LONG, WEEK_ORDER, addDays, fromIso, iso, normPhone, slotDate } from '../store'
 import { dice, makeStore, today, uid, type Base, type Method } from './persist'
 
 /* ───────── GIMNASIO ─────────
- * Turnos de 2 horas, de 8 a 22, con 15 lugares cada uno (Lucas, 29/12). Falta definir con Vivi si se paga por turno o por
- * mes: el sistema lleva las dos cosas a la vez. Precios de ejemplo. */
+ * Turnos de 2 horas, de 8 a 22, con 15 lugares cada uno (Lucas, 29/12). Se cobra por mes y cada persona elige su horario
+ * (Lucas, 30/12). Lectura nuestra: es un horario fijo, los mismos días todas las semanas, y ese lugar queda guardado.
+ * El mes se cobra en la recepción, con posnet. Precio de ejemplo. */
 export const SLOTS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00']
 export const SLOT_MIN = 120
 export const slotEnd = (t: string) => `${String(+t.slice(0, 2) + 2).padStart(2, '0')}:00`
 export const slotText = (t: string) => `${+t.slice(0, 2)} a ${+t.slice(0, 2) + 2}`
+/** Días que se guarda el lugar después de vencido el mes, para dar tiempo a renovar. */
+export const GRACE = 5
 
+/** El horario fijo de una persona. `first`: su primera clase; hasta ese día se le guarda el lugar sin haber pagado. */
+export type Plan = { id: string; name: string; phone: string; days: number[]; slot: string; since: string; first: string; at: string; by: 'web' | 'club' }
+/** Alguien en un turno de un día. Con `plan`, es su horario fijo; sin `plan`, vino ese día aparte. */
+export type Visit = { id: string; date: string; slot: string; name: string; phone: string; at: string; by: 'web' | 'club'; plan?: string; came?: boolean }
 export type GymPay = { at: string; method: Method; amount: number }
-export type Visit = { id: string; date: string; slot: string; name: string; phone: string; at: string; by: 'web' | 'club'; price: number; came?: boolean; pay?: GymPay }
 export type Pass = { id: string; name: string; phone: string; from: string; until: string; pay: GymPay }
 export type Closure = { id: string; date: string; slots: string[]; reason: string }
-export type GymSettings = { capacity: number; days: number[]; priceTurn: number; priceMonth: number }
-export type Gym = Base & { visits: Visit[]; passes: Pass[]; closures: Closure[]; settings: GymSettings }
+export type GymSettings = { capacity: number; days: number[]; priceMonth: number }
+export type Gym = Base & { plans: Plan[]; visits: Visit[]; passes: Pass[]; closures: Closure[]; settings: GymSettings }
 
-const SETTINGS: GymSettings = { capacity: 15, days: [1, 2, 3, 4, 5, 6, 0], priceTurn: 8000, priceMonth: 45000 }
+const SETTINGS: GymSettings = { capacity: 15, days: [1, 2, 3, 4, 5, 6, 0], priceMonth: 45000 }
 /** Un mes desde esa fecha, sin pasarse de mes: del 31/1 al 27/2, del 15/3 al 14/4. */
 export function monthFrom(from: string) {
   const d = fromIso(from), y = d.getFullYear(), m = d.getMonth()
@@ -24,129 +30,208 @@ export function monthFrom(from: string) {
   const next = new Date(y, m + 1, Math.min(d.getDate(), last))
   return iso(addDays(next, -1))
 }
+const plus = (d: string, n: number) => iso(addDays(fromIso(d), n))
+const dow = (d: string) => fromIso(d).getDay()
 
-const NAMES = ['Sofía Herrera', 'Tomás Villalba', 'Camila Ríos', 'Nicolás Ferreyra', 'Julieta Paz', 'Bruno Acosta', 'Valentina Luna', 'Matías Godoy', 'Micaela Sosa', 'Franco Medina', 'Agustina Vera', 'Lautaro Ponce',
-  'Carolina Díaz', 'Ignacio Molina', 'Rocío Campos', 'Ezequiel Bravo', 'Paula Quiroga', 'Santiago Leiva', 'Milagros Ojeda', 'Joaquín Arias', 'Daniela Funes', 'Gonzalo Peralta', 'Lucía Benítez', 'Facundo Roldán', 'Florencia Maidana', 'Emiliano Correa']
+/** "lunes, miércoles y viernes", "lunes a viernes", "todos los días". */
+export function daysText(days: number[]) {
+  const l = WEEK_ORDER.filter((d) => days.includes(d))
+  if (l.length === 7) return 'todos los días'
+  const at = l.map((d) => WEEK_ORDER.indexOf(d))
+  if (l.length > 3 && at[at.length - 1] - at[0] === l.length - 1) return `${WEEKDAYS_LONG[l[0]]} a ${WEEKDAYS_LONG[l[l.length - 1]]}`
+  const n = l.map((d) => WEEKDAYS_LONG[d])
+  return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
+}
+export const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+export const planText = (p: { days: number[]; slot: string }) => `${cap1(daysText(p.days))}, de ${slotText(p.slot)}`
+
+const A = ['Sofía', 'Tomás', 'Camila', 'Nicolás', 'Julieta', 'Bruno', 'Valentina', 'Matías', 'Micaela', 'Franco', 'Agustina', 'Lautaro', 'Carolina', 'Ignacio', 'Rocío', 'Ezequiel', 'Paula', 'Santiago', 'Milagros', 'Joaquín', 'Daniela', 'Gonzalo', 'Lucía', 'Facundo', 'Florencia']
+const B = ['Herrera', 'Villalba', 'Ríos', 'Ferreyra', 'Paz', 'Acosta', 'Luna', 'Godoy', 'Sosa', 'Medina', 'Vera', 'Ponce', 'Díaz', 'Molina', 'Campos', 'Bravo', 'Quiroga', 'Leiva', 'Ojeda', 'Arias', 'Funes', 'Peralta', 'Benítez', 'Roldán', 'Maidana', 'Correa', 'Suárez', 'Navarro', 'Ibáñez']
+const DAYS = [[1, 3, 5], [2, 4], [1, 3, 5], [2, 4, 6], [1, 2, 3, 4, 5], [1, 3], [2, 4, 6], [6, 0]]
 function seed(): Gym {
-  const day = today(), now = new Date(), visits: Visit[] = []
-  const people = NAMES.map((name, i) => ({ name, phone: `11 5555-0${String(300 + i)}` }))
-  const passes: Pass[] = people.slice(0, 13).map((p, i) => {
-    const from = iso(addDays(now, -(i < 2 ? 33 + i : 27 - i * 2)))
-    return { ...p, id: `gp${i}`, from, until: monthFrom(from), pay: { at: slotDate(from, '10:05').toISOString(), method: (['efectivo', 'mercadopago', 'transferencia'] as Method[])[i % 3], amount: SETTINGS.priceMonth } }
-  })
-  const fill: Record<string, number> = { '08:00': 9, '10:00': 7, '12:00': 4, '14:00': 5, '16:00': 8, '18:00': 13, '20:00': 11 }
-  for (let d = -7; d <= 6; d++) {
-    const date = iso(addDays(now, d)), rnd = dice(`gym${date}`)
-    for (const slot of SLOTS) {
-      const n = d === 0 && slot === '18:00' ? 15 : Math.max(0, Math.min(15, Math.round(fill[slot] * (d > 0 ? Math.max(.25, .8 - d * .1) : 1) + rnd() * 4 - 2)))
-      const start = slotDate(date, slot), off = Math.floor(rnd() * people.length)
-      for (let i = 0; i < n; i++) {
-        const p = people[(off + i * 7) % people.length]
-        if (visits.some((v) => v.date === date && v.slot === slot && v.phone === p.phone)) continue
-        const started = start <= now, came = started ? rnd() > .1 || (d === 0 && i < 3) : undefined
-        const covered = passes.some((x) => x.phone === p.phone && x.from <= date && date <= x.until)
-        const paid = came && !covered && !(d === 0 && i % 5 === 1)
-        visits.push({ ...p, id: `gv${date}${slot}${i}`, date, slot, at: addDays(start, -1).toISOString(), by: rnd() > .3 ? 'web' : 'club', price: SETTINGS.priceTurn, came,
-          pay: paid ? { at: new Date(Math.min(+now, +start + (i + 1) * 180_000)).toISOString(), method: (['efectivo', 'mercadopago', 'efectivo', 'tarjeta'] as Method[])[Math.floor(rnd() * 4)], amount: SETTINGS.priceTurn } : undefined })
-      }
+  const day = today(), now = new Date(), rnd = dice(`gym${day}`), wd = now.getDay()
+  const plans: Plan[] = [], passes: Pass[] = [], visits: Visit[] = []
+  const add = (days: number[], slot: string) => {
+    const i = plans.length, r = Math.floor(rnd() * 27)
+    // Los primeros quedan con el mes vencido, por vencer o recién anotados: así el panel muestra todos los casos
+    const ago = i === 3 ? 45 : i % 23 === 5 ? 32 : r
+    const from = plus(day, -ago), nuevo = i % 31 === 9
+    const next = Array.from({ length: 8 }, (_, k) => plus(day, k)).find((d) => days.includes(dow(d)) && slotDate(d, slot) > now) ?? day
+    const p: Plan = { id: `gp${i}`, name: `${A[i % A.length]} ${B[(i * 5) % B.length]}`, phone: `11 5555-0${String(300 + i)}`, days, slot, since: nuevo ? day : plus(day, -60), first: nuevo ? next : plus(day, -60), at: now.toISOString(), by: rnd() > .4 ? 'web' : 'club' }
+    plans.push(p)
+    if (!nuevo) passes.push({ id: `gm${i}`, name: p.name, phone: p.phone, from, until: monthFrom(from), pay: { at: new Date(Math.min(+now, +slotDate(from, SLOTS[i % 7]) + 300_000)).toISOString(), method: (['tarjeta', 'tarjeta', 'efectivo', 'mercadopago'] as Method[])[i % 4], amount: SETTINGS.priceMonth } })
+  }
+  const want: Record<string, number> = { '08:00': 13, '10:00': 10, '12:00': 6, '14:00': 7, '16:00': 11, '18:00': 24, '20:00': 17 }
+  for (const slot of SLOTS) {
+    const top = slot === '18:00' ? 15 : 13, n = (d: number) => plans.filter((p) => p.slot === slot && p.days.includes(d)).length
+    for (let i = 0; i < want[slot]; i++) { const d = DAYS[(i + SLOTS.indexOf(slot)) % DAYS.length]; if (d.every((x) => n(x) < top)) add(d, slot) }
+    // Un horario completo hoy, para ver cómo se muestra
+    if (slot === '18:00') while (n(wd) < 15) add([wd], slot)
+  }
+  for (let d = -7; d <= 0; d++) {
+    const date = plus(day, d)
+    for (const p of plans) {
+      if (p.since > date || !p.days.includes(dow(date)) || slotDate(date, p.slot) > now) continue
+      const come = rnd() > .12
+      if (p.id === 'gp3' || (!come && d === 0)) continue
+      visits.push({ id: `gv${date}${p.id}`, date, slot: p.slot, name: p.name, phone: p.phone, at: slotDate(date, p.slot).toISOString(), by: 'club', plan: p.id, came: come })
     }
   }
-  return { day, visits, passes, closures: [], settings: SETTINGS }
+  return { day, plans, visits, passes, closures: [], settings: SETTINGS }
 }
 
-const store = makeStore<Gym>('nexo46-gimnasio-v1', seed, (g) => Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
+const store = makeStore<Gym>('nexo46-gimnasio-v2', seed, (g) => Array.isArray(g.plans) && g.plans.every((p) => Array.isArray(p.days)) && Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
 export const useGym = store.use
 export const gymNow = store.get
 
 /* ── Cuentas ── */
-export const phoneKey = (p: string) => normPhone(p) ?? p.replace(/\D/g, '')
-export const visitsAt = (g: Gym, date: string, slot: string) => g.visits.filter((v) => v.date === date && v.slot === slot)
+const keys = new Map<string, string>()
+export const phoneKey = (p: string) => { let k = keys.get(p); if (k === undefined) { k = normPhone(p) ?? p.replace(/\D/g, ''); keys.set(p, k) } return k }
+/** El mes pago más nuevo de cada persona, por teléfono. Se calcula una vez por cambio. */
+const lastCache = new WeakMap<Pass[], Map<string, Pass>>()
+function lasts(g: Gym) {
+  let m = lastCache.get(g.passes)
+  if (!m) { m = new Map(); for (const p of g.passes) { const k = phoneKey(p.phone), o = m.get(k); if (!o || p.until > o.until) m.set(k, p) } lastCache.set(g.passes, m) }
+  return m
+}
+export const lastPass = (g: Gym, phone: string) => { const k = phoneKey(phone); return k ? lasts(g).get(k) : undefined }
+export const passOn = (g: Gym, phone: string, date: string) => { const k = phoneKey(phone); return k ? g.passes.find((p) => p.from <= date && date <= p.until && phoneKey(p.phone) === k) : undefined }
+/** ¿Tiene el lugar guardado? Con el mes pago (y unos días más para renovar), o recién anotado hasta su primera clase. */
+export const holds = (g: Gym, p: Plan, t = today()) => { const l = lastPass(g, p.phone); return t <= p.first || (!!l && plus(l.until, GRACE) >= t) }
+/** Hasta qué día se le guarda el lugar si no paga. */
+export const heldUntil = (g: Gym, p: Plan) => { const l = lastPass(g, p.phone), a = l ? plus(l.until, GRACE) : ''; return a > p.first ? a : p.first }
+const heldCache = new WeakMap<Gym, { t: string; list: Plan[] }>()
+export function heldPlans(g: Gym) {
+  const t = today(), c = heldCache.get(g)
+  if (c?.t === t) return c.list
+  const list = g.plans.filter((p) => holds(g, p, t)); heldCache.set(g, { t, list }); return list
+}
+/** Quiénes van a un turno: los de horario fijo más los que se anotaron solo por ese día. */
+export function rosterAt(g: Gym, date: string, slot: string): Visit[] {
+  const own = g.visits.filter((v) => v.date === date && v.slot === slot), d = dow(date), past = date < today()
+  const fixed = (past ? g.plans.filter((p) => passOn(g, p.phone, date)) : heldPlans(g))
+    .filter((p) => p.slot === slot && p.days.includes(d) && (past ? p.since : p.first) <= date && !g.visits.some((v) => v.date === date && (v.plan === p.id || (v.slot === slot && phoneKey(v.phone) !== '' && phoneKey(v.phone) === phoneKey(p.phone)))))
+    .map((p): Visit => ({ id: `${p.id}@${date}`, date, slot, name: p.name, phone: p.phone, at: p.at, by: p.by, plan: p.id }))
+  return [...own, ...fixed].sort((a, b) => a.name.localeCompare(b.name))
+}
+export const takenAt = (g: Gym, date: string, slot: string) => rosterAt(g, date, slot).filter((v) => v.came !== false).length
 export const closedFor = (g: Gym, date: string, slot: string): string | null => {
   const c = g.closures.find((x) => x.date === date && x.slots.includes(slot))
   if (c) return c.reason || 'Cerrado'
-  return g.settings.days.includes(fromIso(date).getDay()) ? null : 'El gimnasio no abre'
+  return g.settings.days.includes(dow(date)) ? null : 'El gimnasio no abre'
 }
 export const slotStart = (date: string, slot: string) => slotDate(date, slot)
 export const slotOverAt = (date: string, slot: string, now: Date) => +slotDate(date, slot) + SLOT_MIN * 60_000 <= +now
 export const slotOnAt = (date: string, slot: string, now: Date) => slotDate(date, slot) <= now && !slotOverAt(date, slot, now)
-export const leftAt = (g: Gym, date: string, slot: string) => Math.max(0, g.settings.capacity - visitsAt(g, date, slot).length)
+export const leftAt = (g: Gym, date: string, slot: string) => Math.max(0, g.settings.capacity - takenAt(g, date, slot))
+/** Lugares fijos que quedan un día de la semana a esa hora. Mira también a los anotados por un solo día más adelante. */
+export function weekLeft(g: Gym, day: number, slot: string, except?: string) {
+  const fixed = heldPlans(g).filter((p) => p.id !== except && p.slot === slot && p.days.includes(day)).length, t = today(), by = new Map<string, number>()
+  for (const v of g.visits) if (!v.plan && v.slot === slot && v.date >= t && v.came !== false && dow(v.date) === day && !slotOverAt(v.date, slot, new Date())) by.set(v.date, (by.get(v.date) ?? 0) + 1)
+  return Math.max(0, g.settings.capacity - fixed - Math.max(0, ...by.values()))
+}
+export const roomFor = (g: Gym, days: number[], slot: string, except?: string) => days.length ? Math.min(...days.map((d) => weekLeft(g, d, slot, except))) : 0
+/** La primera fecha en la que podría venir. */
+export function firstDate(g: Gym, days: number[], slot: string, now = new Date()) {
+  const t = today(now)
+  for (let i = 0; i < 60; i++) { const d = plus(t, i); if (days.includes(dow(d)) && slotDate(d, slot) > now && !closedFor(g, d, slot)) return d }
+  return null
+}
 /** El turno en curso; si ahora no hay, el próximo de hoy. */
 export const currentSlot = (now: Date) => SLOTS.find((s) => !slotOverAt(today(now), s, now)) ?? null
-export const passOn = (g: Gym, phone: string, date: string) => { const k = phoneKey(phone); return k ? g.passes.find((p) => phoneKey(p.phone) === k && p.from <= date && date <= p.until) : undefined }
-/** El último mes pago de cada persona. */
-export function members(g: Gym) {
-  const by = new Map<string, Pass>()
-  for (const p of g.passes) { const k = phoneKey(p.phone) || p.name, o = by.get(k); if (!o || p.until > o.until) by.set(k, p) }
-  return [...by.values()].sort((a, b) => a.until.localeCompare(b.until) || a.name.localeCompare(b.name))
+
+export type Person = { key: string; name: string; phone: string; plan?: Plan; pass?: Pass; held: boolean }
+/** Cada persona una sola vez: su horario y su último mes. Primero las que hay que mirar. */
+export function people(g: Gym): Person[] {
+  const by = new Map<string, Person>()
+  for (const p of g.plans) by.set(phoneKey(p.phone) || p.id, { key: phoneKey(p.phone) || p.id, name: p.name, phone: p.phone, plan: p, pass: lastPass(g, p.phone), held: holds(g, p) })
+  for (const [k, p] of lasts(g)) if (!by.has(k)) by.set(k, { key: k, name: p.name, phone: p.phone, pass: p, held: false })
+  return [...by.values()].sort((a, b) => (a.pass?.until ?? '').localeCompare(b.pass?.until ?? '') || a.name.localeCompare(b.name))
 }
-export const owes = (g: Gym, v: Visit) => !!v.came && !v.pay && !passOn(g, v.phone, v.date)
-export const gymDebts = (g: Gym) => g.visits.filter((v) => owes(g, v)).sort((a, b) => `${b.date}${b.slot}`.localeCompare(`${a.date}${a.slot}`))
-export type GymIn = { id: string; kind: 'turno' | 'mes'; name: string; pay: GymPay; what: string }
-export const gymIncome = (g: Gym, date: string): GymIn[] => [
-  ...g.visits.filter((v) => v.pay && iso(new Date(v.pay.at)) === date).map((v) => ({ id: v.id, kind: 'turno' as const, name: v.name, pay: v.pay!, what: `Turno de ${slotText(v.slot)}` })),
-  ...g.passes.filter((p) => iso(new Date(p.pay.at)) === date).map((p) => ({ id: p.id, kind: 'mes' as const, name: p.name, pay: p.pay, what: 'Mes de gimnasio' })),
-].sort((a, b) => b.pay.at.localeCompare(a.pay.at))
+/** Vino un día que ningún mes cubre. */
+const owes = (g: Gym, v: Visit) => !!v.came && !passOn(g, v.phone, v.date) && !(phoneKey(v.phone) && (lastPass(g, v.phone)?.from ?? '') > v.date)
+export type Debt = { key: string; name: string; phone: string; date: string; slot: string; visit: string }
+/** Vinieron y todavía no pagaron el mes: una línea por persona, con la última vez que vino. */
+export function gymDebts(g: Gym): Debt[] {
+  const by = new Map<string, Debt>()
+  for (const v of g.visits) { if (!owes(g, v)) continue; const key = phoneKey(v.phone) || v.id, o = by.get(key); if (!o || `${v.date}${v.slot}` > `${o.date}${o.slot}`) by.set(key, { key, name: v.name, phone: v.phone, date: v.date, slot: v.slot, visit: v.id }) }
+  return [...by.values()].sort((a, b) => `${b.date}${b.slot}`.localeCompare(`${a.date}${a.slot}`))
+}
+export type GymIn = { id: string; name: string; pay: GymPay; what: string }
+export const gymIncome = (g: Gym, date: string): GymIn[] => g.passes.filter((p) => iso(new Date(p.pay.at)) === date)
+  .map((p) => ({ id: p.id, name: p.name, pay: p.pay, what: 'Mes de gimnasio' })).sort((a, b) => b.pay.at.localeCompare(a.pay.at))
 export const gymTotal = (g: Gym, date: string) => gymIncome(g, date).reduce((n, x) => n + x.pay.amount, 0)
 
 /* ── Cambios ── */
-export type BookIssue = 'full' | 'dup' | 'over' | 'closed'
-export function bookIssue(g: Gym, date: string, slot: string, phone: string, by: Visit['by'], now = new Date()): BookIssue | null {
-  if (by === 'web' ? slotStart(date, slot) <= now : slotOverAt(date, slot, now) && date !== today(now)) return 'over'
-  if (closedFor(g, date, slot)) return 'closed'
-  const l = visitsAt(g, date, slot), k = phoneKey(phone)
-  if (k && l.some((v) => phoneKey(v.phone) === k)) return 'dup'
-  return l.length >= g.settings.capacity ? 'full' : null
+export type Issue = 'full' | 'dup' | 'over' | 'closed' | 'days'
+export const ISSUE: Record<Issue, string> = {
+  full: 'Ese horario se acaba de llenar. Elegí otro.', dup: 'Con ese WhatsApp ya hay un lugar guardado.',
+  over: 'Ese turno ya terminó.', closed: 'Ese turno está cerrado.', days: 'Uno de esos días el gimnasio ya no abre. Elegí de nuevo.',
 }
-export const ISSUE: Record<BookIssue, string> = {
-  full: 'Se acaba de llenar. Elegí otro horario.', dup: 'Con ese WhatsApp ya hay un lugar en este turno.',
-  over: 'Ese turno ya empezó. Elegí otro.', closed: 'Ese turno está cerrado. Elegí otro.',
-}
+const fits = (g: Gym, days: number[], slot: string, except?: string): Issue | null =>
+  !days.length || days.some((d) => !g.settings.days.includes(d)) ? 'days' : roomFor(g, days, slot, except) < 1 ? 'full' : null
 export const gym = {
-  book(x: { date: string; slot: string; name: string; phone: string; by: Visit['by'] }): { issue: BookIssue } | { visit: Visit } {
-    const g = store.fresh(), issue = bookIssue(g, x.date, x.slot, x.phone, x.by)
+  /** Guarda el horario fijo de una persona. Uno por WhatsApp; si tenía uno que ya perdió, lo reemplaza. */
+  join(x: { name: string; phone: string; days: number[]; slot: string; by: Plan['by'] }): { issue: Issue } | { plan: Plan } {
+    const g = store.fresh(), k = phoneKey(x.phone), old = g.plans.find((p) => phoneKey(p.phone) === k)
+    if (old && holds(g, old)) return { issue: 'dup' }
+    const issue = fits(g, x.days, x.slot), first = firstDate(g, x.days, x.slot)
+    if (issue || !first) return { issue: issue ?? 'closed' }
+    const plan: Plan = { ...x, days: [...x.days].sort(), id: uid(), since: today(), first, at: new Date().toISOString() }
+    store.set({ ...g, plans: [...g.plans.filter((p) => p !== old), plan] })
+    return { plan }
+  },
+  move(id: string, days: number[], slot: string): Issue | null {
+    const g = store.fresh(), p = g.plans.find((x) => x.id === id), first = firstDate(g, days, slot)
+    if (!p) return 'closed'
+    const issue = fits(g, days, slot, id); if (issue || !first) return issue ?? 'closed'
+    store.set({ ...g, plans: g.plans.map((x) => (x.id === id ? { ...x, days: [...days].sort(), slot, since: today(), first: lastPass(g, x.phone) && holds(g, x) ? today() : first } : x)) })
+    return null
+  },
+  leave(id: string) { const g = store.fresh(), p = g.plans.find((x) => x.id === id); if (p) store.set({ ...g, plans: g.plans.filter((x) => x.id !== id) }); return p },
+  /** Deshacer una baja o un cambio de horario, si el lugar sigue libre. */
+  putPlan(p: Plan) {
+    const g = store.fresh(), k = phoneKey(p.phone)
+    if (g.plans.some((x) => x.id !== p.id && phoneKey(x.phone) === k) || (holds(g, p) && fits(g, p.days, p.slot, p.id))) return false
+    store.set({ ...g, plans: [...g.plans.filter((x) => x.id !== p.id), p] }); return true
+  },
+  /** Alguien que viene solo ese día, fuera de su horario. */
+  book(x: { date: string; slot: string; name: string; phone: string }): { issue: Issue } | { visit: Visit } {
+    const g = store.fresh(), k = phoneKey(x.phone), l = rosterAt(g, x.date, x.slot)
+    const issue: Issue | null = slotOverAt(x.date, x.slot, new Date()) && x.date !== today() ? 'over' : closedFor(g, x.date, x.slot) ? 'closed' : k && l.some((v) => phoneKey(v.phone) === k) ? 'dup' : leftAt(g, x.date, x.slot) < 1 ? 'full' : null
     if (issue) return { issue }
-    const visit: Visit = { ...x, id: uid(), at: new Date().toISOString(), price: g.settings.priceTurn }
+    const visit: Visit = { ...x, id: uid(), at: new Date().toISOString(), by: 'club' }
     store.set({ ...g, visits: [...g.visits, visit] })
     return { visit }
   },
-  /** La baja no toca lo ya cobrado: primero hay que anular ese cobro. */
-  drop(id: string) {
-    const g = store.fresh(), v = g.visits.find((x) => x.id === id)
-    if (!v || v.pay) return null
-    store.set({ ...g, visits: g.visits.filter((x) => x.id !== id) })
-    return v
+  drop(id: string) { const g = store.fresh(), v = g.visits.find((x) => x.id === id && !x.plan); if (v) store.set({ ...g, visits: g.visits.filter((x) => x.id !== id) }); return v },
+  putBack(v: Visit) { const g = store.fresh(), k = phoneKey(v.phone); if (g.visits.some((x) => x.id === v.id) || leftAt(g, v.date, v.slot) < 1 || closedFor(g, v.date, v.slot) || (k && rosterAt(g, v.date, v.slot).some((x) => phoneKey(x.phone) === k))) return false; store.set({ ...g, visits: [...g.visits, v] }); return true },
+  /** Marca si vino. Los de horario fijo se anotan recién ahí; sacar la marca los deja como estaban. */
+  came(v: Visit, came: boolean | undefined) {
+    const g = store.fresh(), rest = g.visits.filter((x) => x.id !== v.id && !(v.plan && x.plan === v.plan && x.date === v.date && x.slot === v.slot))
+    store.set({ ...g, visits: v.plan && came === undefined ? rest : [...rest, { ...v, came }] })
   },
-  putBack(v: Visit) { const g = store.fresh(); const k = phoneKey(v.phone); if (g.visits.some((x) => x.id === v.id) || leftAt(g, v.date, v.slot) < 1 || closedFor(g, v.date, v.slot) || (k && visitsAt(g, v.date, v.slot).some((x) => phoneKey(x.phone) === k))) return false; store.set({ ...g, visits: [...g.visits, v] }); return true },
-  came(id: string, came: boolean | undefined) { const g = store.fresh(); store.set({ ...g, visits: g.visits.map((v) => (v.id === id ? { ...v, came } : v)) }) },
-  payVisit(id: string, method: Method) {
-    const g = store.fresh(), v = g.visits.find((x) => x.id === id)
-    if (!v || v.pay) return 0
-    store.set({ ...g, visits: g.visits.map((x) => (x.id === id ? { ...x, came: true, pay: { at: new Date().toISOString(), method, amount: x.price } } : x)) })
-    return v.price
-  },
-  /** Cobra un mes. Si todavía tiene días pagos, el mes nuevo arranca cuando termina el anterior. */
-  payMonth(who: { name: string; phone: string }, method: Method): Pass {
-    const g = store.fresh(), k = phoneKey(who.phone), t = today()
-    const last = g.passes.filter((p) => k && phoneKey(p.phone) === k).sort((a, b) => b.until.localeCompare(a.until))[0]
-    const from = last && last.until >= t ? iso(addDays(fromIso(last.until), 1)) : t
+  /** Cobra un mes. Si renueva a tiempo sigue desde el anterior; si no, desde la primera vez que vino sin pagar, su primera clase u hoy. */
+  payMonth(who: { name: string; phone: string }, method: Method, visit?: string): Pass | null {
+    // Alguien anotado sin WhatsApp: al cobrarle, esa visita queda a su nombre y deja de figurar como deuda
+    const g0 = store.fresh(), g = visit ? { ...g0, visits: g0.visits.map((v) => (v.id === visit && !v.phone ? { ...v, phone: who.phone } : v)) } : g0, t = today(), k = phoneKey(who.phone), last = lastPass(g, who.phone), plan = g.plans.find((p) => phoneKey(p.phone) === k)
+    if (!k || (plan && !holds(g, plan) && fits(g, plan.days, plan.slot, plan.id))) return null
+    const debt = g.visits.filter((v) => phoneKey(v.phone) === k && v.date >= plus(t, -30) && owes(g, v)).map((v) => v.date).sort()[0]
+    const from = last && plus(last.until, GRACE) >= t ? plus(last.until, 1) : debt ?? (plan && plan.first > t ? plan.first : t)
     const pass: Pass = { id: uid(), name: who.name, phone: who.phone, from, until: monthFrom(from), pay: { at: new Date().toISOString(), method, amount: g.settings.priceMonth } }
     store.set({ ...g, passes: [...g.passes, pass] })
     return pass
   },
-  voidPay(kind: GymIn['kind'], id: string) {
-    const g = store.fresh()
-    if (kind === 'mes') {
-      // Los meses que había pagado por adelantado se corren para atrás: no queda un hueco sin cubrir
-      const x = g.passes.find((p) => p.id === id); if (!x) return
-      const k = phoneKey(x.phone), moved = new Map<string, Pass>()
-      let from = x.from, end = x.until
-      for (const p of g.passes.filter((p) => p.id !== id && phoneKey(p.phone) === k && p.from > x.from).sort((a, b) => a.from.localeCompare(b.from))) {
-        if (p.from !== iso(addDays(fromIso(end), 1))) break
-        end = p.until; const until = monthFrom(from); moved.set(p.id, { ...p, from, until }); from = iso(addDays(fromIso(until), 1))
-      }
-      store.set({ ...g, passes: g.passes.filter((p) => p.id !== id).map((p) => moved.get(p.id) ?? p) }); return
+  voidPay(id: string) {
+    const g = store.fresh(), x = g.passes.find((p) => p.id === id); if (!x) return
+    // Los meses que había pagado por adelantado se corren para atrás: no queda un hueco sin cubrir
+    const k = phoneKey(x.phone), moved = new Map<string, Pass>()
+    let from = x.from, end = x.until
+    for (const p of g.passes.filter((p) => p.id !== id && phoneKey(p.phone) === k && p.from > x.from).sort((a, b) => a.from.localeCompare(b.from))) {
+      if (p.from !== plus(end, 1)) break
+      end = p.until; const until = monthFrom(from); moved.set(p.id, { ...p, from, until }); from = plus(until, 1)
     }
-    store.set( { ...g, visits: g.visits.map((v) => (v.id === id ? { ...v, pay: undefined } : v)) })
+    store.set({ ...g, passes: g.passes.filter((p) => p.id !== id).map((p) => moved.get(p.id) ?? p) })
   },
   settings(patch: Partial<GymSettings>) { const g = store.fresh(); store.set({ ...g, settings: { ...g.settings, ...patch } }) },
   close(date: string, slots: string[], reason: string) {
@@ -157,8 +242,8 @@ export const gym = {
   reset: store.reset,
 }
 
-/* Los turnos que se sacaron desde este celular */
-const MINE = 'nexo46-gim-mios'
+/* Los horarios que se guardaron desde este celular */
+const MINE = 'nexo46-gim-horarios'
 const mineIds = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
-export const rememberVisit = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...mineIds(), id].slice(-40))) } catch {} }
-export const myVisits = (g: Gym, now: Date) => { const m = new Set(mineIds()); return g.visits.filter((v) => m.has(v.id) && !slotOverAt(v.date, v.slot, now)).sort((a, b) => `${a.date}${a.slot}`.localeCompare(`${b.date}${b.slot}`)) }
+export const rememberPlan = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...mineIds(), id].slice(-10))) } catch {} }
+export const myPlans = (g: Gym) => { const m = new Set(mineIds()); return g.plans.filter((p) => m.has(p.id)) }
