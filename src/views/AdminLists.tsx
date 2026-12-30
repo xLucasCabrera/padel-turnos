@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, History, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
-import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editTitular, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, paidAmount, payKey, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
+import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editTitular, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, money, paidAmount, payKey, useStore, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 import { Mes } from './elegir'
@@ -100,7 +100,7 @@ export function Movements() {
       if (!x.payment) continue
       const court = COURTS.find((c) => c.id === x.courtId)!.name
       moves.push({
-        id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno suelto', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
+        id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno único', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
         text: x.name,
       })
     }
@@ -238,7 +238,7 @@ export function Movements() {
                     <strong>{m.text}</strong>
                     <span className="move-meta">
                       <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}</small>
-                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.kind === 'deuda' || m.group === 'Turno suelto' || m.group === 'Turno fijo' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
+                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.kind === 'deuda' || m.group === 'Turno único' || m.group === 'Turno fijo' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
                     </span>
                   </div>
                   {/* PR5-03 El mismo cobro se escribe igual que en la Caja del día: sin signo (acá todo monto es un cobro) */}
@@ -258,7 +258,7 @@ export function Movements() {
 type GFilter = 'todos' | 'deuda' | 'libres' | 'aldia'
 const digits = (t: string) => t.replace(/\D/g, '')
 
-export function Groups({ initialQ = '', tab = 'fijos' }: { initialQ?: string; tab?: 'fijos' | 'clases' } = {}) {
+export function Groups({ initialQ = '', tab = 'fijos', anotar }: { initialQ?: string; tab?: 'fijos' | 'clases'; /** clase|fecha */ anotar?: (q: string) => void } = {}) {
   const store = useStore()
   const { bookings, payments, settings } = store
   const [q, setQ] = useState(initialQ)
@@ -302,7 +302,7 @@ export function Groups({ initialQ = '', tab = 'fijos' }: { initialQ?: string; ta
         </div>}
       </div>
 
-      {tab === 'clases' ? <ClassLists q={q} /> : <>
+      {tab === 'clases' ? <ClassLists q={q} anotar={anotar} /> : <>
       {gone && <p className="mj3-done" role="status">{gone} <button className="btn btn-sm btn-ghost-dark" onClick={() => setGone('')}>Listo</button></p>}
       {list.length === 0 && (
         <div className="empty empty-box" role="status">
@@ -435,7 +435,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 }
 
 /* MJ3-listas · Clases: alumnos de cada clase de esta semana y la que viene, con su lista de espera */
-function ClassLists({ q }: { q: string }) {
+function ClassLists({ q, anotar }: { q: string; anotar?: (q: string) => void }) {
   const store = useStore()
   const { signups } = store
   const [, bump] = useState(0)
@@ -468,7 +468,7 @@ function ClassLists({ q }: { q: string }) {
                   {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46 por la clase de ${k.level.toLowerCase()} del ${fmtDay(d)} a las ${k.time}.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
                 </li>
               ))}
-              {freeSpots > 0 && <li className="free"><span className="avatar free">+</span><div className="pname"><strong>{freeSpots === 1 ? '1 lugar libre' : `${freeSpots} lugares libres`}</strong><small>{wait.length ? 'Avisale al primero de la lista de espera' : 'Se anotan desde Clases'}</small></div></li>}
+              {freeSpots > 0 && <li className="free"><span className="avatar free">+</span><div className="pname"><strong>{freeSpots === 1 ? '1 lugar libre' : `${freeSpots} lugares libres`}</strong><small>{wait.length ? 'Avisale al primero de la lista de espera' : 'Se anotan en la web o acá'}</small></div>{anotar && slotDate(d, k.time) > new Date() && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => anotar(`${k.id}|${d}`)} aria-label={`Anotar a alguien en la clase del ${fmtDay(d)} a las ${k.time}`}>Anotar</button>}</li>}
             </ul>
             {wait.length > 0 && <>
               <h4 className="mj3-h">Lista de espera</h4>

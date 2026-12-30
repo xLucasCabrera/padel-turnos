@@ -33,13 +33,13 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [court, setCourt] = useState(COURTS[0].id) // solo para el turno único: en el fijo la cancha se sortea en cada fecha
   // Cada día lleva su propio horario: se toca el día, después la hora, y con eso queda sumado al turno.
   // PR6-02 · El horario del link se elige solo si sigue libre (si lo tomaron mientras tanto, queda para elegir)
-  // Ocupado: a esa hora no queda ninguna cancha para un turno fijo (entre otros fijos y clases). R1-QA-9 · Un turno suelto
+  // Ocupado: a esa hora no queda ninguna cancha para un turno fijo (entre otros fijos y clases). R1-QA-9 · Un turno único
   // ocupa solo su fecha: no bloquea el turno fijo de todas las semanas (el fijo arranca la semana siguiente, ver soloUntil)
   const live = { bookings, singles, pools }
   const takenAt = (d: number, t: string) => !freeLane(live, d, t)
   const draft = (ds: number[], tm: Record<number, string>, plan: NonNullable<ReturnType<typeof planFixed>>) => { const first = tm[ds[0]]; const { startAt, ...lane } = plan
     return { id: '', code: '', ...lane, weekdays: ds, time: first, times: tm, group: '', players: [], createdAt: startAt ?? new Date().toISOString(), bookedAt: new Date().toISOString() } }
-  /** R1-QA-9 · Si la próxima fecha de ese día y horario ya tiene un turno suelto, desde qué fecha arranca el fijo. */
+  /** R1-QA-9 · Si la próxima fecha de ese día y horario ya tiene un turno único, desde qué fecha arranca el fijo. */
   const soloUntil = (ds: number[], t: string) => {
     const tm = Object.fromEntries(ds.map((d) => [d, t])), plan = planFixed(live, tm)
     return plan?.startAt ? firstTurnOf(draft(ds, tm, plan), settings)?.date ?? null : null
@@ -224,7 +224,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 /** QA2-jugador-3 · Una línea si el club suspendió fechas de ese horario antes del primer turno. */
 function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
   if (!ft?.skipped.length) return null
-  if (ft.skipped.every((x) => x.single)) return `El ${ft.skipped.map((x) => fmtDay(x.date).toLowerCase()).join(', ')} ese horario ya tiene un turno suelto. Tu turno fijo arranca el ${fmtDay(ft.date).toLowerCase()}.`
+  if (ft.skipped.every((x) => x.single)) return `El ${ft.skipped.map((x) => fmtDay(x.date).toLowerCase()).join(', ')} ese horario ya tiene un turno único. Tu turno fijo arranca el ${fmtDay(ft.date).toLowerCase()}.`
   const blocked = ft.skipped.filter((x) => !x.single)
   const d = blocked.map((x) => fmtDay(x.date).toLowerCase()).join(', ')
   const why = blocked[0].reason?.trim()

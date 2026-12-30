@@ -29,3 +29,12 @@
 }
 @media (hover: hover) and (pointer: fine) { .nx.nx-panel .dt-g .dt-si:not([aria-pressed="true"]):not(:disabled):hover { background: #f7f9f9; color: #15181a; } }
 @media (min-width: 1000px) and (max-width: 1199px) { .dt { grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; } .nx.nx-panel .dt-sem .dt-si { padding: 0; font-size: 13px; } .dt-sem thead th:first-child { width: 58px; } .dt-sem .dt-no { padding: 0; font-size: 11px; } }
+/* Clases: por día, cada una con sus lugares */
+.dt-clases { display: grid; gap: 16px 14px; } .dt-clases section { min-width: 0; } .nx .dt-clases h2 { font-size: 21px; margin-bottom: 6px; } .dt-clases ul { display: grid; gap: 4px; }
+.nx.nx-panel .dt-clases :is(.dt-si, .dt-no) { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 14px; text-align: left; font-size: 16px; } .nx.nx-panel .dt-clases .dt-si { background: #353c43; font-weight: 600; transition: background .14s; }
+.dt-clases b { font: 400 20px var(--display); } .dt-clases small { display: block; font-weight: 400; font-size: 14px; color: var(--m); } .pn .dt-clases em { min-width: 0; padding: 0; background: none; color: inherit; font-size: 15px; font-style: normal; font-weight: 600; }
+.nx.nx-panel .dt-clases .dt-si[aria-pressed="true"] { background: var(--a); color: #15181a; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); } .dt-clases .dt-si[aria-pressed="true"] small { color: #15181a; }
+.dt-dos.is-una { grid-template-columns: 1fr; }
+.dt-codigo.is-hora small { display: block; font: 600 16px/1.3 var(--body); color: #434a51; }
+@media (min-width: 720px) { .dt-clases { grid-template-columns: 1fr 1fr; } }
+@media (hover: hover) and (pointer: fine) { .nx.nx-panel .dt-clases .dt-si:not([aria-pressed="true"]):hover { background: #4a535b; } }

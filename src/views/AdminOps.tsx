@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { Plus, ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronRight, CreditCard, Lock, MessageCircle, RotateCcw, Trash2, X } from 'lucide-react'
 import {
   monthOf, futurePaid, scheduleText, canReschedule, FALTAS, reglaFaltas, losDias, absencesWith, canMarkAbsent, markAbsent, classEnd,
-  aNombre, paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, slotAt,
-  slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
-  type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
+  aNombre, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, slotAt,
+  slotDate, useStore, CLASSES, classKey, blockAt, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, countText, courtOn, creditsOf, dayCount, normPhone, owedOf, slotLive, freeLane, courtOfLane, 
+  type Block, type BlockHit, type FixedBooking, type Payment, type ClassSlot, type Single,
 } from '../store'
 import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { cobrarCon } from '../undo'
@@ -73,7 +73,7 @@ export function Agenda({ ws, start = null, focus }: { ws: Date; start?: 'single'
   return (
     <section className="agenda">
       <div className="agenda-actions">
-        <button className="btn btn-primary" onClick={() => setSheet('single')}><CalendarPlus size={18} /> Turno suelto</button>
+        <button className="btn btn-primary" onClick={() => setSheet('single')}><CalendarPlus size={18} /> Turno único</button>
         <button className="btn btn-ghost-dark" onClick={() => setSheet('block')}><Ban size={18} /> Bloquear cancha</button>
       </div>
 
@@ -103,9 +103,9 @@ export function Agenda({ ws, start = null, focus }: { ws: Date; start?: 'single'
           ...singles.filter((x) => x.date === date).map((x) => ({ t: x.time, c: courtName(x.courtId), k: x.id, el: (
             <div key={x.id} className={`agenda-item card single ${isOff(x.courtId, x.date, x.time) ? 'r22-off' : !x.payment && slotDate(x.date, x.time) <= new Date() ? 'due' : ''}`}>
               <span className="time">{x.time}</span>
-              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno suelto<span className="ag-sep"> · </span>{/* PR9-05 el monto en su propio renglón en el celular */}<span className="ag-cash">{isOff(x.courtId, x.date, x.time) ? 'suspendido' : x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</span></small></div>
+              <div className="pname"><strong>{x.name}</strong><small>{courtName(x.courtId)} · turno único<span className="ag-sep"> · </span>{/* PR9-05 el monto en su propio renglón en el celular */}<span className="ag-cash">{isOff(x.courtId, x.date, x.time) ? 'suspendido' : x.payment ? money(x.price) : slotDate(x.date, x.time) <= new Date() ? <span className="due-text">Debe {money(x.price)}</span> : `a cobrar ${money(x.price)}`}</span></small></div>
               {mob || x.payment || isOff(x.courtId, x.date, x.time) ? (
-                <button className="mj3-op-open" onClick={() => setOpen({ s: x })} aria-label={`Ver el turno suelto de ${x.name}: cobrar, cambiar o cancelar`}>
+                <button className="mj3-op-open" onClick={() => setOpen({ s: x })} aria-label={`Ver el turno único de ${x.name}: cobrar, cambiar o cancelar`}>
                   {isOff(x.courtId, x.date, x.time) ? <span className="badge">Suspendido</span> : x.payment ? <span className="paid-chip">{x.payment.method === 'efectivo' ? <Banknote size={15} /> : <CreditCard size={15} />} Pagó</span> : <span className="pm-tag">A cobrar</span>}
                   <ChevronRight size={18} aria-hidden />
                 </button>
@@ -184,14 +184,15 @@ const WaBtn = ({ phone, text, label, children }: { phone: string; text: string; 
 /** Horarios libres de una cancha en una fecha (todavía no empezaron). */
 const freeTimes = (s: ReturnType<typeof useStore>, court: string, date: string) => TIMES.filter((t) => slotDate(date, t) > new Date() && !slotAt(s, court, date, t))
 
-/** PM2-1 / R22 · Ficha de un turno suelto: cobrar, recordar, pasarlo a otra cancha u horario, o cancelarlo (también si ya está pago). */
-export function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => void }) {
+/** PM2-1 / R22 · Ficha de un turno único: cobrar, recordar, pasarlo a otra cancha u horario, o cancelarlo (también si ya está pago). */
+export function SingleInfoSheet({ id, onClose, cambiar = false }: { id: string; onClose: () => void; /** abre directo en el cambio de fecha */ cambiar?: boolean }) {
   const store = useStore()
   const x = store.singles.find((y) => y.id === id)
   const last = useRef(x)
   if (x) last.current = x
   const s = last.current
-  const [to, setTo] = useState<{ courtId: string; date: string; time: string } | null>(null)
+  const [to, setTo] = useState<{ courtId: string; date: string; time: string } | null>(() => (cambiar && x ? { courtId: x.courtId, date: x.date < todayIso() ? todayIso() : x.date, time: x.time } : null))
+  const resuelto = store.resolved?.[`b|${id}`]
   if (!s) return null
   const off = blockAt(store.blocks, s.courtId, s.date, s.time)
   const started = slotDate(s.date, s.time) <= new Date()
@@ -202,7 +203,7 @@ export function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => vo
   const foot = !x ? undefined : to ? (
     <div className="mj3-op-foot">
       <button className="btn btn-ghost-dark btn-lg" onClick={() => setTo(null)}>Volver</button>
-      <button className="btn btn-primary btn-lg" disabled={!time} onClick={() => { if (actions.moveSingle(s.id, { ...to, time })) setTo(null) }}><Check size={20} /> Pasar el turno acá</button>
+      <button className="btn btn-primary btn-lg" disabled={!time} onClick={() => { if (actions.moveSingle(s.id, { ...to, time })) { if (cambiar) onClose(); else setTo(null) } }}><Check size={20} /> Pasar el turno acá</button>
     </div>
   ) : s.payment ? <p className="mj3-op-ok" role="status"><Check size={18} /> Pagó {money(paid)} · {s.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'}.</p> : off ? undefined : (
     <div className="mj3-op-foot">
@@ -212,7 +213,7 @@ export function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => vo
   )
   return (
     <Sheet open={!!x} onClose={onClose} title={to ? 'Cambiar el turno' : s.name} footer={foot}>
-      <p className="mj3-op-sub">{to ? `${s.name} · ahora: ` : ''}{courtName(s.courtId)} · {fmtDay(s.date)} · {s.time} a {addMinutes(s.time, 90)}{to ? '' : ' · turno suelto'}</p>
+      <p className="mj3-op-sub">{to ? `${s.name} · ahora: ` : ''}{courtName(s.courtId)} · {fmtDay(s.date)} · {s.time} a {addMinutes(s.time, 90)}{to ? '' : ' · turno único'}</p>
       {to ? <>
         <div className="seg-plain" role="group" aria-label="Cancha">
           {COURTS.map((c) => <button key={c.id} className="chip" aria-pressed={to.courtId === c.id} onClick={() => setTo({ ...to, courtId: c.id })}>{c.name}</button>)}
@@ -225,9 +226,10 @@ export function SingleInfoSheet({ id, onClose }: { id: string; onClose: () => vo
         </div>
         <p className="hint">{s.payment ? 'Lo que pagó sigue valiendo para la fecha nueva.' : 'El precio no cambia.'} Avisale por WhatsApp cuando lo cambies.</p>
       </> : <>
-        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Lo que pagó está en Plata, Devoluciones.' : ''}</p>}
+        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Pasalo a otro día o resolvé la plata en Pendientes.' : ''}</p>}
         {late && <p className="due-text">{slotLive(s.date, s.time) ? 'Está jugando ahora y no pagó' : 'Ya se jugó y no está pago'}: debe {money(s.price)}.</p>}
-        {x && !(started && s.payment && !off) && <div className="pm-sheet-cancel r22-acts">
+        {resuelto && <p className="note card">{resuelto.how === 'devuelto' ? `Ya se le devolvieron ${money(resuelto.amount)}` : `${money(resuelto.amount)} quedaron a su favor`}: este turno no se puede cambiar.</p>}
+        {x && !resuelto && !(started && s.payment && !off) && <div className="pm-sheet-cancel r22-acts">
           <button className="btn btn-sm btn-ghost-dark" onClick={() => setTo({ courtId: s.courtId, date: s.date < todayIso() ? todayIso() : s.date, time: s.time })}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
           <ConfirmButton className="btn btn-sm btn-ghost-dark" yes={paid ? `¿Cancelar? Hay que devolver ${money(paid)}. Sí` : '¿Cancelar el turno? Sí'} onConfirm={() => { actions.cancelSingle(s.id); onClose() }}><X size={16} /> Cancelar el turno</ConfirmButton>
         </div>}
@@ -241,9 +243,13 @@ export function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onCl
   const store = useStore()
   const hits = useMemo(() => blockHits(store, bl), [store.bookings, store.singles, store.signups, store.payments, bl]) // eslint-disable-line react-hooks/exhaustive-deps
   const key = (h: BlockHit) => `${bl.id}|${h.key}`
+  const [otra, setOtra] = useState<BlockHit | null>(null)
+  const fijo = otra?.key.startsWith('f') ? store.bookings.find((b) => otra.key.startsWith(`f${b.id}|`)) : undefined
   const left = hits.filter((h) => !store.told?.[key(h)]).length
   const back = hits.reduce((n, h) => n + h.paid, 0)
-  const notice = (h: BlockHit) => `Hola ${first(h.name)}! Te avisamos de Nexo 46: el ${fmtDay(bl.date)} (${h.what}) la cancha no va a estar disponible por ${bl.reason.toLowerCase()}. Esa fecha queda suspendida y no se cobra.${h.paid ? ` Ya pagaste ${money(h.paid)}: decinos si preferís la devolución o dejarlo a favor.` : ''} Cualquier duda, respondé este mensaje.`
+  const mueve = (h: BlockHit) => { if (!h.paid) return false; if (h.key.startsWith('f')) { const b = store.bookings.find((y) => h.key.startsWith(`f${y.id}|`)); return !!b && canReschedule(store, b, bl.date) } return store.singles.some((y) => y.id === h.key) && !store.resolved?.[`b|${h.key}`] }
+  if (otra) return fijo ? <TurnSheet b={fijo} date={bl.date} onClose={() => setOtra(null)} /> : <SingleInfoSheet id={otra.key} cambiar onClose={() => setOtra(null)} />
+  const notice = (h: BlockHit) => `Hola ${first(h.name)}! Te avisamos de Nexo 46: el ${fmtDay(bl.date)} (${h.what}) la cancha no va a estar disponible por ${bl.reason.toLowerCase()}. Esa fecha queda suspendida y no se cobra.${h.paid ? ` Ya pagaste ${money(h.paid)}: decinos si preferís pasarlo a otro día, la devolución o dejarlo a favor.` : ''} Cualquier duda, respondé este mensaje.`
   return (
     <Sheet open onClose={onClose} title={fresh ? 'Cancha cerrada' : 'A quién avisar'} footer={<button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>}>
       {fresh ? <p className="mj3-op-ok" role="status"><Check size={18} /> Guardado: {blockText(bl)}.</p> : <p className="mj3-op-sub">{blockText(bl)}</p>}
@@ -256,6 +262,7 @@ export function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onCl
               <li key={h.key}>
                 <span className="mj3-op-av" aria-hidden>{done ? <Check size={16} /> : initials(h.name)}</span>
                 <div className="pname"><strong>{h.name}</strong><small>{h.what}{h.paid ? ` · pagó ${money(h.paid)}` : ''}{h.phone ? '' : ' · sin WhatsApp cargado'}</small></div>
+                {mueve(h) && <button className="btn btn-sm btn-ghost-dark" onClick={() => setOtra(h)} aria-label={`Pasar a ${h.name} a otro día`}><ArrowRightLeft size={16} /> Otro día</button>}
                 {h.phone ? <a className="btn btn-sm btn-ghost-dark mj3-op-wa" href={waLink(h.phone, notice(h))} target="_blank" rel="noopener noreferrer" onClick={() => actions.tell(key(h))} aria-label={`Avisarle a ${h.name} por WhatsApp`}><MessageCircle size={18} />{done ? 'Avisado' : 'Avisar'}</a>
                   : done ? <span className="paid-chip"><Check size={15} /> Avisado</span> : <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.tell(key(h))} aria-label={`Marcar que ya le avisé a ${h.name}`}>Ya le avisé</button>}
               </li>
@@ -264,7 +271,7 @@ export function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onCl
         </ul>
       </>}
       {!fresh && <div className="pm-sheet-cancel r22-acts"><ConfirmButton className="btn btn-sm btn-ghost-dark" yes="¿Abrir la cancha de nuevo? Sí" onConfirm={() => { actions.removeBlock(bl.id); onClose() }}><RotateCcw size={16} /> Quitar el cierre</ConfirmButton></div>}
-      {back > 0 && <p className="hint">Ya habían pagado {money(back)}. Lo tenés en Plata, Devoluciones.</p>}
+      {back > 0 && <p className="hint">Ya habían pagado {money(back)}. Siguen en Pendientes hasta resolver cada uno.</p>}
     </Sheet>
   )
 }
@@ -350,7 +357,7 @@ export function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string;
       </div>
     }>
       <p className="mj3-op-ok" role="status"><Check size={18} /> {fin.dia ? `${b.group} faltó dos veces ${losDias(wd)} en el mismo mes. Ese horario quedó libre, y sigue con ${scheduleText(sigue)}.` : `${b.group} faltó dos veces en el mismo mes. El horario (${fin.antes}) quedó libre.`}</p>
-      {fin.adelantado && <p className="hint">Tenía fechas pagas por adelantado. Están en Plata, Devoluciones.</p>}
+      {fin.adelantado && <p className="hint">Tenía fechas pagas por adelantado. Están en Pendientes.</p>}
     </Sheet>
   )
   return (
@@ -361,8 +368,8 @@ export function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string;
       </div>
     ) : <p className="mj3-op-ok" role="status"><Check size={18} /> Turno pago{pago ? `: ${pago.name ?? owner.name}, ${pago.method === 'efectivo' ? 'en efectivo' : 'por Mercado Pago'}` : ''}.</p>}>
       <p className="mj3-op-sub">{courtName(courtOn(b, date))} · {fmtDay(date)} · {time} a {addMinutes(time, 90)} · a nombre de {owner.name}</p>
-      {st === 'released' && <p className="note card">Esta fecha se liberó porque no se pagó a tiempo. La cancha quedó libre para un turno suelto.</p>}
-      {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagó está en Plata, Devoluciones.' : ''}</p>}
+      {st === 'released' && <p className="note card">Esta fecha se liberó porque no se pagó a tiempo. La cancha quedó libre para un turno único.</p>}
+      {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagó está en Pendientes.' : ''}</p>}
       {st === 'late' && <p className="due-text">Venció el plazo: lo debe {owner.name}.</p>}
       {canReschedule(store, b, date) && <CambiarFecha b={b} date={date} onDone={setPasada} />}
       {(falta || canMarkAbsent(store, b, date)) && (
@@ -390,7 +397,7 @@ export function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string;
 }
 
 /** Ficha de una clase en una fecha: anotados (cobrar en efectivo) y lista de espera (avisar por WhatsApp). */
-export function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
+export function ClassSheet({ k, date, onClose, anotar }: { k: ClassSlot; date: string; onClose: () => void; anotar?: () => void }) {
   const store = useStore()
   const key = classKey(k.id, date)
   const people = store.signups[key] ?? []
@@ -420,6 +427,7 @@ export function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; o
           ))}
         </ul>
       )}
+      {anotar && !off && free > 0 && slotDate(date, k.time) > new Date() && <button className="btn btn-ghost-dark btn-block" onClick={anotar}><Plus size={18} /> Anotar a alguien ({free} {free === 1 ? 'lugar' : 'lugares'})</button>}
       <h4 className="mj3-op-h">Lista de espera ({wait.length})</h4>
       {wait.length === 0 ? <p className="empty">Nadie en espera.</p> : (
         <>
@@ -483,7 +491,7 @@ export function SingleSheet({ onClose, en }: { onClose: () => void; en?: { court
   const laneFor = (tt: string) => freeLane(store, wd, tt, new Date(Math.max(+now, +slotDate(date, '00:00'))))
   const weekIssue = (tt: string) => {
     const x = laneFor(tt); if (!x) return 'sin canchas para un fijo'
-    if (x.after) return `turno suelto de ${x.after.name} el ${fmtDay(x.after.date)}`
+    if (x.after) return `turno único de ${x.after.name} el ${fmtDay(x.after.date)}`
     const bl = blockAt(store.blocks, courtOfLane(x.lane, date, tt), date, tt); return bl ? `bloqueado (${bl.reason})` : ''
   }
   // R3-QA-5 · El precio vigente en ESA fecha (si la dueña no lo tocó a mano)
@@ -502,7 +510,7 @@ export function SingleSheet({ onClose, en }: { onClose: () => void; en?: { court
     if (!t || !name.trim() || phoneBad || !paid || (!weekly && (price === '' || !(price > 0)))) { focusFirstError(); return }
     if (weekly) return saveWeekly()
     const payment = { paidAt: new Date().toISOString(), method: paid, amount: Number(price), name: name.trim() }
-    // Último control antes de guardar: si en el medio se ocupó (fijo, bloqueo, otro suelto), no se pisa
+    // Último control antes de guardar: si en el medio se ocupó (fijo, bloqueo, otro único), no se pisa
     if (slotAt(store, court, date, t)) { setTime(''); focusFirstError(); return }
     const x = { courtId: court, date, time: t, name: name.trim(), phone: normPhone(phone) ?? '', price: Number(price), payment }
     actions.addSingle(x)
@@ -602,14 +610,14 @@ export function SingleSheet({ onClose, en }: { onClose: () => void; en?: { court
 }
 
 const REASONS = ['Torneo', 'Mantenimiento', 'Clase', 'Evento']
-export function BlockSheet({ onClose }: { onClose: () => void }) {
+export function BlockSheet({ onClose, court = '', date: d0 }: { onClose: () => void; court?: string; date?: string }) {
   const store = useStore()
   const now = new Date()
   // Lo que ya empezó no se suspende: hoy se puede cerrar desde el próximo turno
   const open = (d: string) => TIMES.filter((t) => slotDate(d, t) > now)
-  const [courts, setCourts] = useState<string[]>([]) // arranca sin canchas: bloquear es a propósito
+  const [courts, setCourts] = useState<string[]>(court ? [court] : []) // sin una cancha tocada arranca vacío: bloquear es a propósito
   const [sure, setSure] = useState(false)
-  const [date, setDate] = useState(() => (open(todayIso()).length ? todayIso() : iso(addDays(new Date(), 1))))
+  const [date, setDate] = useState(() => (d0 && open(d0).length ? d0 : open(todayIso()).length ? todayIso() : iso(addDays(new Date(), 1))))
   const avail = open(date)
   const [from0, setFrom] = useState('')
   const [to, setTo] = useState(TIMES.at(-1)!)
@@ -683,9 +691,9 @@ export function BlockSheet({ onClose }: { onClose: () => void }) {
         <div className="note card warn-note" role="status">
           <div>
             {fixed.length > 0 && <p><strong>Turnos fijos suspendidos esa fecha:</strong> {fixed.join(', ')}. No se les cobra.</p>}
-            {single.length > 0 && <p><strong>Turnos sueltos suspendidos:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. No se les cobra.</p>}
+            {single.length > 0 && <p><strong>Turnos únicos suspendidos:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. No se les cobra.</p>}
             {classes.length > 0 && <p><strong>Clases suspendidas:</strong> {classes.join(', ')} ({hits.filter((h) => h.key.startsWith('k')).length} anotados).</p>}
-            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Te queda en Plata, Devoluciones.</p>}
+            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Quedan en Pendientes hasta que les des otra fecha, la devolución o un saldo a favor.</p>}
             <p className="hint">Al cerrar te mostramos a quiénes avisar por WhatsApp ({hits.length}).</p>
           </div>
         </div>
@@ -753,181 +761,8 @@ export function Occupancy() {
         <div className="heat-legend" aria-hidden><span>0%</span><i /><span>100%</span></div>
       </div>
       <p className="hint">
-        Del {fmtDay(iso(addDays(new Date(), -27)))} al {fmtDay(todayIso())} (4 semanas), turnos fijos, sueltos y clases. Los horarios más flojos son <strong>{data.weak.map((x) => `${WEEKDAYS[x.wd]} ${x.t}`).join(', ')}</strong>: ideales para una promo o para clases.
+        Del {fmtDay(iso(addDays(new Date(), -27)))} al {fmtDay(todayIso())} (4 semanas), turnos fijos, únicos y clases. Los horarios más flojos son <strong>{data.weak.map((x) => `${WEEKDAYS[x.wd]} ${x.t}`).join(', ')}</strong>: ideales para una promo o para clases.
       </p>
     </section>
-  )
-}
-
-/* ───────────── Caja del día ───────────── */
-export function CashDay() {
-  const store = useStore()
-  const { bookings, payments, singles, closes, settings, signups } = store
-  const [date, setDate] = useState(todayIso())
-  const [counted, setCounted] = useState<number | ''>('')
-  const [reopenDay, setReopenDay] = useState('')
-  const mob = useMob()
-  const [allDay, setAllDay] = useState('') // PM2-2 en el celular, los últimos 5 cobros y "Ver todos"
-  const items = useMemo(() => {
-    const byId = new Map([...goneBookings(), ...bookings].map((b) => [b.id, b])), live = new Set(bookings.map((b) => b.id))
-    const out: { refs?: PayRef[]; id: string; at: Date; name: string; what: string; method: Payment['method']; amount: number }[] = []
-    for (const g of paymentGroups(payments, settings)) {
-      const at = new Date(g.p.paidAt)
-      if (iso(at) !== date) continue
-      const b = byId.get(g.bookingId)
-      out.push({ id: g.id, at, name: g.p.name || b?.group || 'Sin nombre', what: b ? `Turno fijo · ${g.month ? `cuota de ${monthName(g.month)}` : fmtDay(g.dates[0])}` : 'Turno fijo', method: g.p.method, amount: g.amount, refs: live.has(g.bookingId) && g.p.method === 'efectivo' ? g.keys.map((key) => ({ kind: 'turno' as const, key })) : undefined })
-    }
-    for (const x of [...singles, ...(store.gone ?? [])]) {
-      if (!x.payment || iso(new Date(x.payment.paidAt)) !== date) continue
-      out.push({ id: x.id, at: new Date(x.payment.paidAt), name: x.name, what: `Turno suelto · ${courtName(x.courtId)} ${fmtDay(x.date)} ${x.time}`, method: x.payment.method, amount: x.payment.amount ?? x.price, refs: singles.includes(x) ? [{ kind: 'suelto', id: x.id }] : undefined })
-    }
-    for (const [key, list] of Object.entries(signups)) {
-      const [classId, day] = key.split('|'); const k = classById(classId)
-      list.forEach((p, i) => {
-        if (!p.payment || iso(new Date(p.payment.paidAt)) !== date) return
-        out.push({ id: `${key}|${i}`, at: new Date(p.payment.paidAt), name: p.name, what: `Clase${k ? ` de ${k.level.toLowerCase()}` : ''} · ${fmtDay(day)} ${k?.time ?? ''}`, method: p.payment.method, amount: p.payment.amount ?? classPrice(settings), refs: !key.endsWith('|baja') && p.payment.method === 'efectivo' ? [{ kind: 'clase', key, at: `${p.at}|${p.name}` }] : undefined })
-      })
-    }
-    return out.sort((a, b) => +b.at - +a.at)
-  }, [bookings, payments, singles, store.gone, signups, date, settings])
-  // Lo que tiene que haber en la caja: con cuánto abrió + efectivo cobrado − lo que salió
-  const flow = cashOut(store, date), info = store.cash?.[date]
-  const cash = items.reduce((n, x) => n + (x.method === 'efectivo' ? x.amount : 0), 0)
-  const mp = items.reduce((n, x) => n + (x.method === 'mercadopago' ? x.amount : 0), 0)
-  const must = flow.open + cash + flow.in - flow.out - flow.refunds
-  const closed = closes.find((c) => c.date === date)
-  const n = Number(counted)
-  const diff = counted === '' ? null : n - must
-  const isToday = date === todayIso()
-  const move = (k: number) => { const d = iso(addDays(fromIso(date), k)); if (d <= todayIso()) { setDate(d); setCounted('') } }
-  const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-  // MJ3-operacion · resumen del día para copiar (WhatsApp al dueño) o bajar como planilla
-  const [copied, setCopied] = useState('')
-  const summary = () => [
-    `Caja Nexo 46 · ${fmtDay(date)}`,
-    `Cobrado en efectivo: ${money(cash)}`, `Mercado Pago: ${money(mp)}`, `Total: ${money(cash + mp)} (${items.length} cobros)`,
-    ...(flow.open ? [`Abrió con: ${money(flow.open)}`] : []), ...(info?.moves ?? []).map((m) => `${m.kind === 'ingreso' ? 'Ingreso' : m.kind === 'gasto' ? 'Gasto' : 'Retiro'}: ${money(m.amount)}${m.text ? ` · ${m.text}` : ''}`), ...flow.back.map((r) => `Devolución: ${money(r.amount)} · ${r.name}`),
-    `Tiene que haber en la caja: ${money(must)}`, ...(info?.note ? [`Nota: ${info.note}`] : []),
-    ...(closed ? [`Cierre ${hhmm(new Date(closed.closedAt))}: contado ${money(closed.counted)}${closed.counted === closed.expected ? ', sin diferencia' : `, ${closed.counted > closed.expected ? 'sobran' : 'faltan'} ${money(Math.abs(closed.counted - closed.expected))}`}`] : ['Caja sin cerrar']),
-    '', ...[...items].reverse().map((x) => `${hhmm(x.at)} ${x.method === 'efectivo' ? 'EF' : 'MP'} ${money(x.amount)} · ${x.name} · ${x.what}`),
-  ].join('\n')
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(summary()); setCopied(date) } catch { setCopied('no') }
-  }
-  const download = () => {
-    const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
-    const rows = [['Hora', 'Medio', 'Monto', 'Quién', 'Concepto'], ...[...items].reverse().map((x) => [hhmm(x.at), x.method === 'efectivo' ? 'Efectivo' : 'Mercado Pago', x.amount, x.name, x.what]),
-      [], ['', 'Efectivo', cash], ['', 'Mercado Pago', mp], ['', 'Total', cash + mp], [], ['', 'Abrió con', flow.open], ...(info?.moves ?? []).map((m) => [hhmm(new Date(m.at)), m.kind === 'ingreso' ? 'Ingreso' : m.kind === 'gasto' ? 'Gasto' : 'Retiro', m.kind === 'ingreso' ? m.amount : -m.amount, '', m.text]), ...flow.back.map((r) => [hhmm(new Date(r.at)), r.by === 'efectivo' ? 'Devolución en efectivo' : 'Devolución por Mercado Pago', -r.amount, r.name, r.what]), ['', 'Tiene que haber en la caja', must]]
-    const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `caja-nexo46-${date}.csv` })
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
-  return (
-    <section className="cash">
-      <div className="week-nav">
-        <button className="icon-btn" onClick={() => move(-1)} aria-label="Día anterior"><ChevronLeft /></button>
-        <strong aria-live="polite">{isToday ? `Hoy, ${fmtDay(date)}` : fmtDay(date)}</strong>
-        <button className="icon-btn" onClick={() => move(1)} disabled={isToday} aria-label="Día siguiente"><ChevronRight /></button>
-      </div>
-
-      <div className="cash-totals">
-        <div className="card cash-main"><small>Cobrado en efectivo</small><strong>{money(cash)}</strong></div>
-        <div className="card"><small>Mercado Pago</small><strong>{money(mp)}</strong></div>
-        <div className="card"><small>Total del día</small><strong>{money(cash + mp)}</strong></div>
-      </div>
-
-      <CashFlow key={date} date={date} cash={cash} must={must} locked={!!closed && reopenDay !== date} />
-
-      <div className="card cash-close">
-        {closed && reopenDay !== date ? (
-          <>
-          <p className="cash-closed">
-            <Lock size={18} /> Caja cerrada a las {hhmm(new Date(closed.closedAt))}: contaste {money(closed.counted)}
-            {closed.counted === closed.expected ? ', sin diferencia.' : <> (<span className={closed.counted > closed.expected ? '' : 'due-text'}>{closed.counted > closed.expected ? 'sobran' : 'faltan'} {money(Math.abs(closed.counted - closed.expected))}</span>).</>}
-          </p>
-          {must === closed.expected && <button className="btn btn-sm btn-ghost-dark cash-fix" onClick={() => { setReopenDay(date); setCounted(closed.counted) }}>Corregir el conteo</button>}
-          {must !== closed.expected && (
-            <p className="cash-diff bad" role="status">Después del cierre cambió el efectivo: ahora tiene que haber {money(must)}.
-              <button className="btn btn-sm btn-ghost-dark" onClick={() => { setReopenDay(date); setCounted('') }}>Volver a cerrar</button></p>
-          )}
-          </>
-        ) : (
-          <>
-            <label className="field">
-              <span>Efectivo contado en la caja</span>
-              <MoneyInput value={counted} onChange={setCounted} placeholder={`Ej: ${Math.max(0, must).toLocaleString('es-AR')}`} enterKeyHint="done" />
-            </label>
-            {diff !== null && <p className={`cash-diff ${diff === 0 ? 'ok' : 'bad'}`} aria-live="polite">{diff === 0 ? 'Coincide con lo registrado.' : `${diff > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(diff))}.`}</p>}
-            <button className="btn btn-primary btn-block" disabled={counted === '' || !(n >= 0)} onClick={() => { actions.closeCash(date, must, n); setReopenDay('') }}><Lock size={18} /> Cerrar caja</button>
-          </>
-        )}
-      </div>
-
-      <div className="mj3-op-export">
-        <button className="btn btn-sm btn-ghost-dark" onClick={copy}>{copied === date ? <Check size={16} /> : <Copy size={16} />} {copied === date ? 'Resumen copiado' : 'Copiar resumen'}</button>
-        <button className="btn btn-sm btn-ghost-dark" onClick={download} disabled={!items.length}><Download size={16} /> Bajar planilla</button>
-        <span className="sr-only" aria-live="polite">{copied === date ? 'Resumen del día copiado' : ''}</span>
-      </div>
-      {copied === 'no' && <p className="field-err" role="alert">El navegador no dejó copiar. Usá “Bajar planilla” o abrí el Panel en Chrome o Safari.</p>}
-
-      <h3 className="cash-h">Cobros del día ({items.length})</h3>
-      {items.length === 0 ? <p className="empty">No hubo cobros este día.</p> : (
-        <ul className="card cash-list">
-          {(mob && allDay !== date ? items.slice(0, 5) : items).map((x) => (
-            <li key={x.id} className={`move k-${x.method === 'efectivo' ? 'efectivo' : 'mp'}`}>
-              <span className="move-icon" aria-hidden>{x.method === 'efectivo' ? <Banknote size={18} /> : <CreditCard size={18} />}</span>
-              <div className="pname"><strong>{x.name}</strong><small>{hhmm(x.at)} · {x.what}</small></div>
-              <strong className="move-amount">{money(x.amount)}</strong>
-              {x.refs && !(closed && reopenDay !== date) && <ConfirmButton className="r22-void" label={`Anular el cobro de ${money(x.amount)} a ${x.name}`} yes="¿Anular? Sí" onConfirm={() => voidPays(x.refs!)}><Undo2 size={16} aria-hidden /><span>Anular</span></ConfirmButton>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {mob && allDay !== date && items.length > 5 && <button className="btn btn-ghost-dark btn-block pm-more" onClick={() => setAllDay(date)}>Ver todos los cobros ({items.length - 5} más)</button>}
-    </section>
-  )
-}
-
-/** R22 · Apertura, gastos, retiros y nota del día: así el efectivo contado se compara con lo que de verdad tiene que haber. */
-function CashFlow({ date, cash, must, locked }: { date: string; cash: number; must: number; locked: boolean }) {
-  const store = useStore()
-  const info = store.cash?.[date], flow = cashOut(store, date)
-  const [open, setOpen] = useState<number | ''>(info?.open ?? '')
-  const [add, setAdd] = useState<'gasto' | 'retiro' | null>(null)
-  const [amount, setAmount] = useState<number | ''>('')
-  const [text, setText] = useState('')
-  const [note, setNote] = useState(info?.note ?? '')
-  const save = () => { if (!add || !amount) return; actions.addCashMove(date, { kind: add, amount, text: text.trim() }); setAdd(null); setAmount(''); setText('') }
-  const saveOpen = () => { if ((open || 0) !== (info?.open ?? 0)) actions.cashInfo(date, { open: open || 0 }) }
-  return (
-    <div className="card r22-flow">
-      <dl>
-        <div><dt>Abrió con</dt><dd>{locked ? money(flow.open) : <MoneyInput value={open} onChange={setOpen} onBlur={saveOpen} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} placeholder="0" aria-label="Con cuánto efectivo abrió la caja" enterKeyHint="done" />}</dd></div>
-        <div><dt>Cobrado en efectivo</dt><dd>+ {money(cash)}</dd></div>
-        {(info?.moves ?? []).map((m) => (
-          <div key={m.id}><dt>{m.kind === 'gasto' ? 'Gasto' : m.kind === 'retiro' ? 'Retiro' : 'Ingreso'}{m.text ? `: ${m.text}` : ''}</dt>
-            <dd>{m.kind === 'ingreso' ? '+' : '−'} {money(m.amount)} {!locked && <ConfirmButton label={`Borrar ${m.kind} de ${money(m.amount)}`} yes="¿Borrar? Sí" onConfirm={() => actions.removeCashMove(date, m.id)}><X size={16} /></ConfirmButton>}</dd></div>
-        ))}
-        {flow.back.filter((r) => r.by === 'efectivo').map((r, i) => <div key={i}><dt>Devolución a {r.name}</dt><dd>− {money(r.amount)}</dd></div>)}
-        <div className="r22-must"><dt>Tiene que haber en la caja</dt><dd>{money(must)}</dd></div>
-      </dl>
-      {!locked && (add ? (
-        <form className="r22-add" onSubmit={(e) => { e.preventDefault(); save() }}>
-          <label className="field"><span>{add === 'gasto' ? 'Monto del gasto' : 'Monto del retiro'}</span><MoneyInput value={amount} onChange={setAmount} autoFocus enterKeyHint="next" /></label>
-          <label className="field"><span>Detalle</span><input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder={add === 'gasto' ? 'Ej: pelotas' : 'Ej: se lo llevó Vivi'} autoComplete="off" enterKeyHint="done" /></label>
-          <div className="mj3-row"><button className="btn btn-sm btn-primary" type="submit" disabled={!amount}>Guardar</button><button className="btn btn-sm btn-ghost-dark" type="button" onClick={() => setAdd(null)}>Cancelar</button></div>
-        </form>
-      ) : (
-        <div className="mj3-row">
-          <button className="btn btn-sm btn-ghost-dark" onClick={() => setAdd('gasto')}><Minus size={16} aria-hidden /> Anotar un gasto</button>
-          <button className="btn btn-sm btn-ghost-dark" onClick={() => setAdd('retiro')}><Minus size={16} aria-hidden /> Anotar un retiro</button>
-        </div>
-      ))}
-      {locked ? (info?.note && <p className="hint">Nota: {info.note}</p>) : (
-        <label className="field"><span>Nota del día <span className="muted">(opcional)</span></span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note.trim() !== (info?.note ?? '')) actions.cashInfo(date, { note: note.trim() }) }} maxLength={120} placeholder="Ej: faltó cambio a la tarde" autoComplete="off" enterKeyHint="done" /></label>
-      )}
-    </div>
   )
 }

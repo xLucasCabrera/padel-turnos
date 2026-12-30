@@ -4,7 +4,7 @@ import { COURTS, WEEKDAYS, WEEKDAYS_LONG, addDays, fmtDay, fromIso, iso, money, 
 import { currentSlot, slotOnAt, slotText, takenAt, type Gym } from '../nexo/gym'
 import { openCaja, ordersOf, type Bar } from '../nexo/bar'
 import { today } from '../nexo/persist'
-import { plural } from '../nexo/bits'
+import { Tabs, plural } from '../nexo/bits'
 import { LUGARES, lineaDe, salidas, type Club, type Estado, type Hueco, type Pago, type Tarea } from './datos'
 import { ICONOS, Tareas } from './Tareas'
 import { aHash, type Ir, type Ruta } from './ruta'
@@ -14,8 +14,14 @@ const corto = (n: number) => n >= 1e6 ? `${(n / 1e6).toLocaleString('es-AR', { m
 export const claseDe = (x: Hueco) => `h-${x.tipo}${x.est ? ` e-${x.est}` : ''}`
 export const link = (ir: Ir, r: Ruta) => ({ href: aHash(r), onClick: (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); ir(r) } })
 
+/** Hoy tiene dos solapas: el resumen y la lista entera de lo que falta resolver. */
+export function CabHoy({ sec, n, now, ir }: { sec: 'hoy' | 'pendientes'; n: number; now: Date; ir: Ir }) {
+  const t = today(now), f = fromIso(t)
+  return <><header className="pn-cab"><h1>Hoy</h1><p>{WEEKDAYS_LONG[f.getDay()]} {f.getDate()} de {monthName(t.slice(0, 7))}</p></header>
+    <Tabs items={[{ id: 'hoy', label: 'Resumen' }, { id: 'pendientes', label: 'Pendientes', badge: n }]} value={sec} onChange={(x) => ir({ sec: x }, true)} /></>
+}
 export function Hoy({ s, g, b, c, now, lista, pagos, ir }: { s: Estado; g: Gym; b: Bar; c: Club; now: Date; lista: Tarea[]; pagos: Pago[]; ir: Ir }) {
-  const t = today(now), [dia, setDia] = useState<string | null>(null), f = fromIso(t)
+  const t = today(now), [dia, setDia] = useState<string | null>(null)
   const dias = useMemo(() => {
     const by = new Map<string, number[]>(Array.from({ length: 7 }, (_, i) => [iso(addDays(fromIso(t), i - 6)), [0, 0, 0]]))
     for (const p of pagos) { const v = by.get(iso(new Date(p.at))); if (v) v[p.lugar] += p.monto }
@@ -25,7 +31,6 @@ export function Hoy({ s, g, b, c, now, lista, pagos, ir }: { s: Estado; g: Gym; 
   const salio = suma(salidas(s, b, t, t).map((x) => x.monto))
   const slot = currentSlot(now), caja = openCaja(b), esperan = ordersOf(b).filter((o) => o.state === 'nuevo').length, listos = ordersOf(b).filter((o) => o.state === 'listo').length
   return <>
-    <header className="pn-cab"><h1>Hoy</h1><p>{WEEKDAYS_LONG[f.getDay()]} {f.getDate()} de {monthName(t.slice(0, 7))}</p></header>
     <div className="pn-hoy">
       <section className="pn-urge" aria-labelledby="pn-urge">
         <header><h2 id="pn-urge">Lo más urgente</h2>{lista.length > 3 && <a {...link(ir, { sec: 'pendientes' })}>Ver las {lista.length}<ArrowRight size={18} aria-hidden /></a>}</header>

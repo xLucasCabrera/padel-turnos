@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { HelpCircle, RotateCcw } from 'lucide-react'
-import { POLICIES, RULES_LEAD_H, actions, addDays, classPrice, fmtDay, fmtWhen, fromIso, iso, money, priceOn, useStore, type UnpaidPolicy } from '../store'
+import { HelpCircle } from 'lucide-react'
+import { POLICIES, RULES_LEAD_H, actions, addDays, fmtDay, fmtWhen, fromIso, iso, money, priceOn, useStore, type UnpaidPolicy } from '../store'
 import { MoneyInput } from '../ui'
 import { useMob } from './AdminLists'
-import { ConfirmButton } from './AdminOps'
 
-/** Ajustes de Canchas: precios del turno y de la clase, plazo para pagar y qué pasa si no pagan. */
+/** Ajustes de Canchas: precio del turno, plazo para pagar y qué pasa si no pagan. */
 export function AjustesCanchas() {
   const { settings } = useStore()
   return (
@@ -21,11 +20,6 @@ export function AjustesCanchas() {
                 ? <>Hasta el {fmtDay(iso(addDays(fromIso(next.since), -1)))} se cobra {money(now)}; desde el <b>{fmtDay(next.since)}</b>, {money(next.price)}. Lo ya pagado no cambia.</>
                 : <>Si lo cambiás hoy, el precio nuevo vale para los turnos desde el <b>{fmtDay(iso(addDays(new Date(), 3)))}</b>. Los turnos de antes y lo ya pagado siguen con {money(now)}.</>
             })()}</em></More>
-          </label>
-
-          <label className="field">
-            <span>Precio de la clase (1 h 30, por persona)</span>
-            <PriceInput key={classPrice(settings)} kind="clase" value={classPrice(settings)} />
           </label>
 
           <fieldset className="policy">
@@ -57,9 +51,6 @@ export function AjustesCanchas() {
             })()}
           </div>
 
-          <div className="settings-reset">
-            <ConfirmButton className="btn btn-ghost-dark" yes="¿Borrar todo y reiniciar? Sí" onConfirm={() => actions.reset()}><RotateCcw size={16} /> Reiniciar datos de la demo</ConfirmButton>
-          </div>
           </div>
   )
 }

@@ -380,7 +380,7 @@ function TurnBadge({ st, miss }: { st: TurnStatus; miss: number }) {
   return st === 'late' ? <span className="badge bad">Vencido · {falta.toLowerCase()}</span> : <span className="badge warn">{falta}</span>
 }
 
-const appUrl = () => location.href.split('#')[0]
+export const appUrl = () => location.href.split('#')[0]
 /** El link lleva el turno adentro: así abre también en un celular que nunca lo vio. */
 export const joinUrl = (b: FixedBooking) => `${appUrl()}#pay-${b.code}~${packGroup(b)}`
 /** WhatsApp sin destinatario: quien lo toca elige a quién (para guardárselo, o el club para mandárselo al titular). */
@@ -402,8 +402,9 @@ function TurnoUnico({ x, salir }: { x: Single; salir: () => void }) {
         <h1 className="view-title">Tu turno</h1>
         <p className="muted">Código {fmtCode(x.code!)}, a nombre de {x.name}</p>
       </header>
-      <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{ya ? 'ya se jugó.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
-      <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : 'Se paga en el club.'}</p>
+      <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{ya ? 'ya se jugó.' : x.espera ? 'te espera.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
+      <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : x.espera ? `Te guardamos la cancha hasta las ${String(new Date(x.espera).getHours()).padStart(2, '0')}:${String(new Date(x.espera).getMinutes()).padStart(2, '0')}.` : 'Se paga en el club.'}</p>
+      {!pagado && x.espera && <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => actions.paySingle(x.id, 'mercadopago')}>Pagar {money(x.price)} con Mercado Pago</button>}
       {!ya && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>}
       <a className="btn btn-ghost-dark btn-lg btn-block" href="#book">Reservar otro turno</a>
     </div>

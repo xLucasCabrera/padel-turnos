@@ -73,7 +73,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
   const [sureMove, setSureMove] = useState(false)
   const up = (p: Partial<ClassSlot>) => { setF((x) => ({ ...x, ...p })); setSureMove(false) }
   const clash = CLASSES.find((x) => x.id !== f.id && x.weekday === f.weekday && x.time === f.time && x.courtId === f.courtId)
-  // R1-QA-1 · El mismo control de choques que Reservar: turno fijo, turno suelto futuro o bloqueo futuro en esa cancha, día y hora
+  // R1-QA-1 · El mismo control de choques que Reservar: turno fijo, turno único futuro o bloqueo futuro en esa cancha, día y hora
   const today = iso(new Date())
   const moved = isNew || f.weekday !== k.weekday || f.time !== k.time || f.courtId !== k.courtId
   const sameSlot = (date: string, c: string, t: string) => c === f.courtId && t === f.time && date >= today && fromIso(date).getDay() === f.weekday
@@ -82,7 +82,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
   const fijos = moved && f.courtId ? fixedIn(store.bookings, f.weekday, f.time).map((x) => x.b.group) : []
   const single = moved ? store.singles.find((x) => sameSlot(x.date, x.courtId, x.time)) : undefined
   const block = moved ? store.blocks.find((b) => b.date >= today && fromIso(b.date).getDay() === f.weekday && b.courtIds.includes(f.courtId) && b.times.includes(f.time)) : undefined
-  const taken = single ? `Hay un turno suelto de ${single.name} el ${fmtDay(single.date)}.` : block ? `La cancha está bloqueada el ${fmtDay(block.date)} (${block.reason}).` : typeof redraw === 'string' ? redraw : ''
+  const taken = single ? `Hay un turno único de ${single.name} el ${fmtDay(single.date)}.` : block ? `La cancha está bloqueada el ${fmtDay(block.date)} (${block.reason}).` : typeof redraw === 'string' ? redraw : ''
   // R1-QA-2/3/5 · Anotados en fechas futuras (las pasadas no cuentan)
   const fut = isNew ? [] : futureSignups(k)
   const nFut = fut.reduce((n, x) => n + x.list.length, 0)

@@ -1,14 +1,15 @@
 import { Dentro } from './Boton'
 import { useState } from 'react'
-import { Check, MessageCircle, Plus, Search } from 'lucide-react'
+import { Check, ChevronDown, Lock, MessageCircle, Plus, Search } from 'lucide-react'
 import { WEEKDAYS, WEEK_ORDER, addDays, fmtCode, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { MoneyInput, Sheet, waLink } from '../ui'
 import { fmtPhone, nameIssue, phoneIssue, typedPhone } from '../views/Join'
 import './horario.css'
-import { GRACE, ISSUE, SLOTS, closedFor, currentSlot, faltaElegir, gym, gymDebts, gymIncome, gymTotal, heldPlans, heldUntil, lastPass, leftAt, passOn, people, planText, rosterAt, slotOnAt, slotOverAt, slotStart, slotText, takenAt, useGym, weekLeft, type Debt, type Gym, type Pass, type Person, type Plan, type Visit } from './gym'
-import { METHODS, methodName, today, useNow, type Method } from './persist'
-import { DayNav, PayButtons, Sure, Tabs, dayLabel, first, hhmm, notify, plural } from './bits'
+import { GRACE, ISSUE, SLOTS, closedFor, currentSlot, faltaElegir, gym, heldPlans, heldUntil, lastPass, leftAt, passOn, people, planText, rosterAt, slotOnAt, slotOverAt, slotStart, slotText, takenAt, useGym, weekLeft, type Gym, type Pass, type Person, type Plan, type Visit } from './gym'
+import { today, useNow, type Method } from './persist'
+import { DayNav, PayButtons, Sure, Tabs, dayLabel, first, notify, plural } from './bits'
 import { Meter } from './Cierre'
+import { CAJA_CERRADA, cajaCerrada } from '../undo'
 
 /** Hay que cobrarle: vence en 3 días o menos, está vencido con el lugar guardado, o recién se anotó. */
 export const porCobrar = (p: Person, t: string) => p.held && (!p.pass || p.pass.until <= iso(addDays(fromIso(t), 3)))
@@ -18,9 +19,12 @@ const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\
 export default function PanelGym({ sub, setSub, dar }: { sub: string; setSub: (s: string) => void; dar: () => void }) {
   const g = useGym(), now = useNow()
   const soon = people(g).filter((p) => porCobrar(p, today(now))).length
+  const [cierra, setCierra] = useState(false)
   return <>
+    <header className="pn-cab"><h1>Gimnasio</h1><button type="button" className="nx-btn" onClick={() => setCierra(true)}><Lock size={18} aria-hidden /> Cerrar turnos</button></header>
     <Tabs items={[{ id: 'turnos', label: 'Turnos' }, { id: 'socios', label: 'Socios', badge: soon }]} value={sub} onChange={setSub} />
     {sub === 'socios' ? <Personas g={g} dar={dar} /> : <Turnos g={g} now={now} />}
+    <Sheet open={cierra} onClose={() => setCierra(false)} title="Cerrar turnos de un día"><div className="nx nx-sheet nx-panel"><CerrarTurnos g={g} /></div></Sheet>
   </>
 }
 
@@ -114,6 +118,7 @@ function CobrarMes({ g, who, onClose }: { g: Gym; who: { name: string; phone: st
   const shut = () => { setPhone(''); setErr(''); onClose() }
   const pay = (m: Method) => {
     if (!who) return
+    if (m === 'efectivo' && cajaCerrada()) { setErr(CAJA_CERRADA); return }
     if (!who.phone && phoneIssue(phone)) { setErr(phoneIssue(phone)); return }
     const p = gym.payMonth({ name: who.name, phone: who.phone || (normPhone(phone) ?? phone) }, m, who.phone ? undefined : who.visit ?? who.id)
     if (!p) { setErr('Perdió su lugar y el horario se llenó. Cambiale el horario en Personas y después cobrale.'); return }
@@ -139,7 +144,7 @@ function Codigo({ p, onClose }: { p: Pass | null; onClose: () => void }) {
 
 function Personas({ g, dar }: { g: Gym; dar: () => void }) {
   const t = today(), [q, setQ] = useState(''), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
-  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [cod, setCod] = useState<Pass | null>(null)
+  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [cod, setCod] = useState<Pass | null>(null), [todos, setTodos] = useState(false)
   const digits = q.replace(/\D/g, ''), all = people(g), list = all.filter((p) => !q.trim() || plain(p.name).includes(plain(q.trim())) || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits)))
   const falta = list.filter((p) => !p.held && faltaElegir(g, p.phone)), urge = list.filter((p) => porCobrar(p, t)), lost = list.filter((p) => !p.held && !falta.includes(p)), ok = list.filter((p) => p.held && !porCobrar(p, t))
   const when = (d: number[], s: string) => { setDays(d); setSlot(s); setErr('') }
@@ -171,7 +176,7 @@ function Personas({ g, dar }: { g: Gym; dar: () => void }) {
     <label className="nx-search"><Search size={20} aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona" aria-label="Buscar persona" autoComplete="off" /></label>
     {box('Pagaron y falta que elijan', 'Con su código entran a la página y eligen días y horario. También se los podés dar vos.', falta)}
     {box('Para cobrar', `Vencen en estos días o ya vencieron. El lugar se guarda ${GRACE} días después de vencido.`, urge)}
-    {box('Al día', '', ok)}
+    {ok.length > 0 && (q.trim() ? box('Al día', '', ok) : <section className="nx-box"><button type="button" className="nx-rowb pg-aldia" aria-expanded={todos} onClick={() => setTodos(!todos)}><h2>Al día</h2><span>{plural(ok.length, 'socio', 'socios')}</span><ChevronDown size={20} aria-hidden /></button>{todos && <ul className="nx-list">{ok.map(row)}</ul>}</section>)}
     {box('Sin lugar guardado', 'Pasaron los días para pagar y su lugar quedó libre.', lost)}
     {!list.length && <p className="nx-empty">{q ? `No hay nadie con “${q}”.` : 'Todavía no hay nadie anotado.'}</p>}
     <CobrarMes g={g} who={pay} onClose={() => setPay(null)} />
@@ -195,17 +200,22 @@ function Price({ label, value, onSave }: { label: string; value: number; onSave:
 }
 export function AjustesGym() {
   const g = useGym()
-  const s = g.settings, t = today()
-  const [date, setDate] = useState(t), [slots, setSlots] = useState<string[]>([]), [reason, setReason] = useState('')
-  const hit = slots.reduce((n, x) => n + takenAt(g, date, x), 0), next = g.closures.filter((c) => c.date >= t).sort((a, b) => a.date.localeCompare(b.date))
+  const s = g.settings
   return <div className="nx-cols"><div>
     <section className="nx-box"><h2>Lugares y precio</h2>
       <Num label="Personas por turno" value={s.capacity} min={1} max={60} onSave={(capacity) => gym.settings({ capacity })} />
       <Price key={`m${s.priceMonth}`} label="Precio por mes" value={s.priceMonth} onSave={(priceMonth) => gym.settings({ priceMonth })} /></section>
     <section className="nx-box"><h2>Días que abre</h2><div className="nx-chips">{WEEK_ORDER.map((d) => <button key={d} type="button" aria-pressed={s.days.includes(d)} onClick={() => { if (s.days.length === 1 && s.days.includes(d)) { notify('Tiene que abrir al menos un día'); return } const off = s.days.includes(d); gym.settings({ days: off ? s.days.filter((x) => x !== d) : [...s.days, d] }); const n = off ? heldPlans(g).filter((p) => p.days.includes(d)).length : 0; if (n) notify(`Hay ${plural(n, 'persona', 'personas')} con ese día en su horario: avisales`, () => gym.settings({ days: s.days })) }}>{WEEKDAYS[d]}</button>)}</div></section>
   </div><div>
-    <form className="nx-box" onSubmit={(e) => { e.preventDefault(); if (!slots.length || !date || date < t) return; gym.close(date, slots, reason.trim()); setSlots([]); setReason(''); notify(hit ? `Turnos cerrados. Avisale a ${plural(hit, 'persona anotada', 'personas anotadas')}` : 'Turnos cerrados') }}>
-      <h2>Cerrar turnos de un día</h2>
+  </div></div>
+}
+
+/** Un feriado o un arreglo: el gimnasio no abre esos turnos. Queda acá, y no en Ajustes, porque se usa en el día. */
+function CerrarTurnos({ g }: { g: Gym }) {
+  const t = today(), [date, setDate] = useState(t), [slots, setSlots] = useState<string[]>([]), [reason, setReason] = useState('')
+  const hit = slots.reduce((n, x) => n + takenAt(g, date, x), 0), next = g.closures.filter((c) => c.date >= t).sort((a, b) => a.date.localeCompare(b.date))
+  return (
+    <form className="pg-cierra" onSubmit={(e) => { e.preventDefault(); if (!slots.length || !date || date < t) return; gym.close(date, slots, reason.trim()); setSlots([]); setReason(''); notify(hit ? `Turnos cerrados. Avisale a ${plural(hit, 'persona anotada', 'personas anotadas')}` : 'Turnos cerrados') }}>
       <label className="nx-f"><span>Día</span><input type="date" value={date} min={t} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       <div className="nx-chips"><button type="button" aria-pressed={slots.length === SLOTS.length} onClick={() => setSlots(slots.length === SLOTS.length ? [] : [...SLOTS])}>Todo el día</button>{SLOTS.map((x) => <button key={x} type="button" aria-pressed={slots.includes(x)} onClick={() => setSlots(slots.includes(x) ? slots.filter((y) => y !== x) : [...slots, x])}>{slotText(x)}</button>)}</div>
       <label className="nx-f"><span>Motivo (lo ve la gente)</span><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={40} placeholder="Ej: Feriado" autoComplete="off" /></label>
@@ -213,6 +223,5 @@ export function AjustesGym() {
       <button type="submit" className="nx-btn is-wide" disabled={!slots.length || date < t}>Cerrar esos turnos</button>
       {next.length > 0 && <ul className="nx-list is-tight">{next.map((c) => <li key={c.id}><span><strong>{dayLabel(c.date)}{c.reason ? `, ${c.reason}` : ''}</strong><small>{c.slots.length === SLOTS.length ? 'Todo el día' : c.slots.map(slotText).join(', ')}</small></span><button type="button" className="nx-btn is-quiet" onClick={() => { gym.reopen(c.id); notify('Turnos abiertos de nuevo') }}>Abrir</button></li>)}</ul>}
     </form>
-    <Sure className="nx-btn is-quiet" yes="¿Volver a los datos de ejemplo? Sí" onYes={() => { gym.reset(); notify('Gimnasio volvió a los datos de ejemplo') }}>Reiniciar los datos de ejemplo de Gimnasio</Sure>
-  </div></div>
+  )
 }

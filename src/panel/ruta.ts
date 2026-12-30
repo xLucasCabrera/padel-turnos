@@ -5,13 +5,13 @@ import { releaseSheetHistory } from '../ui'
  * Lo que va después de ~ es lo elegido (una fecha, una persona, un horario). El "atrás" vuelve a la sección anterior. */
 export const SECCIONES = {
   hoy: [''], pendientes: [''],
-  dar: ['cancha', 'fijo', 'gimnasio'],
+  dar: ['cancha', 'fijo', 'clase', 'gimnasio'],
   agenda: ['dia', 'semana', 'fijos', 'clases'],
   gimnasio: ['turnos', 'socios'],
   confiteria: ['vender', 'pedidos', 'cuentas', 'carta', 'ventas', 'caja'],
   personas: [''],
   plata: ['dia', 'cajas', 'devolver', 'mes', 'reportes'],
-  ajustes: ['canchas', 'gimnasio', 'accesos', 'historial'],
+  ajustes: ['canchas', 'clases', 'gimnasio', 'historial'],
 } as const
 export type Sec = keyof typeof SECCIONES
 export type Ruta = { sec: Sec; sub?: string; q?: string }
@@ -19,7 +19,7 @@ export type Ruta = { sec: Sec; sub?: string; q?: string }
 /** Las direcciones de los tres paneles de antes siguen andando: llevan a su lugar en el nuevo. */
 const VIEJAS: Record<string, string> = {
   admin: 'agenda', 'admin-cobrar': 'pendientes', 'admin-hoy': 'agenda', 'admin-agenda': 'agenda-semana', 'admin-suelto': 'dar', 'admin-bloquear': 'agenda',
-  'admin-clases': 'agenda-clases', 'admin-grupos': 'agenda-fijos', 'admin-caja': 'plata-cajas', 'admin-numeros': 'plata', 'admin-movimientos': 'ajustes-historial',
+  'admin-clases': 'ajustes-clases', 'admin-grupos': 'agenda-fijos', 'admin-caja': 'plata-cajas', 'admin-numeros': 'plata', 'admin-movimientos': 'ajustes-historial',
   'admin-ocupacion': 'plata-reportes', 'admin-reportes': 'plata-reportes', 'admin-ajustes': 'ajustes',
   adminGym: 'gimnasio', 'adminGym-personas': 'gimnasio-socios', 'adminGym-cobros': 'plata', 'adminGym-ajustes': 'ajustes-gimnasio',
   adminBar: 'confiteria', 'adminBar-pedidos': 'confiteria-pedidos', 'adminBar-cuentas': 'confiteria-cuentas', 'adminBar-ventas': 'confiteria-ventas', 'adminBar-caja': 'confiteria-caja', 'adminBar-carta': 'confiteria-carta',

@@ -1,7 +1,7 @@
 import './panel.css'
 import './viejo.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, Banknote, CalendarDays, CalendarPlus, Coffee, Dumbbell, Globe, ListChecks, Menu, Plus, Search, Settings, ShoppingBag, Sun, UserRoundPlus, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react'
+import { Ban, Banknote, CalendarDays, CalendarPlus, Coffee, Dumbbell, Globe, GraduationCap, Menu, Plus, Search, Settings, ShoppingBag, Sun, UserRoundPlus, UsersRound, Wallet, X, type LucideIcon } from 'lucide-react'
 import logo from '../assets/logo-dark.webp'
 import { COURTS, fmtCode, fmtDay, iso, scheduleText, useStore } from '../store'
 import type { View } from '../App'
@@ -15,7 +15,7 @@ import PanelGym from '../nexo/PanelGym'
 import PanelBar from '../nexo/PanelBar'
 import { BlockSheet } from '../views/AdminOps'
 import { EQUIPO, club, pagosDe, personasDe, pospuesta, tareasDe, useClub, type Persona } from './datos'
-import { Hoy, link } from './Hoy'
+import { CabHoy, Hoy, link } from './Hoy'
 import { Pendientes } from './Tareas'
 import { Agenda } from './Agenda'
 import { Dar } from './Dar'
@@ -25,10 +25,11 @@ import { Ajustes } from './Ajustes'
 import { useRuta, type Ir, type Ruta, type Sec } from './ruta'
 
 const MENU: { sec: Sec; t: string; I: LucideIcon }[] = [
-  { sec: 'hoy', t: 'Hoy', I: Sun }, { sec: 'dar', t: 'Dar un turno', I: CalendarPlus }, { sec: 'pendientes', t: 'Pendientes', I: ListChecks }, { sec: 'agenda', t: 'Agenda', I: CalendarDays },
-  { sec: 'gimnasio', t: 'Gimnasio', I: Dumbbell }, { sec: 'confiteria', t: 'Confitería', I: Coffee }, { sec: 'personas', t: 'Personas', I: UsersRound }, { sec: 'plata', t: 'Plata', I: Wallet }, { sec: 'ajustes', t: 'Ajustes', I: Settings },
+  { sec: 'hoy', t: 'Hoy', I: Sun }, { sec: 'agenda', t: 'Canchas', I: CalendarDays },
+  { sec: 'gimnasio', t: 'Gimnasio', I: Dumbbell }, { sec: 'confiteria', t: 'Confitería', I: Coffee }, { sec: 'personas', t: 'Personas', I: UsersRound }, { sec: 'plata', t: 'Caja y cobros', I: Wallet },
 ]
-const ABAJO: Sec[] = ['hoy', 'agenda', 'pendientes']
+const AJUSTES = { sec: 'ajustes' as Sec, t: 'Ajustes', I: Settings }
+const ABAJO: Sec[] = ['hoy', 'agenda', 'gimnasio']
 
 /** El panel del club: uno solo para las tres cosas (plan aprobado por Lucas, 30/12). En la compu, menú fijo a la izquierda y el buscador
  *  siempre arriba; en el celular, la barra de abajo. */
@@ -39,28 +40,30 @@ export default function Panel({ go }: { go: (v: View) => void }) {
   const ya = useMemo(() => lista.filter((x) => !pospuesta(c, x, now)), [lista, c, now])
   const pagos = useMemo(() => pagosDe(s, g, b), [s, g, b])
   const todas = useMemo(() => personasDe(s, g, b, now, pagos), [s, g, b, now, pagos])
-  const titulo = MENU.find((x) => x.sec === r.sec)!.t, urg = ya.some((x) => x.nivel === 0)
+  const en: Sec = r.sec === 'pendientes' ? 'hoy' : r.sec, titulo = r.sec === 'dar' ? 'Dar un turno' : [...MENU, AJUSTES].find((x) => x.sec === en)!.t, urg = ya.some((x) => x.nivel === 0)
   const primera = useRef(true)
   useEffect(() => { document.title = `${titulo} · Panel de Nexo 46` }, [titulo])
   // Al cambiar de sección, el foco va al título (teclado y lector de pantalla)
-  useEffect(() => { if (primera.current) { primera.current = false; return } const h = document.querySelector<HTMLElement>('.pn-main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }, [r.sec])
+  useEffect(() => { if (primera.current) { primera.current = false; return } const h = document.querySelector<HTMLElement>('.pn-main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }, [en])
   const cerrar = (f: () => void) => { setMas(false); setNuevo(false); f() }
-  const punto = (sec: Sec) => sec === 'pendientes' && ya.length > 0 ? <em className={urg ? 'is-urg' : ''} aria-label={plural(ya.length, 'pendiente', 'pendientes')}>{ya.length}</em> : null
-  const item = ({ sec, t, I }: typeof MENU[number]) => <li key={sec}><a {...link(ir, { sec })} aria-current={r.sec === sec ? 'page' : undefined}><I size={20} aria-hidden /><span>{t}</span>{punto(sec)}</a></li>
+  const punto = (sec: Sec) => sec === 'hoy' && ya.length > 0 ? <em className={urg ? 'is-urg' : ''} aria-label={plural(ya.length, 'pendiente', 'pendientes')}>{ya.length}</em> : null
+  const item = ({ sec, t, I }: typeof MENU[number]) => <li key={sec}><a {...link(ir, { sec })} aria-current={en === sec ? 'page' : undefined}><I size={20} aria-hidden /><span>{t}</span>{punto(sec)}</a></li>
   const NUEVO: [string, string, LucideIcon, () => void][] = [
     ['Un turno de cancha', 'Una vez o todas las semanas', CalendarPlus, () => ir({ sec: 'dar' })],
+    ['Un lugar en una clase', 'Pagando ahora o al llegar', GraduationCap, () => ir({ sec: 'dar', sub: 'clase' })],
     ['Un mes de gimnasio', 'Cobrás y le das su código', UserRoundPlus, () => ir({ sec: 'dar', sub: 'gimnasio' })],
     ['Una venta en la barra', 'Con la carta a la vista', ShoppingBag, () => ir({ sec: 'confiteria' })],
     ['Un cobro', 'Buscá a la persona y elegí qué paga', Banknote, () => ir({ sec: 'personas' })],
     ['El cierre de una cancha', 'Torneo, arreglo o evento', Ban, () => setHace('cerrar')],
   ]
-  const usa = <label className="pn-yo"><span>Usa este aparato</span><select value={c.yo} onChange={(e) => club.soy(e.target.value)}>{EQUIPO.map((n) => <option key={n}>{n}</option>)}</select></label>
+  const usa = <label className="pn-yo"><span>¿Quién atiende?</span><select value={c.yo} onChange={(e) => club.soy(e.target.value)}>{EQUIPO.map((n) => <option key={n}>{n}</option>)}</select></label>
   return (
     <div className={`nx nx-panel pn s-${r.sec}`}>
       <i className="view admin" hidden />{/* las hojas de Canchas toman sus colores de acá */}
       <aside className="pn-menu">
         <a className="pn-logo" {...link(ir, { sec: 'hoy' })} aria-label="Nexo 46, ir a Hoy"><img src={logo} alt="" width={118} height={52} /></a>
         <nav aria-label="Panel"><ul>{MENU.map(item)}</ul></nav>
+        <ul className="pn-aparte">{item(AJUSTES)}</ul>
         {usa}
         <button type="button" className="pn-web" onClick={() => go('inicio')}><Globe size={18} aria-hidden /> Ver la web</button>
       </aside>
@@ -68,14 +71,15 @@ export default function Panel({ go }: { go: (v: View) => void }) {
         <div className={`pn-barra${busca ? ' is-busca' : ''}`}>
           <strong aria-hidden>{titulo}</strong>
           <Buscador s={s} b={b} todas={todas} ir={ir} abierto={busca} abrir={setBusca} calla={r.sec === 'confiteria'} />
-          <button type="button" className="nx-btn is-main pn-nuevo" onClick={() => setNuevo(true)}><Plus size={20} aria-hidden /> Nuevo</button>
+          <a className="nx-btn is-main pn-nuevo" {...link(ir, { sec: 'dar' })} aria-current={r.sec === 'dar' ? 'page' : undefined}><CalendarPlus size={20} aria-hidden /> Dar un turno</a>
         </div>
-        <div className="pn-main" key={r.sec}>
+        <div className="pn-main" key={en}>
+          {(r.sec === 'hoy' || r.sec === 'pendientes') && <CabHoy sec={r.sec} n={ya.length} now={now} ir={ir} />}
           {r.sec === 'hoy' && <Hoy s={s} g={g} b={b} c={c} now={now} lista={ya} pagos={pagos} ir={ir} />}
           {r.sec === 'pendientes' && <Pendientes lista={lista} c={c} now={now} ir={ir} />}
           {r.sec === 'dar' && <Dar s={s} g={g} todas={todas} now={now} r={r} ir={ir} />}
           {r.sec === 'agenda' && <Agenda s={s} now={now} r={r} ir={ir} />}
-          {r.sec === 'gimnasio' && <><header className="pn-cab"><h1>Gimnasio</h1></header><PanelGym key={r.q} sub={r.sub} dar={() => ir({ sec: 'dar', sub: 'gimnasio' })} setSub={(sub) => ir({ sec: 'gimnasio', sub }, true)} /></>}
+          {r.sec === 'gimnasio' && <PanelGym key={r.q} sub={r.sub} dar={() => ir({ sec: 'dar', sub: 'gimnasio' })} setSub={(sub) => ir({ sec: 'gimnasio', sub }, true)} />}
           {r.sec === 'confiteria' && <><header className="pn-cab"><h1>Confitería</h1></header><PanelBar sub={r.sub} setSub={(sub) => ir({ sec: 'confiteria', sub }, true)} /></>}
           {r.sec === 'personas' && <Personas todas={todas} now={now} q={r.q} ir={ir} />}
           {r.sec === 'plata' && <Plata s={s} g={g} b={b} c={c} now={now} pagos={pagos} r={r} ir={ir} />}
@@ -83,14 +87,14 @@ export default function Panel({ go }: { go: (v: View) => void }) {
         </div>
       </div>
       <nav className="pn-abajo" aria-label="Panel">
-        {ABAJO.map((sec, i) => { const x = MENU.find((y) => y.sec === sec)!; return [i === 2 && <button key="mas" type="button" className="pn-mas" onClick={() => setNuevo(true)} aria-label="Anotar algo nuevo"><i><Plus size={26} aria-hidden /></i></button>,
-          <a key={sec} {...link(ir, { sec })} aria-current={r.sec === sec ? 'page' : undefined}><x.I size={22} aria-hidden /><span>{x.t}</span>{punto(sec)}</a>] })}
-        <button type="button" aria-current={!ABAJO.includes(r.sec) ? 'page' : undefined} onClick={() => setMas(true)}><Menu size={22} aria-hidden /><span>{ABAJO.includes(r.sec) ? 'Más' : titulo}</span></button>
+        {ABAJO.map((sec, i) => { const x = MENU.find((y) => y.sec === sec)!; return [i === 2 && <button key="mas" type="button" className="pn-mas" onClick={() => setNuevo(true)} aria-label="Dar un turno o cobrar"><i><Plus size={26} aria-hidden /></i></button>,
+          <a key={sec} {...link(ir, { sec })} aria-current={en === sec ? 'page' : undefined}><x.I size={22} aria-hidden /><span>{x.t}</span>{punto(sec)}</a>] })}
+        <button type="button" aria-current={!ABAJO.includes(en) && r.sec !== 'dar' ? 'page' : undefined} onClick={() => setMas(true)}><Menu size={22} aria-hidden /><span>{ABAJO.includes(en) || r.sec === 'dar' ? 'Más' : r.sec === 'plata' ? 'Caja' : titulo}</span></button>
       </nav>
       <Sheet open={mas} onClose={() => setMas(false)} title="Más"><div className="nx nx-sheet nx-panel pn-hoja">
-        <ul className="pn-op">{MENU.filter((x) => !ABAJO.includes(x.sec)).map(({ sec, t, I }) => <li key={sec}><button type="button" aria-current={r.sec === sec ? 'page' : undefined} onClick={() => cerrar(() => ir({ sec }))}><i><I size={22} aria-hidden /></i><span><strong>{t}</strong></span></button></li>)}
+        <ul className="pn-op">{[...MENU, AJUSTES].filter((x) => !ABAJO.includes(x.sec)).map(({ sec, t, I }) => <li key={sec}><button type="button" aria-current={r.sec === sec ? 'page' : undefined} onClick={() => cerrar(() => ir({ sec }))}><i><I size={22} aria-hidden /></i><span><strong>{t}</strong></span></button></li>)}
           <li><button type="button" onClick={() => cerrar(() => go('inicio'))}><i><Globe size={22} aria-hidden /></i><span><strong>Ver la web</strong></span></button></li></ul>{usa}</div></Sheet>
-      <Sheet open={nuevo} onClose={() => setNuevo(false)} title="Anotar"><div className="nx nx-sheet nx-panel pn-hoja">
+      <Sheet open={nuevo} onClose={() => setNuevo(false)} title="¿Qué necesitás hacer?"><div className="nx nx-sheet nx-panel pn-hoja">
         <ul className="pn-op">{NUEVO.map(([t, d, I, f]) => <li key={t}><button type="button" onClick={() => { shieldTaps(); cerrar(f) }}><i><I size={22} aria-hidden /></i><span><strong>{t}</strong><small>{d}</small></span></button></li>)}</ul></div></Sheet>
       {hace === 'cerrar' && <BlockSheet onClose={() => setHace('')} />}
       <UndoBar /><Notes />

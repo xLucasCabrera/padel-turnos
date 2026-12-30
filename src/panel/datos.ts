@@ -1,8 +1,9 @@
 import {
-  CLASSES, CLASS_MIN, COURTS, TIMES, actions, addDays, addMinutes, allOccurrencesInWeek, blockAt, blockHits, blockText, classAt, classById, classKey, classPriceOn, courtOn, creditsOf, debtsOf, fmtDay, fromIso,
+  CLASSES, CLASS_MIN, COURTS, TIMES, actions, addDays, addMinutes, allOccurrencesInWeek, blockAt, blockHits, blockText, cashOut, fechaResuelta, classAt, classById, classKey, classPriceOn, courtOn, creditsOf, debtsOf, fmtDay, fromIso,
   goneBookings, iso, missingParts, money, monthName, normPhone, oweOn, owedOf, paymentGroups, scheduleText, slotDate, slotLive, startOfWeek, stateNow, timeOn, titular, trackPays, turnLimit, turnStatus, voidPays,
   type Block, type ClassSlot, type Debt, type FixedBooking, type Owed, type PayRef, type Single,
 } from '../store'
+import { CAJA_CERRADA, cajaCerrada } from '../undo'
 import { joinUrl } from '../views/Pay'
 import { bar, live, openCaja, sum, waiting, type Bar } from '../nexo/bar'
 import { gym, gymDebts, heldUntil, people, phoneKey, planText, slotText, type Gym, type Person as Socio } from '../nexo/gym'
@@ -11,15 +12,16 @@ import type { Ruta } from './ruta'
 
 export type Estado = ReturnType<typeof stateNow>
 export const LUGARES = ['Canchas', 'Gimnasio', 'Confitería']
+/** Los textos guardados de antes decían "suelto": en el panel siempre es turno único. */
+export const sueltoNo = (t: string) => t.replaceAll(' · ', ', ').replace('Turno suelto', 'Turno único').replace('turno suelto', 'turno único')
 export const primero = (n: string) => n.trim().split(/\s+/)[0]
 const cancha = (id: string) => COURTS.find((c) => c.id === id)?.name ?? ''
 const horaDe = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const dia = (d: string) => { const t = today(); return d === t ? 'hoy' : d === iso(addDays(fromIso(t), 1)) ? 'mañana' : d === iso(addDays(fromIso(t), -1)) ? 'ayer' : `el ${fmtDay(d).toLowerCase()}` }
 
-/* ───────── Lo propio del panel: quién usa este aparato, quién tomó cada tarea y los cierres de mes ───────── */
+/* ───────── Lo propio del panel: quién atiende y los cierres de mes ───────── */
 export type Club = Base & {
   yo: string
-  tomadas: Record<string, { quien: string; at: string }>
   /** Tareas dejadas para después: hasta cuándo no se muestran. */
   luego: Record<string, string>
   /** Cuándo se abrió el WhatsApp de cada tarea. No la cierra: se cierra cuando está resuelta. */
@@ -29,13 +31,12 @@ export type Club = Base & {
 }
 /** Los nombres son de ejemplo hasta saber quiénes lo van a usar. */
 export const EQUIPO = ['Dueña', 'Recepción', 'Barra']
-const store = makeStore<Club>('nexo46-panel-v1', () => ({ day: today(), yo: EQUIPO[0], tomadas: {}, luego: {}, avisos: {}, explica: {}, meses: {} }),
-  (c) => [c.tomadas, c.luego, c.avisos, c.explica, c.meses].every((x) => x && typeof x === 'object') && typeof c.yo === 'string')
+const store = makeStore<Club>('nexo46-panel-v1', () => ({ day: today(), yo: EQUIPO[0], luego: {}, avisos: {}, explica: {}, meses: {} }),
+  (c) => [c.luego, c.avisos, c.explica, c.meses].every((x) => x && typeof x === 'object') && typeof c.yo === 'string')
 export const useClub = store.use
 const sin = <T,>(r: Record<string, T>, k: string) => { const { [k]: _, ...rest } = r; return rest }
 export const club = {
   soy(yo: string) { store.set({ ...store.fresh(), yo }) },
-  toma(k: string, quien: string) { const c = store.fresh(); store.set({ ...c, tomadas: quien ? { ...c.tomadas, [k]: { quien, at: new Date().toISOString() } } : sin(c.tomadas, k) }) },
   luego(k: string, hasta: string) { const c = store.fresh(); store.set({ ...c, luego: hasta ? { ...c.luego, [k]: hasta } : sin(c.luego, k) }) },
   aviso(k: string) { const c = store.fresh(); store.set({ ...c, avisos: { ...c.avisos, [k]: new Date().toISOString() } }) },
   explica(k: string, texto: string) { const c = store.fresh(); store.set({ ...c, explica: texto ? { ...c.explica, [k]: { texto, quien: c.yo, at: new Date().toISOString() } } : sin(c.explica, k) }) },
@@ -48,11 +49,12 @@ export type Item = { k: string; que: string; monto: number; medios: Method[]; /*
 export type Cobro = { nombre: string; items: Item[] }
 const DOS: Method[] = ['efectivo', 'mercadopago'], TODOS: Method[] = ['efectivo', 'mercadopago', 'tarjeta', 'transferencia']
 const enCancha = (run: (m: 'efectivo' | 'mercadopago') => void) => (m: Method) => {
+  if (m === 'efectivo' && cajaCerrada()) return CAJA_CERRADA
   const refs = trackPays(() => run(m === 'efectivo' ? 'efectivo' : 'mercadopago'))
   return refs.length ? () => { voidPays(refs) } : 'Eso ya estaba cobrado.'
 }
 const itemsDe = (s: Estado, d: Debt): Item[] => {
-  if (d.kind === 'suelto') return [{ k: d.id, que: `Turno suelto del ${fmtDay(d.dates[0]).toLowerCase()}`, monto: d.amount, medios: DOS, hacer: enCancha((m) => actions.paySingle(d.singleId!, m)) }]
+  if (d.kind === 'suelto') return [{ k: d.id, que: `Turno único del ${fmtDay(d.dates[0]).toLowerCase()}`, monto: d.amount, medios: DOS, hacer: enCancha((m) => actions.paySingle(d.singleId!, m)) }]
   if (d.kind === 'clase') {
     // La lista de anotados puede cambiar con la hoja abierta: se busca a la persona de nuevo al cobrar
     const [, , i] = d.id.split('|'), at = s.signups[d.classKey!]?.[+i]?.at
@@ -64,6 +66,7 @@ const itemsDe = (s: Estado, d: Debt): Item[] => {
 const itemMes = (g: Gym, who: { name: string; phone: string; visit?: string }): Item => ({
   k: `mes|${phoneKey(who.phone) || who.visit}`, que: 'Un mes de gimnasio', monto: g.settings.priceMonth, medios: TODOS,
   hacer: (m) => {
+    if (m === 'efectivo' && cajaCerrada()) return CAJA_CERRADA
     if (!phoneKey(who.phone)) return 'Falta su WhatsApp. Cobrale desde Gimnasio, Turnos.'
     const p = gym.payMonth(who, m); return p ? () => gym.voidPay(p.id) : 'Perdió su lugar y el horario se llenó. Dale otro horario en Gimnasio, Socios.'
   },
@@ -123,15 +126,18 @@ export function tareasDe(s: Estado, g: Gym, b: Bar, c: Club, now: Date): Tarea[]
       msg: `Hola ${primero(tit.name)}, el turno del ${fmtDay(d)} a las ${timeOn(x, d)} está sin pagar (${money(owe)}). Se paga hasta ${hasta}. Pagá acá: ${joinUrl(x)}`,
       cobrar: { nombre: tit.name, items: [{ k: `${x.id}|${d}`, que: `Turno fijo, ${fmtDay(d).toLowerCase()} ${timeOn(x, d)}`, monto: owe, medios: DOS, hacer: enCancha((m) => actions.payTurn(x.id, d, m, tit.name)) }] }, ver: { sec: 'agenda', q: `${d}|${x.id}` }, busca: x.group })
   }
-  for (const x of s.singles) if (x.date === t && !x.payment && !blockAt(s.blocks, x.courtId, x.date, x.time) && slotDate(x.date, x.time) > now)
-    out.push({ k: `s|${x.id}`, lugar: 0, nivel: 1, orden: +slotDate(x.date, x.time), que: `Cobrarle a ${x.name} cuando llegue`, det: `Turno suelto de hoy a las ${x.time}, ${cancha(x.courtId)}`, monto: x.price, nombre: x.name, tel: x.phone,
-      msg: `Hola ${primero(x.name)}, te esperamos hoy a las ${x.time} en la ${cancha(x.courtId)}. El turno sale ${money(x.price)}. ¡Gracias!`, cobrar: { nombre: x.name, items: [{ k: x.id, que: `Turno suelto de hoy a las ${x.time}`, monto: x.price, medios: DOS, hacer: enCancha((m) => actions.paySingle(x.id, m)) }] }, ver: { sec: 'agenda', q: `${t}|${x.id}` } })
+  for (const x of s.singles) if (x.espera && !x.payment)
+    out.push({ k: `e|${x.id}`, lugar: 0, nivel: 0, orden: ms(x.espera), que: `${x.name} tiene que pagar antes de las ${horaDe(new Date(x.espera))}`, det: `Se le mandó el link. ${fmtDay(x.date)} ${x.time}, ${cancha(x.courtId)}. Si no paga, se libera sola`, monto: x.price, nombre: x.name, tel: x.phone,
+      cobrar: { nombre: x.name, items: [{ k: x.id, que: `Turno único, ${fmtDay(x.date).toLowerCase()} ${x.time}`, monto: x.price, medios: DOS, hacer: enCancha((m) => actions.paySingle(x.id, m)) }] }, ver: { sec: 'agenda', q: `${x.date}|${x.id}` } })
+  for (const x of s.singles) if (x.date === t && !x.payment && !x.espera && !blockAt(s.blocks, x.courtId, x.date, x.time) && slotDate(x.date, x.time) > now)
+    out.push({ k: `s|${x.id}`, lugar: 0, nivel: 1, orden: +slotDate(x.date, x.time), que: `Cobrarle a ${x.name} cuando llegue`, det: `Turno único de hoy a las ${x.time}, ${cancha(x.courtId)}`, monto: x.price, nombre: x.name, tel: x.phone,
+      msg: `Hola ${primero(x.name)}, te esperamos hoy a las ${x.time} en la ${cancha(x.courtId)}. El turno sale ${money(x.price)}. ¡Gracias!`, cobrar: { nombre: x.name, items: [{ k: x.id, que: `Turno único de hoy a las ${x.time}`, monto: x.price, medios: DOS, hacer: enCancha((m) => actions.paySingle(x.id, m)) }] }, ver: { sec: 'agenda', q: `${t}|${x.id}` } })
   for (const k of CLASSES) {
     if (k.weekday !== now.getDay() || blockAt(s.blocks, k.courtId, t, k.time) || slotDate(t, k.time) < now) continue
     const n = (s.signups[classKey(k.id, t)] ?? []).filter((p) => !p.payment).length
     if (n) out.push({ k: `c|${k.id}|${t}`, lugar: 0, nivel: 1, orden: +slotDate(t, k.time), que: `Cobrar la clase de las ${k.time}`, det: `${n} ${n === 1 ? 'anotado' : 'anotados'} sin pagar, con ${k.coach} en la ${cancha(k.courtId)}`, monto: n * classPriceOn(s.settings, t), ver: { sec: 'agenda', q: `${t}|${k.id}` }, verTexto: 'Ver anotados' })
   }
-  for (const o of owedOf(s)) out.push({ k: `o|${o.id}`, lugar: 0, nivel: 1, orden: ms(fromIso(o.date)), que: `Resolver lo que pagó ${o.name}`, det: `${o.what.replace(' · ', ', ')}. ${o.why}`, monto: o.amount, nombre: o.name, tel: o.phone, devolver: o,
+  for (const o of owedOf(s)) out.push({ k: `o|${o.id}`, lugar: 0, nivel: 1, orden: ms(fromIso(o.date)), que: `Resolver lo que pagó ${o.name}`, det: `${sueltoNo(o.what)}. ${o.why}`, monto: o.amount, nombre: o.name, tel: o.phone, devolver: o,
     msg: `Hola ${primero(o.name)}, te escribimos de Nexo 46. Tenés ${money(o.amount)} pagados de una fecha que no se juega (${o.what}). ¿Preferís que te lo devolvamos o dejarlo a favor?`, ver: { sec: 'plata', sub: 'devolver' } })
   for (const bl of s.blocks) {
     if (bl.date < t || (bl.date === t && slotDate(t, bl.times[bl.times.length - 1]) < now)) continue
@@ -154,7 +160,7 @@ export function tareasDe(s: Estado, g: Gym, b: Bar, c: Club, now: Date): Tarea[]
   }
   // Las cajas que no dieron justo, hasta que alguien las explica
   for (const x of difs(s, b)) if (x.fecha >= iso(addDays(now, -40)) && !c.explica[x.k])
-    out.push({ k: x.k, lugar: x.lugar, nivel: 1, orden: ms(fromIso(x.fecha)), que: `Explicar la caja de ${x.lugar ? 'la barra' : 'recepción'} ${dia(x.fecha).replace(/^el /, 'del ').replace(/^(ayer|hoy)$/, 'de $1')}`, det: `${x.d > 0 ? 'Sobraron' : 'Faltaron'} ${money(Math.abs(x.d))}${x.nota ? `. Nota: ${x.nota}` : ''}`, monto: Math.abs(x.d), explicar: true, ver: { sec: 'plata', sub: 'cajas', q: x.lugar ? 'barra' : '' } })
+    out.push({ k: x.k, lugar: x.lugar, nivel: 1, orden: ms(fromIso(x.fecha)), que: `Explicar la caja de ${x.lugar ? 'la barra' : 'recepción'} ${dia(x.fecha).replace(/^el /, 'del ').replace(/^(ayer|hoy)$/, 'de $1')}`, det: `${x.d > 0 ? 'Sobraron' : 'Faltaron'} ${money(Math.abs(x.d))}${x.nota ? `. Nota: ${x.nota}` : ''}`, monto: Math.abs(x.d), explicar: true, ver: x.lugar ? { sec: 'confiteria', sub: 'caja' } : { sec: 'plata', sub: 'cajas' } })
   return out.sort((x, y) => x.nivel - y.nivel || x.orden - y.orden)
 }
 export const pospuesta = (c: Club, x: Tarea, now: Date) => !!c.luego[x.k] && +new Date(c.luego[x.k]) > +now
@@ -172,7 +178,7 @@ export function huecoEn(s: Estado, courtId: string, date: string, time: string, 
   if (bl) return { tipo: 'cerrada', est: 'quieto', quien: 'Cerrada', sub: bl.reason, bl }
   const ws = startOfWeek(fromIso(date))
   const x = s.singles.find((y) => y.courtId === courtId && y.date === date && y.time === time)
-  if (x) return { tipo: 'suelto', est: x.payment ? 'pago' : slotDate(date, time) <= now ? 'debe' : 'falta', quien: x.name, sub: x.payment ? 'Turno único' : slotDate(date, time) <= now ? 'Debe el turno' : 'Falta pagar', s: x }
+  if (x) return { tipo: 'suelto', est: x.payment ? 'pago' : slotDate(date, time) <= now ? 'debe' : 'falta', quien: x.name, sub: x.payment ? 'Turno único' : x.espera ? `Espera el pago hasta las ${horaDe(new Date(x.espera))}` : slotDate(date, time) <= now ? 'Debe el turno' : 'Falta pagar', s: x }
   const k = classAt(courtId, date, time)
   if (k) { const l = s.signups[classKey(k.id, date)] ?? [], owe = l.filter((p) => !p.payment).length; return { tipo: 'clase', est: owe ? (slotDate(date, time) <= now ? 'debe' : 'falta') : 'pago', quien: `Clase con ${k.coach}`, sub: `${l.length} de ${k.capacity}${owe ? `, ${owe} sin pagar` : ''}`, k } }
   const b = s.bookings.find((y) => courtOn(y, date) === courtId && timeOn(y, date) === time && allOccurrencesInWeek(y, ws).includes(date))
@@ -198,25 +204,34 @@ export type Pago = { k: string; at: string; lugar: 0 | 1 | 2; nombre: string; te
 export function pagosDe(s: Estado, g: Gym, b: Bar): Pago[] {
   const byId = new Map([...goneBookings(), ...s.bookings].map((x) => [x.id, x])), vivos = new Set(s.bookings.map((x) => x.id)), out: Pago[] = []
   const cerrada = (at: string) => s.closes.some((c) => c.date === iso(new Date(at)))
+  const devuelto = (id: string) => !!s.resolved?.[id]
   /* Anular vuelve a dejarlo sin pagar. Solo el efectivo, y mientras esa caja siga abierta: lo online se devuelve en Mercado Pago. */
   const anula = (at: string, medio: string, refs: PayRef[]) => (medio === 'efectivo' && !cerrada(at) ? () => { const n = voidPays(refs); return n ? `Se anuló el cobro de ${money(n)}` : 'Ese cobro ya no estaba' } : undefined)
   for (const p of paymentGroups(s.payments, s.settings)) {
     const x = byId.get(p.bookingId), nombre = p.p.name || x?.group || 'Sin nombre'
     out.push({ k: p.id, at: p.p.paidAt, lugar: 0, nombre, tel: x?.players.find((y) => y.name === nombre)?.phone ?? '', que: x ? `Turno fijo, ${p.month ? `cuota de ${monthName(p.month)}` : fmtDay(p.dates[0]).toLowerCase()}` : 'Turno fijo', medio: p.p.method, monto: p.amount, uso: p.dates[0],
-      anular: vivos.has(p.bookingId) ? anula(p.p.paidAt, p.p.method, p.keys.map((key) => ({ kind: 'turno', key }))) : undefined })
+      anular: vivos.has(p.bookingId) && !p.dates.some((d) => fechaResuelta(s, p.bookingId, d)) ? anula(p.p.paidAt, p.p.method, p.keys.map((key) => ({ kind: 'turno', key }))) : undefined })
   }
-  for (const x of [...s.singles, ...(s.gone ?? [])]) if (x.payment) out.push({ k: x.id, at: x.payment.paidAt, lugar: 0, nombre: x.name, tel: x.phone, que: `Turno único, ${fmtDay(x.date).toLowerCase()} ${x.time}`, medio: x.payment.method, monto: x.payment.amount ?? x.price, uso: x.date, anular: s.singles.includes(x) ? anula(x.payment.paidAt, x.payment.method, [{ kind: 'suelto', id: x.id }]) : undefined })
+  for (const x of [...s.singles, ...(s.gone ?? [])]) if (x.payment) out.push({ k: x.id, at: x.payment.paidAt, lugar: 0, nombre: x.name, tel: x.phone, que: `Turno único, ${fmtDay(x.date).toLowerCase()} ${x.time}`, medio: x.payment.method, monto: x.payment.amount ?? x.price, uso: x.date, anular: s.singles.includes(x) && !devuelto(`b|${x.id}`) ? anula(x.payment.paidAt, x.payment.method, [{ kind: 'suelto', id: x.id }]) : undefined })
   for (const [key, l] of Object.entries(s.signups)) { const [id, d] = key.split('|'), k = classById(id), baja = key.endsWith('|baja')
-    l.forEach((p, i) => { if (p.payment) out.push({ k: `${key}|${i}`, at: p.payment.paidAt, lugar: 0, nombre: p.name, tel: p.phone, que: `Clase${k ? ` de ${k.level.toLowerCase()}` : ''}, ${fmtDay(d).toLowerCase()}`, medio: p.payment.method, monto: p.payment.amount ?? classPriceOn(s.settings, d), uso: d, anular: baja ? undefined : anula(p.payment.paidAt, p.payment.method, [{ kind: 'clase', key, at: `${p.at}|${p.name}` }]) }) }) }
-  for (const p of g.passes) out.push({ k: p.id, at: p.pay.at, lugar: 1, nombre: p.name, tel: p.phone, que: `Mes de gimnasio, hasta el ${fmtDay(p.until).toLowerCase()}`, medio: p.pay.method, monto: p.pay.amount, uso: p.from, anular: () => { gym.voidPay(p.id); return `Se anuló el mes de ${p.name}` } })
+    l.forEach((p, i) => { if (p.payment) out.push({ k: `${key}|${i}`, at: p.payment.paidAt, lugar: 0, nombre: p.name, tel: p.phone, que: `Clase${k ? ` de ${k.level.toLowerCase()}` : ''}, ${fmtDay(d).toLowerCase()}`, medio: p.payment.method, monto: p.payment.amount ?? classPriceOn(s.settings, d), uso: d, anular: baja || devuelto(`c|${key}|${p.at}|${p.name}`) ? undefined : anula(p.payment.paidAt, p.payment.method, [{ kind: 'clase', key, at: `${p.at}|${p.name}` }]) }) }) }
+  for (const p of g.passes) out.push({ k: p.id, at: p.pay.at, lugar: 1, nombre: p.name, tel: p.phone, que: `Mes de gimnasio, hasta el ${fmtDay(p.until).toLowerCase()}`, medio: p.pay.method, monto: p.pay.amount, uso: p.from, anular: p.pay.method === 'efectivo' && !cerrada(p.pay.at) ? () => { gym.voidPay(p.id); return `Se anuló el mes de ${p.name}` } : undefined })
   for (const v of b.sales) if (live(v)) v.pays.forEach((y, i) => out.push({ k: `${v.id}|${i}`, at: v.at, lugar: 2, nombre: v.who ?? `Venta ${v.num}`, tel: '', que: v.lines.map((l) => `${l.qty} ${l.name}`).join(', '), medio: y.method, monto: y.amount, uso: iso(new Date(v.at)),
     anular: i === 0 && !v.order && bar.editable(b, v) ? () => (bar.voidSale(v.id) ? `Se anuló la venta ${v.num}` : 'La caja de esa venta ya se cerró') : undefined }))
   return out.sort((x, y) => y.at.localeCompare(x.at))
 }
+/** La caja de recepción de un día: canchas y gimnasio van al mismo cajón. */
+export function recepcionDe(s: Estado, pagos: Pago[], date: string) {
+  const dia = pagos.filter((p) => p.lugar !== 2 && iso(new Date(p.at)) === date), efe = (l: number) => dia.reduce((n, p) => n + (p.lugar === l && p.medio === 'efectivo' ? p.monto : 0), 0)
+  const cierre = s.closes.find((c) => c.date === date), flow = cashOut(s, date), mov = (k: string) => (s.cash?.[date]?.moves ?? []).reduce((n, m) => n + (m.kind === k ? m.amount : 0), 0)
+  // Las cajas cerradas antes de sumar el gimnasio quedan como se cerraron
+  const canchas = efe(0), gymHoy = cierre && cierre.gym === undefined ? 0 : efe(1), entra = mov('ingreso'), gasto = mov('gasto'), retiro = mov('retiro')
+  return { abre: flow.open, canchas, gym: gymHoy, entra, gasto, retiro, devuelto: flow.refunds, otros: dia.reduce((n, p) => n + (p.medio === 'efectivo' ? 0 : p.monto), 0), debe: flow.open + canchas + gymHoy + entra - gasto - retiro - flow.refunds, cierre }
+}
 /** Lo que salió entre dos fechas: devoluciones, gastos y retiros. */
 export function salidas(s: Estado, b: Bar, desde: string, hasta: string) {
   const en = (d: string) => d >= desde && d <= hasta, out: { k: string; at: string; lugar: 0 | 2; tipo: 'Devolución' | 'Gasto' | 'Retiro'; que: string; monto: number }[] = []
-  for (const [k, r] of Object.entries(s.resolved ?? {})) if (r.how === 'devuelto' && en(iso(new Date(r.at)))) out.push({ k, at: r.at, lugar: 0, tipo: 'Devolución', que: `${r.name}, ${r.what.replace(' · ', ', ')}`, monto: r.amount })
+  for (const [k, r] of Object.entries(s.resolved ?? {})) if (r.how === 'devuelto' && en(iso(new Date(r.at)))) out.push({ k, at: r.at, lugar: 0, tipo: 'Devolución', que: `${r.name}, ${sueltoNo(r.what)}`, monto: r.amount })
   for (const [d, c] of Object.entries(s.cash ?? {})) if (en(d)) for (const m of c.moves) if (m.kind !== 'ingreso') out.push({ k: m.id, at: m.at, lugar: 0, tipo: m.kind === 'gasto' ? 'Gasto' : 'Retiro', que: m.text || 'Sin detalle', monto: m.amount })
   for (const c of b.cajas) for (const m of c.moves) if (m.kind !== 'ingreso' && en(iso(new Date(m.at)))) out.push({ k: m.id, at: m.at, lugar: 2, tipo: m.kind === 'gasto' ? 'Gasto' : 'Retiro', que: m.text || 'Sin detalle', monto: m.amount })
   return out.sort((x, y) => y.at.localeCompare(x.at))
@@ -242,7 +257,7 @@ export function personasDe(s: Estado, g: Gym, b: Bar, now: Date, pagos = pagosDe
   for (const d of gymDebts(g)) { ya.add(d.key); de(d.name, d.phone).debe.push(itemMes(g, { name: d.name, phone: d.phone, visit: d.visit })) }
   for (const p of people(g)) if (p.held && (!p.pass || p.pass.until < t) && !ya.has(p.key)) de(p.name, p.phone).debe.push(itemMes(g, p))
   for (const p of pagos) if (p.lugar !== 2) by.get(claveDe(p.nombre, p.tel))?.pagos.push(p)
-  for (const o of creditsOf(s)) by.get(claveDe(o.name, o.phone))?.favor.push(o)
+  for (const o of creditsOf(s)) de(o.name, o.phone).favor.push(o)
   for (const p of by.values()) { p.sueltos.sort((x, y) => y.date.localeCompare(x.date)); p.clases.sort((x, y) => y.date.localeCompare(x.date)) }
   return [...by.values()].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
 }
