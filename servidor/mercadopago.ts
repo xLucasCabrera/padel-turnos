@@ -37,7 +37,7 @@ export const devolverOrden = (env: Env, id: string, clave: string) => pedir(env,
 export function crearOrden(env: Env, o: { clave: string; codigo: string; importe: number; titulo: string; volver: string }) {
   const importe = o.importe.toFixed(2)
   return pedir(env, 'POST', '/v1/orders', o.clave, {
-    type: 'online', processing_mode: 'manual', capture_mode: 'automatic_async',
+    type: 'online', processing_mode: 'manual', capture_mode: 'automatic', // respuesta en el momento: aprobado o rechazado, sin quedar "en proceso" mientras corren los 10 minutos
     total_amount: importe, external_reference: o.codigo, expiration_time: env.MP_VENCE ?? 'PT10M',
     items: [{ title: o.titulo, quantity: 1, unit_price: importe }],
     config: {
