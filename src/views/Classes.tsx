@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import fotoProfe from '../assets/clase.webp'
+import caraLaura from '../assets/profe-laura.webp'
+import caraDiego from '../assets/profe-diego.webp'
+import caraMartin from '../assets/profe-martin.webp'
+import pala from '../assets/pala.webp'
 import fotoIni from '../assets/leccion-iniciacion.webp'
 import fotoInt from '../assets/leccion-intermedio.webp'
 import fotoAva from '../assets/leccion-avanzado.webp'
@@ -18,6 +22,8 @@ import './clases.css'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
 
 const FOTO: Record<Level, string> = { Iniciación: fotoIni, Intermedio: fotoInt, Avanzado: fotoAva, Menores: fotoMen }
+// Retratos de ejemplo de los profes de ejemplo. Un profe cargado en el Panel sin foto muestra la pala, nunca la cara de otro
+const CARA: Record<string, string> = { Laura: caraLaura, Diego: caraDiego, Martín: caraMartin }
 /** Para quién es cada nivel: se lee al tocarlo, en el lugar del texto general. */
 const PARA: Record<Level, [string, string]> = {
   Iniciación: ['Para arrancar.', 'Nunca jugaste o jugás hace poco. Golpes básicos y reglas.'],
@@ -43,6 +49,7 @@ export default function Classes() {
   // PR1: Clases abre en el primer día que todavía tiene una clase por empezar (no en una que ya pasó)
   const ahead = (d: string, k: ClassSlot) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time)
   const [day, setDay] = useState(() => days.find((d) => of(d, 'Todas').some((k) => ahead(d, k))) ?? days[0])
+  const [profe, setProfe] = useState('')
   const [open, setOpen] = useState<{ k: ClassSlot; date: string } | null>(null)
   const ref = useReveal<HTMLDivElement>()
   const price = classPriceOn(store.settings, day)
@@ -79,7 +86,10 @@ export default function Classes() {
       const left = Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length)
       return { k, d, left, estado: blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida' : !ahead(d, k) ? 'Ya fue' : left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares` }
     }),
-  })).filter((p) => p.turnos.length)
+  })).filter((p) => CLASSES.some((k) => k.coach === p.name))
+  // El elegido; si no da el nivel que se está mirando, el primero que sí
+  const porFila = [1, 2, 4].includes(profes.length) ? Math.min(2, profes.length) : 3
+  const elegido = profes.find((p) => p.name === profe && p.turnos.length) ?? profes.find((p) => p.turnos.length)
   // La pelota cae en tu lugar o en el primero libre
   const libre = list.some((k) => ahead(day, k) && (store.signups[classKey(k.id, day)] ?? []).length < k.capacity) || upcoming.some((u) => u.d === day)
 
@@ -99,27 +109,31 @@ export default function Classes() {
         </div>
       </header>
 
-      {profes.length > 0 && (
+      {elegido && (
         <section className="cl-profes" aria-labelledby="cl-lp">
-          <h2 id="cl-lp">Los profes</h2>
-          <p>Cada uno con sus horarios fijos, todas las semanas. Tocá uno para anotarte.</p>
-          <ul>
-            {profes.map(({ name, turnos }) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <ul>
-                  {turnos.map(({ k, d, left, estado }) => {
-                    const cerrada = !ahead(d, k)
-                    return (
-                      <li key={k.id}>
-                        <button type="button" aria-label={`${name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`}
-                          onClick={() => verDia(d)}>
-                          <span>{Mayus(WEEKDAYS_LONG[k.weekday])}</span><b>{k.time}</b><small>{k.level}</small><em className={cerrada || !left ? 'is-llena' : ''}>{estado}</em>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+          <div className="cl-lp">
+            <h2 id="cl-lp">Los profes</h2>
+            <p>Tocá a cada uno y mirá sus horarios fijos.</p>
+          </div>
+          <div className="cl-caras" role="group" aria-label="Profe">
+            {profes.map(({ name, turnos }, i) => (
+              <button type="button" key={name} className={`${i % porFila ? '' : 'is-izq'} ${i % porFila === porFila - 1 || i === profes.length - 1 ? 'is-der' : ''} ${name.length > 8 ? 'is-largo' : ''}`} style={{ flexBasis: `${100 / porFila - 1}%` }} aria-pressed={name === elegido.name} disabled={!turnos.length} onClick={() => setProfe(name)}
+                aria-label={`${name}: ${turnos.length ? turnos.map(({ k }) => WEEKDAYS_LONG[k.weekday]).join(', ') : 'sin clases de este nivel'}`}>
+                <i><img className={CARA[name] ? undefined : 'is-pala'} src={CARA[name] ?? pala} alt="" width={468} height={650} decoding="async" /></i>
+                <b>{name}</b>
+                <small>{turnos.length ? [...new Set(turnos.map(({ k }) => WEEKDAYS[k.weekday]))].join(', ') : 'Otro nivel'}</small>
+              </button>
+            ))}
+          </div>
+          <ul key={elegido.name + level} className="cl-turnos" aria-label={`Horarios de ${elegido.name}`}>
+            {elegido.turnos.map(({ k, d, left, estado }) => (
+              <li key={k.id}>
+                <button type="button" aria-label={`${elegido.name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`} onClick={() => verDia(d)}>
+                  <strong>{k.time}</strong>
+                  <span><b>{WEEKDAYS_LONG[k.weekday]}</b><small>{k.level}</small></span>
+                  <em className={!ahead(d, k) || !left ? 'is-llena' : ''}>{estado}</em>
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" /></svg>
+                </button>
               </li>
             ))}
           </ul>
