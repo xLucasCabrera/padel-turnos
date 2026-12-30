@@ -96,7 +96,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
               <span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden />
             </a>
           )}
-          <button className="nx-cta" onClick={() => toBook()}><Dentro icono={CalendarCheck}>Reservar turno fijo</Dentro></button>
+          <button className="nx-cta" onClick={() => toBook()}><Dentro icono={CalendarCheck}>Reservar turno</Dentro></button>
           <a className="nx-cta is-line" href="#clases" onClick={(e) => { e.preventDefault(); go('clases') }}><Dentro icono={GraduationCap}>Clases con profe</Dentro></a>
         </div>
       </section>

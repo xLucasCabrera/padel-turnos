@@ -186,7 +186,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
             <li><strong>Turno confirmado</strong><small>En el momento, para los cuatro</small></li>
           </ol>
           <a className="pay-how-cta" href="#book">
-            <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno fijo</strong></span>
+            <span><small>¿Todavía no tenés grupo?</small><strong>Reservar turno</strong></span>
             <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
           </a>
         </section>
