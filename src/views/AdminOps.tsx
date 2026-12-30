@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import {
-  monthOf, futurePaid, scheduleText, canReschedule, FALTAS, faltasTxt, absencesOf, canMarkAbsent, markAbsent, classEnd,
+  monthOf, futurePaid, scheduleText, canReschedule, FALTAS, reglaFaltas, losDias, absencesWith, canMarkAbsent, markAbsent, classEnd,
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
   type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
@@ -324,8 +324,10 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
   const missing = missingParts(store.payments, b, date), owe = oweOn(store, b, date)
   const owner = titular(b)
   const pago = store.payments[payKey(b.id, date, 0)]
-  const faltas = absencesOf(store, b, date), falta = faltas.includes(date), ultima = !falta && faltas.length + 1 >= FALTAS
-  const [asking, setAsking] = useState(false), [pasada, setPasada] = useState<Single | null>(null), [fin, setFin] = useState<{ adelantado: boolean } | null>(null), adelantado = futurePaid(b).length > 0
+  const wd = fromIso(date).getDay(), perdido = !(store.bookings.find((x) => x.id === b.id) ?? b).weekdays.includes(wd), varios = b.weekdays.length > 1
+  const sigue = store.bookings.find((x) => x.id === b.id) ?? b // la hoja se abrió con el turno de antes
+  const faltas = absencesWith(store, b, date), falta = faltas.includes(date), ultima = !falta && !perdido && faltas.length + 1 >= FALTAS
+  const [asking, setAsking] = useState(false), [pasada, setPasada] = useState<Single | null>(null), [fin, setFin] = useState<{ adelantado: boolean; dia: boolean; antes: string } | null>(null), adelantado = futurePaid(b).some(([k]) => !varios || fromIso(k.split('|')[1]).getDay() === wd)
   const tap = (f: () => void) => { if (document.body.classList.contains('tap-shield')) return; f(); shieldTaps() }
   const remind = `Hola ${first(owner.name)}! Te recordamos el turno de ${b.group}: ${fmtDay(date)} a las ${time} en la ${courtName(courtOn(b, date))}. ` +
     `Falta pagarlo: ${money(owe)}. Se paga desde este link: ${joinUrl(b)}`
@@ -340,13 +342,13 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
     </Sheet>
   )
   if (fin) return (
-    <Sheet open onClose={onClose} title="Turno fijo liberado" footer={
+    <Sheet open onClose={onClose} title={fin.dia ? `Se liberaron ${losDias(wd)}` : 'Turno fijo liberado'} footer={
       <div className="mj3-op-foot">
-        <WaBtn phone={owner.phone} text={`Hola ${first(owner.name)}. Como el grupo ${b.group} no vino a dos turnos en el mismo mes, se liberó el turno fijo (${scheduleText(b)}). Si quieren volver a reservar, pueden hacerlo desde la web de Nexo 46.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
+        <WaBtn phone={owner.phone} text={fin.dia ? `Hola ${first(owner.name)}. Como el grupo ${b.group} faltó dos veces ${losDias(wd)} en el mismo mes, se liberó ese día. El resto del turno fijo sigue igual: ${scheduleText(sigue)}.` : `Hola ${first(owner.name)}. Como el grupo ${b.group} no vino a dos turnos en el mismo mes, se liberó el turno fijo (${fin.antes}). Si quieren volver a reservar, pueden hacerlo desde la web de Nexo 46.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
         <button className="btn btn-primary btn-lg" onClick={onClose}>Listo</button>
       </div>
     }>
-      <p className="mj3-op-ok" role="status"><Check size={18} /> {b.group} llegó a {faltasTxt}. El horario ({scheduleText(b)}) quedó libre para otro grupo.</p>
+      <p className="mj3-op-ok" role="status"><Check size={18} /> {fin.dia ? `${b.group} faltó dos veces ${losDias(wd)} en el mismo mes. Ese horario quedó libre para otro grupo, y siguen con ${scheduleText(sigue)}.` : `${b.group} faltó dos veces en el mismo mes. El horario (${fin.antes}) quedó libre para otro grupo.`}</p>
       {fin.adelantado && <p className="hint">Tenían fechas pagas por adelantado. Están en “Devolver o reprogramar”, dentro de Cobrar.</p>}
     </Sheet>
   )
@@ -365,15 +367,15 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
       {(falta || canMarkAbsent(store, b, date)) && (
         <div className="el-falta" role="group" aria-label="Asistencia">
           {falta ? <>
-            <p><b>No vinieron.</b> Perdieron esta fecha y lo pagado queda cobrado. Con otra falta en el mismo mes se libera el turno fijo.</p>
-            <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => tap(() => { markAbsent(b.id, date, false) })}>Sí vinieron, sacar la falta</button>
+            <p><b>No vinieron.</b> Perdieron esta fecha y lo pagado queda cobrado. {perdido ? `Con esa falta se liberaron ${losDias(wd)}.` : `Con otra falta ${varios ? `${losDias(wd)} de este mes se libera ese día` : 'en el mismo mes se libera el turno fijo'}.`}</p>
+            {!perdido && <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => tap(() => { markAbsent(b.id, date, false) })}>Sí vinieron, sacar la falta</button>}
           </> : asking ? <>
-            <p>{ultima ? <><b>Son {faltasTxt}.</b> Se libera el turno fijo de {b.group} y el horario queda libre para otro grupo.</> : <><b>¿No vino nadie del grupo?</b> Pierden esta fecha y lo pagado queda cobrado. Con {faltasTxt} se libera el turno fijo.</>}</p>
+            <p>{ultima ? varios ? <><b>Es la segunda falta {losDias(wd)} de este mes.</b> {b.group} pierde ese día, que queda libre para otro grupo, y sigue con los demás.</> : <><b>Es la segunda falta del mes.</b> Se libera el turno fijo de {b.group} y el horario queda libre para otro grupo.</> : <><b>¿No vino nadie del grupo?</b> Pierden esta fecha y lo pagado queda cobrado. {reglaFaltas(b.weekdays.length)}</>}</p>
             <div className="mj3-row">
               <button type="button" className="btn btn-sm btn-primary" onClick={() => tap(() => {
-                const r = markAbsent(b.id, date); setAsking(false)
-                if (r === 'liberado') setFin({ adelantado })
-              })}>{ultima ? 'Liberar el turno fijo' : 'Anotar la falta'}</button>
+                const antes = scheduleText(b), r = markAbsent(b.id, date); setAsking(false)
+                if (r === 'liberado' || r === 'dia') setFin({ adelantado, dia: r === 'dia', antes })
+              })}>{!ultima ? 'Anotar la falta' : varios ? `Liberar ${losDias(wd)}` : 'Liberar el turno fijo'}</button>
               <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setAsking(false)}>No, volver</button>
             </div>
           </> : <>

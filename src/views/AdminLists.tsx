@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
-import { FALTAS, absencesOf, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
+import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 import { Mes } from './elegir'
@@ -380,7 +380,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
         <div><dt>Cancha</dt><dd>{nextDate ? <>{courtNameOn(b, nextDate)} <small>el {fmtDay(nextDate).toLowerCase()}, va cambiando</small></> : 'Va cambiando'}</dd></div>
         <div><dt>Horario</dt><dd>{scheduleText(b)}</dd></div>
         <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
-        {faltas.length > 0 && <div><dt>Faltas del mes</dt><dd>{faltas.length} de {FALTAS} <small>{faltas.map(fmtDay).join(', ')}</small></dd></div>}
+        {faltas.length > 0 && <div><dt>Faltas del mes</dt><dd>{faltas.map((d) => `${fmtDay(d)}, ${absencesWith(store, b, d).length} de ${FALTAS}`).join(' · ')}</dd></div>}
       </dl>
 
       <div className={`mj3-holder ${debt > 0 ? 'bad' : ''}`}>

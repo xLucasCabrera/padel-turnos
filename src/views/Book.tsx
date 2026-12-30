@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, MessageCircle, Plus } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, faltasTxt, AVISO_H, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, reglaFaltas, AVISO_H, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
@@ -13,7 +13,7 @@ const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 
-type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; dates: ReturnType<typeof monthOf>; wa: string; start: string; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; dates: ReturnType<typeof monthOf>; wa: string; start: string; dias: number; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<día>-<hhmm> (ej. #book-1-2000 = lunes, 20:00). Los links viejos traían la cancha adelante: se ignora.
@@ -179,7 +179,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const now = new Date(), st = stateNow()
     const nx = turnDates(b, startOfWeek(now), 6).find((d) => d > ft.date && slotDate(d, timeOn(b, d)) > now && turnStatus(st, b, d, now) === 'open')
     setBooked({
-      start: `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs`,
+      dias: b.weekdays.length, start: `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs`,
       next: nx ? { when: `${fmtDay(nx)}, ${courtNameOn(b, nx)}`, limit: `${fmtWhen(turnLimit(b, nx, settings))} hs` } : null,
       price: priceOn(settings, ft.date), note: late ?? skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
@@ -261,7 +261,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         open={!once && open && (ready || !!booked)}
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
-        summary={schedule} firstTurn={preview}
+        dias={days.length} summary={schedule} firstTurn={preview}
         price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
@@ -308,7 +308,7 @@ function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
       )}
       <Mes dates={bk.dates} />
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Avisando {AVISO_H} h antes pueden cambiar la fecha. Si no van, la pierden y lo pagado no se devuelve; con {faltasTxt} se libera el turno fijo.</p>
+      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Avisando {AVISO_H} h antes pueden cambiar la fecha. Si no van, la pierden y lo pagado no se devuelve. {reglaFaltas(bk.dias)}</p>
       <div className="r22-done-b">
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
@@ -321,7 +321,7 @@ type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { 
 const contactsApi = () => (navigator as ContactsNav).contacts
 
 function BookSheet(p: {
-  open: boolean; onClose: () => void; summary: string; firstTurn: ReturnType<typeof firstTurnOf>; price: number; hours: number; note: string | null
+  open: boolean; onClose: () => void; dias: number; summary: string; firstTurn: ReturnType<typeof firstTurnOf>; price: number; hours: number; note: string | null
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; canBook: boolean; onConfirm: () => void
@@ -396,7 +396,7 @@ function BookSheet(p: {
         else reserve()
       }}>
       <MeFields name={me.name} phone={me.phone} setName={(v) => upd(0, 'name', v)} setPhone={(v) => upd(0, 'phone', v)} tried={p.tried} sub="sos el titular del turno"
-        hint={`El turno queda registrado a tu nombre cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Avisando ${AVISO_H}\u00a0h antes pueden cambiar la fecha. Si no van, la pierden y no se devuelve; con ${faltasTxt} se libera el turno fijo.`} />
+        hint={`El turno queda registrado a tu nombre cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Avisando ${AVISO_H}\u00a0h antes pueden cambiar la fecha. Si no van, la pierden y no se devuelve. ${reglaFaltas(p.dias)}`} />
       </div>
 
       <div className="team">

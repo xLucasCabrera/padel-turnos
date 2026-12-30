@@ -182,3 +182,4 @@ html:root .el-falta-c select { width: 100%; }
 html:root .el-falta .mj3-row { display: flex; flex-wrap: wrap; gap: 8px; }
 html:root .el-pasada { display: grid; gap: 3px; margin: 10px 0; padding: 14px 16px; border-left: 3px solid #83db18; background: rgb(255 255 255 / .07); color: #b6bdc4; font: 500 15px/1.4 var(--body, inherit); }
 html:root .el-pasada b { color: #fff; font: 400 20px/1.2 var(--display); }
+.mj3-op-ok > svg { flex: none; }
