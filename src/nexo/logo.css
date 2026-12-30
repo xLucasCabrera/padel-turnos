@@ -11,3 +11,14 @@
 .nx.nx.is-on .hm-cancha b, .nx.nx .is-on .hm-cancha b { color: #fff; }
 /* La barra de arriba, igual de lisa en todas las páginas (en la portada flota hasta que se baja) */
 html:root:root:root:root body #root:not(#_a):not(#_a):not(#_a):not(#_a) .app:not(.v-inicio) .topbar { background: #1d2023 !important; }
+
+/* Pago único: el marcador dice "Pago" (no cuenta partes) y lo confirmado lleva la marca verde */
+.moment .mo-num.is-sello:not(#_g) { font-family: var(--display) !important; font-weight: 400; text-transform: uppercase; }
+#root .v-pay .turn-confirmed .badge.ok:not(#_g):not(#_g):not(#_g):not(#_g)::before { background: #83db18 !important; }
+/* Quién juega: un renglón por persona, con su botón al costado (antes cada uno ocupaba dos renglones) */
+#root .v-pay .v5-board ~ .plist > li:has(.row-actions):not(#_g):not(#_g):not(#_g):not(#_g) { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 12px; padding: 10px 12px !important; }
+#root .v-pay .v5-board ~ .plist > li .pname:not(#_g):not(#_g):not(#_g) { flex: 1 1 0 !important; min-width: 0; }
+#root .v-pay .v5-board ~ .plist > li .row-actions:not(#_g):not(#_g):not(#_g) { flex: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+#root .v-pay .v5-board ~ .plist > li .row-actions .btn:not(#_g):not(#_g):not(#_g) { flex: none !important; width: auto !important; }
+.sheet .policy .field-err:not(#_g):not(#_g) { color: #ff857d !important; }
+#root .v-pay .v5-board ~ .plist > li .pname:not(#_g):not(#_g):not(#_g) { padding-right: 0 !important; margin-right: 0 !important; }

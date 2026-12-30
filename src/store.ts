@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react'
 /* ───────────── Modelo ─────────────
  * Un "turno fijo" es un grupo de 4 jugadores que reserva una cancha
  * a una hora, uno o más días de la semana (ej. lunes y jueves 20:00).
- * Cada jugador paga el MES junto: todas las fechas del mes × (precio del turno / 4).
- * Por dentro se registra fecha por fecha (así un reemplazo de una sola fecha paga solo esa).
- * El mes vence antes del primer turno del mes (con el plazo de Ajustes).
+ * Cada fecha se paga entera, en UN SOLO PAGO, y recién ahí el turno queda registrado (pedido de Lucas, 29/12).
+ * Un turno fijo se registra al pagar su primera fecha; las que siguen se pagan de a una, antes de la hora límite.
+ * Por dentro el pago de una fecha se guarda en cuatro renglones con el mismo `batch` (así se leen los datos viejos).
  */
 
 /** `since` y `before`: un reemplazo fijo juega desde esa fecha; antes sigue contando el titular anterior. */
@@ -22,6 +22,8 @@ export type FixedBooking = {
   createdAt: string
   /** NEXO-2 · Cuándo se reservó, si el turno arranca más adelante (createdAt es desde cuándo corre). */
   bookedAt?: string
+  /** Fechas ya pagas según el link con el que llegó el grupo a este celular (acá no hay registro del pago). */
+  paid?: string[]
   code: string // código del grupo: con él, alguien de afuera ve los lugares libres y se suma
   /** Horarios anteriores del grupo (si se movió): cada uno vale para las fechas anteriores a `until`. */
   prev?: Sched[]
@@ -57,6 +59,8 @@ type State = {
   subs: Record<string, Player>
   /** Lugares que el titular liberó para una fecha ("me bajo") y todavía nadie tomó */
   freed: Record<string, true>
+  /** Los datos ya están en el esquema de un solo pago por turno */
+  onePay?: 1
   log: LogEntry[]
   singles: Single[]
   blocks: Block[]
@@ -197,12 +201,12 @@ export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
 export const POLICIES: Record<UnpaidPolicy, { title: string; desc: string }> = {
   release: {
-    title: 'Sin ningún pago, se libera',
-    desc: 'Si a la hora límite nadie pagó nada, el turno de esa fecha se libera y el club lo puede vender. Si pagaron una parte, se juega y lo que falta lo debe el titular.',
+    title: 'Sin pago, se libera',
+    desc: 'Si a la hora límite la fecha no está paga, se libera y el club la puede vender. El turno fijo sigue la semana siguiente.',
   },
   keep: {
     title: 'Se juega siempre',
-    desc: 'El turno nunca se libera. Todo lo que falte pagar a la hora límite queda como deuda del titular.',
+    desc: 'La fecha nunca se libera. Si no está paga a la hora límite, el turno entero queda como deuda del titular.',
   },
 }
 
@@ -249,39 +253,36 @@ function seed(): State {
   ]
   const settings: Settings = { pricePerSlot: 60000, policy: 'release', deadlineHours: 24 }
   const payments = demoPayments(bookings, settings)
-  const freed = demoFreed(bookings[0], payments)
+  const freed = demoFreed(bookings[0])
   const blocks = demoBlocks()
-  return { bookings, payments, settings, seededWeek: iso(startOfWeek()), seededMonth: ymOf(iso(new Date())), subs: {}, freed, log: demoLog(bookings, freed), singles: demoSingles(bookings, blocks, settings), blocks, closes: [], signups: demoSignups(), seededTo: iso(addDays(new Date(), 6)) }
+  return { bookings, payments, settings, seededWeek: iso(startOfWeek()), seededMonth: ymOf(iso(new Date())), subs: {}, freed, log: demoLog(bookings, freed), singles: demoSingles(bookings, blocks, settings), blocks, closes: [], signups: demoSignups(), seededTo: iso(addDays(new Date(), 6)), onePay: 1 }
 }
 
 const SEED_IDS = new Set(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'])
-/** Pagos de ejemplo, turno por turno: lo ya jugado está pago (salvo tres partes que quedaron a nombre del titular)
- *  y lo que viene esta semana está a medio pagar. A veces paga todo el titular y a veces cada uno su parte. */
+/** Pagos de ejemplo: cada fecha entera, en un solo pago. Lo ya jugado está pago y lo que viene, en parte. */
 function demoPayments(bookings: FixedBooking[], settings: Settings): State['payments'] {
   const payments: State['payments'] = {}
-  const holes: Record<string, number> = { b1: 2, b2: 3, b4: 1 }
   const now = new Date()
   for (const b of bookings.filter((x) => SEED_IDS.has(x.id))) {
     const dates: string[] = []
     for (let ws = startOfWeek(new Date(b.createdAt)); ws <= addDays(startOfWeek(now), 7); ws = addDays(ws, 7)) dates.push(...allOccurrencesInWeek(b, ws))
-    const past = dates.filter((d) => slotDate(d, timeOn(b, d)) <= now)
     for (const date of dates) {
       const slot = slotDate(date, timeOn(b, date))
-      const amount = Math.round(priceOn(settings, date) / 4)
       const r = hash(`${b.id}${date}`)
       const hours = (slot.getTime() - now.getTime()) / 3600_000
-      // Cuántas partes están pagas: todo lo jugado; lo que vence pronto casi todo; lo de más adelante, poco o nada
-      let n = hours <= 0 ? 4 : hours <= settings.deadlineHours ? (b.id === 'b3' ? 0 : 2 + Math.floor(r * 3)) : hours <= 96 ? Math.floor(r * 4) : 0
-      const whole = r < 0.4 && n === 4 // el titular pagó el turno entero
+      // Pago: todo lo jugado; lo que vence pronto, casi todo; de lo que viene en la semana, la mitad; más adelante, nada
+      if (!(hours <= 0 || (hours <= settings.deadlineHours ? b.id !== 'b3' : hours <= 96 && r < 0.5))) continue
       const at = new Date(Math.min(now.getTime() - 3600_000 * (1 + r * 5), slot.getTime() - (6 + r * 40) * 3600_000))
-      for (let i = 0; i < n; i++) {
-        if (hours <= 0 && holes[b.id] === i && past.slice(b.id === 'b2' ? -2 : -1).includes(date)) continue
-        const paidAt = new Date(at.getTime() - (whole ? 0 : i * 47 * 60_000)).toISOString()
-        payments[`${b.id}|${date}|${i}`] = { paidAt, method: !whole && i === 3 ? 'efectivo' : 'mercadopago', amount, name: b.players[whole ? 0 : i].name, ...(whole ? { batch: paidAt } : {}) }
-      }
+      Object.assign(payments, wholePay(settings, b.id, date, { paidAt: at.toISOString(), method: r < 0.3 ? 'efectivo' : 'mercadopago', name: b.players[r < 0.7 ? 0 : 1].name }))
     }
   }
   return payments
+}
+
+/** Una fecha pagada entera, en un solo pago: los cuatro renglones suman justo el precio del turno. */
+const wholePay = (settings: Settings, bookingId: string, date: string, p: Pick<Payment, 'paidAt' | 'method' | 'name'>): State['payments'] => {
+  const price = priceOn(settings, date), q = Math.floor(price / 4)
+  return Object.fromEntries([0, 1, 2, 3].map((i) => [payKey(bookingId, date, i), { ...p, amount: i ? q : price - 3 * q, batch: p.paidAt }]))
 }
 
 /* ───────────── Meses ───────────── */
@@ -362,8 +363,8 @@ export const monthPaidCount = (s: Dues, b: FixedBooking, ym: string) =>
   b.players.filter((_, i) => memberDates(s, b, ym, i).length > 0 && monthDue(s, b, ym, i).length === 0).length
 
 /* ───────────── Turno por turno: un titular responsable ─────────────
- * El turno se cobra entero ($ precio) por fecha. El grupo puede dividirlo en 4 partes, pero para el club
- * responde el titular (el que reservó, lugar 0): lo que falte a la hora límite queda a su nombre. */
+ * El turno se cobra entero por fecha, en un solo pago. Lo puede pagar cualquiera del grupo; para el club
+ * responde el titular (el que reservó, lugar 0). */
 export const titular = (b: FixedBooking) => b.players[0]
 /** Hora límite para pagar una fecha (si se reservó con el plazo ya corrido, hasta que empieza el turno). */
 /** Las reglas que valen para una fecha: las que estaban vigentes 48 h antes de que empiece el turno.
@@ -378,7 +379,14 @@ export function rulesFor(settings: Settings, b: FixedBooking, date: string): Set
   return { ...settings, policy: r.policy, deadlineHours: r.deadlineHours }
 }
 export const turnLimit = (b: FixedBooking, date: string, settings: Settings) => new Date(dueLimit(b, date, rulesFor(settings, b, date), joinedAt(b)))
-export const missingParts = (payments: State['payments'], b: FixedBooking, date: string) => [0, 1, 2, 3].filter((i) => !payments[payKey(b.id, date, i)])
+export const missingParts = (payments: State['payments'], b: FixedBooking, date: string) => b.paid?.includes(date) ? [] : [0, 1, 2, 3].filter((i) => !payments[payKey(b.id, date, i)])
+/** Cuánto falta pagar de una fecha: el turno entero, o el resto si quedó algo de cuando se pagaba en partes. */
+export const oweOn = (s: Pick<State, 'payments' | 'settings'>, b: FixedBooking, date: string) => {
+  const n = missingParts(s.payments, b, date).length
+  return n === 4 ? priceOn(s.settings, date) : n * shareOn(s.settings, date)
+}
+/** "sin pagar", o que falta una parte (solo en datos de antes del pago único). */
+export const missText = (miss: number) => (miss === 4 ? 'sin pagar' : 'falta una parte del pago')
 export type TurnStatus = 'suspended' | 'confirmed' | 'released' | 'late' | 'open'
 type Turns = Pick<State, 'payments' | 'settings' | 'blocks'>
 /** Estado de una fecha: suspendida por el club, confirmada (pago completo), liberada (venció sin ningún pago),
@@ -418,7 +426,7 @@ export function debtsOf(s: State, now = new Date()): Debt[] {
     if (!dates.length) continue
     const t = titular(b)
     const parts = dates.reduce((n, d) => n + missingParts(s.payments, b, d).length, 0)
-    out.push({ id: b.id, name: t.name, phone: t.phone, i: 0, kind: 'turno', bookingId: b.id, group: b.group, dates, parts, amount: dates.reduce((n, d) => n + missingParts(s.payments, b, d).length * shareOn(s.settings, d), 0) })
+    out.push({ id: b.id, name: t.name, phone: t.phone, i: 0, kind: 'turno', bookingId: b.id, group: b.group, dates, parts, amount: dates.reduce((n, d) => n + oweOn(s, b, d), 0) })
   }
   for (const x of s.singles) {
     if (x.payment || slotDate(x.date, x.time) > now || blockAt(s.blocks, x.courtId, x.date, x.time)) continue // cancha cerrada: no se jugó, no se debe
@@ -435,8 +443,8 @@ export function debtsOf(s: State, now = new Date()): Debt[] {
 export const debtText = (d: Debt) =>
   d.kind === 'suelto' ? `turno suelto del ${fmtDay(d.dates[0])}`
     : d.kind === 'clase' ? `clase del ${fmtDay(d.dates[0])}`
-    : d.dates.length === 1 ? `turno del ${fmtDay(d.dates[0])}, ${d.parts === 4 ? 'sin pagar' : d.parts === 1 ? 'falta 1 parte' : `faltan ${d.parts} partes`}`
-    : `${d.dates.length} turnos con partes sin pagar`
+    : d.dates.length === 1 ? `turno del ${fmtDay(d.dates[0])}, ${missText(d.parts)}`
+    : `${d.dates.length} turnos sin pagar`
 
 /** Registro de ejemplo: las reservas de los grupos y la baja de Nico. */
 function demoLog(bookings: FixedBooking[], freed: State['freed']): LogEntry[] {
@@ -470,13 +478,11 @@ export const courtLabel = (b: FixedBooking) =>
   `${COURTS.find((c) => c.id === b.courtId)?.name ?? ''}, ${scheduleText(b)}`
 
 /** Ejemplo: en el próximo turno de "Los del Lunes", Nico se bajó y hay una vacante. */
-function demoFreed(b: FixedBooking, payments: State['payments']): State['freed'] {
+function demoFreed(b: FixedBooking): State['freed'] {
   const now = new Date()
   for (const k of [0, 1]) for (const date of occurrencesInWeek(b, addDays(startOfWeek(now), k * 7))) {
     if (slotDate(date, timeOn(b, date)) > now) {
-      const key = payKey(b.id, date, 2)
-      delete payments[key]
-      return { [key]: true }
+      return { [payKey(b.id, date, 2)]: true }
     }
   }
   return {}
@@ -557,14 +563,13 @@ function demoSingles(bookings: FixedBooking[], blocks: Block[], settings: Settin
       const slot = slotDate(date, t)
       const played = slot <= now
       const cash = hash(`m${date}${c.id}${t}`) < 0.45
-      // Lo pagado: todo lo ya jugado (en recepción o por Mercado Pago) y parte de lo que viene
-      const paid = played || hash(`p${date}${c.id}${t}`) < 0.5
+      // Un turno suelto se registra cuando está pago: en recepción o por Mercado Pago
       // Cuándo pagó: en recepción un rato antes de jugar, o por Mercado Pago unas horas/días antes (repartido, nunca en el futuro)
       const wanted = played && cash ? slot.getTime() - 20 * 60_000 : slot.getTime() - (3 + Math.floor(r * 40)) * 3600_000
       const at = new Date(wanted < now.getTime() ? wanted : now.getTime() - (1 + hash(`t${date}${c.id}${t}`) * 70) * 3600_000)
       out.push({
         id: `ds${date}${c.id}${t}`, courtId: c.id, date, time: t, name, phone: '', price: settings.pricePerSlot,
-        payment: paid ? { paidAt: at.toISOString(), method: cash ? 'efectivo' : 'mercadopago', amount: settings.pricePerSlot, name } : undefined,
+        payment: { paidAt: at.toISOString(), method: cash ? 'efectivo' : 'mercadopago', amount: settings.pricePerSlot, name },
         createdAt: new Date(slot.getTime() - 3 * 86400_000).toISOString(),
       })
     }
@@ -581,6 +586,18 @@ function demoBlocks(): Block[] {
 const KEY = 'nexo46-demo-v11' // R2-QA-5 · v11: Los del Lunes juega solo los lunes
 let state: State // se carga al final del módulo, cuando ya existen todas las funciones
 const subs = new Set<() => void>()
+/** Datos guardados de antes del pago único: los de EJEMPLO pasan a estar pagos enteros. Lo cargado a mano no se toca. */
+function toOnePay(s: State): State {
+  if (s.onePay) return s
+  const payments = { ...s.payments }
+  for (const b of s.bookings.filter((x) => SEED_IDS.has(x.id))) {
+    const first = new Map<string, Payment>()
+    for (const [k, p] of Object.entries(payments)) if (k.startsWith(`${b.id}|`) && !first.has(k.split('|')[1])) first.set(k.split('|')[1], p)
+    for (const [d, p] of first) Object.assign(payments, wholePay(s.settings, b.id, d, { paidAt: p.paidAt, method: p.method, name: p.name }))
+  }
+  const singles = s.singles.map((x) => (x.id.startsWith('ds') && !x.payment ? { ...x, payment: { paidAt: x.createdAt, method: 'mercadopago' as const, amount: x.price, name: x.name } } : x))
+  return { ...s, payments, singles, onePay: 1 }
+}
 /** Los turnos sueltos de ejemplo que ya se jugaron quedan cobrados en recepción (los cargados a mano no se tocan). */
 function settle(s: State): State {
   const now = startOfWeek() // solo semanas anteriores: lo de esta semana que no se cobró sigue siendo deuda
@@ -611,9 +628,9 @@ function load(): State {
           const fresh = Object.fromEntries(Object.entries(demoPayments(s.bookings, s.settings)).filter(([k]) => k.split('|')[1] >= edge))
           // Anotados de ejemplo para las semanas nuevas (sin tocar las clases que ya tenían gente o se vaciaron)
           const newSign = Object.fromEntries(Object.entries(demoSignups()).filter(([k]) => k.split('|')[1] >= edge && !s.signups[k]))
-          return settle({ ...s, payments: { ...fresh, ...s.payments }, singles, signups: { ...newSign, ...s.signups }, seededWeek: wk, seededMonth: cur, seededTo: iso(addDays(new Date(), 6)) })
+          return settle({ ...toOnePay(s), payments: { ...fresh, ...toOnePay(s).payments }, singles: toOnePay({ ...s, singles }).singles, signups: { ...newSign, ...s.signups }, seededWeek: wk, seededMonth: cur, seededTo: iso(addDays(new Date(), 6)) })
         }
-        return s
+        return toOnePay(s)
       }
     }
   } catch {}
@@ -643,7 +660,7 @@ if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
 })
 
 export const payKey = (bookingId: string, date: string, idx: number) => `${bookingId}|${date}|${idx}`
-export const share = (s: Settings) => Math.round(s.pricePerSlot / 4)
+const share = (s: Settings) => Math.round(s.pricePerSlot / 4)
 /** Precio del turno en una fecha concreta (según el historial de precios). */
 export const priceOn = (s: Settings, date: string) => {
   const h = s.priceHistory
@@ -652,20 +669,19 @@ export const priceOn = (s: Settings, date: string) => {
   for (const e of h) if (e.since <= date) price = e.price
   return price
 }
-export const shareOn = (s: Settings, date: string) => Math.round(priceOn(s, date) / 4)
+const shareOn = (s: Settings, date: string) => Math.round(priceOn(s, date) / 4)
 
 export const actions = {
-  /** R1-QA-9 · `startAt`: si la primera fecha ya la ocupa un turno suelto, el fijo arranca después (la semana siguiente). */
-  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>, startAt?: string) {
+  /** El turno fijo se guarda junto con el pago entero de su primera fecha: sin pago no hay turno registrado.
+   *  R1-QA-9 · `startAt`: si la primera fecha ya la ocupa un turno suelto, el fijo arranca después (la semana siguiente). */
+  addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>, startAt: string | undefined, pay: { method: Payment['method']; date?: string }) {
     const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), ...(startAt ? { bookedAt: new Date().toISOString() } : {}), code: newCode(state.bookings) }
     const who = nb.players[0].name
-    set({ ...state, bookings: [...state.bookings, nb], log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${courtLabel(nb)} (${nb.group})` }) })
+    const date = pay.date ?? firstTurnOf(nb, state.settings)?.date
+    if (!date) return null
+    const paid = wholePay(state.settings, nb.id, date, { paidAt: new Date().toISOString(), method: pay.method, name: who })
+    set({ ...state, bookings: [...state.bookings, nb], payments: { ...state.payments, ...paid }, log: addLog({ kind: 'reserva', bookingId: nb.id, text: `${who} reservó ${courtLabel(nb)} (${nb.group}) y pagó el ${fmtDay(date)}` }) })
     return nb
-  },
-  pay(bookingId: string, date: string, idx: number, method: Payment['method'] = 'mercadopago') {
-    const b = state.bookings.find((x) => x.id === bookingId)
-    const name = b ? playerAt(state, b, date, idx)?.name || b.players[idx].name : ''
-    set({ ...state, payments: { ...state.payments, [payKey(bookingId, date, idx)]: { paidAt: new Date().toISOString(), method, amount: shareOn(state.settings, date), name } } })
   },
   /** El titular se baja de una fecha: su lugar queda libre para que lo tome otro con el código. */
   free(bookingId: string, date: string, idx: number) {
@@ -675,10 +691,10 @@ export const actions = {
     const subs = { ...state.subs }; delete subs[k]
     set({ ...state, subs, freed: { ...state.freed, [k]: true }, log: addLog({ kind: 'baja', bookingId, date, text: `${who || 'Un jugador'} se bajó del ${fmtDay(date)}` }) })
   },
-  /** «Al final voy»: deshace un "No voy" mientras nadie haya tomado ni pagado el lugar. */
+  /** «Al final voy»: deshace un "No voy" mientras nadie haya tomado el lugar. */
   unfree(bookingId: string, date: string, idx: number) {
     const k = payKey(bookingId, date, idx)
-    if (!state.freed[k] || state.subs[k] || state.payments[k]) return
+    if (!state.freed[k] || state.subs[k]) return
     const b = state.bookings.find((x) => x.id === bookingId)
     const freed = { ...state.freed }; delete freed[k]
     set({ ...state, freed, log: addLog({ kind: 'reemplazo', bookingId, date, text: `${(b && holderAt(b, date, idx)?.name) || 'Un jugador'} al final va el ${fmtDay(date)}` }) })
@@ -698,7 +714,8 @@ export const actions = {
       set({ ...state, subs: { ...state.subs, [k]: player }, freed, log })
     }
   },
-  addSingle(x: Omit<Single, 'id' | 'createdAt'>) {
+  /** Un turno suelto se registra ya pagado. */
+  addSingle(x: Omit<Single, 'id' | 'createdAt'> & { payment: Payment }) {
     const ns: Single = { ...x, id: `s${Date.now()}`, createdAt: new Date().toISOString() }
     const court = COURTS.find((c) => c.id === x.courtId)!.name
     set({ ...state, singles: [...state.singles, ns], log: addLog({ kind: 'reserva', date: x.date, text: `Turno suelto para ${x.name}: ${court}, ${fmtDay(x.date)} ${x.time}` }) })
@@ -764,32 +781,23 @@ export const actions = {
   },
   /** Un grupo que llega adentro de un link (se reservó en otro celular): se suma si no está. Solo datos del turno, sin teléfonos. */
   importBooking(b: FixedBooking) {
-    if (state.bookings.some((x) => x.code === b.code)) return
+    const had = state.bookings.find((x) => x.code === b.code)
+    // Si ya estaba y también vino por link, se suman las fechas que el link avisa que ya están pagas
+    const news = had && !madeHere(had) && !SEED_IDS.has(had.id) ? (b.paid ?? []).filter((d) => !had.paid?.includes(d)) : []
+    if (news.length) set({ ...state, bookings: state.bookings.map((x) => (x === had ? { ...x, paid: [...(x.paid ?? []), ...news] } : x)) })
+    if (had) return
     set({ ...state, bookings: [...state.bookings, b] })
   },
-  /** Paga todas las fechas del mes que le tocan al jugador, en un solo pago. */
-  payMonth(bookingId: string, ym: string, idx: number, method: Payment['method'] = 'mercadopago', only?: string[]) {
+  /** Paga una fecha entera, en un solo pago (o el resto, si quedó algo de cuando se pagaba en partes). */
+  payTurn(bookingId: string, date: string, method: Payment['method'] = 'mercadopago', name?: string) {
     const b = state.bookings.find((x) => x.id === bookingId)
-    if (!b) return
-    const dates = monthDue(state, b, ym, idx).filter((d) => !only || only.includes(d))
-    if (!dates.length) return
-    const paidAt = new Date().toISOString()
-    const name = (playerAt(state, b, dates[0], idx) ?? b.players[idx]).name
-    const add = Object.fromEntries(dates.map((d) => [payKey(b.id, d, idx), { paidAt, method, amount: shareOn(state.settings, d), name, month: ym }]))
-    set({ ...state, payments: { ...state.payments, ...add } })
-  },
-  /** Paga una o varias partes de una fecha en un solo pago (el turno entero, lo que falta, o mi parte). */
-  payParts(bookingId: string, date: string, idxs: number[], method: Payment['method'] = 'mercadopago', name?: string) {
-    const b = state.bookings.find((x) => x.id === bookingId)
-    const left = idxs.filter((i) => !state.payments[payKey(bookingId, date, i)])
+    const left = b ? missingParts(state.payments, b, date) : []
     if (!b || !left.length) return
     const paidAt = new Date().toISOString()
-    const who = name || (left.length === 1 ? playerAt(state, b, date, left[0])?.name : '') || titular(b).name
-    const add: Record<string, Payment> = Object.fromEntries(left.map((i) => [payKey(bookingId, date, i), { paidAt, method, amount: shareOn(state.settings, date), name: who, ...(left.length > 1 ? { batch: paidAt } : {}) }]))
-    // R2-QA-3 · Un lugar liberado ("No voy") que se paga deja de estar libre
-    const freed = { ...state.freed }
-    for (const i of left) { const k = payKey(bookingId, date, i); if (freed[k]) { add[k] = { ...add[k], freed: true }; delete freed[k] } }
-    set({ ...state, payments: { ...state.payments, ...add }, freed })
+    const who = name || titular(b).name
+    const add = left.length === 4 ? wholePay(state.settings, bookingId, date, { paidAt, method, name: who })
+      : Object.fromEntries(left.map((i) => [payKey(bookingId, date, i), { paidAt, method, amount: shareOn(state.settings, date), name: who, batch: paidAt }]))
+    set({ ...state, payments: { ...state.payments, ...add } })
   },
   /** Anotarse a una clase (si hay cupo). Con `method`, paga en el momento. Devuelve la marca de la inscripción, o false si ya no hay lugar. */
   signUp(classId: string, date: string, who: { name: string; phone: string }, method?: Payment['method']) {
@@ -826,7 +834,7 @@ export const actions = {
   collect(d: Debt, method: Payment['method'] = 'efectivo') {
     if (d.kind === 'suelto') return actions.paySingle(d.singleId!, method)
     if (d.kind === 'clase') return actions.payClass(d.classKey!, +d.id.split('|')[2], method)
-    for (const date of d.dates) actions.payParts(d.bookingId!, date, missingParts(state.payments, state.bookings.find((x) => x.id === d.bookingId)!, date), method, d.name)
+    for (const date of d.dates) actions.payTurn(d.bookingId!, date, method, d.name)
   },
   settings(patch: Partial<Settings>) {
     let log = state.log
@@ -971,13 +979,12 @@ export const isSub = (s: Pick<State, 'subs'>, b: FixedBooking, date: string, idx
 
 /** Vacantes: lugares que alguien liberó ("me bajo") en las próximas 2 semanas. Es lo que ve quien entra con el código. */
 export function openSpots(s: State, b: FixedBooking, now = new Date()) {
-  const out: { date: string; spots: { idx: number; left: Player }[]; paid: boolean[] }[] = []
+  const out: { date: string; spots: { idx: number; left: Player }[] }[] = []
   for (const k of [0, 1]) {
     for (const date of occurrencesInWeek(b, addDays(startOfWeek(now), k * 7))) {
       if (slotDate(date, timeOn(b, date)) <= now) continue
-      const paid = b.players.map((_, i) => !!s.payments[payKey(b.id, date, i)])
-      const spots = paid.flatMap((p, idx) => (p || playerAt(s, b, date, idx) ? [] : [{ idx, left: b.players[idx] }]))
-      if (spots.length) out.push({ date, spots, paid })
+      const spots = b.players.flatMap((left, idx) => (playerAt(s, b, date, idx) ? [] : [{ idx, left }]))
+      if (spots.length) out.push({ date, spots })
     }
   }
   return out
@@ -989,16 +996,18 @@ state = load()
 
 /* ───────────── Grupo adentro del link ─────────────
  * La demo guarda los datos en cada celular. Para que el link de WhatsApp abra el grupo en otro
- * teléfono, el link lleva el turno (cancha, días, horarios y nombres; nunca teléfonos ni pagos). */
+ * teléfono, el link lleva el turno (cancha, días, horarios, nombres y qué fechas que vienen ya están pagas, para que
+ * nadie las pague de nuevo; nunca teléfonos ni montos). */
 const b64 = {
   enc: (t: string) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
   dec: (t: string) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))),
 }
 export const packGroup = (b: FixedBooking) =>
-  b64.enc(JSON.stringify([b.group, b.courtId, b.weekdays, b.time, b.times ?? 0, b.players.map((p) => p.name), b.createdAt, ...(b.bookedAt ? [b.bookedAt] : [])]))
+  b64.enc(JSON.stringify([b.group, b.courtId, b.weekdays, b.time, b.times ?? 0, b.players.map((p) => p.name), b.createdAt, b.bookedAt ?? 0,
+    turnDates(b, startOfWeek(), 5).filter((d) => slotDate(d, timeOn(b, d)) > new Date() && !missingParts(state.payments, b, d).length)]))
 export function unpackGroup(code: string, packed: string): FixedBooking | null {
   try {
-    const [group, courtId, weekdays, time, times, names, createdAt, bookedAt] = JSON.parse(b64.dec(packed))
+    const [group, courtId, weekdays, time, times, names, createdAt, bookedAt, paid] = JSON.parse(b64.dec(packed))
     const okTime = (t: unknown) => typeof t === 'string' && TIMES.includes(t)
     const okDay = (d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6
     if (!/^[A-Z0-9]{6}$/.test(code) || typeof group !== 'string' || !COURTS.some((c) => c.id === courtId)) return null
@@ -1010,6 +1019,7 @@ export function unpackGroup(code: string, packed: string): FixedBooking | null {
     return {
       id: `b${code}`, code, courtId, weekdays, time, ...(Object.keys(own).length ? { times: own } : {}), group: group.slice(0, 40),
       players: names.map((n: string) => ({ name: n.slice(0, 30), phone: '' })), createdAt: at, ...(typeof bookedAt === 'string' && !Number.isNaN(+new Date(bookedAt)) ? { bookedAt } : {}),
+      ...(Array.isArray(paid) && paid.length ? { paid: paid.filter((d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d)).slice(0, 40) } : {}),
     }
   } catch { return null }
 }

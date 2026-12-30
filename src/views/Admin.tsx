@@ -10,7 +10,7 @@ import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
 import { Banknote, CalendarDays, FileText, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, Sun, CalendarPlus, Ban, ClipboardList, LayoutGrid, Search, X, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
-  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, share, shareOn, startOfWeek, useStore,
+  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, oweOn, missText, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
   COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
   courtOn, owedOf, slotLive, slotOver, RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
@@ -200,7 +200,6 @@ export default function Admin() {
   useEffect(() => { const id = window.setInterval(() => setTick((t) => t + 1), 60_000); return () => clearInterval(id) }, [])
   const [open, setOpen] = useState<string | null>(null)
   const ref = useReveal<HTMLDivElement>([])
-  const each = share(settings)
   const ws = addDays(startOfWeek(), week * 7)
 
   const data = useMemo(() => {
@@ -212,7 +211,7 @@ export default function Admin() {
     const singlesCollected = weekSingles.reduce((n, x) => n + (x.payment ? x.payment.amount ?? x.price : 0), 0)
     // Un turno liberado no se espera cobrar (si se vende, entra como turno suelto)
     const live = occ.filter((o) => { const st = turnStatus(store, o.b, o.date); return st !== 'released' && st !== 'suspended' }) // ADMIN-4 mismo criterio que Reportes
-    const expected = live.reduce((n, o) => n + 4 * shareOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
+    const expected = live.reduce((n, o) => n + priceOn(settings, o.date), 0) + weekSingles.reduce((n, x) => n + x.price, 0)
     return { occ, live, collected: collected + singlesCollected, expected, weekSingles, complete: live.filter((o) => o.n === 4).length }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookings, payments, settings, week, store.subs, store.freed, store.singles, store.blocks, tick])
@@ -256,11 +255,11 @@ export default function Admin() {
       if (!p || iso(new Date(p.paidAt)) !== t) return
       if (p.method === 'efectivo') cash += p.amount ?? fallback; else mp += p.amount ?? fallback
     }
-    Object.values(payments).forEach((p) => add(p, each))
+    Object.values(payments).forEach((p) => add(p, Math.round(settings.pricePerSlot / 4)))
     ;[...store.singles, ...(store.gone ?? [])].forEach((x) => add(x.payment, x.price))
     Object.values(store.signups).forEach((l) => l.forEach((x) => add(x.payment, x.payment?.amount ?? 0)))
     return { cash, mp }
-  }, [payments, store.singles, store.gone, store.signups, each, tick])
+  }, [payments, store.singles, store.gone, store.signups, settings, tick])
 
   const fmtMoney = useMemo(() => (n: number) => money(n), [])
   const fmtInt = useMemo(() => (n: number) => `${n}`, [])
@@ -273,7 +272,7 @@ export default function Admin() {
             <span>Precio del turno (90 minutos)</span>
             <PriceInput key={settings.pricePerSlot} kind="turno" value={settings.pricePerSlot} />
             {/* MJ3-inicio-3 · Desde cuándo rige, con fecha (antes: "desde dentro de 3 días") */}
-            <More><em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)} entero o {money(each)} cada jugador. {(() => {
+            <More><em className="hint">Se cobra turno por turno: {money(settings.pricePerSlot)}, en un solo pago. {(() => {
               const t = iso(new Date()), next = settings.priceHistory?.find((e) => e.since > t)
               const now = priceOn(settings, t)
               return next
@@ -302,7 +301,7 @@ export default function Admin() {
             <select value={settings.deadlineHours} onChange={(e) => actions.settings({ deadlineHours: Number(e.target.value) })}>
               {[2, 6, 12, 24, 48].map((h) => <option key={h} value={h}>Hasta {h} horas antes</option>)}
             </select>
-            <More><em className="hint">Se cuenta antes de cada turno: con {settings.deadlineHours} h, un turno del sábado a las 20:00 se paga hasta el {settings.deadlineHours >= 24 ? `${settings.deadlineHours === 48 ? 'jueves' : 'viernes'} a las 20:00` : `sábado a las ${String(20 - settings.deadlineHours).padStart(2, '0')}:00`}. {settings.policy === 'release' ? 'A esa hora, si nadie pagó nada, la fecha se libera; si pagó alguno, lo que falte lo debe el titular.' : 'A esa hora, lo que falte queda a nombre del titular.'}</em></More>
+            <More><em className="hint">Se cuenta antes de cada turno: con {settings.deadlineHours} h, un turno del sábado a las 20:00 se paga hasta el {settings.deadlineHours >= 24 ? `${settings.deadlineHours === 48 ? 'jueves' : 'viernes'} a las 20:00` : `sábado a las ${String(20 - settings.deadlineHours).padStart(2, '0')}:00`}. {settings.policy === 'release' ? 'A esa hora, si no está paga, la fecha se libera.' : 'A esa hora, si no está paga, queda a nombre del titular.'}</em></More>
           </label>
 
           <div className="note card">
@@ -344,13 +343,13 @@ export default function Admin() {
       if (turnStatus(s, b, d, now) !== 'open') continue
       const lim = turnLimit(b, d, s.settings), miss = missingParts(s.payments, b, d)
       if (+lim - +now > 24 * 3600_000 || !miss.length) continue
-      const tit = titular(b), owe = miss.length * shareOn(s.settings, d)
+      const tit = titular(b), owe = oweOn(s, b, d)
       soon.push({
         k: `v|${b.id}|${d}`, tone: 'due', sort: +lim,
-        title: `Vence ${iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} ${hhmm(lim)}: ${b.group}, ${miss.length === 4 ? 'nadie pagó' : miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}`,
+        title: `Vence ${iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} ${hhmm(lim)}: ${b.group}, ${missText(miss.length)}`,
         sub: `Juegan ${d === t ? 'hoy' : fmtDay(d)} ${timeOn(b, d)} · ${courtName(courtOn(b, d))} · titular ${tit.name}`, amount: owe, who: tit.name,
-        phone: tit.phone, msg: `Hola ${first(tit.name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`} (${money(owe)}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`,
-        collect: () => actions.payParts(b.id, d, miss, 'efectivo', tit.name), view: { tool: 'grupos', q: b.group }, find: `${b.group} ${b.code} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`,
+        phone: tit.phone, msg: `Hola ${first(tit.name)}, el turno del ${fmtDay(d)} a las ${timeOn(b, d)} está ${missLeft(miss.length)} (${money(owe)}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`,
+        collect: () => actions.payTurn(b.id, d, 'efectivo', tit.name), view: { tool: 'grupos', q: b.group }, find: `${b.group} ${b.code} ${b.players.map((p) => `${p.name} ${p.phone}`).join(' ')}`,
       })
     }
     for (const x of s.singles) {
@@ -534,7 +533,7 @@ export default function Admin() {
         <div className="pc-sub">
           <div className="pc-sub-nums">
             <div><strong>{money(data.collected)}</strong><small>pagado de los turnos de esta semana ({pct}% de {money(data.expected)})</small></div>
-            <div><strong>{data.complete}/{data.live.length}</strong><small>turnos fijos con los 4 pagos</small></div>
+            <div><strong>{data.complete}/{data.live.length}</strong><small>turnos fijos ya pagos</small></div>
           </div>
           {/* R3-QA-3 · No es lo mismo que "Entró en caja" del reporte: se explica la diferencia */}
           <p className="hint fx-nota">Es lo pagado de los turnos con fecha en esta semana. “Entró en caja”, en el reporte, es la plata que entró cada día (con clases y pagos de otras semanas).</p>
@@ -659,7 +658,7 @@ const normQ = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g
 export function PriceInput({ value, kind }: { value: number; kind: 'turno' | 'clase' }) {
   const [draft, setDraft] = useState<number | ''>(value)
   const n = draft === '' ? 0 : draft, turno = kind === 'turno', id = `err-price-${kind}`
-  const err = turno ? (n < 1000 ? 'Ingresá un precio de al menos $ 1.000.' : n % 4 ? 'Usá un precio divisible por 4 para que la división sea pareja.' : '')
+  const err = turno ? (n < 1000 ? 'Ingresá un precio de al menos $ 1.000.' : '')
     : n < 500 ? 'Ingresá un precio de al menos $ 500.' : ''
   const changed = n !== value
   const save = () => { if (!err && changed) actions.settings(turno ? { pricePerSlot: n } : { classPrice: n }) }
@@ -670,7 +669,7 @@ export function PriceInput({ value, kind }: { value: number; kind: 'turno' | 'cl
       {err && <em className="field-err" id={id} role="alert">{err}</em>}
       {changed && !err && (
         <span className="r22-price" role="status">
-          <span>Pasa de {money(value)} a <b>{money(n)}</b>{turno ? ` (${money(n / 4)} cada uno)` : ' por persona'} desde el {fmtDay(iso(addDays(new Date(), 3)))}. Lo ya pagado no cambia.</span>
+          <span>Pasa de {money(value)} a <b>{money(n)}</b>{turno ? '' : ' por persona'} desde el {fmtDay(iso(addDays(new Date(), 3)))}. Lo ya pagado no cambia.</span>
           <span className="mj3-row"><button type="button" className="btn btn-sm btn-primary" onClick={save}>Guardar precio</button><button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setDraft(value)}>Cancelar</button></span>
         </span>
       )}
@@ -758,6 +757,7 @@ const courtName = (id: string) => COURTS.find((c) => c.id === id)?.name.replace(
 // El link lleva el turno adentro: abre en cualquier celular, no solo en el que reservó
 const payLink = joinUrl
 const first = (n: string) => n.split(' ')[0]
+const missLeft = (n: number) => (n === 4 ? 'sin pagar' : 'a medio pagar')
 
 type HoyRow = {
   k: string; time: string; court: string; who: string; sub: string; tone: 'ok' | 'bad' | 'off' | ''; state: string
@@ -782,17 +782,17 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
       for (const d of allOccurrencesInWeek(b, ws)) {
         if (d !== t) continue
         const time = timeOn(b, d), st = turnStatus(s, b, d, now), miss = missingParts(s.payments, b, d), lim = turnLimit(b, d, s.settings)
-        const owe = miss.reduce((n) => n + shareOn(s.settings, d), 0)
+        const owe = oweOn(s, b, d)
         const tit = titular(b)
-        const state = st === 'suspended' ? 'Suspendido' : st === 'confirmed' ? 'Pago 4/4' : st === 'released' ? 'Liberado: nadie pagó'
-          : st === 'late' ? `Debe ${money(owe)}` : `${4 - miss.length}/4 · vence ${hhmm(lim)}`
+        const state = st === 'suspended' ? 'Suspendido' : st === 'confirmed' ? 'Pago' : st === 'released' ? 'Liberado: sin pagar'
+          : st === 'late' ? `Debe ${money(owe)}` : `Sin pagar · vence ${hhmm(lim)}`
         const live = st === 'open' || st === 'late'
         rows.push({
           k: `${b.id}|${d}`, time, court: courtName(courtOn(b, d)), who: b.group, sub: `titular ${tit.name}`, name: tit.name, past: slotOver(d, time, 90, now), live: slotLive(d, time, 90, now) && st !== 'suspended' && st !== 'released',
           tone: st === 'confirmed' ? 'ok' : st === 'late' ? 'bad' : st === 'open' ? '' : 'off', state, owe: live ? owe : 0,
           phone: live ? tit.phone : undefined,
-          msg: `Hola ${first(tit.name)}, del turno de hoy a las ${time} (${COURTS.find((c) => c.id === courtOn(b, d))?.name}) ${miss.length === 1 ? 'falta 1 parte' : `faltan ${miss.length} partes`}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
-          collect: live ? () => actions.payParts(b.id, d, miss, 'efectivo', tit.name) : undefined,
+          msg: `Hola ${first(tit.name)}, el turno de hoy a las ${time} (${COURTS.find((c) => c.id === courtOn(b, d))?.name}) está ${missLeft(miss.length)}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
+          collect: live ? () => actions.payTurn(b.id, d, 'efectivo', tit.name) : undefined,
         })
       }
     }
@@ -808,7 +808,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
       })
     }
     rows.sort((a, b) => a.time.localeCompare(b.time) || a.court.localeCompare(b.court))
-    // Vencen pronto: plazo en las próximas 24 h, con partes sin pagar (hoy y los días que siguen)
+    // Vencen pronto: plazo en las próximas 24 h, sin pagar (hoy y los días que siguen)
     const soon: { k: string; b: FixedBooking; d: string; lim: Date; miss: number }[] = []
     for (const b of s.bookings) for (const d of [...allOccurrencesInWeek(b, ws), ...allOccurrencesInWeek(b, addDays(ws, 7))]) {
       if (turnStatus(s, b, d, now) !== 'open') continue
@@ -879,9 +879,9 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
             <ul>
               {soon.slice(0, 3).map(({ k, b, d, lim, miss }) => (
                 <li key={k}>
-                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(courtOn(b, d))} · {miss === 4 ? 'nadie pagó' : miss === 1 ? 'falta 1' : `faltan ${miss}`} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
+                  <span><strong>{b.group}</strong><small>{fmtDay(d)} {timeOn(b, d)} · {courtName(courtOn(b, d))} · {missText(miss)} · vence {iso(lim) === t ? 'hoy' : fmtDay(iso(lim))} {hhmm(lim)}</small></span>
                   <a className="icon-btn wa" target="_blank" rel="noreferrer" aria-label={`Recordar por WhatsApp a ${titular(b).name}`} title="Recordar por WhatsApp"
-                    href={waLink(titular(b).phone, `Hola ${first(titular(b).name)}, del turno del ${fmtDay(d)} a las ${timeOn(b, d)} ${miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes`} (${money(miss * shareOn(store.settings, d))}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`)}>
+                    href={waLink(titular(b).phone, `Hola ${first(titular(b).name)}, el turno del ${fmtDay(d)} a las ${timeOn(b, d)} está ${missLeft(miss)} (${money(oweOn(store, b, d))}). Se paga hasta ${iso(lim) === t ? 'hoy' : `el ${fmtDay(iso(lim))}`} a las ${hhmm(lim)}. Pagá acá: ${payLink(b)}`)}>
                     <MessageCircle size={18} />
                   </a>
                 </li>

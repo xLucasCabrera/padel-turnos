@@ -19,7 +19,7 @@ import vapor from '../assets/capa-vapor.webp'
 import fCanchas from '../assets/acceso-canchas.webp'
 import fClases from '../assets/acceso-clases.webp'
 import fGym from '../assets/acceso-gym.webp'
-import { CLASSES, TIMES, classPrice, money, share, useStore } from '../store'
+import { CLASSES, TIMES, classPrice, money, useStore } from '../store'
 import type { View } from '../App'
 import { myTurn } from '../views/Home'
 import { SLOTS, SLOT_MIN, useGym } from './gym'
@@ -136,7 +136,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <p>Reservá tu turno fijo, por ejemplo lunes, miércoles y viernes a las 20. O sacá un turno único en el horario que esté libre.</p>
           <dl className="ld-dato">
             <dt>{desdeHasta(TIMES, 90)}</dt><dd>todos los días, en turnos de una hora y media</dd>
-            <dt>{money(share(store.settings))}</dt><dd>cada jugador, por turno</dd>
+            <dt>{money(store.settings.pricePerSlot)}</dt><dd>el turno de cancha, en un solo pago</dd>
           </dl>
           <Ir icono={Pala} {...link('home')}>Ver las canchas</Ir>
         </div>

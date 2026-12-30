@@ -643,8 +643,10 @@ function FlipNum({ value }: { value: number }) {
  * y el título entra como un zócalo. Si se completa, un destello lima barre la cancha (se prenden las luces).
  * lit: lugares que ya estaban; fresh: los que se encienden ahora.
  */
-export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, below, children }: {
+export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, sello, below, children }: {
   lit: boolean[]; fresh: number[]; names?: string[]; unit: string; caption: string; celebrate?: boolean
+  /** en vez de contar lugares (3/4), una palabra: el turno se paga de una sola vez */
+  sello?: string
   /** PR5: algo pegado abajo del tablero, fuera de la imagen (ej.: el código del grupo en fichas) */
   below?: ReactNode; children: ReactNode
 }) {
@@ -689,7 +691,7 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   }, [])
   return (
     <div ref={root} className={`success moment ${full ? 'is-full' : ''} ${reduced() && full ? 'is-lit' : ''}`} data-moment>
-      <div className="mo-board" role="img" aria-label={`${after} de ${cells} ${unit.toLowerCase()}`}>
+      <div className="mo-board" role="img" aria-label={sello ? `${sello}: ${unit}` : `${after} de ${cells} ${unit.toLowerCase()}`}>
         <span className="mo-cap">{caption}</span>
         <div className="mo-row">
           <div className={`mo-court ${cells === 4 ? '' : 'is-row'}`} aria-hidden>
@@ -702,7 +704,7 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
             <i className="mo-sweep" />
           </div>
           <div className="mo-count" aria-hidden>
-            <span className="mo-num"><FlipNum value={n} /><span className="mo-of">/{cells}</span></span>
+            <span className={`mo-num ${sello ? 'is-sello' : ''}`}>{sello ?? <><FlipNum value={n} /><span className="mo-of">/{cells}</span></>}</span>
             <small>{unit}</small>
           </div>
         </div>

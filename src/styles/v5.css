@@ -87,8 +87,7 @@
   & .v5-q.is-free { background: transparent; box-shadow: inset 0 0 0 1px #59626a; }
   & .v5-q.is-free b { color: #b6bdc4; }
   /* lo pago y lo que falta completar ya se ve en la cancha: abajo queda solo lo que hay para hacer */
-  & .v-pay .v5-board + .plist > li.paid { display: none; }
-  & .v-pay .v5-board + .plist > li.free:not(:has(.row-actions)) { display: none; }
+  & .v-pay .v5-board ~ .plist > li:not(:has(.row-actions)) { display: none; }
   & .v-pay .turn.is-open > .turn-head .pcourt { display: none; }
   & .v-pay .turn.is-open > .turn-head h3 { font-size: 30px !important; }
   & .v-pay .pay-how .v5-court { width: 116px; flex: none; }

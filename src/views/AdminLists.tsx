@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
-import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 
@@ -91,7 +91,7 @@ export function Movements() {
       const name = g.p.name || b.players[g.idx]?.name || 'Jugador'
       moves.push({
         id: g.id, at: new Date(g.p.paidAt), kind: g.p.method === 'efectivo' ? 'efectivo' : 'mp', amount: g.amount, bookingId: g.bookingId, group: b.group,
-        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}${g.p.batch ? (g.amount >= 4 * (g.p.amount ?? 0) ? ' · turno entero' : ' · varias partes') : ''}`,
+        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}`,
         text: name,
       })
     }
@@ -363,7 +363,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   const history = turnDates(b, addDays(startOfWeek(), -7 * 7), 9).filter((d) => d <= iso(addDays(new Date(), 6))).reverse().slice(0, 8).map((d) => {
     const paid = [0, 1, 2, 3].filter((i) => payments[payKey(b.id, d, i)])
     const amount = paid.reduce((n, i) => n + paidAmount(payments[payKey(b.id, d, i)], settings), 0)
-    return { d, paid: paid.length, amount, st: turnStatus(store, b, d), cash: paid.some((i) => payments[payKey(b.id, d, i)].method === 'efectivo') }
+    return { d, who: paid.length ? payments[payKey(b.id, d, paid[0])].name ?? t.name : '', amount, st: turnStatus(store, b, d), cash: paid.some((i) => payments[payKey(b.id, d, i)].method === 'efectivo') }
   })
   // Quién suele faltar: fechas en que se bajó (lugar liberado o con reemplazo)
   const missed = b.players.map((_, i) => [...Object.keys(freed), ...Object.keys(subs)].filter((k) => { const [id, , idx] = k.split('|'); return id === b.id && +idx === i }).length)
@@ -381,7 +381,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 
       <div className={`mj3-holder ${debt > 0 ? 'bad' : ''}`}>
         <div className="pname">
-          <small>Titular (responde por lo que falte)</small>
+          <small>Titular (responde por el turno)</small>
           <strong>{t.name}</strong>
           {debt > 0 ? <span className="mj3-debt">Debe {money(debt)} · {debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}</span> : <span className="mj3-ok">No debe nada</span>}
         </div>
@@ -416,16 +416,16 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           </li>
         ))}
       </ul>
-      {ask.startsWith('tit') && <p className="mj3-note">{b.players[+ask.slice(3)].name} pasa a responder por lo que falte pagar{debt > 0 ? `, incluidos los ${money(debt)} que hoy debe ${t.name}: si no corresponde, cobralos antes` : ''}. {t.name} sigue en el grupo como jugador.</p>}
+      {ask.startsWith('tit') && <p className="mj3-note">{b.players[+ask.slice(3)].name} pasa a responder por el turno{debt > 0 ? `, incluidos los ${money(debt)} que hoy debe ${t.name}: si no corresponde, cobralos antes` : ''}. {t.name} sigue en el grupo como jugador.</p>}
 
       <h4 className="mj3-h"><History size={16} aria-hidden /> Pagos por fecha</h4>
       <table className="mj3-hist">
-        <thead><tr><th scope="col">Fecha</th><th scope="col">Pagaron</th><th scope="col">Entró</th><th scope="col">Estado</th></tr></thead>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Pagó</th><th scope="col">Entró</th><th scope="col">Estado</th></tr></thead>
         <tbody>
           {(mob && !allH ? history.slice(0, 4) : history).map((h) => (
             <tr key={h.d} className={`st-${h.st}`}>
               <td>{fmtDay(h.d)} {timeOn(b, h.d)}{h.d === today && ' (hoy)'}</td>
-              <td>{h.paid}/4</td>
+              <td>{h.who || '—'}</td>
               <td>{h.amount ? `${money(h.amount)}${h.cash ? ' · efectivo' : ''}` : '—'}</td>
               <td>{STATUS_TXT[h.st]}</td>
             </tr>
@@ -436,7 +436,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 
       <div className="group-actions">
         <a className="btn btn-sm btn-ghost-dark" href={`#pay-${b.code}`}><ExternalLink size={16} /> Ver pagos</a>
-        <a className="btn btn-sm btn-ghost-dark" href={shareLink(b, shareOn(settings, today))} target="_blank" rel="noreferrer"><Share2 size={16} /> Pasar link por WhatsApp</a>
+        <a className="btn btn-sm btn-ghost-dark" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={16} /> Pasar link por WhatsApp</a>
         <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(ask === 'mover' ? '' : 'mover')} aria-expanded={ask === 'mover'}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
         <button className="btn btn-sm btn-ghost-dark mj3-danger" onClick={() => setAsk(ask === 'baja' ? '' : 'baja')} aria-expanded={ask === 'baja'}><UserMinus size={16} /> Dar de baja el turno fijo</button>
       </div>

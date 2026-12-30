@@ -44,10 +44,10 @@ function Sheet({ r, issued }: { r: Report; issued: string }) {
           <table className="rep-t"><tbody>
             <tr><td>Fechas del período</td><td>{r.fixed.total}</td></tr>
             <tr><td>Jugados</td><td>{r.fixed.played}</td></tr>
-            <tr><td>Pagos 4/4</td><td>{r.fixed.full}</td></tr>
+            <tr><td>Pagos</td><td>{r.fixed.full}</td></tr>
             <tr><td>Con deuda del titular</td><td>{r.fixed.late}</td></tr>
             <tr><td>Todavía a tiempo de pagar</td><td>{r.fixed.open}</td></tr>
-            <tr><td>Liberados (nadie pagó)</td><td>{r.fixed.released}</td></tr>
+            <tr><td>Liberados (sin pagar)</td><td>{r.fixed.released}</td></tr>
             <tr><td>Suspendidos por el club</td><td>{r.fixed.suspended}</td></tr>
           </tbody></table>
         </section>
@@ -106,7 +106,7 @@ function toCsv(r: Report, issued: string) {
     ['Turnos fijos y sueltos: esperado', r.turns.expected], ['Turnos fijos y sueltos: pagado', r.turns.collected], ['Clases: esperado', r.classesExpected], ['Clases: pagado', r.classes.amount],
     ['Deuda vencida al cierre', r.debtTotal], [],
     ['TURNOS, CLASES Y OCUPACIÓN'], ['Concepto', 'Cantidad'],
-    ['Turnos fijos (fechas)', r.fixed.total], ['Jugados', r.fixed.played], ['Pagos 4/4', r.fixed.full], ['Con deuda del titular', r.fixed.late], ['A tiempo de pagar', r.fixed.open], ['Liberados', r.fixed.released], ['Suspendidos', r.fixed.suspended],
+    ['Turnos fijos (fechas)', r.fixed.total], ['Jugados', r.fixed.played], ['Pagos', r.fixed.full], ['Con deuda del titular', r.fixed.late], ['A tiempo de pagar', r.fixed.open], ['Liberados', r.fixed.released], ['Suspendidos', r.fixed.suspended],
     ['Turnos sueltos', r.singles.count], ['Sueltos pagos', r.singles.paid], ['Cobrado sueltos ($)', r.singles.amount],
     ['Clases del período', r.classes.sessions], ['Alumnos anotados', r.classes.students], ['Clases cobradas', r.classes.paid], ['Cobrado clases ($)', r.classes.amount],
     ...r.courts.map((c) => [`Ocupación ${c.name} (%)`, pct(c.used, c.slots)]), [],

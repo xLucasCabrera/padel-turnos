@@ -33,8 +33,8 @@ export function ClubFaq({ hours, release, group, owner, schedule }: { hours: num
       <details>
         <summary>¿Perdemos el turno si no pagamos una fecha?</summary>
         <p>{release
-          ? `No. Si ${hours} h antes nadie pagó nada, se libera solo esa fecha. La semana siguiente el horario sigue siendo de ustedes.`
-          : `No. Lo que falte pagar ${hours} h antes queda a nombre del titular, y el horario sigue siendo de ustedes.`}</p>
+          ? `No. Si ${hours} h antes la fecha no está paga, se libera solo esa. La semana siguiente el horario sigue siendo de ustedes.`
+          : `No. Si ${hours} h antes no está paga, queda a nombre del titular, y el horario sigue siendo de ustedes.`}</p>
       </details>
       <details>
         <summary>¿Cómo dejamos el turno fijo?</summary>

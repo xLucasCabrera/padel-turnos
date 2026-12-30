@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight, MessageCircle } from 'lucide-react'
-import { COURTS, actions, areaLen, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, money, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
+import { COURTS, actions, areaLen, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
@@ -70,7 +70,7 @@ export const unsayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN,
 
 /** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista".
     PR10-03 · También se abre a pedido desde "No soy Juan" (current = tu lugar de ahora, marcado; onCancel = dejarlo como estaba). */
-export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void; /** hay un lugar libre: quien recibe la invitación y todavía no está en la lista lo toma desde acá */ spot?: { amount: number; onTake: () => void } | null }) {
+export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void; /** hay un lugar libre: quien recibe la invitación y todavía no está en la lista lo toma desde acá */ spot?: { onTake: () => void } | null }) {
   const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
   const again = !!onCancel
   return (
@@ -85,7 +85,7 @@ export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBo
           </button>
         ))}
       </div>
-      {spot && <button type="button" className="r22-new" onClick={spot.onTake}><span>Soy nuevo: tomar un lugar</span><b>{money(spot.amount)}</b></button>}
+      {spot && <button type="button" className="r22-new" onClick={spot.onTake}><span>Soy nuevo: tomar un lugar</span><ArrowRight size={20} aria-hidden /></button>}
       <div className="p10-who-foot">
         <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
         {onCancel && <button type="button" className="btn btn-link p10-who-cancel" onClick={onCancel}>Cancelar</button>}
@@ -254,8 +254,8 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   )
 }
 
-/** Tomar un lugar libre del grupo: nombre y WhatsApp, y queda listo para pagar. */
-export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b: FixedBooking; date: string; idx: number; amount: number; onClose: () => void; onPay: (fixed: boolean) => void; /** resultó ser alguien que ya está en el grupo */ onKnown?: () => void }) {
+/** Tomar un lugar libre del grupo: nombre y WhatsApp. No se paga nada acá: el turno se paga una sola vez. */
+export function TakeSpot({ b, date, idx, onClose, onKnown }: { b: FixedBooking; date: string; idx: number; onClose: () => void; /** resultó ser alguien que ya está en el grupo */ onKnown?: () => void }) {
   const left = b.players[idx]
   const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
   const store = useStore()
@@ -294,7 +294,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b:
   }
   const twinWho = twin === null ? null : playerAt(store, b, date, twin)
   const first = name.trim().split(' ')[0]
-  const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. Los pagos del grupo se ven acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
+  const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. El turno se ve acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
 
   return (
     <Sheet open onClose={onClose} title={done ? 'Lugar tomado' : 'Tomar el lugar'}>
@@ -302,8 +302,7 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b:
         <form onSubmit={submit} noValidate>
           <div className="checkout-amount">
             <small>{b.group} · {fmtDay(date)} · {timeOn(b, date)} hs</small>
-            <strong>{money(amount)}</strong>
-            <span>{newSpot ? 'Te sumás al grupo' : `Tomás el lugar de ${left.name}`} · tu parte (1 de 4)</span>
+            <span>{newSpot ? 'Te sumás al grupo.' : `Tomás el lugar de ${left.name.replace(/\.$/, '')}.`} No pagás nada acá: el turno se paga una sola vez.</span>
           </div>
           <MeFields name={name} phone={phone} setName={(v) => { setName(v); setTwin(null) }} setPhone={(v) => { setPhone(v); setTwin(null) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint="Para que el club y tu grupo te ubiquen. Quedan guardados en este celular." />
@@ -326,10 +325,9 @@ export function TakeSpot({ b, date, idx, amount, onClose, onPay, onKnown }: { b:
           <h3 className="mo-title">Listo, {first}</h3>
           <div className="mo-rest">
             {/* QA2-jugador-4 · Sin servidor el lugar tomado no le llega a nadie más: se dice tal cual y se manda a avisar por WhatsApp */}
-            <p className="muted">Por ahora el lugar figura a tu nombre solo en este celular: avisale al grupo por WhatsApp. Podés pagar ahora o más tarde con el código del grupo.</p>
-            <button className="btn btn-mp btn-lg btn-block" onClick={() => onPay(fixed)}>Pagar ahora {money(amount)}</button>
-            <a className="btn btn-ghost-dark btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo por WhatsApp</a>
-            <button className="btn btn-link" onClick={onClose}>Pagar más tarde</button>
+            <p className="muted">Por ahora el lugar figura a tu nombre solo en este celular: avisale al grupo por WhatsApp.</p>
+            <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo</a>
+            <button className="btn btn-link" onClick={onClose}>Volver al grupo</button>
           </div>
         </ScoreMoment>
       )}

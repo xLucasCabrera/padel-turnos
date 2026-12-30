@@ -3,7 +3,7 @@ import { CalendarCheck, Check, ChevronRight, Clock, GraduationCap } from 'lucide
 import noche from '../assets/capa-noche.webp'
 import jugador from '../assets/capa-jugador.webp'
 import aerea from '../assets/cancha-aerea.webp'
-import { useStore, share, shareOn, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
+import { useStore, oweOn, missText, money, classPrice, slotOwner, iso, fmtDay, lateTurns, madeHere, missingParts, startOfWeek, timeOn, slotDate, slotOver, turnDates, turnStatus, CLASSES, COURTS, WEEK_ORDER, WEEKDAYS_LONG, type FixedBooking, type Single } from '../store'
 import type { View } from '../App'
 import { Dentro } from '../nexo/Boton'
 import { Cierre, Luces } from '../nexo/Cierre'
@@ -41,7 +41,7 @@ export function myTurn(s: ReturnType<typeof useStore>) {
     if (!d) return []
     const miss = missingParts(s.payments, b, d).length
     return [{ code: b.code, group: b.group, at: slotDate(d, timeOn(b, d)), when: `${fmtDay(d).toLowerCase()} ${timeOn(b, d)}`, late: !!late,
-      st: late ? `debés ${money(miss * shareOn(s.settings, d))}` : miss === 0 ? 'pagado' : miss === 4 ? 'sin pagar' : miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes` }]
+      st: late ? `debés ${money(oweOn(s, b, d))}` : miss === 0 ? 'pagado' : missText(miss) }]
   })
   return all.sort((a, b) => Number(b.late) - Number(a.late) || +a.at - +b.at)[0] ?? null
 }
@@ -89,7 +89,7 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
           <dl className="hm-datos">
             <div><dd>{COURTS.length}</dd><dt>canchas</dt></div>
             <div><dd>1 h 30</dd><dt>cada turno</dt></div>
-            <div><dd>{money(settings.pricePerSlot)}</dd><dt>{money(share(settings))} c/u</dt></div>
+            <div><dd>{money(settings.pricePerSlot)}</dd><dt>en un solo pago</dt></div>
           </dl>
           {mine && (
             <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} href={`#pay-${mine.code}`} onClick={(e) => { e.preventDefault(); go('pay', mine.code) }}>
@@ -113,18 +113,18 @@ export default function Home({ go }: { go: (v: View, ref?: string) => void }) {
         <h2>Cómo funciona</h2>
         <ol>
           <li><b>Elegí día y horario</b><span>Uno o varios días por semana. El horario queda para tu grupo.</span><p className="hm-dias" aria-hidden>{'LMXJVSD'.split('').map((d, i) => <i key={d} className={[0, 2, 4].includes(i) ? 'on' : ''}>{d}</i>)}</p></li>
-          <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador entra con él.</span><p className="hm-chat" aria-hidden><i>Los lunes a las 20. Entrá con <b>K7P2QM</b></i></p></li>
-          <li><b>Se paga turno por turno</b><span>Lo paga entero el titular, o cada uno su parte de {money(share(settings))} con el código. Lo que falte lo cubre el titular.</span><p className="hm-partes" aria-hidden>{[1, 1, 1, 0].map((on, i) => <i key={i} className={on ? 'on' : ''}>{on ? <Check size={20} /> : money(share(settings))}</i>)}</p></li>
-          <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. {settings.policy === 'release' ? `Si ${settings.deadlineHours} h antes nadie pagó nada, esa fecha se libera.` : `Lo que falte pagar ${settings.deadlineHours} h antes lo debe el titular.`}</span><p className="hm-repite" aria-hidden>{[0, 1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + n * 7); return <i key={n}><small>Lun</small>{d.getDate()}</i> })}</p></li>
+          <li><b>Pagá el turno</b><span>Entero, en un solo pago. Cuando se confirma, el turno queda registrado a tu nombre.</span><p className="hm-pago" aria-hidden><i>{money(settings.pricePerSlot)}</i><i className="on"><Check size={20} /> Registrado</i></p></li>
+          <li><b>Pasá el código al grupo</b><span>Te damos un código. Lo mandás por WhatsApp y cada jugador toma su lugar.</span><p className="hm-chat" aria-hidden><i>Los lunes a las 20. Entrá con <b>K7P2QM</b></i></p></li>
+          <li><b>Se repite solo</b><span>El horario sigue siendo tuyo cada semana. Cada fecha se paga de a una, hasta {settings.deadlineHours} h antes{settings.policy === 'release' ? '; si no, se libera solo esa.' : '.'}</span><p className="hm-repite" aria-hidden>{[0, 1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + n * 7); return <i key={n}><small>Lun</small>{d.getDate()}</i> })}</p></li>
         </ol>
       </section>
 
-      {/* El precio, en la cancha: cuatro luces, cuatro partes */}
+      {/* El precio, en la cancha que se prende */}
       <section className="hm-precio" data-escena=".8">
-        <div className="hm-precio-t"><h2>{money(settings.pricePerSlot)}</h2><p>El turno de 1 h 30. Entre cuatro, {money(share(settings))} cada uno.</p></div>
+        <div className="hm-precio-t"><h2>{money(settings.pricePerSlot)}</h2><p>El turno de 1 h 30, con la cancha entera para los cuatro. Se paga en un solo pago.</p></div>
         <div className="hm-cancha" data-centro aria-hidden>
           <img src={aerea} alt="" width={650} height={941} loading="lazy" decoding="async" />
-          {[0, 1, 2, 3].map((i) => <i key={i} />)}{[0, 1, 2, 3].map((i) => <b key={i}>{money(share(settings))}</b>)}
+          {[0, 1, 2, 3].map((i) => <i key={i} />)}
         </div>
       </section>
 

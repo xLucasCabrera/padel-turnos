@@ -2,12 +2,13 @@ import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, share, slotOwner, startAfterSingles, useStore, type Player } from '../store'
-import { CodeTiles, Sheet, buzz, initials, leaveStep, reduced, releaseSheetHistory, useReveal } from '../ui'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, slotAt, slotDate, slotOwner, startAfterSingles, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
 import { CourtArt } from '../courtart'
 import { Once } from './Once'
+import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
@@ -18,7 +19,7 @@ const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 
-type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string | null; limit: string | null; price: number; note: string | null; /** R2-QA-4 el primer turno ya está dentro del plazo */ rush?: boolean }
+type Booked = { id: string; code: string; group: string; first: string; caption: string; day: string; time: string; court: string; release: boolean; wa: string; start: string; price: number; note: string | null; /** el pago que sigue: qué fecha y hasta cuándo */ next: { when: string; limit: string } | null }
 
 /**
  * PR6-02 · Lo que trae el botón de la portada: #book-<cancha>-<día>-<hhmm> (ej. #book-c2-1-2000 = Cancha 2, lunes, 20:00).
@@ -171,26 +172,36 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       return
     }
     // MJ1-reservar-1 · Último control antes de guardar: el horario elegido tiene que seguir libre
-    const lost = ordered.filter((d) => takenAt(court, d, times[d]))
+    // Se mira lo guardado en este momento: pudo cambiar mientras se procesaba el pago
+    // La primera fecha es la que se está pagando: si la ocuparon o ya empezó, no se cobra
+    const gone = !preview || slotDate(preview.date, preview.time) <= new Date() || !!slotAt(stateNow(), court, preview.date, preview.time)
+    const lost = ordered.filter((d) => (gone && preview?.time === times[d] && new Date(`${preview.date}T12:00`).getDay() === d) || !!slotOwner(stateNow().bookings, court, d, times[d]) || CLASSES.some((k) => k.courtId === court && k.weekday === d && k.time === times[d]))
     if (lost.length) {
-      setClash(`Alguien reservó ${lost.map((d) => `el ${WEEKDAYS_LONG[d]} a las ${times[d]}`).join(' y ')} mientras completabas los datos. Elegí otro horario: tus datos quedan cargados.`)
+      setClash(`Alguien reservó ${lost.map((d) => `el ${WEEKDAYS_LONG[d]} a las ${times[d]}`).join(' y ')} antes que vos. No se te cobró nada. Elegí otro horario: tus datos quedan cargados.`)
       setTimes((x) => { const n = { ...x }; for (const d of lost) delete n[d]; return n })
       setOpen(false)
       return
     }
     const first = times[ordered[0]]
     const own = Object.fromEntries(ordered.filter((d) => times[d] !== first).map((d) => [d, times[d]]))
-    const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, startAt)
+    const b = actions.addBooking({ courtId: court, weekdays: days, time: first, ...(Object.keys(own).length ? { times: own } : {}), group: group.trim(), players: players.map((p) => ({ name: p.name.trim(), phone: normPhone(p.phone) ?? '' })) }, startAfterSingles(court, chosen), { method: 'mercadopago' })
+    if (!b) { // sin fechas abiertas en las próximas ocho semanas
+      setClash('El club tiene cerrado ese horario en las próximas semanas. No se te cobró nada. Elegí otro.')
+      setOpen(false)
+      return
+    }
     // PR5: la reserva tiene su momento en la misma hoja (marcador + código). Recién con "Ver mi grupo" se pasa a Pagar
     const link = `${location.href.split('#')[0]}#pay-${b.code}~${packGroup(b)}`
-    const ft = firstTurnOf(b, settings)
+    const ft = firstTurnOf(b, settings)!
+    const now = new Date(), st = stateNow()
+    const nx = turnDates(b, startOfWeek(now), 6).find((d) => d > ft.date && slotDate(d, timeOn(b, d)) > now && turnStatus(st, b, d, now) === 'open')
     setBooked({
-      start: ft ? `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs` : null,
-      limit: ft ? `${fmtWhen(ft.limit)} hs` : null, rush: !!ft && ft.limit.getTime() >= new Date(`${ft.date}T${ft.time}`).getTime(),
-      price: ft ? priceOn(settings, ft.date) : settings.pricePerSlot, note: late ?? skipNote(ft), release: settings.policy === 'release',
+      start: `${fmtWhen(new Date(`${ft.date}T${ft.time}`))} hs`,
+      next: nx ? { when: fmtDay(nx), limit: `${fmtWhen(turnLimit(b, nx, settings))} hs` } : null,
+      price: priceOn(settings, ft.date), note: late ?? skipNote(ft), release: settings.policy === 'release',
       id: b.id, code: b.code, group: b.group, first: players[0].name.trim().split(' ')[0],
       caption: `${courtName} · ${dockTitle} hs`, day: daysLabelOf(ordered), time: first, court: courtName,
-      wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá el turno y pagá tu parte: ${link}`)}`,
+      wa: `https://wa.me/?text=${encodeURIComponent(`¡Tenemos turno fijo de pádel en Nexo 46! ${b.group}: ${courtName}, ${schedule} hs. Código del grupo: ${fmtCode(b.code)}. Entrá acá, mirá las fechas y tomá tu lugar: ${link}`)}`,
     })
     setTimes({}); setGroup(''); saveMe(players[0]); setPlayers(blank()); setTried(false)
   }
@@ -335,7 +346,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`} firstTurn={preview}
-        price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)} rush={preview && preview.limit.getTime() >= new Date(`${preview.date}T${preview.time}`).getTime() ? fmtWhen(preview.limit) : ''}
+        price={price} hours={settings.deadlineHours} note={late ?? skipNote(preview)}
         group={group} setGroup={setGroup}
         players={players} setPlayers={setPlayers}
         tried={tried}
@@ -365,7 +376,7 @@ function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
 }
 
 /** La confirmación: el turno como un ticket, el código para el equipo y qué sigue. */
-function Booking({ bk, each, onGroup }: { bk: Booked; each: number; onGroup: () => void }) {
+function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     buzz([12, 70, 18])
@@ -378,20 +389,19 @@ function Booking({ bk, each, onGroup }: { bk: Booked; each: number; onGroup: () 
         <p className="r22-tk-s">{bk.court} · {bk.group} · todas las semanas</p>
         <CodeTiles code={fmtCode(bk.code)} />
       </div>
-      <p className="muted">Queda a tu nombre, {bk.first}. Con el código, cada uno de tu equipo ve el turno y paga su parte.</p>
-      {/* MJ1-reservar-2 · Qué sigue, con fecha: primer turno, cuánto y hasta cuándo se paga, y qué pasa si nadie paga */}
-      {bk.start && (
+      <p className="muted">Queda a tu nombre, {bk.first}. Con el código, tu equipo ve las fechas y cada uno toma su lugar.</p>
+      {/* MJ1-reservar-2 · Qué quedó pago y cuál es el pago que sigue, con fecha */}
+      {(
         <dl className="mj1-next">
           <div><dt>Primer turno</dt><dd>{bk.start}</dd></div>
-          <div><dt>Pagás</dt><dd>{money(bk.price)} <span>o {money(each)} cada uno</span></dd></div>
-          {/* R2-VISUAL-3 · R2-QA-4: si el primer turno ya está dentro del plazo, se paga antes de que empiece */}
-          <div><dt>Pagar hasta</dt><dd>{bk.limit}{bk.rush && <span> antes de que empiece</span>}</dd></div>
+          <div><dt>Pagaste</dt><dd>{money(bk.price)} <span>en un solo pago</span></dd></div>
+          {bk.next && <div><dt>El que sigue</dt><dd>{bk.next.when} <span>se paga hasta el {bk.next.limit}</span></dd></div>}
         </dl>
       )}
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      {bk.start && <p className="mj1-rule">{bk.release ? 'Si a esa hora nadie pagó nada, la fecha se libera. ' : ''}Lo que falte lo cubrís vos como titular.</p>}
+      <p className="mj1-rule">Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'}</p>
       <div className="r22-done-b">
-        <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Pagar o ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
+        <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
     </div>
   )
@@ -402,7 +412,7 @@ type ContactsNav = Navigator & { contacts?: { select: (props: string[], opts: { 
 const contactsApi = () => (navigator as ContactsNav).contacts
 
 function BookSheet(p: {
-  open: boolean; onClose: () => void; summary: string; firstTurn: ReturnType<typeof firstTurnOf>; price: number; hours: number; note: string | null; rush: string
+  open: boolean; onClose: () => void; summary: string; firstTurn: ReturnType<typeof firstTurnOf>; price: number; hours: number; note: string | null
   group: string; setGroup: (s: string) => void
   players: Player[]; setPlayers: (f: (ps: Player[]) => Player[]) => void
   tried: boolean; canBook: boolean; onConfirm: () => void
@@ -411,20 +421,19 @@ function BookSheet(p: {
   const upd = (i: number, k: keyof Player, v: string) => p.setPlayers((ps) => ps.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const err = (ok: boolean) => p.tried && !ok
   const me = p.players[0]
-  const each = share({ pricePerSlot: p.price, policy: 'keep', deadlineHours: 0 })
   const [edit, setEdit] = useState<number | null>(null)
   // R2-VISUAL-1 · La confirmación arranca arriba (no hereda el scroll del formulario)
   useLayoutEffect(() => { if (p.booked) document.querySelectorAll<HTMLElement>('.sheet-body').forEach((x) => { x.scrollTop = 0 }) }, [p.booked])
-  // PR5: al reservar la hoja pasa a la confirmación (la vibración la hace el marcador). El paso de la hoja en el
-  // historial se saca al ir al grupo (Book.toGroup). Con datos incompletos sigue igual (marca los errores).
-  // PR9-02 · Con los datos completos, el formulario sale primero (100 ms, fundido y 8 px) y recién ahí entra el festejo
-  const going = useRef(false)
-  const reserve = (e: React.SyntheticEvent<HTMLElement>) => {
-    if (p.booked || going.current) return
+  // Con los datos completos se paga el turno entero acá mismo; el turno se guarda recién cuando el pago se confirma
+  // (Book.confirm). Con datos incompletos se marcan los errores y no se cobra. Cerrar en el medio cancela el pago.
+  const { paying, pay, cancel } = usePago()
+  const btn = useRef<HTMLButtonElement>(null)
+  const reserve = () => {
+    if (p.booked || paying) return
     if (!p.canBook) return p.onConfirm()
-    going.current = true
-    leaveStep(e.currentTarget, () => { going.current = false; p.onConfirm() })
+    pay(btn.current, p.onConfirm)
   }
+  const close = () => { cancel(); p.onClose() }
 
   // Invitar: con la agenda del celular si el navegador lo permite (Chrome en Android); si no, a mano
   const invite = async (i: number) => {
@@ -445,21 +454,21 @@ function BookSheet(p: {
   }
 
   const bk = p.booked
-  const bkEach = bk ? Math.round(bk.price / 4) : 0
   if (bk) return (
     <Sheet open={p.open} onClose={p.onClose} title="¡Reservado!" footer={
       <a className="btn btn-primary btn-lg btn-block js-wa" href={bk.wa} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Pasar código por WhatsApp</a>
     }>
-      <Booking bk={bk} each={bkEach} onGroup={p.onGroup} />
+      <Booking bk={bk} onGroup={p.onGroup} />
     </Sheet>
   )
   return (
-    <Sheet open={p.open} onClose={p.onClose} title="Reservá el turno" footer={
+    <Sheet open={p.open} onClose={close} title="Reservá el turno" footer={
       <div className="book-foot">
-        <div><strong>{money(p.price)} <span>el turno</span></strong><small>{p.rush ? `Este primer turno se paga antes de que empiece (${p.rush})` : `Fecha por fecha, hasta ${p.hours}\u00a0h antes`} · o {money(each)} c/u</small></div>
-        <button className="btn btn-primary btn-lg" onClick={reserve}><Check size={20} /> Reservar</button>
+        <div><strong>{money(p.price)} <span>el turno</span></strong><small>En un solo pago{p.firstTurn ? `, el del ${fmtDay(p.firstTurn.date).toLowerCase()}` : ''}</small></div>
+        <button ref={btn} className="btn btn-primary btn-lg" onClick={reserve} disabled={paying}>{paying ? <Procesando /> : 'Pagar y reservar'}</button>
       </div>
     }>
+      <div {...quieto(paying)}>
       <p className="sheet-summary">{p.summary}{p.firstTurn && <small>Primer turno: <b>{fmtWhen(new Date(`${p.firstTurn.date}T${p.firstTurn.time}`))}</b></small>}</p>
       {p.firstTurn && holidayOf(p.firstTurn.date) && <p className="r22-hol">Ese día es {holidayOf(p.firstTurn.date)}: <ClubLink text={`Hola, ¿el club abre el ${fmtDay(p.firstTurn.date)}? Quiero arrancar un turno fijo ese día.`}>confirmá con el club que abre</ClubLink>.</p>}
       {p.note && <p className="qa2-skip">{p.note}</p>}
@@ -475,10 +484,10 @@ function BookSheet(p: {
         e.preventDefault()
         // Enter en el nombre pasa al WhatsApp; en el WhatsApp ("Listo" del teclado), reserva
         if (e.target.type !== 'tel') e.currentTarget.querySelector<HTMLInputElement>('input[type="tel"]')?.focus()
-        else reserve(e)
+        else reserve()
       }}>
       <MeFields name={me.name} phone={me.phone} setName={(v) => upd(0, 'name', v)} setPhone={(v) => upd(0, 'phone', v)} tried={p.tried} sub="sos el titular del turno"
-        hint="El turno queda a tu nombre. Podés pagarlo entero o pasar el código para que cada uno pague su parte; lo que falte antes de cada fecha lo cubrís vos." />
+        hint={`El turno queda registrado a tu nombre cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes.`} />
       </div>
 
       <div className="team">
@@ -503,6 +512,8 @@ function BookSheet(p: {
             onCancel={() => setEdit(null)} />
         )}
         <p className="hint">Los que no cargues se suman después con el código del grupo, que te damos al reservar para pasarlo por WhatsApp.</p>
+      </div>
+      <DemoPago />
       </div>
     </Sheet>
   )
