@@ -1,6 +1,7 @@
 /* ═════ Clases (30/12) ═════ La misma familia de Reservar (horario.css): días como pestañas, papel claro y el hilo.
    Cada clase es una franja con la foto de su nivel; los cuatro lugares se dibujan y la pelota cae en el tuyo. */
-.nx.cl .el-cabeza > img { object-position: 50% 12%; }
+/* la foto trae aire oscuro a la derecha: en el celular se agranda desde la izquierda, para que el grupo llene el ancho */
+.nx.cl .el-cabeza > img { inset: auto; left: 0; top: -22px; width: 128%; max-width: none; height: calc(100% + 22px); object-position: 0 0; }
 .nx.cl .el-cabeza > .el-ancho { padding-top: 210px; background: linear-gradient(rgb(21 24 26 / 0) 20%, rgb(21 24 26 / .5) 48%, rgb(21 24 26 / .88) 70%, var(--neg) 94%); }
 .nx.cl h1 { font-size: clamp(50px, 16.4vw, 124px); }
 .nx.cl .el-modos { flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; }
@@ -59,7 +60,7 @@
 
 @media (max-width: 359px) { .nx.cl .cl-profes button { padding-left: 9px; } .nx.cl .cl-profes :is(span, small, em) { font-size: 14px; } .nx.cl .cl-datos h3 { font-size: 21px; } .nx.cl .cl-datos p { font-size: 14px; } }
 @media (min-width: 900px) {
-  .nx.cl .el-cabeza > img { left: auto; right: 0; width: 62%; object-position: 50% 24%; -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%); }
+  .nx.cl .el-cabeza > img { inset: 0 -14% auto auto; width: 66%; height: 100%; object-position: 50% 24%; -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%); }
   .nx.cl .el-cabeza > .el-ancho { padding-top: 150px; background: linear-gradient(transparent 55%, var(--neg) 98%); }
   .nx.cl .el-que { max-width: 52ch; }
   .nx.cl .cl-clase { display: grid; grid-template-columns: auto 1fr; min-height: 330px; }
@@ -78,4 +79,4 @@
 @media (max-width: 599px) { .nx.cl .el-dia span { font-size: min(3.4vw, 15px); } }
 @media (max-width: 599px) { .nx.cl .cl-clase > img.cl-men { object-position: 72% 20%; } }
 @media (max-width: 599px) { .nx.cl .el-modos { flex-wrap: nowrap; justify-content: space-between; gap: 0; } .nx.cl .el-modos button { font-size: min(4.9vw, 28px); white-space: nowrap; } }
-@media (min-width: 600px) and (max-width: 899px) { .nx.cl .el-cabeza > img { object-position: 50% 36%; } }
+@media (min-width: 600px) and (max-width: 899px) { .nx.cl .el-cabeza > img { top: 0; left: 16%; width: 100%; height: 100%; object-position: 0 34%; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); } }
