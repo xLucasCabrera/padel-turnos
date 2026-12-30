@@ -66,9 +66,11 @@
 .ld-dos { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --alto: 236px; --d: 15px; position: relative; display: grid; grid-template-columns: 1.13fr 1fr 1fr; width: 100vw; max-width: none; height: var(--alto); margin: 2px calc(var(--pad) * -1) 0; clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(182,189,196,.5) 30%, transparent 80%); }
 .ld-dos:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; }
 .nx .ld-dos button { position: relative; display: block; min-width: 0; padding: 0; background: none; color: #fff; text-align: left; }
-.ld-dos i { position: absolute; inset: 0 calc(1.5px - var(--d)); overflow: hidden; background: #15181a; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
+/* Se toca lo que se ve: el botón es un rectángulo, pero reciben el dedo la foto cortada y el texto */
+.nx .ld-dos button { pointer-events: none; } .ld-dos button > * { pointer-events: auto; }
+.ld-dos i { position: absolute; inset: 0 calc(1.5px - var(--d)); overflow: hidden; background: var(--p); clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
 .ld-dos button:first-child i { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); } .ld-dos button:last-child i { right: 0; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, 100% 100%, 0 100%); }
-.ld-dos img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.ld-dos img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(#000 62%, transparent 86%); mask: linear-gradient(#000 62%, transparent 86%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .ld-dos i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.88) 24%, rgba(29,32,35,.42) 40%, rgba(29,32,35,0) 58%); }
 .ld-dos span { position: absolute; left: 4px; bottom: 20px; display: grid; gap: 5px; } .ld-dos button:first-child span { left: var(--pad); }
 .ld-dos svg { width: 20px; height: 20px; margin: 0 0 2px -2px; color: #83db18; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -210,8 +212,21 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 .nx.ld .ld-fin .r22-club-l a { flex-direction: column; justify-content: center; gap: 9px !important; min-height: 88px !important; border: 1px solid #434a51; border-radius: 4px; background: #23282c; text-decoration: none !important; } .nx.ld .ld-fin .r22-club-l svg { width: 24px; height: 24px; }
 @media (hover: hover) and (pointer: fine) { .nx.ld .ld-fin .r22-club-l a:hover { background: #30363b; border-color: #6b757d; } }
 @media (min-width: 600px) { .ld-dos { --alto: 216px; --d: 20px; } .ld-dos span { left: 8px; bottom: 26px; } .ld-dos b { font-size: 40px; } .nx.ld .ld-dos small { font-size: 16px; } .ld-dos svg { width: 24px; height: 24px; } }
-@media (min-width: 900px) { .ld-dos { --alto: 210px; width: min(54vw, 760px); margin-left: 0; grid-template-columns: repeat(3, 1fr); clip-path: polygon(calc(var(--d) * 2) 14px, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); } .nx .ld-dos button:first-child span { left: 22px; } .ld-dos b { font-size: min(3.5vw, 40px); } .nx.ld .ld-dos small { font-size: min(1.5vw, 16px); } }
+@media (min-width: 600px) { .ld-dos i::after { background: linear-gradient(78deg, rgba(29,32,35,.94) 20%, rgba(29,32,35,0) 54%), linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.88) 24%, rgba(29,32,35,.42) 40%, rgba(29,32,35,0) 58%); } }
+@media (max-width: 599px) { .ld-dos button:first-child img { scale: 1.14; transform-origin: 50% 0; } .ld-dos button:first-child i::after { background: linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.88) 26%, rgba(29,32,35,.58) 42%, rgba(29,32,35,0) 62%); } }
+@media (max-width: 359px) { .ld-dos b { font-size: 24px; } }
+@media (min-width: 900px) { .ld-dos { --alto: 210px; width: min(54vw, 760px); margin-left: 0; grid-template-columns: repeat(3, 1fr); clip-path: polygon(0 14px, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); } /* La foto se corre a la derecha del nombre y se funde hacia él, así no se pisan */
+  .nx .ld-dos button:first-child span { left: 0; } .ld-dos img { width: 76%; margin-left: 24%; } .ld-dos i::after { background: linear-gradient(90deg, var(--p) 25%, rgba(29,32,35,.55) 44%, rgba(29,32,35,0) 66%), linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.7) 20%, rgba(29,32,35,0) 46%); } .ld-dos b { font-size: min(3.5vw, 40px); } .nx.ld .ld-dos small { font-size: min(1.5vw, 16px); } }
 @media (min-width: 600px) and (max-height: 820px) { .ld-dos { --alto: 190px; } .ld-hero { --f: min(19.6vw, 32svh); } }
 @media (hover: hover) and (pointer: fine) { .ld-dos button:hover img { transform: scale(1.05); } .ld-dos button:hover svg { transform: translateY(4px); } }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-dos { --alto: 96px; } .ld-dos span { bottom: 10px; gap: 2px; } .ld-dos svg { display: none; } .ld-dos b { font-size: 30px; } .ld-hero .ld-t { padding: 10px var(--pad) 0; gap: 8px; } .ld-hero { min-height: 100svh; --f: min(12vw, 18svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
 @media (max-width: 599px) { .ld-hero:has(.r22-mine) { --f: min(31vw, 15.5svh); } .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(240px + var(--f) * .86); } }
+/* Teléfono acostado: la foto va al lado del nombre, no abajo */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+  .ld-dos button + button img { width: 68%; margin-left: 32%; object-position: 0 4% !important; } .ld-dos img { -webkit-mask: none; mask: none; } .ld-dos i::after { background: linear-gradient(90deg, var(--p) 33%, rgba(29,32,35,0) 62%); } .ld-dos button:first-child i::after { background: linear-gradient(90deg, rgba(29,32,35,.85) 30%, rgba(29,32,35,0) 75%); }
+  .ld-hero .ld-jug { z-index: 1; } .ld-padel { scroll-margin-top: -60vw; } .ld-hero:has(.r22-mine) { --f: min(8vw, 10.5svh); }
+}
+/* Ventanas bajas: el título no llega a la barra */
+@media (min-width: 900px) and (max-height: 820px) { .ld-hero:has(.r22-mine) { --f: min(16vw, 26svh); } }
+@media (min-width: 900px) and (max-height: 680px) { .ld-hero { --f: min(17vw, 31svh); min-height: 100svh; } .ld-dos { --alto: 156px; } .ld-hero .ld-t { padding-top: 14px; gap: 12px; } .ld-hero:has(.r22-mine) { --f: min(13vw, 21svh); } }
+@media (max-width: 599px) and (max-height: 600px) { .ld-hero { --f: min(31vw, 16svh); } .ld-hero:has(.r22-mine) { --f: min(26vw, 12svh); } }
