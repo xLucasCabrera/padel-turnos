@@ -55,7 +55,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       // Con un deslizón rápido manda la pantalla y no la pelota: el lugar se prende apenas llega a su altura
       const antes = 18 + Math.min(70, Math.max(0, v) * .07), aca = v > 0 ? Math.max(p.y, meta() - 12) : p.y
       for (const h of hits) {
-        const on = len > 1 && aca >= (h.on ? h.y - 110 : h.y - antes)
+        const on = len > 1 && aca >= (h.on ? h.y - 110 : h.y - antes + (h.n.classList.contains('is-disco') ? 10 : 0))
         if (on === h.on) continue
         h.on = on; h.n.classList.toggle('on', on); h.s?.classList.toggle('is-golpe', on)
       }
@@ -96,7 +96,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const stops = [...el.querySelectorAll('[data-paso]'), pin].filter((n) => !!n?.getClientRects().length) as Element[]
       const pts = stops.map(mid)
       if (pts.length < 2) return
-      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.classList.contains('is-boca') ? null : n!.closest('[data-escena]'), y: mid(n!)[1], on: n!.classList.contains('on') }))
+      // El disco se prende cuando la pelota toca el aro por arriba, no recién en el centro (Lucas, 30/12)
+      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.classList.contains('is-boca') ? null : n!.closest('[data-escena]'), y: n!.classList.contains('is-disco') ? n!.getBoundingClientRect().top - box.top : mid(n!)[1], on: n!.classList.contains('on') }))
       const cafe = el.querySelector('.ld-golpe.is-cafe'), boca = el.querySelector('.ld-golpe.is-boca')
       if (cafe && boca) cup = [mid(cafe)[1] - 4, mid(boca)[1] + .5]
       alto = box.height
