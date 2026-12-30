@@ -2,84 +2,117 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Compra, Disponibles, Reservado } from '../../servidor/acuerdo'
 import logo from '../assets/logo-dark.webp'
-import { api, Aviso, Campo, Cargando, decir, diaLargo, Dias, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, useAccion } from './comun'
+import portada from '../assets/canchas-piso.webp'
+import { api, Aviso, Campo, Cargando, decir, diaLargo, diaNum, diaSem, diaSemana, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
+import { Barra, Canchas, Resumen, Semana, Semanas, useSinTapar } from '../views/horario'
 
 const GUARDADA = 'nexo46-compra'
 const recordar = (l: string) => { try { localStorage.setItem(GUARDADA, l) } catch { /* modo privado: queda el link */ } }
 const recordada = () => { try { return localStorage.getItem(GUARDADA) } catch { return null } }
+const mayus = (s: string) => s[0].toUpperCase() + s.slice(1)
+const corto = (dia: string) => `${mayus(diaSemana(dia))} ${diaNum(dia)}`
 const irA = (l: string | null) => { history.pushState(null, '', l ? `/turno/?c=${l}` : '/turno/'); window.dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0) }
 const Tope = ({ prueba }: { prueba?: boolean }) => <header className="tope"><a href="/" aria-label="Nexo 46, inicio"><img src={logo} alt="Nexo 46" width="104" height="46" /></a>{prueba && <span className="prueba">Pagos de prueba</span>}</header>
 
+/* Reservar: el diseño aprobado por Lucas (las piezas son las mismas de la demo, src/views/horario.tsx), con los horarios del servidor. */
 function Reservar() {
-  const [dia, setDia] = useState(hoyClub), [d, setD] = useState<Disponibles | null>(null), [falla, setFalla] = useState('')
-  const [eleg, setEleg] = useState<{ cancha: string; hora: string } | null>(null)
+  const [hoy, setHoy] = useState(hoyClub), [sem, setSem] = useState(0), [abierta, setAbierta] = useState('')
+  const [dias, setDias] = useState<Record<string, Disponibles>>({}), [falla, setFalla] = useState('') // lo que ya se consultó, por día
+  const [cancha, setCancha] = useState(''), [eleg, setEleg] = useState<{ dia: string; hora: string } | null>(null), [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState(''), [tel, setTel] = useState('')
   const { yendo, error, setError, hacer } = useAccion()
-  const llave = useRef(nuevaLlave()), datos = useRef<HTMLFormElement>(null), pedidoN = useRef(0)
+  const llave = useRef(nuevaLlave()), pedidoN = useRef(0), arriba = useRef<HTMLDivElement>(null)
+
+  const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, sem * 7 + i)), dia = fechas.includes(abierta) ? abierta : fechas[0]
+  const ultimo = useRef<Disponibles | null>(null), d = dias[dia] ?? ultimo.current, buscando = !dias[dia]
+  if (dias[dia]) ultimo.current = dias[dia]
+  const c = d?.canchas.find((x) => x.id === cancha) ?? d?.canchas[0]
+  const libre = (que: string, hora: string, en = c?.id) => !!en && !!dias[que]?.horarios.find((h) => h.hora === hora)?.libres.includes(en)
 
   const cargar = useCallback(async (que: string) => {
     const n = ++pedidoN.current; setFalla('')
-    try { const r = await api<Disponibles>('turnos?dia=' + que); if (n === pedidoN.current) setD(r) } catch (e) { if (n === pedidoN.current) setFalla(decir(e)) }
+    try {
+      const r = await api<Disponibles>('turnos?dia=' + que)
+      setDias((x) => ({ ...x, [que]: r })); setHoy(r.hoy)
+      // A última hora hoy ya no queda nada: se abre mañana, salvo que la persona haya elegido el día
+      if (que === r.hoy && !r.horarios.some((h) => h.libres.length)) setAbierta((v) => v || sumarDias(r.hoy, 1))
+    } catch (e) { if (n === pedidoN.current) setFalla(decir(e)) }
   }, [])
-  useEffect(() => { setD((x) => (x?.dia === dia ? x : null)); cargar(dia) }, [dia])
+  useEffect(() => { cargar(dia) }, [dia])
   useEffect(() => { // al volver a la pantalla, lo libre puede haber cambiado
     const v = () => { if (document.visibilityState === 'visible') cargar(dia) }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
   }, [dia])
-  const elegir = (cancha: string, hora: string) => {
-    setEleg({ cancha, hora }); setError(''); llave.current = nuevaLlave()
-    requestAnimationFrame(() => datos.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
-  }
+
+  const ok = !!eleg && libre(eleg.dia, eleg.hora)
+  const elegir = (e: { dia: string; hora: string } | null) => { setEleg(e); setError(''); llave.current = nuevaLlave() }
+  const cambiarCancha = (id: string) => { setCancha(id); elegir(eleg && libre(eleg.dia, eleg.hora, id) ? eleg : null) }
   const pagar = () => hacer(async () => {
-    if (!d || !eleg) return
+    if (!d || !eleg || !c) return
     const l = llave.current; recordar(l) // antes de pedir: si se corta la conexión, la compra se puede recuperar
     try {
-      const r = await api<Reservado>('turnos', { ...eleg, dia, titular: nombre, telefono: tel, importe: d.precio, llave: l })
+      const r = await api<Reservado>('turnos', { ...eleg, cancha: c.id, titular: nombre, telefono: tel, importe: dias[eleg.dia].precio, llave: l })
       if (!r.url) return irA(l)
       history.replaceState(null, '', `/turno/?c=${l}`) // "atrás" desde Mercado Pago vuelve a la compra, no a un formulario vacío
       location.href = r.url
-      await new Promise((ok) => setTimeout(ok, 8000)) // el botón queda quieto mientras cambia de página
+      await new Promise((listo) => setTimeout(listo, 8000)) // el botón queda quieto mientras cambia de página
     } catch (e) {
-      if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo'].includes(e.codigo)) { setEleg(null); llave.current = nuevaLlave() }
-      if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo', 'cambio_el_precio'].includes(e.codigo)) cargar(dia)
+      if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo'].includes(e.codigo)) {
+        setAbierto(false); setEleg(null); setAbierta(eleg.dia); llave.current = nuevaLlave()
+        requestAnimationFrame(() => arriba.current?.scrollIntoView({ block: 'start' }))
+      }
+      if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo', 'cambio_el_precio'].includes(e.codigo)) cargar(eleg.dia)
       if (e instanceof ErrorApi && e.codigo === 'sin_cuenta_de_cobro') return irA(l)
       throw e
     }
   })
 
-  const cancha = d?.canchas.find((c) => c.id === eleg?.cancha), vieja = recordada()
-  const hay = d?.horarios.some((h) => h.libres.length)
+  const pestañas = fechas.map((x) => ({
+    id: x, sub: x === hoy ? 'Hoy' : mayus(diaSem(x)), title: diaNum(x), label: diaLargo(x), time: ok && eleg.dia === x ? eleg.hora : undefined,
+    full: !!c && !!dias[x] && !dias[x].horarios.some((h) => h.libres.includes(c.id)),
+  }))
+  const horas = (d?.horarios ?? []).map((h) => {
+    const si = buscando || libre(dia, h.hora)
+    return { t: h.hora, taken: !si, label: `${diaLargo(dia)}, ${h.hora}, ${buscando ? 'buscando' : si ? 'libre' : 'no disponible'}` }
+  })
+  const elegida = ok && eleg.dia === dia ? eleg.hora : undefined, vieja = recordada(), precio = d ? plata(d.precio) : ''
+  useSinTapar(elegida)
+  const aviso = falla ? <div className="el-aviso" role="alert">{falla} <button type="button" className="otra" onClick={() => cargar(dia)}>Probar de nuevo</button></div>
+    : error && !abierto ? <p className="el-aviso" role="alert">{error}</p> : null
+
   return (
-    <main className="pagina">
-      <Tope prueba={d?.prueba} />
-      <h1>Reservá tu cancha</h1>
-      {vieja && <a className="gris" href={`/turno/?c=${vieja}`}>Ver mi última reserva</a>}
-      <Dias desde={d?.hoy ?? hoyClub()} hasta={d?.hasta ?? hoyClub()} valor={dia} elegir={(x) => { setDia(x); setEleg(null) }} />
-      {falla ? <><Aviso>{falla}</Aviso><button className="boton liso" onClick={() => cargar(dia)}>Probar de nuevo</button></> : !d ? <Cargando que="Buscando horarios" /> : (
-        <section aria-label={`Horarios del ${diaLargo(dia)}`} className="grilla" style={{ '--n': d.canchas.length } as React.CSSProperties}>
-          <span />{d.canchas.map((c) => <span key={c.id} className="cab"><b>{c.nombre}</b><br />{c.tipo}</span>)}
-          {d.horarios.map((h) => [
-            <span key={h.hora} className="hora">{h.hora}</span>,
-            ...d.canchas.map((c) => {
-              const libre = h.libres.includes(c.id), sel = eleg?.cancha === c.id && eleg.hora === h.hora
-              return <button key={h.hora + c.id} className="casilla" disabled={!libre || yendo} aria-pressed={sel} aria-label={`${h.hora}, ${c.nombre}, ${libre ? 'libre' : 'no disponible'}`} onClick={() => elegir(c.id, h.hora)}>{sel ? 'Elegido' : libre ? 'Libre' : '—'}</button>
-            }),
-          ])}
-        </section>
-      )}
-      {d && !hay && !falla && <p className="gris">No quedan horarios este día. Probá con otro.</p>}
-      {!eleg && <Aviso>{error}</Aviso>}
-      {d && eleg && cancha && (
-        <form ref={datos} className="tarjeta lima" onSubmit={(e) => { e.preventDefault(); pagar() }}>
-          <div><h2>{diaLargo(dia)}, {eleg.hora}</h2><p className="gris">{cancha.nombre} · {d.minutos === 90 ? '1 h 30' : `${d.minutos} min`}</p></div>
+    <main><div className="nx el">
+      <div className="sobre"><Tope prueba={d?.prueba} /></div>
+      <header className="view-head el-cabeza">
+        <img src={portada} alt="" width={1400} height={788} decoding="async" />
+        <div className="el-ancho"><h1><span>Elegí tu</span> <span>horario</span></h1>
+          <div className="el-que"><p className="on"><b>Jugás una sola vez.</b> Elegí la cancha y tocá un horario libre de las próximas dos semanas.</p></div></div>
+      </header>
+      {!d || !c ? <div className="el-espera">{aviso ?? <Cargando que="Buscando horarios" />}</div> : <>
+        <Canchas list={d.canchas.map((x) => ({ id: x.id, name: x.nombre }))} value={c.id} onPick={cambiarCancha} />
+        <Semanas value={sem} onPick={(n) => { setSem(n); setAbierta('') }} />
+        <div ref={arriba} className={buscando ? 'buscando' : ''} aria-busy={buscando}>
+          <Semana label="Fecha" dias={pestañas} dia={dia} onDia={setAbierta} horas={horas} value={elegida} aviso={aviso}
+            onHora={(hora) => { if (!buscando) elegir(elegida === hora ? null : { dia, hora }) }} />
+        </div>
+        <Resumen title="Tu turno, una sola vez" vacio="Tocá la fecha y después el horario." turnos={ok ? [{ dia: corto(eleg.dia), hora: eleg.hora }] : []}>
+          {ok && <p>{c.nombre}, {d.minutos === 90 ? '1 h 30' : `${d.minutos} min`}.</p>}
+        </Resumen>
+        {vieja && <p className="el-grupo"><a href={`/turno/?c=${vieja}`}>Ver mi última reserva</a></p>}
+        <Barra ready={ok} title={ok ? `${corto(eleg.dia)} a las ${eleg.hora}` : ''} detalle={`${precio} en un solo pago, ${c.nombre.toLowerCase()}`} onGo={() => setAbierto(true)} />
+      </>}
+    </div>
+      {abierto && ok && d && c && <Ventana titulo="Reservá el turno" cerrar={() => { if (!yendo) setAbierto(false) }}>
+        <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); pagar() }}>
+          <p><b>{corto(eleg.dia)}, {eleg.hora}</b><br /><span className="gris">{c.nombre}, {c.tipo.toLowerCase()}</span></p>
           <Campo rotulo="Tu nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" required minLength={2} maxLength={60} disabled={yendo} />
           <Campo rotulo="Tu celular" ayuda="Con código de área, sin 0 ni 15." value={tel} onChange={(e) => setTel(e.target.value)} type="tel" autoComplete="tel" required maxLength={25} disabled={yendo} />
           <p>Es un solo pago por el turno entero. Queda registrado cuando se aprueba, y tenés {d.reserva} minutos para pagar.</p>
           <Aviso>{error}</Aviso>
-          <button className="boton" disabled={yendo}>{yendo ? 'Guardando el horario…' : `Pagar ${plata(d.precio)}`}</button>
+          <button className="boton" disabled={yendo}>{yendo ? 'Guardando el horario…' : `Pagar ${precio}`}</button>
           <p className="gris">Si no podés venir, la plata no se devuelve. Si cancela el club, sí.</p>
         </form>
-      )}
+      </Ventana>}
     </main>
   )
 }

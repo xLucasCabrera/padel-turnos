@@ -25,6 +25,7 @@ export const plata = (n: number) => `${n < 0 ? '-' : ''}$\u00a0${plataFmt.format
 const enUtc = (dia: string) => new Date(dia + 'T12:00:00Z')
 const f = (o: Intl.DateTimeFormatOptions) => { const x = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', ...o }); return (dia: string) => x.format(enUtc(dia)).replace('.', '') }
 export const diaLargo = f({ weekday: 'long', day: 'numeric', month: 'long' })
+export const diaSemana = f({ weekday: 'long' })
 export const diaSem = f({ weekday: 'short' })
 export const diaNum = f({ day: 'numeric' })
 export const diaMes = f({ month: 'short' })

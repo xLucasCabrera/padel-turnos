@@ -93,3 +93,12 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .entrada { max-width: 420px; }
 @media (min-width: 760px) { .cajas { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; } .lista.pend { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (max-width: 480px) { .tope .nombre { display: none; } }
+
+/* Reservar: las piezas de src/views/horario.css, que esperan las letras en estas variables */
+:root { --display: 'Anton', Impact, sans-serif; --body: 'Barlow', system-ui, sans-serif; }
+.nx.el { position: relative; min-height: 100dvh; }
+.sobre { position: absolute; z-index: 2; inset: max(16px, env(safe-area-inset-top)) var(--pad) auto; }
+.nx.el .buscando .el-horas { opacity: .45; transition: opacity .2s .15s; }
+.nx.el .el-espera { padding: 24px var(--pad); }
+.nx.el .el-espera .el-aviso { margin: 0; }
+.nx.el .el-aviso .otra { min-height: 44px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
