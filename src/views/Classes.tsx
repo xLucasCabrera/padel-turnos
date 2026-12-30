@@ -35,7 +35,7 @@ const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.st
 
 export default function Classes() {
   const store = useStore()
-  const [level, setLevel] = useState<Level | 'Todas'>('Todas')
+  const [level, setLevel] = useState<Level | 'Todas'>('Todas') // 'Todas' = ningún nivel elegido; se vuelve tocando de nuevo el elegido
   // Los próximos 7 días, empezando hoy
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => iso(addDays(new Date(), i))), [])
   const now = new Date()
@@ -90,11 +90,11 @@ export default function Classes() {
         <div className="el-ancho">
           <h1><span>Clases</span> <span>con profe</span></h1>
           <div className="el-modos" role="group" aria-label="Nivel">
-            {(['Todas', ...LEVELS] as const).map((x) => <button type="button" key={x} aria-pressed={level === x} onClick={() => elegirNivel(x)}>{x}</button>)}
+            {LEVELS.map((x) => <button type="button" key={x} aria-pressed={level === x} onClick={() => elegirNivel(level === x ? 'Todas' : x)}>{x}</button>)}
           </div>
           <div className="el-que" aria-live="polite">
             <p className={level === 'Todas' ? 'on' : ''} aria-hidden={level !== 'Todas'}><b>Una hora y media, de a cuatro por cancha.</b> {money(price)} la clase. ¿No sabés tu nivel? Tocalos y te contamos para quién es cada uno.</p>
-            {LEVELS.map((x) => <p key={x} className={level === x ? 'on' : ''} aria-hidden={level !== x}><b>{PARA[x][0]}</b> {PARA[x][1]}{x !== 'Menores' && ' Si dudás entre dos, elegí el más bajo.'}</p>)}
+            {LEVELS.map((x) => <p key={x} className={level === x ? 'on' : ''} aria-hidden={level !== x}><b>{PARA[x][0]}</b> {PARA[x][1]}{x !== 'Menores' && ' Si dudás entre dos, elegí el más bajo.'} Tocalo de nuevo para ver todas las clases.</p>)}
           </div>
         </div>
       </header>

@@ -21,13 +21,15 @@ const precargaFoto: Plugin = {
   transformIndexHtml: {
     order: 'post',
     handler(_html, ctx) {
-      const f = Object.keys(ctx.bundle ?? {}).find((k) => /capa-jugadora-.*\.webp$/.test(k))
-      return f ? [{ tag: 'link', attrs: { rel: 'preload', href: '/' + f, as: 'image', type: 'image/webp', fetchpriority: 'high' }, injectTo: 'head' }] : []
+      const f = Object.keys(ctx.bundle ?? {}).find((k) => /capa-jugadora(-.*)?\.webp$/.test(k))
+      return f ? [{ tag: 'link', attrs: { rel: 'preload', href: (process.env.DEMO ? './' : '/') + f, as: 'image', type: 'image/webp', fetchpriority: 'high' }, injectTo: 'head' }] : []
     },
   },
 }
 export default defineConfig({
   plugins: [react(), ...(process.env.SINGLEFILE ? [singleSinPublic, viteSingleFile()] : [precargaFoto])],
+  // DEMO=1: archivos con nombre fijo y rutas relativas, para actualizar la demo cambiando solo lo que cambió
+  ...(process.env.DEMO ? { base: './', build: { rollupOptions: { output: { entryFileNames: 'assets/[name].js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' } } } } : {}),
   // Para mostrarla desde VS Code (pestaña Puertos): Vite rechaza direcciones que no conoce, se permite la de los túneles
   server: { allowedHosts: ['.devtunnels.ms'] },
   preview: { allowedHosts: ['.devtunnels.ms'] },
