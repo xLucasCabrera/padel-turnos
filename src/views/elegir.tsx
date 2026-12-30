@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode, type Ref } from 'react'
-import { CalendarCheck, Check, ChevronRight, Lock, Repeat2 } from 'lucide-react'
+import { CalendarCheck, Check, ChevronRight, Lock, Moon, Repeat2, Sun, Sunrise } from 'lucide-react'
 import foto from '../assets/canchas-piso.webp'
 import { COURTS, TIMES, addMinutes, fmtDay, money } from '../store'
 import { CourtArt } from '../courtart'
@@ -14,9 +14,9 @@ const num = (id: string) => id.replace(/\D/g, '')
 
 /** Los horarios, agrupados por momento del día. */
 const PARTS = [
-  { name: 'Mañana', times: TIMES.filter((t) => t < '13:00') },
-  { name: 'Tarde', times: TIMES.filter((t) => t >= '13:00' && t < '18:00') },
-  { name: 'Noche', times: TIMES.filter((t) => t >= '18:00') },
+  { name: 'Mañana', luz: 'manana', Icon: Sunrise, times: TIMES.filter((t) => t < '13:00') },
+  { name: 'Tarde', luz: 'tarde', Icon: Sun, times: TIMES.filter((t) => t >= '13:00' && t < '18:00') },
+  { name: 'Noche', luz: 'noche', Icon: Moon, times: TIMES.filter((t) => t >= '18:00') },
 ].filter((p) => p.times.length)
 
 /** En el celular, el horario recién elegido no queda debajo de la barra Continuar. */
@@ -77,19 +77,21 @@ export function Canchas({ court, onPick }: { court: string; onPick: (id: string)
 }
 
 export type Hora = { t: string; taken: boolean; label: string; /** en vez de "a 09:30" */ note?: string }
-/** Los horarios. Los que ya pasaron hoy no vienen en la lista y dejan su lugar vacío, sin estirar al resto. */
+/** Los horarios, pintados sobre el césped: una franja por momento del día, con su luz. La del horario elegido se prende en verde
+ *  y la pelota cae encima. Los que ya pasaron hoy no vienen en la lista y dejan su lugar vacío, sin estirar al resto. */
 export function Horas({ list, value, onPick, label }: { list: Hora[]; value?: string; onPick: (t: string) => void; label: string }) {
   return (
     <div className="el-horas" role="group" aria-label={label}>
       {PARTS.map((p) => {
         const hs = list.filter((x) => p.times.includes(x.t))
         return hs.length > 0 && (
-          <div key={p.name} role="group" aria-label={p.name}>
-            <h3 aria-hidden>{p.name}</h3>
+          <div key={p.name} className={`el-cesped is-${p.luz} ${hs.some((x) => !x.taken && x.t === value) ? 'on' : ''}`} role="group" aria-label={p.name}>
+            <h3 aria-hidden><p.Icon size={18} />{p.name}</h3>
             <div className={`el-fila is-${p.times.length}`}>
               {hs.map(({ t, taken, label, note }) => (
                 <button type="button" key={t} className="el-h" disabled={taken} aria-pressed={!taken && value === t} aria-label={label} onClick={() => onPick(t)}>
                   <b>{t}</b>
+                  {!taken && value === t && <i className="el-bola" aria-hidden />}
                   <small>{taken ? <><Lock size={12} aria-hidden /> Ocupado</> : value === t ? <><Check size={14} strokeWidth={3} aria-hidden /> Elegido</> : note ?? `a ${addMinutes(t, 90)}`}</small>
                 </button>
               ))}
