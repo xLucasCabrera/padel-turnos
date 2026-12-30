@@ -11,6 +11,7 @@ const recordar = (l: string) => { try { localStorage.setItem(GUARDADA, l) } catc
 const recordada = () => { try { return localStorage.getItem(GUARDADA) } catch { return null } }
 const mayus = (s: string) => s[0].toUpperCase() + s.slice(1)
 const corto = (dia: string) => `${mayus(diaSemana(dia))} ${diaNum(dia)}`
+const masMinutos = (hora: string, n: number) => new Date(Date.parse(`2000-01-01T${hora}Z`) + n * 60e3).toISOString().slice(11, 16)
 const irA = (l: string | null) => { history.pushState(null, '', l ? `/turno/?c=${l}` : '/turno/'); window.dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0) }
 const Tope = ({ prueba }: { prueba?: boolean }) => <header className="tope"><a href="/" aria-label="Nexo 46, inicio"><img src={logo} alt="Nexo 46" width="104" height="46" /></a>{prueba && <span className="prueba">Pagos de prueba</span>}</header>
 
@@ -77,6 +78,8 @@ function Reservar() {
   })
   const elegida = ok && eleg.dia === dia ? eleg.hora : undefined, vieja = recordada(), precio = d ? plata(d.precio) : ''
   useSinTapar(elegida)
+  const nota = !c || !d ? '' : ok ? `${c.nombre}, de ${eleg.hora} a ${masMinutos(eleg.hora, d.minutos)}`
+    : !buscando && !horas.some((h) => !h.taken) ? `${c.nombre}. No quedan horarios este día, probá con otro` : `${c.nombre}. Tocá un horario, jugás ${d.minutos === 90 ? 'una hora y media' : `${d.minutos} minutos`}`
   const aviso = falla ? <div className="el-aviso" role="alert">{falla} <button type="button" className="otra" onClick={() => cargar(dia)}>Probar de nuevo</button></div>
     : error && !abierto ? <p className="el-aviso" role="alert">{error}</p> : null
 
@@ -93,11 +96,9 @@ function Reservar() {
         <Semanas value={sem} onPick={(n) => { setSem(n); setAbierta('') }} />
         <div ref={arriba} className={buscando ? 'buscando' : ''} aria-busy={buscando}>
           <Semana label="Fecha" dias={pestañas} dia={dia} onDia={setAbierta} horas={horas} value={elegida} aviso={aviso}
+            resumen={<Resumen title="Tu turno, una sola vez" turnos={[ok ? { dia: corto(eleg.dia), hora: eleg.hora } : { dia: corto(dia) }]} nota={nota} />}
             onHora={(hora) => { if (!buscando) elegir(elegida === hora ? null : { dia, hora }) }} />
         </div>
-        <Resumen title="Tu turno, una sola vez" vacio="Tocá la fecha y después el horario." turnos={ok ? [{ dia: corto(eleg.dia), hora: eleg.hora }] : []}>
-          {ok && <p>{c.nombre}, {d.minutos === 90 ? '1 h 30' : `${d.minutos} min`}.</p>}
-        </Resumen>
         {vieja && <p className="el-grupo"><a href={`/turno/?c=${vieja}`}>Ver mi última reserva</a></p>}
         <Barra ready={ok} title={ok ? `${corto(eleg.dia)} a las ${eleg.hora}` : ''} detalle={`${precio} en un solo pago, ${c.nombre.toLowerCase()}`} onGo={() => setAbierto(true)} />
       </>}
