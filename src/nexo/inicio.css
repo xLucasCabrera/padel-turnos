@@ -52,7 +52,7 @@
 /* "En" y las letras del logo miden lo mismo de alto (.863em, la mayúscula de Anton) y se apoyan en la misma línea */
 .nx.ld h1 > .ld-en { position: relative; z-index: 4; display: flex; align-items: center; gap: .18em; height: calc(var(--f) * .74); font-size: .444em; }
 .nx.ld h1 b { display: block; } .nx.ld h1 b img { display: block; height: .863em; width: auto; max-width: none; } .ld-sala::after { background: linear-gradient(var(--p), transparent 22%, transparent 66%, var(--p) 95%); }
-.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(175px + var(--f) * 1.12); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
+.ld-jug { position: absolute; z-index: 3; right: calc(50% - var(--f) * 1.62); bottom: calc(171px + var(--f) * 1.05); height: calc(var(--f) * 3.3); aspect-ratio: 692 / 900; transform: translateY(calc(var(--s) * -16%)); }
 .ld-jug { pointer-events: none; } .ld-jug > img { width: 100%; height: 100%; }
 .ld-jug > .ld-gotas { position: absolute; left: -45%; top: -65%; width: 169%; height: auto; max-width: none; }
 .ld-hero .ld-t { padding-top: 14px; padding-bottom: 0; gap: 14px; justify-items: stretch; }
@@ -165,7 +165,7 @@
 } }
 /* La línea pasa por detrás de los títulos; la figura sigue adelante */
 .nx.ld :is(.ld-gym, .ld-mesa) h2 { z-index: 3; } .ld-hombre, .ld-taza { z-index: 4; }
-@media (max-width: 599px) and (max-height: 720px) { .ld-dos { --alto: 184px; } .ld-jug { bottom: calc(133px + var(--f) * 1.12); height: calc(var(--f) * 2.75); right: calc(50% - var(--f) * 1.5); } }
+@media (max-width: 599px) and (max-height: 720px) { .ld-dos { --alto: 184px; } .ld-jug { bottom: calc(129px + var(--f) * 1.05); height: calc(var(--f) * 2.75); right: calc(50% - var(--f) * 1.5); } }
 /* La barra flota sobre la portada y se vuelve lisa apenas se baja */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar { background: transparent !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; transition: background .2s; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio .topbar.scrolled { background: #1d2023 !important; }
@@ -222,7 +222,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 @media (min-width: 600px) and (max-height: 820px) { .ld-dos { --alto: 190px; } .ld-hero { --f: min(19.6vw, 32svh); } }
 @media (hover: hover) and (pointer: fine) { .ld-dos button:hover img { transform: scale(1.05); } .ld-dos button:hover svg { transform: translateY(4px); } }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) { .ld-dos { --alto: 96px; } .ld-dos span { bottom: 10px; gap: 2px; } .ld-dos svg { display: none; } .ld-dos b { font-size: 30px; } .ld-hero .ld-t { padding: 10px var(--pad) 0; gap: 8px; } .ld-hero { min-height: 100svh; --f: min(12vw, 18svh); } .ld-jug { right: 6vw; bottom: auto; top: 6px; height: 94svh; } }
-@media (max-width: 599px) { .ld-hero:has(.r22-mine) { --f: min(31vw, 15.5svh); } .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(244px + var(--f) * 1.12); } }
+@media (max-width: 599px) { .ld-hero:has(.r22-mine) { --f: min(31vw, 15.5svh); } .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(240px + var(--f) * 1.05); } }
 /* Teléfono acostado: la foto va al lado del nombre, no abajo */
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
   .ld-dos button + button img { width: 68%; margin-left: 32%; object-position: 0 4% !important; } .ld-dos img { -webkit-mask: none; mask: none; } .ld-dos i::after { background: linear-gradient(90deg, var(--p) 33%, rgba(29,32,35,0) 62%); } .ld-dos button:first-child i::after { background: linear-gradient(90deg, rgba(29,32,35,.85) 30%, rgba(29,32,35,0) 75%); }
@@ -234,12 +234,12 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 @media (max-width: 599px) and (max-height: 600px) { .ld-hero { --f: min(31vw, 16svh); } .ld-hero:has(.r22-mine) { --f: min(26vw, 12svh); } }
 
 /* Celular: menos aire entre el título, la tira de accesos y las palas (Lucas, 29/12) */
-@media (max-width: 599px) { .ld-hero .ld-t { padding-top: 0; margin-top: -2px; } .ld-hero .ld-dos { margin-top: -8px; } .ld-dos span { bottom: 12px; } }
-/* Las tres cosas del club, del ancho del título; las barras repiten el corte de la tira de abajo */
-.nx.ld .ld-hero .ld-tres { display: flex; align-items: center; justify-content: space-between; width: calc(var(--f) * 2.6); max-width: none; margin: 0; font: 400 calc(var(--f) * .228)/1.14 var(--display); text-transform: uppercase; color: #fff; white-space: nowrap; }
-.ld-tres i { flex: none; width: max(3px, .1em); height: .92em; background: var(--a); transform: skewX(-14deg); }
+@media (max-width: 599px) { .ld-hero .ld-t { padding-top: 0; margin-top: -6px; } .ld-hero .ld-dos { margin-top: -8px; } .ld-dos span { bottom: 12px; } }
+/* Las tres cosas del club: chico, pegado abajo de "En Nexo 46" y separado por guiones (Lucas, 29/12) */
+.nx.ld .ld-hero .ld-tres { display: flex; align-items: center; gap: .36em; max-width: none; margin: 0; font: 400 max(18px, calc(var(--f) * .168))/1.14 var(--display); letter-spacing: .02em; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.ld-tres i { flex: none; width: .42em; height: max(2px, .11em); background: var(--a); }
 /* Celular mediano: la pala y la pelota entran debajo de la barra */
 @media (max-width: 599px) and (min-height: 721px) and (max-height: 800px) { .ld-jug { height: calc(var(--f) * 2.8); right: calc(50% - var(--f) * 1.5); } }
-@media (min-width: 900px) { .nx.ld .ld-hero .ld-tres { width: calc(var(--f) * 3.13); font-size: calc(var(--f) * .272); } }
+@media (min-width: 900px) { .nx.ld .ld-hero .ld-tres { font-size: calc(var(--f) * .19); } }
 @media (min-width: 900px) { .ld-hero .ld-t { padding-top: 8px; gap: 14px; } } @media (min-width: 900px) and (max-height: 680px) { .ld-hero .ld-t { padding-top: 0; gap: 6px; } }
-@media (max-width: 599px) and (max-height: 720px) { .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(218px + var(--f) * 1.12); } }
+@media (max-width: 599px) and (max-height: 720px) { .ld-hero:has(.r22-mine) .ld-jug { bottom: calc(214px + var(--f) * 1.05); } }
