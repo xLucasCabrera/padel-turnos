@@ -164,12 +164,12 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días, en turnos de dos horas para {g.settings.capacity} personas</dd></dl>
           <Ir {...link('gimnasio')}>Elegir mi horario</Ir>
         </div>
-        <span className="ld-cel"><Paso x={97.6} y={84} /></span>
+        <span className="ld-cel"><Paso x={97.6} y={81} /><Paso x={97.6} y={95} /></span>
       </section>
 
       <section className="ld-bar" data-escena>
         <div className="ld-mesa">
-          <span className="ld-cel"><Paso x={52} y={3} /></span>
+          <span className="ld-cel"><Paso x={52} y={9} /></span>
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" /><i className="ld-apagado" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
           <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><img className="ld-medialuna" src={medialuna} alt="" width={312} height={217} loading="lazy" decoding="async" /><canvas ref={migas} className="ld-onda" style={cuadro(MIGAS)} aria-hidden /><canvas ref={onda} className="ld-onda" style={cuadro(ONDA_CAFE)} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /><Paso x={31} y={76} /><Paso x={63} y={80.5} /><Golpe de="boca" x={85.5} y={85.4} w={6} /><Paso x={85.5} y={85.4} como="sale" /></div>
