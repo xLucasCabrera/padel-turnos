@@ -55,7 +55,7 @@ El resto del equipo lo suma la dueña desde el Panel.
 
 ## Falta comprobar con cuentas reales
 
-Ya comprobado con cuentas de prueba (30/12/2026): órdenes de 10 minutos, vencimiento, pago aprobado sin aviso y devolución total.
+Ya comprobado con cuentas de prueba (30/12/2026): órdenes de 10 minutos, vencimiento, pago aprobado sin aviso, rechazo (titular SECU) y reintento en la misma reserva, devolución total y cierre del día. Los rechazos necesitan `capture_mode: automatic`: con `automatic_async` quedaban en proceso.
 
 - El aviso y su firma, condición para cobrar de verdad.
 - Que la pantalla de pago no ofrezca efectivo.
