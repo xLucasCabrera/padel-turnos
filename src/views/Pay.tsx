@@ -6,7 +6,7 @@ import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Share2, UserMinus, UserPlus } from 'lucide-react'
 import { CambiarFecha } from './CambiarFecha'
-import { COURTS, faltasTxt, canReschedule, absencesOf, actions, courtOn, courtNameOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
+import { COURTS, reglaFaltas, canReschedule, absencesOf, actions, courtOn, courtNameOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
 import { CourtArt, CourtBoard } from '../courtart'
 import { DemoPago, Procesando } from '../pago'
@@ -273,7 +273,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <a className="icon-btn on-dark" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Compartir código por WhatsApp"><Share2 size={18} /></a>
           <span className="sr-only" aria-live="polite">{copied === 'ok' ? 'Código copiado' : ''}</span>
         </div>
-        {faltas.length > 0 && <p className="el-aviso-falta">Faltaron el {faltas.map(fmtDay).join(', ').toLowerCase()}. Con {faltasTxt} se libera el turno fijo.</p>}
+        {faltas.length > 0 && <p className="el-aviso-falta">Faltaron el {faltas.map(fmtDay).join(', ').toLowerCase()}. {reglaFaltas(b.weekdays.length)}</p>}
         {copied === 'fail' && <p className="r22-copy" role="alert">No se pudo copiar: mantené apretado el código y elegí «Copiar».</p>}
       </header>
 

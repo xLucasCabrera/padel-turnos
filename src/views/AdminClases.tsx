@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, fixedIn, repool, useStore, type ClassSlot, type Level } from '../store'
-import { PriceInput } from './Admin'
+import { PriceInput } from './AdminAjustes'
 
 /* PANEL-C · Clases: lista por día, editar profe/día/horario/nivel/cupo/cancha, agregar y borrar; profes y precio. */
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
@@ -130,7 +130,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
           ? <button className="btn btn-ghost-dark pc-del" type="button" onClick={onDelete}><Trash2 size={16} aria-hidden /> Sí, borrarla</button>
           : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => { setSure(true); setSureMove(false) }}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
       </div>
-      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en “Devolver o reprogramar”, dentro de Cobrar.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
+      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en Plata, Devoluciones.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
     </form>
   )
 }

@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, actions, addDays, addMinutes, blockAt, fmtDay, fromIso, iso, money, normPhone, priceOn, slotAt, slotDate, stateNow, useStore, type Single } from '../store'
 import { Sheet, buzz } from '../ui'
 import { holidayOf } from '../club'
-import { Barra, Horas, Paso, useSinTapar } from './elegir'
+import { Barra, Resumen, Semana, Semanas, useSinTapar } from './horario'
 import { useNow } from '../nexo/persist'
 import { ClubLink } from './Club'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
@@ -19,7 +19,9 @@ export function Once({ court }: { court: string }) {
   const dates = Array.from({ length: AHEAD }, (_, i) => iso(addDays(now, i)))
   const isFree = (d: string, t: string) => slotDate(d, t) > now && !slotAt(s, court, d, t)
   const freeOn = (d: string) => TIMES.filter((t) => isFree(d, t)).length
-  const [day, setDay] = useState('')
+  const [day, setDay] = useState('') // la fecha del horario elegido
+  const [abierta, setAbierta] = useState('') // la fecha que se está mirando
+  const [sem, setSem] = useState(0)
   const [time, setTime] = useState('')
   const [open, setOpen] = useState(false)
   const [tried, setTried] = useState(false)
@@ -33,10 +35,15 @@ export function Once({ court }: { court: string }) {
   const c = COURTS.find((x) => x.id === court)!, price = priceOn(s.settings, date || dates[0])
 
   // Al reservar, el foco pasa al ticket; al cerrar, vuelve a la página
-  const ticket = useRef<HTMLHeadingElement>(null), page = useRef<HTMLHeadingElement>(null)
+  const ticket = useRef<HTMLHeadingElement>(null), page = useRef<HTMLDivElement>(null)
   useEffect(() => { if (done) ticket.current?.focus({ preventScroll: true }) }, [done])
-  useEffect(() => setClash(''), [court])
-  useSinTapar(time)
+  // Al cambiar de cancha se conserva el horario si en esa también está libre
+  useEffect(() => { setClash(''); if (time && !isFree(day, time)) { setDay(''); setTime('') } }, [court]) // eslint-disable-line react-hooks/exhaustive-deps
+  const semana = dates.slice(sem * 7, sem * 7 + 7), vista = semana.includes(abierta) ? abierta : semana.find((d) => freeOn(d)) ?? semana[0]
+  const dias = semana.map((d) => ({ id: d, sub: d === dates[0] ? 'Hoy' : WEEKDAYS[fromIso(d).getDay()], title: String(fromIso(d).getDate()), time: ok && d === date ? time : undefined, full: !freeOn(d), label: long(d) }))
+  const horas = TIMES.map((t) => { const f = isFree(vista, t); return { t, taken: !f, label: `${long(vista)} ${t}, ${f ? `libre, hasta ${addMinutes(t, 90)}` : slotDate(vista, t) <= now ? 'ya pasó' : blockAt(s.blocks, court, vista, t) ? 'cerrado' : 'ocupado'}` } })
+  const elegida = ok && vista === date ? time : undefined, Long = (d: string) => long(d)[0].toUpperCase() + long(d).slice(1)
+  useSinTapar(elegida)
 
   const { paying, pay, cancel } = usePago()
   const btn = useRef<HTMLButtonElement>(null)
@@ -59,22 +66,16 @@ export function Once({ court }: { court: string }) {
   const close = () => { cancel(); setOpen(false); if (done) setTimeout(() => { setDone(null); setDay(''); setTime(''); setTried(false); page.current?.focus({ preventScroll: true }) }, 350) }
 
   return <>
-    <Paso title="Elegí la fecha" note="Próximas dos semanas" headRef={page}>
-      <div className="el-dias is-fechas" role="group" aria-label="Fecha">
-        {dates.map((d) => { const n = freeOn(d); return (
-          <button type="button" key={d} className="el-dia" aria-pressed={date === d} disabled={!n} aria-label={`${long(d)}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`}
-            onClick={() => { setDay(d); setClash(''); if (time && !isFree(d, time)) setTime('') }}>
-            <small>{d === dates[0] ? 'Hoy' : WEEKDAYS[fromIso(d).getDay()]}</small><b>{fromIso(d).getDate()}</b>
-          </button>) })}
-      </div>
-    </Paso>
-    <Paso title="Elegí el horario" note="Una hora y media">
-      {clash && <p className="el-aviso" role="alert">{clash}</p>}
-      {!date ? <p className="el-nota">Primero elegí la fecha. Acá te mostramos los horarios libres.</p>
-        : <Horas label={`Horarios del ${long(date)}`} value={time} onPick={(t) => { setTime(t); setClash('') }} list={TIMES.filter((t) => slotDate(date, t) > now).map((t) => { const f = isFree(date, t); return { t, taken: !f, label: f ? `${t} libre, hasta ${addMinutes(t, 90)}` : `${t} ${blockAt(s.blocks, court, date, t) ? 'cerrado' : 'ocupado'}` } })} />}
-    </Paso>
-
-    <Barra court={court} ready={ok} wait="Elegí fecha y horario para ver tu turno." title={ok ? `${fmtDay(date)} · ${time}` : ''} when="una sola vez" pago="en un solo pago" price={price} onGo={() => setOpen(true)} />
+    <div ref={page} tabIndex={-1} className="el-foco">
+      <Semanas value={sem} onPick={setSem} />
+      <Semana label="Fecha" dias={dias} dia={vista} onDia={setAbierta} horas={horas} value={elegida}
+        onHora={(t) => { setClash(''); if (elegida === t) { setDay(''); setTime('') } else { setAbierta(vista); setDay(vista); setTime(t) } }}
+        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>} />
+    </div>
+    <Resumen title="Tu turno, una sola vez" vacio="Tocá la fecha y después el horario." turnos={ok ? [{ dia: Long(date), hora: time }] : []}>
+      {ok && <p>{c.name}, de {time} a {addMinutes(time, 90)}.</p>}
+    </Resumen>
+    <Barra ready={ok} title={ok ? `${Long(date)} a las ${time}` : ''} detalle={`${money(price)} en un solo pago, ${c.name.toLowerCase()}`} onGo={() => setOpen(true)} />
 
     {done ? <Sheet open={open} onClose={close} title="¡Reservado!" footer={
       <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. El turno ya está pago.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar por WhatsApp</a>}>
