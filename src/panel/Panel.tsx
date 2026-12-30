@@ -48,7 +48,7 @@ export default function Panel({ go }: { go: (v: View) => void }) {
   const item = ({ sec, t, I }: typeof MENU[number]) => <li key={sec}><a {...link(ir, { sec })} aria-current={r.sec === sec ? 'page' : undefined}><I size={20} aria-hidden /><span>{t}</span>{punto(sec)}</a></li>
   const NUEVO: [string, string, LucideIcon, () => void][] = [
     ['Un turno de cancha', 'Una vez o todas las semanas', CalendarPlus, () => setHace('turno')],
-    ['Alguien en el gimnasio', 'Días, horario y el primer mes', UserRoundPlus, () => ir({ sec: 'gimnasio', sub: 'socios', q: 'nuevo' })],
+    ['Un mes de gimnasio', 'Cobrás y le das su código', UserRoundPlus, () => ir({ sec: 'gimnasio', sub: 'socios', q: 'nuevo' })],
     ['Una venta en la barra', 'Con la carta a la vista', ShoppingBag, () => ir({ sec: 'confiteria' })],
     ['Un cobro', 'Buscá a la persona y elegí qué paga', Banknote, () => ir({ sec: 'personas' })],
     ['El cierre de una cancha', 'Torneo, arreglo o evento', Ban, () => setHace('cerrar')],

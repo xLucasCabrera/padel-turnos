@@ -1,10 +1,11 @@
-import { WEEKDAYS_LONG, WEEK_ORDER, addDays, fromIso, iso, normPhone, slotDate } from '../store'
+import { WEEKDAYS_LONG, WEEK_ORDER, addDays, cleanCode, fromIso, iso, makeCode, normPhone, slotDate } from '../store'
 import { dice, makeStore, today, uid, type Base, type Method } from './persist'
 
 /* ───────── GIMNASIO ─────────
  * Turnos de 2 horas, de 8 a 22, con 15 lugares cada uno (Lucas, 29/12). Se cobra por mes y cada persona elige su horario
  * (Lucas, 30/12). Lectura nuestra: es un horario fijo, los mismos días todas las semanas, y ese lugar queda guardado.
- * El mes se cobra en la recepción, con posnet. Precio de ejemplo. */
+ * Primero se paga el mes, en la página o en el local, donde dan un código; recién con el mes pago se eligen los días y
+ * quedan registrados (Lucas, 30/12). Precio de ejemplo. */
 export const SLOTS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00']
 export const SLOT_MIN = 120
 export const slotEnd = (t: string) => `${String(+t.slice(0, 2) + 2).padStart(2, '0')}:00`
@@ -17,7 +18,7 @@ export type Plan = { id: string; name: string; phone: string; days: number[]; sl
 /** Alguien en un turno de un día. Con `plan`, es su horario fijo; sin `plan`, vino ese día aparte. */
 export type Visit = { id: string; date: string; slot: string; name: string; phone: string; at: string; by: 'web' | 'club'; plan?: string; came?: boolean }
 export type GymPay = { at: string; method: Method; amount: number }
-export type Pass = { id: string; name: string; phone: string; from: string; until: string; pay: GymPay }
+export type Pass = { id: string; name: string; phone: string; from: string; until: string; pay: GymPay; /** con esto entra a elegir sus días, desde cualquier celular */ code?: string; /** pagó y todavía no eligió: el mes empieza a correr con su primer día */ nuevo?: boolean }
 export type Closure = { id: string; date: string; slots: string[]; reason: string }
 export type GymSettings = { capacity: number; days: number[]; priceMonth: number }
 export type Gym = Base & { plans: Plan[]; visits: Visit[]; passes: Pass[]; closures: Closure[]; settings: GymSettings }
@@ -77,10 +78,12 @@ function seed(): Gym {
       visits.push({ id: `gv${date}${p.id}`, date, slot: p.slot, name: p.name, phone: p.phone, at: slotDate(date, p.slot).toISOString(), by: 'club', plan: p.id, came: come })
     }
   }
+  // Pagó en el local y todavía no eligió: sirve para probar la entrada con código
+  passes.push({ id: 'gmcod', name: 'Martina Suárez', phone: '11 5555-0299', from: day, until: monthFrom(day), code: 'GYM246', nuevo: true, pay: { at: new Date(Math.min(+now, +slotDate(day, '09:00'))).toISOString(), method: 'tarjeta', amount: SETTINGS.priceMonth } })
   return { day, plans, visits, passes, closures: [], settings: SETTINGS }
 }
 
-const store = makeStore<Gym>('nexo46-gimnasio-v2', seed, (g) => Array.isArray(g.plans) && g.plans.every((p) => Array.isArray(p.days)) && Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
+const store = makeStore<Gym>('nexo46-gimnasio-v3', seed, (g) => Array.isArray(g.plans) && g.plans.every((p) => Array.isArray(p.days)) && Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
 export const useGym = store.use
 export const gymNow = store.get
 
@@ -163,10 +166,11 @@ export const gymIncome = (g: Gym, date: string): GymIn[] => g.passes.filter((p) 
 export const gymTotal = (g: Gym, date: string) => gymIncome(g, date).reduce((n, x) => n + x.pay.amount, 0)
 
 /* ── Cambios ── */
-export type Issue = 'full' | 'dup' | 'over' | 'closed' | 'days'
+export type Issue = 'full' | 'dup' | 'over' | 'closed' | 'days' | 'mes'
 export const ISSUE: Record<Issue, string> = {
   full: 'Ese horario se acaba de llenar. Elegí otro.', dup: 'Con ese WhatsApp ya hay un lugar guardado.',
   over: 'Ese turno ya terminó.', closed: 'Ese turno está cerrado.', days: 'Uno de esos días el gimnasio ya no abre. Elegí de nuevo.',
+  mes: 'Primero hay que pagar el mes.',
 }
 const fits = (g: Gym, days: number[], slot: string, except?: string): Issue | null =>
   !days.length || days.some((d) => !g.settings.days.includes(d)) ? 'days' : roomFor(g, days, slot, except) < 1 ? 'full' : null
@@ -175,10 +179,14 @@ export const gym = {
   join(x: { name: string; phone: string; days: number[]; slot: string; by: Plan['by'] }): { issue: Issue } | { plan: Plan } {
     const g = store.fresh(), k = phoneKey(x.phone), old = g.plans.find((p) => phoneKey(p.phone) === k)
     if (old && holds(g, old)) return { issue: 'dup' }
+    const l = lastPass(g, x.phone), t = today()
+    if (x.by === 'web' && (!l || l.until < t)) return { issue: 'mes' }
     const issue = fits(g, x.days, x.slot), first = firstDate(g, x.days, x.slot)
     if (issue || !first) return { issue: issue ?? 'closed' }
     const plan: Plan = { ...x, days: [...x.days].sort(), id: uid(), since: today(), first, at: new Date().toISOString() }
-    store.set({ ...g, plans: [...g.plans.filter((p) => p !== old), plan] })
+    // El mes corre desde su primer día, no desde el pago
+    const passes = g.passes.map((p) => { if (p.id !== l?.id || !p.nuevo) return p; const { nuevo: _, ...q } = p; return first > q.from ? { ...q, from: first, until: monthFrom(first) } : q })
+    store.set({ ...g, passes, plans: [...g.plans.filter((p) => p !== old), plan] })
     return { plan }
   },
   move(id: string, days: number[], slot: string): Issue | null {
@@ -212,14 +220,15 @@ export const gym = {
     store.set({ ...g, visits: v.plan && came === undefined ? rest : [...rest, { ...v, came }] })
   },
   /** Cobra un mes. Si renueva a tiempo sigue desde el anterior; si no, desde la primera vez que vino sin pagar, su primera clase u hoy. */
-  payMonth(who: { name: string; phone: string }, method: Method, visit?: string): Pass | null {
+  payMonth(who: { name: string; phone: string }, method: Method, visit?: string, /** si perdió su lugar y se llenó, paga igual y elige de nuevo */ elige = false): Pass | null {
     // Alguien anotado sin WhatsApp: al cobrarle, esa visita queda a su nombre y deja de figurar como deuda
     const g0 = store.fresh(), g = visit ? { ...g0, visits: g0.visits.map((v) => (v.id === visit && !v.phone ? { ...v, phone: who.phone } : v)) } : g0, t = today(), k = phoneKey(who.phone), last = lastPass(g, who.phone), plan = g.plans.find((p) => phoneKey(p.phone) === k)
-    if (!k || (plan && !holds(g, plan) && fits(g, plan.days, plan.slot, plan.id))) return null
+    const perdido = !!plan && !holds(g, plan) && !!fits(g, plan.days, plan.slot, plan.id)
+    if (!k || (perdido && !elige)) return null
     const debt = g.visits.filter((v) => phoneKey(v.phone) === k && v.date >= plus(t, -30) && owes(g, v)).map((v) => v.date).sort()[0]
     const from = last && plus(last.until, GRACE) >= t ? plus(last.until, 1) : debt ?? (plan && plan.first > t ? plan.first : t)
-    const pass: Pass = { id: uid(), name: who.name, phone: who.phone, from, until: monthFrom(from), pay: { at: new Date().toISOString(), method, amount: g.settings.priceMonth } }
-    store.set({ ...g, passes: [...g.passes, pass] })
+    const pass: Pass = { id: uid(), name: who.name, phone: who.phone, from, until: monthFrom(from), pay: { at: new Date().toISOString(), method, amount: g.settings.priceMonth }, code: last?.code ?? makeCode((c) => g.passes.some((p) => p.code === c)), ...((!plan || perdido) && !debt ? { nuevo: true } : {}) }
+    store.set({ ...g, plans: perdido ? g.plans.filter((p) => p !== plan) : g.plans, passes: [...g.passes, pass] })
     return pass
   },
   voidPay(id: string) {
@@ -242,8 +251,17 @@ export const gym = {
   reset: store.reset,
 }
 
+/** Pagó y le falta elegir días y horario. */
+export const faltaElegir = (g: Gym, phone: string) => { const l = lastPass(g, phone); return !!l && l.until >= today() && !heldPlans(g).some((p) => phoneKey(p.phone) === phoneKey(phone)) }
+/** El mes más nuevo de quien tiene ese código. */
+export const byCode = (g: Gym, raw: string) => { const c = cleanCode(raw), p = c.length === 6 ? g.passes.find((x) => x.code === c) : undefined; return p && lastPass(g, p.phone) }
+
 /* Los horarios que se guardaron desde este celular */
 const MINE = 'nexo46-gim-horarios'
 const mineIds = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
-export const rememberPlan = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...mineIds(), id].slice(-10))) } catch {} }
+/* Y el mes pago que todavía no tiene horario */
+const MES = 'nexo46-gim-mes'
+export const rememberMes = (phone: string) => { try { localStorage.setItem(MES, phone) } catch {} }
+export const myMes = (g: Gym) => { let p = ''; try { p = localStorage.getItem(MES) ?? '' } catch {} return p && faltaElegir(g, p) ? lastPass(g, p) : undefined }
+export const rememberPlan = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...mineIds().filter((x) => x !== id), id].slice(-10))) } catch {} }
 export const myPlans = (g: Gym) => { const m = new Set(mineIds()); return g.plans.filter((p) => m.has(p.id)) }

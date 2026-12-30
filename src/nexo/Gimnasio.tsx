@@ -3,15 +3,16 @@ import { ArrowRight, CalendarPlus } from 'lucide-react'
 import cabeza from '../assets/gym-cabeza.webp'
 import tarde from '../assets/gym-tarde.webp'
 import noche from '../assets/gym-noche.webp'
-import { WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
+import { WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, addDays, fmtCode, fmtDay, fromIso, iso, money } from '../store'
 import { Sheet, buzz } from '../ui'
-import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from '../views/Join'
 import { Barra } from '../views/horario'
 import '../views/clases.css'
-import { GRACE, ISSUE, SLOTS, SLOT_MIN, cap1, closedFor, daysText, firstDate, gym, heldUntil, holds, lastPass, myPlans, rememberPlan, roomFor, slotStart, slotText, useGym, weekLeft, type Gym, type Plan } from './gym'
+import { GRACE, ISSUE, SLOTS, SLOT_MIN, cap1, closedFor, daysText, firstDate, gym, heldUntil, holds, lastPass, myMes, myPlans, rememberMes, rememberPlan, roomFor, slotStart, slotText, useGym, weekLeft, type Gym, type Pass, type Plan } from './gym'
 import { today, useNow } from './persist'
 import { Notes, Sure, dayLabel, notify } from './bits'
 import { Cierre } from './Cierre'
+import { Corte } from './Boton'
+import { GymMes, seRenueva, type Entrada } from './GymMes'
 import './gimnasio.css'
 
 /** El horario como evento que se repite todas las semanas en el calendario del celular. */
@@ -37,16 +38,17 @@ const verMio = () => window.setTimeout(() => document.querySelector('.gy-mio')?.
 const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 /** El lugar que ya tiene esta persona, con lo que falta pagar y cómo cambiarlo. */
-function Mio({ g, p, t, onEdit }: { g: Gym; p: Plan; t: string; onEdit: () => void }) {
+function Mio({ g, p, t, onEdit, onPagar }: { g: Gym; p: Plan; t: string; onEdit: () => void; onPagar: () => void }) {
   const pass = lastPass(g, p.phone), held = holds(g, p, t), paid = !!pass && pass.until >= t
   const shut = Array.from({ length: 7 }, (_, i) => iso(addDays(fromIso(t), i))).find((d) => p.days.includes(fromIso(d).getDay()) && g.settings.days.includes(fromIso(d).getDay()) && closedFor(g, d, p.slot))
   const leave = () => { const old = gym.leave(p.id); if (old) notify('Listo, liberaste tu lugar', () => { if (!gym.putPlan(old)) notify('No se pudo: ese lugar ya no está libre') }) }
   return (
     <li className={held ? '' : 'is-out'}>
       <strong><span>{cortos(p.days)}</span> <em>{slotText(p.slot)}</em></strong>
-      <p>{!held ? 'Se venció y tu lugar quedó libre. Elegí de nuevo tu horario acá abajo.' : paid ? `${p.name}, mes pago hasta el ${dia(pass.until)}.` : `${p.name}, pagás el mes en la recepción. Te guardamos el lugar hasta el ${dia(heldUntil(g, p))}.`}</p>
+      <p>{!held ? 'El mes se venció y tu lugar quedó libre. Pagá uno nuevo: si tu horario sigue con lugar, lo recuperás.' : paid ? `${p.name}, mes pago hasta el ${dia(pass.until)}.` : `${p.name}, tu mes ${pass ? `se venció el ${dia(pass.until)}` : 'está sin pagar'}. Te guardamos el lugar hasta el ${dia(heldUntil(g, p))}.`}{held && pass?.code ? ` Tu código es ${fmtCode(pass.code)}.` : ''}</p>
       {held && shut && <p className="gy-cierra">El {dia(shut)} no abrimos en tu horario: {closedFor(g, shut, p.slot)}</p>}
       <div className="gy-acciones">
+        {seRenueva(pass, t) && <button type="button" onClick={onPagar}>{held && pass ? 'Renovar el mes' : 'Pagar el mes'}</button>}
         {held && <button type="button" onClick={onEdit}>Cambiar horario</button>}
         {!paid && <Sure className="gy-dejar" yes={held ? '¿Dejar el lugar? Sí' : '¿Sacarlo? Sí'} onYes={leave}>{held ? 'Dejar mi lugar' : 'Sacar'}</Sure>}
       </div>
@@ -72,16 +74,16 @@ export default function Gimnasio() {
   const [ficha, setFicha] = useState(false)
   const [edit, setEdit] = useState<Plan | null>(null)
   const [done, setDone] = useState<Plan | null>(null)
-  const [me] = useState(() => loadMe())
-  const [name, setName] = useState(me.name), [phone, setPhone] = useState(me.phone)
-  const okAt = useRef(0) // doble toque en Guardar: el segundo no cae en Listo
-  const [tried, setTried] = useState(false), [err, setErr] = useState('')
-  const nameRef = useRef<HTMLInputElement>(null), phoneRef = useRef<HTMLInputElement>(null), caja = useRef<HTMLElement>(null)
+  const okAt = useRef(0) // doble toque en Registrar: el segundo no cae en Listo
+  const [err, setErr] = useState('')
+  const [entra, setEntra] = useState<Entrada | null>(null), [quien, setQuien] = useState<{ name: string; phone: string } | undefined>()
+  const [, otra] = useState(0) // recordar el mes en este celular no cambia el gimnasio: se vuelve a dibujar
+  const caja = useRef<HTMLElement>(null)
   const mine = myPlans(g), open = days.filter((d) => g.settings.days.includes(d)), precio = money(g.settings.priceMonth)
   const same = !!edit && edit.slot === slot && open.length === edit.days.length && open.every((d) => edit.days.includes(d))
   const hay = !!slot && open.length > 0 && roomFor(g, open, slot, edit?.id) > 0
   const first = hay ? firstDate(g, open, slot, now) : null
-  const paid = lastPass(g, phone), covered = !!paid && paid.until >= t
+  const mes = myMes(g) // pagó y le falta elegir
   // En el celular, la franja recién elegida no queda debajo de la barra Continuar
   useEffect(() => {
     if (!hay) return
@@ -89,20 +91,29 @@ export default function Gimnasio() {
     return () => clearTimeout(id)
   }, [hay, slot])
 
+  const irA = (q: string) => window.setTimeout(() => document.querySelector(q)?.scrollIntoView({ behavior: suave(), block: 'start' }), 60)
+  const pagar = (p?: Plan) => { setQuien(p && { name: p.name, phone: p.phone }); setEntra('pagar') }
+  const listo = (p: Pass, plan?: Plan) => {
+    setEntra(null)
+    if (plan) { rememberPlan(plan.id); otra((n) => n + 1); limpiar(); notify(entra === 'codigo' ? `Hola ${p.name.split(' ')[0]}, este es tu lugar` : `Listo, tu mes está pago hasta el ${dia(p.until)}`); verMio(); return }
+    rememberMes(p.phone); otra((n) => n + 1)
+    // Si ya había marcado sus días mirando los cupos, solo le queda confirmarlos
+    if (hay && first && !edit) { setDone(null); setErr(''); window.setTimeout(() => setFicha(true), 450) } else irA('.gy-listo')
+  }
+  const seguir = () => { setDone(null); setErr(''); if (edit || mes) setFicha(true); else pagar() }
   const limpiar = () => { setDays([]); setSlot(null); setEdit(null) }
   const change = (p: Plan) => { setEdit(p); setDays(p.days); setSlot(p.slot); caja.current?.scrollIntoView({ behavior: suave(), block: 'start' }) }
   const submit = (e: React.FormEvent) => {
-    e.preventDefault(); setTried(true)
+    e.preventDefault()
     if (!slot || done || !ficha) return
     if (edit) {
       const bad = gym.move(edit.id, open, slot); if (bad) { setErr(ISSUE[bad]); return }
       setFicha(false); limpiar(); notify('Listo, cambiaste tu horario', () => { if (!gym.putPlan(edit)) notify('No se pudo: tu lugar anterior ya no está libre') }); buzz(12); verMio(); return
     }
-    if (nameIssue(name)) return nameRef.current?.focus()
-    if (phoneIssue(phone)) return phoneRef.current?.focus()
-    const r = gym.join({ days: open, slot, name: name.trim(), phone: normPhone(phone) ?? phone.trim(), by: 'web' })
-    if ('issue' in r) { setErr(r.issue === 'dup' ? 'Con ese WhatsApp ya hay un horario guardado. Para cambiarlo, avisale al club.' : ISSUE[r.issue]); return }
-    saveMe({ name, phone }); rememberPlan(r.plan.id); okAt.current = Date.now(); setDone(r.plan); setErr(''); buzz([12, 40, 12])
+    if (!mes) return
+    const r = gym.join({ days: open, slot, name: mes.name, phone: mes.phone, by: 'web' })
+    if ('issue' in r) { setErr(ISSUE[r.issue]); return }
+    rememberPlan(r.plan.id); okAt.current = Date.now(); setDone(r.plan); setErr(''); buzz([12, 40, 12])
   }
   const close = () => { setFicha(false); if (done) { limpiar(); verMio() } }
 
@@ -112,12 +123,20 @@ export default function Gimnasio() {
         <img src={cabeza} alt="" width={1280} height={960} decoding="async" />
         <div className="el-ancho">
           <h1>Gimnasio</h1>
-          <p className="gy-que"><b>Tu lugar, todo el mes.</b> Elegís tus días y tu horario, y venís siempre a la misma hora. Hasta {g.settings.capacity} personas por turno.</p>
+          <p className="gy-que"><b>Tu lugar, todo el mes.</b> Pagás el mes, elegís tus días y venís siempre a la misma hora. Hasta {g.settings.capacity} personas por turno.</p>
           <p className="el-precio"><b>{precio}</b> por mes, los días que quieras</p>
+          {!mes && !mine.length && <div className="gy-entrar">
+            <button type="button" className="nx-ir" onClick={() => pagar()}><Corte>Pagar el mes</Corte></button>
+            <button type="button" className="gy-tengo" onClick={() => setEntra('codigo')}>Tengo un código del local</button>
+          </div>}
         </div>
       </header>
 
-      {mine.length > 0 && <section className="gy-mio" aria-label="Tu lugar"><h2>Tu lugar</h2><ul>{mine.map((p) => <Mio key={p.id} g={g} p={p} t={t} onEdit={() => change(p)} />)}</ul></section>}
+      {mine.length > 0 && <section className="gy-mio" aria-label="Tu lugar"><h2>Tu lugar</h2><ul>{mine.map((p) => <Mio key={p.id} g={g} p={p} t={t} onEdit={() => change(p)} onPagar={() => pagar(p)} />)}</ul>
+        {!mes && <p className="gy-otra"><span>¿Es para otra persona?</span> <button type="button" onClick={() => pagar()}>Pagar un mes</button> <button type="button" onClick={() => setEntra('codigo')}>Tengo un código</button></p>}</section>}
+
+      {mes && <section className="gy-mio gy-listo" role="status"><h2>Mes pago</h2><strong><span>Elegí tus días</span></strong>
+        <p>{mes.name}, ya tenés tu mes de gimnasio. {mes.nuevo ? 'Empieza a correr con tu primer día.' : `Va hasta el ${dia(mes.until)}.`}{mes.code && <> Tu código es <b>{fmtCode(mes.code)}</b>: con eso entrás desde cualquier celular.</>}</p></section>}
 
       <section className="el-semana gy-semana" ref={caja} aria-label="Elegí tus días y tu horario">
         {edit && <p className="gy-edit"><span>Estás cambiando tu horario.</span><button type="button" onClick={limpiar}>Dejarlo como estaba</button></p>}
@@ -157,16 +176,18 @@ export default function Gimnasio() {
       <section className="el-pasos" aria-labelledby="gy-como">
         <h2 id="gy-como">Cómo funciona</h2>
         <ol>
-          <li><div><h3>Guardás tu lugar</h3><p>Dejás tu nombre y tu WhatsApp. En la web no pagás nada.</p></div></li>
-          <li><div><h3>Pagás en la recepción</h3><p>{precio} el primer día que venís, con tarjeta o en efectivo. Si no venís a pagarlo, el lugar se libera.</p></div></li>
-          <li><div><h3>Es tuyo todo el mes</h3><p>Los mismos días, a la misma hora. Cuando se cumple el mes tenés {GRACE} días para renovar sin perder el lugar.</p></div></li>
+          <li><div><h3>Pagás el mes</h3><p>{precio}, acá en la página o en el local. Si pagás en el local te dan un código.</p></div></li>
+          <li><div><h3>Elegís días y horario</h3><p>Con el mes pago, o con tu código, marcás tus días y quedan registrados en el momento.</p></div></li>
+          <li><div><h3>Es tuyo todo el mes</h3><p>Los mismos días, a la misma hora. Cuando se cumple tenés {GRACE} días para renovar y seguir con el mismo lugar.</p></div></li>
         </ol>
       </section>
 
-      <Barra ready={hay && !!first && !same && !ficha} title={hay ? `${cortos(open)}, ${slotText(slot!).replace(/ /g, '\u00a0')}` : ''} detalle={hay ? (n => n === 1 ? 'Queda 1 lugar' : `Quedan ${n} lugares`)(roomFor(g, open, slot!, edit?.id)) : ''} onGo={() => { setDone(null); setErr(''); setTried(false); setFicha(true) }} />
+      <Barra ready={hay && !!first && !same && !ficha && !entra} title={hay ? `${cortos(open)}, ${slotText(slot!).replace(/ /g, '\u00a0')}` : ''} detalle={hay && !edit && !mes ? `Primero se paga el mes, ${precio}` : hay ? (n => n === 1 ? 'Queda 1 lugar' : `Quedan ${n} lugares`)(roomFor(g, open, slot!, edit?.id)) : ''} onGo={seguir} />
 
-      <Sheet open={ficha} onClose={close} title={done ? 'Tu lugar está guardado' : edit ? 'Cambiar mi horario' : 'Guardar mi lugar'} className="clh gy-ficha" footer={!done
-        ? <button type="submit" form="gy-anotar" className="clh-ir"><b>{edit ? 'Cambiar horario' : 'Guardar mi lugar'}</b><i>{edit ? <ArrowRight size={28} aria-hidden /> : covered ? 'Mes pago' : precio}</i></button>
+      <GymMes modo={entra} otra={mine.length > 0} quien={quien} precio={g.settings.priceMonth} elegido={hay && !quien ? `${cortos(open)}, ${slotText(slot!)}` : undefined} setModo={(m) => { setQuien(undefined); setEntra(m) }} onClose={() => setEntra(null)} onListo={listo} />
+
+      <Sheet open={ficha} onClose={close} title={done ? 'Tus días están registrados' : edit ? 'Cambiar mi horario' : 'Registrar mis días'} className="clh gy-ficha" footer={!done
+        ? <button type="submit" form="gy-anotar" className="clh-ir"><b>{edit ? 'Cambiar horario' : 'Registrar'}</b><i aria-hidden><ArrowRight size={28} /></i></button>
         : <div onClickCapture={(e) => { if (Date.now() - okAt.current < 450) { e.preventDefault(); e.stopPropagation() } }}>
             <button type="button" className="clh-ir" onClick={() => calendar(done)}><b>A mi calendario</b><i aria-hidden><CalendarPlus size={28} /></i></button>
             <button type="button" className="clh-otro" onClick={close}><span>Listo</span></button>
@@ -178,12 +199,11 @@ export default function Gimnasio() {
         </div>
         {!done && (
           <form id="gy-anotar" onSubmit={submit} noValidate>
-            {!edit && <MeFields name={name} phone={phone} setName={(v) => { setName(v); setErr('') }} setPhone={(v) => { setPhone(v); setErr('') }} tried={tried} nameRef={nameRef} phoneRef={phoneRef} />}
             {(err || !hay) && <p className="gy-err" role="alert">{err || ISSUE.full}</p>}
-            <p className="gy-pago">{edit ? 'Tu lugar de antes queda libre para otra persona.' : covered ? 'Ya tenés el mes pago.' : 'Ahora no pagás nada. El mes se paga en la recepción, el primer día que venís.'}</p>
+            <p className="gy-pago">{edit ? 'Tu lugar de antes queda libre para otra persona.' : `A nombre de ${mes?.name ?? ''}, con el mes pago. El lugar es tuyo todas las semanas.`}</p>
           </form>
         )}
-        {done && <p className="gy-pago">{covered ? 'Tenés el mes pago.' : `${done.first === t ? 'Hoy' : 'Ese día'} pagás el mes en la recepción: ${precio}. Si no venís a pagarlo, el lugar se libera.`}</p>}
+        {done && <p className="gy-pago">Tu mes está pago{(p => p ? ` hasta el ${dia(p.until)}` : '')(lastPass(g, done.phone))}. Si algún día no podés venir, avisá en la recepción.</p>}
       </Sheet>
       <Cierre en="gimnasio" />
       <Notes />

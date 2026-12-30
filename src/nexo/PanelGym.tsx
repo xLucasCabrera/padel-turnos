@@ -1,11 +1,11 @@
 import { Dentro } from './Boton'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, MessageCircle, Plus, Search } from 'lucide-react'
-import { WEEKDAYS, WEEK_ORDER, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
+import { WEEKDAYS, WEEK_ORDER, addDays, fmtCode, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { MoneyInput, Sheet, waLink } from '../ui'
 import { fmtPhone, nameIssue, phoneIssue, typedPhone } from '../views/Join'
 import './horario.css'
-import { GRACE, ISSUE, SLOTS, closedFor, currentSlot, gym, gymDebts, gymIncome, gymTotal, heldPlans, heldUntil, lastPass, leftAt, passOn, people, planText, rosterAt, slotOnAt, slotOverAt, slotStart, slotText, takenAt, useGym, weekLeft, type Debt, type Gym, type Person, type Plan, type Visit } from './gym'
+import { GRACE, ISSUE, SLOTS, closedFor, currentSlot, faltaElegir, gym, gymDebts, gymIncome, gymTotal, heldPlans, heldUntil, lastPass, leftAt, passOn, people, planText, rosterAt, slotOnAt, slotOverAt, slotStart, slotText, takenAt, useGym, weekLeft, type Debt, type Gym, type Pass, type Person, type Plan, type Visit } from './gym'
 import { METHODS, methodName, today, useNow, type Method } from './persist'
 import { DayNav, PayButtons, Sure, Tabs, dayLabel, first, hhmm, notify, plural } from './bits'
 import { Meter } from './Cierre'
@@ -76,8 +76,9 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
 }
 
 /** Buscar a alguien que ya vino o cargarlo nuevo. El WhatsApp es opcional si se anota en el mostrador, salvo para el mes. */
-function Who({ g, onDone, button, needPhone, children }: { g: Gym; onDone: (w: { name: string; phone: string }) => string; button: string; needPhone?: boolean; children?: React.ReactNode }) {
+function Who({ g, onDone, button, needPhone, children, cambia }: { /** lo elegido en `children`: al cambiar se va el aviso */ cambia?: string; g: Gym; onDone: (w: { name: string; phone: string }) => string; button: string; needPhone?: boolean; children?: React.ReactNode }) {
   const [name, setName] = useState(''), [phone, setPhone] = useState(''), [err, setErr] = useState('')
+  useEffect(() => setErr(''), [cambia])
   const known = new Map<string, { name: string; phone: string }>()
   for (const p of [...g.plans, ...g.passes, ...g.visits]) if (p.phone && !known.has(p.phone)) known.set(p.phone, { name: p.name, phone: p.phone })
   const q = plain(name.trim()), hits = q.length < 2 ? [] : [...known.values()].filter((p) => plain(p.name).includes(q) && p.phone !== phone && normPhone(p.phone) !== normPhone(phone)).slice(0, 4)
@@ -118,7 +119,7 @@ function CobrarMes({ g, who, onClose }: { g: Gym; who: { name: string; phone: st
     if (!who.phone && phoneIssue(phone)) { setErr(phoneIssue(phone)); return }
     const p = gym.payMonth({ name: who.name, phone: who.phone || (normPhone(phone) ?? phone) }, m, who.phone ? undefined : who.visit ?? who.id)
     if (!p) { setErr('Perdió su lugar y el horario se llenó. Cambiale el horario en Personas y después cobrale.'); return }
-    shut(); notify(`${who.name}: mes pago hasta el ${fmtDay(p.until).toLowerCase()}`, () => { gym.voidPay(p.id); notify('Cobro anulado') })
+    shut(); notify(`${who.name}: mes pago hasta el ${fmtDay(p.until).toLowerCase()}${p.nuevo && p.code ? `. Su código: ${fmtCode(p.code)}` : ''}`, () => { gym.voidPay(p.id); notify('Cobro anulado') })
   }
   return <Sheet open={!!who} onClose={shut} title={who ? `Cobrar a ${first(who.name)}` : 'Cobrar'}>{who && <div className="nx nx-sheet nx-panel">
     <p className="nx-total"><span>Un mes de gimnasio</span><b>{price}</b></p>
@@ -127,11 +128,22 @@ function CobrarMes({ g, who, onClose }: { g: Gym; who: { name: string; phone: st
     <PayButtons onPay={pay} verb={`Cobrar ${price} con`} /></div>}</Sheet>
 }
 
+const msgCodigo = (p: Pass) => `Hola ${first(p.name)}, tu mes de gimnasio en Nexo 46 ya está pago. Tu código es ${fmtCode(p.code!)}. Entrá a la página, en Gimnasio, ponelo y elegí tus días y tu horario.`
+
+/** Recién cobrado: el código que se lleva la persona para elegir sus días. */
+function Codigo({ p, onClose }: { p: Pass | null; onClose: () => void }) {
+  return <Sheet open={!!p} onClose={onClose} title={p ? `El código de ${first(p.name)}` : 'Código'}>{p?.code && <div className="nx nx-sheet nx-panel">
+    <p className="gh-codigo">{fmtCode(p.code)}</p>
+    <p className="nx-sub">Con este código entra a Gimnasio en la página y elige sus días y su horario. El mes empieza a correr con su primer día.</p>
+    <a className="nx-btn is-main is-wide" target="_blank" rel="noreferrer" href={waLink(p.phone, msgCodigo(p))}><MessageCircle size={18} aria-hidden /> Mandárselo por WhatsApp</a>
+    <button type="button" className="nx-btn is-wide" onClick={onClose}>Listo</button></div>}</Sheet>
+}
+
 function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
   const t = today(), [q, setQ] = useState(''), [add, setAdd] = useState(nuevo), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
-  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [m, setM] = useState<Method | ''>('')
+  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [m, setM] = useState<Method | ''>(''), [cod, setCod] = useState<Pass | null>(null)
   const digits = q.replace(/\D/g, ''), all = people(g), list = all.filter((p) => !q.trim() || plain(p.name).includes(plain(q.trim())) || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits)))
-  const urge = list.filter((p) => porCobrar(p, t)), lost = list.filter((p) => !p.held), ok = list.filter((p) => p.held && !porCobrar(p, t))
+  const falta = list.filter((p) => !p.held && faltaElegir(g, p.phone)), urge = list.filter((p) => porCobrar(p, t)), lost = list.filter((p) => !p.held && !falta.includes(p)), ok = list.filter((p) => p.held && !porCobrar(p, t))
   const when = (d: number[], s: string) => { setDays(d); setSlot(s); setErr('') }
   const save = () => {
     if (!mov) return
@@ -144,21 +156,23 @@ function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
   }
   const row = (p: Person) => {
     const until = p.pass?.until, late = !!until && until < t
-    const tag = !p.pass ? (p.held ? 'Falta el mes' : 'No vino a pagar') : late ? `Venció el ${fmtDay(until!).toLowerCase()}` : until === t ? 'Vence hoy' : `Pago hasta el ${fmtDay(until!).toLowerCase()}`
-    const due = porCobrar(p, t) || !p.held
+    const tag = falta.includes(p) ? 'Mes pago' : !p.pass ? (p.held ? 'Falta el mes' : 'No vino a pagar') : late ? `Venció el ${fmtDay(until!).toLowerCase()}` : until === t ? 'Vence hoy' : `Pago hasta el ${fmtDay(until!).toLowerCase()}`
+    const elige = falta.includes(p), due = !elige && (porCobrar(p, t) || !p.held)
     return <li key={p.key}><span><strong>{p.name}</strong><small>{p.plan ? planText(p.plan) : 'Sin horario'}</small><small>{fmtPhone(p.phone)}{p.held && p.plan && (late || !p.pass) ? `, se le guarda hasta el ${fmtDay(heldUntil(g, p.plan)).toLowerCase()}` : ''}</small></span>
       <span className={`nx-tag${late || !p.pass ? ' is-bad' : porCobrar(p, t) ? '' : ' is-ok'}`}>{tag}</span>
       <div className="nx-acts">
         {due && <button type="button" className="nx-btn is-main" onClick={() => setPay(p)}>Cobrar</button>}
         <button type="button" className="nx-btn" onClick={() => { when((p.plan?.days ?? []).filter((d) => g.settings.days.includes(d)), p.plan?.slot ?? ''); setMov(p) }}>{p.plan ? 'Horario' : 'Dar horario'}</button>
+        {elige && p.pass?.code && <button type="button" className="nx-btn" onClick={() => setCod(p.pass!)}>Código {fmtCode(p.pass.code)}</button>}
         {due && normPhone(p.phone) && <a className="nx-btn" target="_blank" rel="noreferrer" href={waLink(p.phone, `Hola ${first(p.name)}, ${p.pass ? `tu mes de gimnasio en Nexo 46 ${late ? 'venció' : 'vence'} el ${fmtDay(until!).toLowerCase()}` : 'te falta pagar el mes de gimnasio en Nexo 46'}. Son ${money(g.settings.priceMonth)} y lo podés pagar en la recepción. ¡Te esperamos!`)}><MessageCircle size={18} aria-hidden /> Recordar</a>}
       </div></li>
   }
   const box = (title: string, note: string, l: Person[]) => l.length > 0 && <section className="nx-box"><h2>{title}</h2>{note && <p className="nx-sub">{note}</p>}<ul className="nx-list">{l.map(row)}</ul></section>
   return <>
-    <div className="nx-box-h"><p className="nx-lead"><b>{all.filter((p) => p.held).length}</b> con lugar guardado. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main" onClick={() => { when([], ''); setM(''); setAdd(true) }}><Plus size={18} aria-hidden /> Anotar</button></div>
+    <div className="nx-box-h"><p className="nx-lead"><b>{all.filter((p) => p.held).length}</b> con lugar guardado. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main gh-cobrar" onClick={() => { when([], ''); setM(''); setAdd(true) }}><Plus size={18} aria-hidden /> Cobrar un mes</button></div>
     <label className="nx-search"><Search size={20} aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona" aria-label="Buscar persona" autoComplete="off" /></label>
-    {box('Para cobrar', `Vencen en estos días, vencieron o recién se anotaron. El lugar se guarda ${GRACE} días después de vencido.`, urge)}
+    {box('Pagaron y falta que elijan', 'Con su código entran a la página y eligen días y horario. También se los podés dar vos.', falta)}
+    {box('Para cobrar', `Vencen en estos días o ya vencieron. El lugar se guarda ${GRACE} días después de vencido.`, urge)}
     {box('Al día', '', ok)}
     {box('Sin lugar guardado', 'Pasaron los días para pagar y su lugar quedó libre.', lost)}
     {!list.length && <p className="nx-empty">{q ? `No hay nadie con “${q}”.` : 'Todavía no hay nadie anotado.'}</p>}
@@ -169,12 +183,24 @@ function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
       <button type="button" className="nx-cta" onClick={save}><Dentro icono={Check} flecha={false}>Guardar horario</Dentro></button>
       {mov.plan && <Sure className="nx-btn is-quiet is-wide" yes="¿Dar de baja y liberar su lugar? Sí" onYes={() => { const o = gym.leave(mov.plan!.id); setMov(null); if (o) notify(`${mov.name} dejó su lugar`, () => { if (!gym.putPlan(o)) notify('No se pudo: ese lugar ya no está libre') }) }}>Dar de baja</Sure>}
     </div>}</Sheet>
-    <Sheet open={add} onClose={() => setAdd(false)} title="Anotar persona"><div className="nx nx-sheet nx-panel"><Who key={`${add}`} g={g} needPhone button={m ? `Anotar y cobrar ${money(g.settings.priceMonth)}` : 'Anotar'} onDone={(w) => {
-      if (!days.length || !slot) return 'Elegí los días y el horario.'
-      const r = gym.join({ ...w, days, slot, by: 'club' }); if ('issue' in r) return r.issue === 'dup' ? 'Esa persona ya tiene un horario guardado. Buscala en la lista.' : ISSUE[r.issue]
-      const p = m ? gym.payMonth(w, m) : null
-      setAdd(false); notify(p ? `${w.name}: mes pago hasta el ${fmtDay(p.until).toLowerCase()}` : `${w.name} quedó anotado, falta cobrar el mes`, () => { if (p) gym.voidPay(p.id); gym.leave(r.plan.id); notify('Se deshizo') }); return ''
-    }}><Cuando g={g} days={days} slot={slot} onChange={when} /><div className="gh-cuando"><span>¿Paga ahora?</span><div className="nx-chips" role="group" aria-label="¿Paga ahora?"><button type="button" aria-pressed={!m} onClick={() => setM('')}>El primer día</button>{METHODS.map((x) => <button key={x.id} type="button" aria-pressed={m === x.id} onClick={() => setM(x.id)}>{x.name}</button>)}</div></div></Who></div></Sheet>
+    <Sheet open={add} onClose={() => setAdd(false)} title="Cobrar un mes"><div className="nx nx-sheet nx-panel"><Who key={`${add}`} g={g} needPhone cambia={`${m}${days}${slot}`} button={`Cobrar ${money(g.settings.priceMonth)}`} onDone={(w) => {
+      if (!m) return 'Elegí cómo paga.'
+      if (!!days.length !== !!slot) return days.length ? 'Falta elegir el horario, o dejá los días sin marcar para que elija después.' : 'Falta elegir los días, o sacá el horario para que elija después.'
+      const old = g.plans.find((p) => p.phone && normPhone(p.phone) === normPhone(w.phone))
+      if (old && heldPlans(g).includes(old)) return 'Esa persona ya tiene su horario. Buscala en la lista y cobrale desde ahí.'
+      if (faltaElegir(g, w.phone)) return 'Esa persona ya tiene el mes pago y le falta elegir. Buscala en la lista.'
+      if (days.length && slot && Math.min(...days.map((d) => weekLeft(g, d, slot))) < 1) return ISSUE.full
+      const p = gym.payMonth(w, m, undefined, true); if (!p) return 'No se pudo cobrar. Revisá los datos.'
+      setAdd(false)
+      if (days.length && slot) {
+        const r = gym.join({ ...w, days, slot, by: 'club' })
+        if (!('issue' in r)) { notify(`${w.name}: mes pago y horario guardado`, () => { gym.voidPay(p.id); gym.leave(r.plan.id); notify('Se deshizo') }); return '' }
+      }
+      setCod(p); return ''
+    }}><div className="gh-cuando"><span>¿Cómo paga?</span><div className="nx-chips" role="group" aria-label="¿Cómo paga?">{METHODS.map((x) => <button key={x.id} type="button" aria-pressed={m === x.id} onClick={() => setM(x.id)}>{x.name}</button>)}</div></div>
+      <details className="gh-ahora"><summary>Elegir el horario ahora (opcional)</summary><Cuando g={g} days={days} slot={slot} onChange={(d, s) => when(d, s === slot && d === days ? '' : s)} /></details>
+      <p className="nx-sub">Si no, le damos un código y elige en la página.</p></Who></div></Sheet>
+    <Codigo p={cod} onClose={() => setCod(null)} />
   </>
 }
 

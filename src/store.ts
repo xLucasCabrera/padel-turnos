@@ -982,12 +982,14 @@ export const areaLen = (d: string) => (d.startsWith('11') ? 2 : AREA3.has(d.slic
 /* ───────────── Código del grupo ───────────── */
 // Sin letras ni números que se confundan (0/O, 1/I/L)
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-function newCode(bookings: FixedBooking[]) {
+const newCode = (bookings: FixedBooking[]) => makeCode((c) => bookings.some((b) => b.code === c))
+/** Un código de seis que todavía no se usó. */
+export function makeCode(usado: (c: string) => boolean) {
   let c = ''
   do {
     const r = crypto.getRandomValues(new Uint32Array(6))
     c = Array.from(r, (n) => CODE_CHARS[n % CODE_CHARS.length]).join('')
-  } while (bookings.some((b) => b.code === c))
+  } while (usado(c))
   return c
 }
 /** Normaliza lo que escribe la persona: mayúsculas, sin espacios ni guiones. */
