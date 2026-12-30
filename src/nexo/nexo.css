@@ -25,6 +25,17 @@
 .nx .nx-cta:active { transform: scale(.985); background: #d9dee1; }
 .nx .nx-cta:disabled { background: var(--r); color: #a3abb2; } .nx .nx-cta:disabled .nx-cta-i { color: inherit; }
 .nx .nx-cta:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
+/* Botón que lleva a otra pantalla: barra cortada en diagonal y la flecha en la punta verde; al tocarlo la punta avanza (Corte, en Boton.tsx) */
+.nx .nx-ir { --bt: #f7f9f9; --bf: #121517; --pu: clamp(74px, 23vw, 96px); display: block; width: 100%; padding: 0; background: none; border: 0; border-radius: 2px; color: var(--bf); font: 400 clamp(23px, 7.8vw, 32px)/1 var(--display); text-align: left; text-transform: uppercase; transition: transform .16s cubic-bezier(.2,.8,.2,1); }
+.nx-ir-c { position: relative; display: flex; align-items: center; height: 78px; padding: 0 calc(var(--pu) + 8px) 0 20px; overflow: hidden; background: var(--bt); clip-path: polygon(0 10px, 100% 0, 100% calc(100% - 10px), 0 100%); }
+.nx .nx-ir-c b { font-weight: 400; white-space: nowrap; }
+.nx-ir-c i { position: absolute; inset: 0 -40px 0 auto; width: calc(var(--pu) + 40px); display: flex; align-items: center; padding-left: calc(var(--pu) * .36); background: var(--a); color: #121517; clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+.nx-ir-c svg { width: calc(var(--pu) * .4); height: auto; }
+.nx .nx-ir.is-line { --bt: #30363b; --bf: #fff; } .nx .nx-ir.is-line i { background: #434b52; color: var(--a); }
+.nx .nx-ir:active { transform: scale(.985); } .nx .nx-ir:active i { transform: translateX(-10px); }
+.nx .nx-ir:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .nx .nx-ir:hover i { transform: translateX(-10px); } }
+@media (prefers-reduced-motion: reduce) { .nx .nx-ir, .nx-ir-c i { transition: none; } }
 .nx .nx-btn { border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 16px; background: var(--r); border: 1px solid var(--l); font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center; transition: transform .14s, background .15s; }
 .nx .nx-btn:active { transform: scale(.97); }
 .nx .nx-btn:disabled { background: none; color: #a3abb2; }

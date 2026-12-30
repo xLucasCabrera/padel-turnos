@@ -176,7 +176,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 }
 @media (min-width: 900px) {
   .ld-cel { display: none; } .ld-compu { display: inline; }
-  .nx.ld { --pad: max(56px, calc(50vw - 700px)); } .ld-t { gap: 22px; } .ld-t > p { font-size: 20px; } .ld-t > .nx-cta, .ld-mas { max-width: 400px; }
+  .nx.ld { --pad: max(56px, calc(50vw - 700px)); } .ld-t { gap: 22px; } .ld-t > p { font-size: 20px; } .ld-t > .nx-ir, .ld-mas { max-width: 400px; }
   .ld-hero { --f: min(19.6vw, 43svh, 330px); min-height: max(100svh, 600px); margin-top: -69px; } .ld-noche img { object-position: 100% 0; }
   .nx.ld h1 > .ld-atras { display: flex; gap: .2em; line-height: .92; } .nx.ld h1 > .ld-en { font-size: .54em; height: calc(var(--f) * .66); }
   .ld-jug { right: auto; left: calc(var(--pad) + var(--f) * 3.14); bottom: auto; top: 12svh; height: min(calc(var(--f) * 2.12), 82svh); }
@@ -204,9 +204,8 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .nx.ld .ld-sin { width: auto; } .ld-gym .ld-t { margin-top: -18vw; }
 }
 /* Sobre papel, el botón va negro */
-.nx .ld-padel .nx-cta, .nx .ld-ticket .nx-cta { background: #15181a; color: #fff; } .nx .ld-padel .nx-cta-i, .nx .ld-ticket .nx-cta-i { background: #2b3035; } .nx .ld-ticket .nx-cta { margin-top: 18px; }
-@media (hover: hover) and (pointer: fine) { .nx .ld-padel .nx-cta:hover, .nx .ld-ticket .nx-cta:hover { background: #000 !important; } }
-@media (max-width: 899px) { .nx .ld-clase .nx-cta { background: #15181a; color: #fff; } .nx .ld-clase .nx-cta-i { background: #2b3035; } }
+.nx :is(.ld-padel, .ld-ticket) .nx-ir { --bt: #15181a; --bf: #fff; } .nx .ld-ticket .nx-ir { margin-top: 18px; }
+@media (max-width: 899px) { .nx .ld-clase .nx-ir { --bt: #15181a; --bf: #fff; } }
 /* Cómo llegar, Escribinos, Instagram: tres botones con ícono */
 @media (min-width: 600px) { .ld-dos { --alto: 216px; --d: 20px; } .ld-dos span { left: 8px; bottom: 26px; } .ld-dos b { font-size: 40px; } .nx.ld .ld-dos small { font-size: 16px; } .ld-dos svg { width: 24px; height: 24px; } }
 @media (min-width: 600px) { .ld-dos i::after { background: linear-gradient(78deg, rgba(29,32,35,.94) 20%, rgba(29,32,35,0) 54%), linear-gradient(0deg, var(--p) 3%, rgba(29,32,35,.88) 24%, rgba(29,32,35,.42) 40%, rgba(29,32,35,0) 58%); } }

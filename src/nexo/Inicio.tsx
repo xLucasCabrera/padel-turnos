@@ -1,6 +1,6 @@
 import letras from '../assets/letras-nexo46.webp'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowUpRight, CalendarCheck, ChevronRight, Coffee, GraduationCap, MapPin } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, ChevronRight, MapPin } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
 import tresCanchas from '../assets/canchas-piso.webp'
@@ -24,8 +24,8 @@ import { myTurn } from '../views/Home'
 import { SLOTS, SLOT_MIN, useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
-import { Dentro, type Icono } from './Boton'
-import { Instagram, Pala, WhatsApp } from './Iconos'
+import { Corte } from './Boton'
+import { Instagram, WhatsApp } from './Iconos'
 import { CLUB, clubIg, clubWa } from '../club'
 import { irA } from './ir'
 import { useNexo } from './linea'
@@ -46,8 +46,8 @@ const Destello = () => <i data-golpe className="ld-golpe is-junta" aria-hidden s
 /** Del primer turno al final del último: "8 a 23". */
 const desdeHasta = (turnos: string[], min: number) => { const h = (t: string) => +t.slice(0, 2) + +t.slice(3) / 60; return `${h(turnos[0])} a ${h(turnos[turnos.length - 1]) + min / 60}` }
 
-const Ir = ({ icono, children, ...a }: { icono: Icono; children: ReactNode; href: string; onClick: (e: MouseEvent) => void }) =>
-  <a className="nx-cta" {...a}><Dentro icono={icono}>{children}</Dentro></a>
+const Ir = ({ children, ...a }: { children: ReactNode; href: string; onClick: (e: MouseEvent) => void }) =>
+  <a className="nx-ir" {...a}><Corte>{children}</Corte></a>
 
 /** Botón de la portada: no cambia de página, baja hasta la sección que lo muestra (Lucas, 29/12). */
 const Baja = ({ a, foto, ve, name, children }: { a: string; foto: string; ve: string; name: string; children: ReactNode }) =>
@@ -137,7 +137,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
             <dt>{desdeHasta(TIMES, 90)}</dt><dd>todos los días, en turnos de una hora y media</dd>
             <dt>{money(store.settings.pricePerSlot)}</dt><dd>el turno de cancha, en un solo pago</dd>
           </dl>
-          <Ir icono={Pala} {...link('home')}>Ver las canchas</Ir>
+          <Ir {...link('home')}>Ver las canchas</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={64} /></span><span className="ld-compu"><Paso x={48.5} y={99} /></span>
       </section>
@@ -151,7 +151,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-t">
           <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
           <dl className="ld-dato"><dt>{money(classPrice(store.settings))}</dt><dd>cada clase, una hora y media con profe</dd></dl>
-          <Ir icono={GraduationCap} {...link('clases')}>Ver las clases</Ir>
+          <Ir {...link('clases')}>Ver las clases</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={80} /></span>
       </section>}
@@ -162,7 +162,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '74%' }} /><img className="ld-tiza" src={tiza} alt="" width={410} height={442} loading="lazy" decoding="async" /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={36.4} y={74} w={44.8} /><Paso x={36.4} y={74} /></div>
         <div className="ld-t">
           <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días, en turnos de dos horas para {g.settings.capacity} personas</dd></dl>
-          <Ir icono={CalendarCheck} {...link('gimnasio')}>Elegir mi horario</Ir>
+          <Ir {...link('gimnasio')}>Elegir mi horario</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={84} /></span>
       </section>
@@ -179,7 +179,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <div className="ld-ticket">
             <p>Después de jugar o entrenar, quedate a tomar algo.</p>
             <ul>{menu.map((p) => <li key={p.id}><span>{p.name}</span><i aria-hidden /><b>{money(p.price)}</b></li>)}</ul>
-            <Ir icono={Coffee} {...link('confiteria')}>Ver la carta</Ir>
+            <Ir {...link('confiteria')}>Ver la carta</Ir>
           </div>
         </div>
         <Paso x={97.6} y={90} />
