@@ -30,7 +30,7 @@ import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
-import { cuadro, ONDA_CAFE, ONDA_PALETA, useOnda } from './onda'
+import { cuadro, ONDA_AIRE, ONDA_CAFE, useOnda, useOndaAire } from './onda'
 import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
@@ -56,9 +56,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const root = useRef<HTMLDivElement>(null)
   useEscenas(root)
   const onda = useRef<HTMLCanvasElement>(null)
-  useOnda(onda, ONDA_CAFE, 'cafe')
+  useOnda(onda, ONDA_CAFE)
   const ondaPala = useRef<HTMLCanvasElement>(null)
-  useOnda(ondaPala, ONDA_PALETA, 'pala')
+  useOndaAire(ondaPala)
   useNexo(root)
   const mine = myTurn(store)
   const menores = CLASSES.some((c) => c.level === 'Menores'), cupo = Math.max(0, ...CLASSES.map((c) => c.capacity))
@@ -121,7 +121,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       {CLASSES.length > 0 && <section id="ld-clase" className="ld-clase" data-escena>
         <h2><span>Aprendé</span> <span className="ld-sin">con profe.</span></h2>
         <div className="ld-aula">
-          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(ONDA_PALETA)} aria-hidden />
+          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(ONDA_AIRE)} aria-hidden />
           <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
           <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} />
         </div>
