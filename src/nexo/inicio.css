@@ -59,9 +59,8 @@
 .nx .ld-dos button:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; z-index: 2; }
 
 /* ── 2. Pádel: las palas llegan de las cuatro esquinas y se juntan con la pelota ── */
-.ld-padel { --cy: calc(64px + 52vw); padding: calc(48px + 5vw) 0 calc(56px + 7vw); }
+.ld-padel { padding: calc(48px + 5vw) 0 calc(56px + 7vw); }
 .ld-piso { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: #eff1f0; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 6vw)); }
-.ld-piso i { position: absolute; left: 50%; top: var(--cy); background: #ccd1d5; } .ld-piso i:nth-child(1) { width: 100vw; height: 2px; margin-left: -50vw; } .ld-piso i:nth-child(2) { width: 2px; height: 74vw; margin-top: -40vw; } .ld-piso i:nth-child(3) { width: 100vw; height: 2px; margin: -40vw 0 0 -50vw; }
 .ld-palas { --k: calc(1 - var(--e)); position: relative; z-index: 3; width: 96vw; aspect-ratio: 1032 / 1126; margin-left: 2vw; }
 .ld-palas > img { position: absolute; width: 56.05%; height: 55.55%; margin: -2.52%  0 0 -3.02%; }
 .ld-palas .is-1 { left: 0; top: 0; transform: translate(calc(var(--k) * -60%), calc(var(--k) * -34%)) rotate(calc(var(--k) * -58deg)) scaleX(-1); }
@@ -121,8 +120,7 @@
   .nx.ld h1 b { clip-path: inset(0 100% 0 0); transition: clip-path .34s .24s cubic-bezier(.2,.8,.2,1); } .nx.ld.is-in h1 b { clip-path: inset(0 0 0 0); }
   .is-in .ld-golpe.is-saque::before { animation: ld-choque .5s .16s cubic-bezier(.2,.8,.2,1); }
   .ld-golpe.is-disco.on::after { animation: ld-onda .6s cubic-bezier(.2,.8,.2,1); }
-  /* las líneas de la cancha se dibujan desde el centro y las palas acusan el golpe */
-  .ld-piso i { scale: 0 1; transition: scale .25s; } .ld-piso i:nth-child(2) { scale: 1 0; } .is-golpe .ld-piso i { scale: 1 1; transition: scale .6s cubic-bezier(.16,.9,.25,1); }
+  /* las palas acusan el golpe */
   .is-golpe .ld-palas { animation: ld-rebote .42s cubic-bezier(.2,.8,.2,1); } @keyframes ld-rebote { 0% { scale: .96; } 36% { scale: 1.035; } 100% { scale: 1; } }
   .ld-sala img { transition: opacity .4s; } .ld-hombre > .ld-tiza { transform: scale(.9); transform-origin: 74% 74%; transition: opacity .3s, transform 1.6s cubic-bezier(.1,.7,.2,1); } .is-golpe .ld-hombre > .ld-tiza { transform: scale(1.04); }
   .ld-ticket { translate: 0 -24%; transition: translate .7s cubic-bezier(.2,.9,.25,1); } .is-golpe .ld-ticket { translate: 0; }
@@ -147,7 +145,7 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 @media (hover: hover) and (pointer: fine) { .nx .ld-mas:hover b { text-decoration: underline; text-decoration-color: var(--a); text-underline-offset: 4px; } }
 
 @media (min-width: 600px) and (max-width: 899px) {
-  .ld-hero { --f: min(25vw, 19svh); } .ld-padel { --cy: calc(48px + 5vw + 38.2vw); } .ld-palas { width: 70vw; margin-left: 15vw; } .ld-padel .ld-t { margin-top: 0; } .nx.ld h2, .nx.ld .ld-gym h2 { font-size: 17vw; } .ld-hombre { width: 48vw; margin-top: -30vw; } .ld-gym .ld-t { margin-top: -24vw; max-width: 56vw; }
+  .ld-hero { --f: min(25vw, 19svh); } .ld-palas { width: 70vw; margin-left: 15vw; } .ld-padel .ld-t { margin-top: 0; } .nx.ld h2, .nx.ld .ld-gym h2 { font-size: 17vw; } .ld-hombre { width: 48vw; margin-top: -30vw; } .ld-gym .ld-t { margin-top: -24vw; max-width: 56vw; }
   .nx.ld .ld-clase h2 { font-size: 21vw; } .ld-aula { width: 100vw; margin: -24vw 0 0; }
   .ld-mesa { height: 96vw; } .ld-taza { width: 72vw; left: 4vw; } .nx.ld .ld-mesa h2 { bottom: 42vw; font-size: 17vw; } .ld-luces { height: 56.25vw; } .ld-fin .ld-t { margin-top: -10vw; } .nx.ld .ld-fin h2 { font-size: 13vw; }
 }
@@ -161,8 +159,8 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
   .ld-noche::after { background: linear-gradient(0deg, var(--p) 6%, rgba(29,32,35,.35) 52%, transparent), linear-gradient(180deg, rgba(29,32,35,.8), transparent 17%); }
   .nx.ld h2 { font-size: min(10.4vw, 156px); }
   .app:is(.v-inicio, .v-home) .topbar { padding-inline: max(56px, calc(50vw - 700px)); } .app:is(.v-gimnasio, .v-confiteria) .topbar { padding-inline: max(60px, calc(50vw - 620px)); }
-  .ld-padel { --cy: 50%; display: grid; grid-template-columns: 50vw 1fr; align-items: center; padding: 110px 0 140px; } .ld-palas { width: 42vw; max-width: 720px; margin: 0 auto 0 max(3vw, calc(50vw - 700px)); } .ld-padel .ld-t { margin: 0; padding: 0 var(--pad) 0 0; }
-  .ld-piso { clip-path: polygon(0 0, 100% 3vw, 100% 100%, 0 calc(100% - 3vw)); } .ld-piso i { left: calc(max(3vw, 50vw - 700px) + min(21vw, 360px)); } .ld-piso i:nth-child(1) { width: 44vw; margin-left: -22vw; } .ld-piso i:nth-child(2) { height: 46vw; margin-top: -23vw; } .ld-piso i:nth-child(3) { display: none; }
+  .ld-padel { display: grid; grid-template-columns: 50vw 1fr; align-items: center; padding: 110px 0 140px; } .ld-palas { width: 42vw; max-width: 720px; margin: 0 auto 0 max(3vw, calc(50vw - 700px)); } .ld-padel .ld-t { margin: 0; padding: 0 var(--pad) 0 0; }
+  .ld-piso { clip-path: polygon(0 0, 100% 3vw, 100% 100%, 0 calc(100% - 3vw)); }
   .ld-clase { height: min(58vw, 900px); padding: 3.6vw 0 0; } .nx.ld .ld-clase h2 { font-size: min(17.4vw, 262px); } .nx.ld .ld-clase .ld-sin { font-size: .5em; margin-top: .14em; }
   .ld-aula { position: absolute; right: max(0px, calc(50vw - 800px)); bottom: 0; width: auto; height: 100%; margin: 0; } .ld-aula::after { background: linear-gradient(90deg, var(--p), transparent 24%, transparent 84%, var(--p)), linear-gradient(var(--p), transparent 18%, transparent 80%, var(--p)); }
   .ld-clase .ld-t { margin: 26px 0 0; padding-top: 0; padding-bottom: 0; background: none; clip-path: none; color: #fff; max-width: calc(var(--pad) + 480px); } .nx.ld .ld-clase .ld-t > p { color: #eef2f4; } .nx .ld-clase .ld-t a:focus-visible { outline-color: #000; }
