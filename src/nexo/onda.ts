@@ -230,3 +230,16 @@ export function useOndaAire(lienzo: RefObject<HTMLCanvasElement | null>) {
     return () => { golpe.removeEventListener('cae', arrancar); cancelAnimationFrame(frame) }
   }, [lienzo])
 }
+
+/** El destello del medio de las cuatro palas: se larga justo cuando llega la pelota, cada vez que baja. El dibujo y los tiempos están en inicio.css. */
+export function useDestello(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const golpe = root.current?.querySelector<HTMLElement>('.ld-golpe.is-junta'), bola = root.current?.querySelector('.ld-bola')
+    if (!golpe || !bola || reduced()) return
+    const luz = (si: boolean) => { golpe.classList.toggle('is-luz', si); bola.classList.toggle('is-luz', si) }
+    const larga = () => { luz(false); void golpe.offsetWidth; luz(true) }
+    const listo = (e: AnimationEvent) => { if (e.animationName === 'ld-resplandor') luz(false) }
+    golpe.addEventListener('cae', larga); golpe.addEventListener('animationend', listo)
+    return () => { golpe.removeEventListener('cae', larga); golpe.removeEventListener('animationend', listo) }
+  }, [root])
+}
