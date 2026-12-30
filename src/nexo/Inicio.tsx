@@ -30,7 +30,7 @@ import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
-import { cuadro, useOnda } from './onda'
+import { cuadro, ONDA_CAFE, ONDA_PALETA, useOnda } from './onda'
 import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
@@ -56,7 +56,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const root = useRef<HTMLDivElement>(null)
   useEscenas(root)
   const onda = useRef<HTMLCanvasElement>(null)
-  useOnda(onda)
+  useOnda(onda, ONDA_CAFE, 'cafe')
+  const ondaPala = useRef<HTMLCanvasElement>(null)
+  useOnda(ondaPala, ONDA_PALETA, 'pala')
   useNexo(root)
   const mine = myTurn(store)
   const menores = CLASSES.some((c) => c.level === 'Menores'), cupo = Math.max(0, ...CLASSES.map((c) => c.capacity))
@@ -119,7 +121,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       {CLASSES.length > 0 && <section id="ld-clase" className="ld-clase" data-escena>
         <h2><span>Aprendé</span> <span className="ld-sin">con profe.</span></h2>
         <div className="ld-aula">
-          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" />
+          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(ONDA_PALETA)} aria-hidden />
           <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
           <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} />
         </div>
@@ -147,7 +149,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <span className="ld-cel"><Paso x={52} y={3} /></span>
           <img className="ld-amigos" src={amigos} alt="Cuatro amigos se ríen después del partido" width={900} height={826} loading="lazy" decoding="async" /><i className="ld-apagado" aria-hidden />
           <h2><span>El tercer</span> <span>tiempo.</span></h2>
-          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><canvas ref={onda} className="ld-onda" style={cuadro} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
+          <div className="ld-taza"><div className="ld-sube" data-capa><img src={cafe} alt="Un café y una medialuna" width={704} height={493} loading="lazy" decoding="async" /><canvas ref={onda} className="ld-onda" style={cuadro(ONDA_CAFE)} aria-hidden /><i className="ld-vapor" aria-hidden><img src={vapor} alt="" loading="lazy" /><img src={vapor} alt="" loading="lazy" /></i></div><i className="ld-centro" data-centro style={{ top: '41%' }} /><Golpe de="cafe" x={30.2} y={41} w={25} /><Paso x={30.2} y={41} /></div>
         </div>
         <div className="ld-t ld-carta">
           <span className="ld-cel"><Paso x={97.6} y={9} /></span>

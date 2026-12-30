@@ -1,52 +1,96 @@
 import { useEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 
-/* La onda del café. Cuando la pelota cae, se calcula el agua de verdad: una superficie redonda vista de arriba, donde la ola
- * sale del golpe, llega a la pared de la taza y rebota. Después se acuesta sobre la foto con la misma inclinación del café,
- * y cada ola corre y aclara los colores de la propia foto. Trabaja solo los dos segundos que dura; quieta no gasta nada. */
+/* Las ondas de los golpes: la pelota que cae en el café y la que pega en la paleta de la clase. Se calcula la ola de verdad,
+ * sobre una superficie con la forma exacta del café o de la paleta: sale del golpe, llega al borde y rebota. Después se dibuja
+ * sobre la foto con su misma inclinación, y cada ola corre y aclara los colores de la propia foto.
+ * Trabaja solo lo que dura la ola; quieta no gasta nada. */
 
-/** Medidas sobre capa-cafe.webp (704 x 493). El café, la boca de la taza (el borde de adelante tapa un poco) y el recuadro que se dibuja. */
-const CAFE = { x: 216, y: 222, rx: 107, ry: 46.5 }, BOCA = { x: 218, y: 199, rx: 119, ry: 50.5 }, CUADRO = { x: 100, y: 104, w: 232, h: 150 }
-/** Dónde cae la pelota, igual que el Golpe de Inicio.tsx. */
-const CAE = { x: 212.6, y: 206 }
-const E = 1.5, N = 84, R = N / 2 - 2, PASO = 1 / 180, DURA = 2.6
+const N = 84, R = N / 2 - 2
 
-export const cuadro = { left: `${CUADRO.x / 7.04}%`, top: `${CUADRO.y / 4.93}%`, width: `${CUADRO.w / 7.04}%`, height: `${CUADRO.h / 4.93}%` }
+type Caso = {
+  /** Tamaño de la foto y el pedazo que se dibuja, en puntos de la foto; `e` es cuántos puntos de dibujo por punto de foto. */
+  foto: [number, number]; cuadro: { x: number; y: number; w: number; h: number }; e: number
+  /** Dónde pega la pelota (igual que el Golpe de Inicio.tsx) y de punto de la foto a punto de la superficie. */
+  cae: { x: number; y: number }; plano: { x: number; y: number; rx: number; ry: number }
+  /** Cuánto se ve la ola en ese punto de la foto: 1 adentro, 0 afuera, suave en el borde. */
+  tapa: (x: number, y: number) => number
+  /** Pasos por segundo, cuánto dura, qué tan rápido vibra y se apaga el golpe, y cuánto se frena la ola. */
+  ritmo: number; dura: number; vibra: number; apaga: number; freno: number; fuerza: number; ancho: number
+  /** Cuánto corre la foto (al costado, a lo alto, por altura) y cuánto se iluminan las caras de la ola. */
+  corre: [number, number, number]; luz: number; brillo: number
+  /** Gotas que saltan: velocidad al costado, hacia arriba y tamaño. */
+  gotas: [number, number, number][]
+  /** El golpe también empuja el aire alrededor: hasta dónde llega ese anillo. */
+  aire?: { desde: number; hasta: number }
+}
+
+const suave = (v: number) => Math.min(1, Math.max(0, v))
+
+// El café y la boca de la taza: el borde de adelante tapa un poco
+const CAFE = { x: 216, y: 222, rx: 107, ry: 46.5 }, BOCA = { x: 218, y: 199, rx: 119, ry: 50.5 }
+export const ONDA_CAFE: Caso = {
+  foto: [704, 493], cuadro: { x: 100, y: 104, w: 232, h: 150 }, e: 1.5, cae: { x: 212.6, y: 206 }, plano: CAFE,
+  tapa: (x, y) => suave((1 - Math.hypot((x - CAFE.x) / CAFE.rx, (y - CAFE.y) / CAFE.ry)) * 16) * suave((.985 - Math.hypot((x - BOCA.x) / BOCA.rx, (y - BOCA.y) / BOCA.ry)) * 22),
+  ritmo: 180, dura: 2.6, vibra: 36, apaga: 6.5, freno: .991, fuerza: .34, ancho: 9, corre: [26, 12, 5], luz: 2.8, brillo: 480,
+  gotas: [[-66, -178, 3.1], [52, -206, 2.6], [-20, -236, 3.5], [92, -138, 2.2], [16, -160, 2.7], [-104, -120, 2], [34, -112, 1.8]],
+}
+
+// El contorno de la cara de la paleta del alumno, punto por punto sobre clase.webp
+const PALETA = [[720, 489], [717.5, 460], [713, 449], [726, 433], [742, 418], [760, 409.5], [780, 407], [796, 410.5], [812, 420.5], [822.5, 435], [828.5, 451], [830, 468], [826, 485], [817, 499.5], [805, 511], [790, 517.5], [772, 517.5], [754, 511.5], [736, 501]]
+/** Distancia al contorno, positiva adentro. */
+const enPaleta = (x: number, y: number) => {
+  let d = 1e9, si = false
+  for (let i = 0, j = PALETA.length - 1; i < PALETA.length; j = i++) {
+    const [ax, ay] = PALETA[j], [bx, by] = PALETA[i], k = suave(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
+    d = Math.min(d, Math.hypot(x - ax - (bx - ax) * k, y - ay - (by - ay) * k))
+    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) si = !si
+  }
+  return si ? d : -d
+}
+export const ONDA_PALETA: Caso = {
+  foto: [900, 964], cuadro: { x: 672, y: 364, w: 200, h: 200 }, e: 1.4, cae: { x: 767.7, y: 463.7 }, plano: { x: 771.5, y: 462.5, rx: 60, ry: 60 },
+  tapa: (x, y) => suave((enPaleta(x, y) - 1) / 3),
+  ritmo: 200, dura: 1.8, vibra: 38, apaga: 7, freno: .988, fuerza: .3, ancho: 11, corre: [22, 22, 0], luz: 1.9, brillo: 170, gotas: [], aire: { desde: 52, hasta: 98 },
+}
+
+/** Dónde va el lienzo, en % de la foto. */
+export const cuadro = ({ cuadro: c, foto: [w, h] }: Caso) => ({ left: `${c.x / w * 100}%`, top: `${c.y / h * 100}%`, width: `${c.w / w * 100}%`, height: `${c.h / h * 100}%` })
 
 type Gota = { x: number; y: number; vx: number; vy: number; r: number; piso: number }
 
-export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
+export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>, caso: Caso, de: string) {
   useEffect(() => {
-    const cv = lienzo.current, foto = cv?.parentElement?.querySelector('img'), golpe = document.querySelector('.ld-golpe.is-cafe')
+    const cv = lienzo.current, foto = cv?.parentElement?.querySelector('img'), golpe = document.querySelector(`.ld-golpe.is-${de}`)
     if (!cv || !foto || !golpe || reduced()) return
-    const W = Math.round(CUADRO.w * E), H = Math.round(CUADRO.h * E)
-    let frame = 0, base: Uint8ClampedArray | null = null, out: ImageData, px: Int32Array, gu: Float32Array, gv: Float32Array, tapa: Float32Array
+    const { cuadro: C, e: E, plano: P, cae: CAE, corre: [KX, KY, KH], aire } = caso, PASO = 1 / caso.ritmo
+    const W = Math.round(C.w * E), H = Math.round(C.h * E)
+    let frame = 0, base: Uint8ClampedArray | null = null, out: ImageData, px: Int32Array, gu: Float32Array, gv: Float32Array, tapa: Float32Array, viento: Float32Array
     let a = new Float32Array(N * N), b = new Float32Array(N * N)
     const pu = new Float32Array(N * N), pv = new Float32Array(N * N)
     const dentro = new Uint8Array(N * N)
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) dentro[j * N + i] = Math.hypot(i - N / 2 + .5, j - N / 2 + .5) < R ? 1 : 0
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) dentro[j * N + i] = Math.hypot(i - N / 2 + .5, j - N / 2 + .5) < R && (de !== 'pala' || enPaleta(P.x + (i - N / 2 + .5) / R * P.rx, P.y + (j - N / 2 + .5) / R * P.ry) > 0) ? 1 : 0
     const ctx = cv.getContext('2d')
 
-    /** Se arma una sola vez, con la foto ya bajada: qué puntos del dibujo son café y a qué lugar del agua corresponde cada uno. */
+    /** Se arma una sola vez, con la foto ya bajada: qué puntos del dibujo llevan ola y a qué lugar de la superficie corresponde cada uno. */
     const armar = () => {
       if (base) return true
       if (!ctx || !foto.complete || !foto.naturalWidth) return false
       cv.width = W; cv.height = H
-      const k = foto.naturalWidth / 704
-      ctx.drawImage(foto, CUADRO.x * k, CUADRO.y * k, CUADRO.w * k, CUADRO.h * k, 0, 0, W, H)
+      const k = foto.naturalWidth / caso.foto[0]
+      ctx.drawImage(foto, C.x * k, C.y * k, C.w * k, C.h * k, 0, 0, W, H)
       base = ctx.getImageData(0, 0, W, H).data
       ctx.clearRect(0, 0, W, H)
       out = ctx.createImageData(W, H)
-      const p: number[] = [], u: number[] = [], v: number[] = [], t: number[] = []
+      const p: number[] = [], u: number[] = [], v: number[] = [], t: number[] = [], aires: number[] = []
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const fx = CUADRO.x + x / E, fy = CUADRO.y + y / E
-        const cu = (fx - CAFE.x) / CAFE.rx, cv2 = (fy - CAFE.y) / CAFE.ry, d = Math.hypot(cu, cv2), o = Math.hypot((fx - BOCA.x) / BOCA.rx, (fy - BOCA.y) / BOCA.ry)
-        // Contra la pared y contra el borde la mezcla es suave, así no se ve ningún recorte
-        const m = Math.min(1, Math.max(0, (1 - d) * 16)) * Math.min(1, Math.max(0, (.985 - o) * 22))
+        const fx = C.x + x / E, fy = C.y + y / E
+        const cu = (fx - P.x) / P.rx, cv2 = (fy - P.y) / P.ry, m = caso.tapa(fx, fy)
+        if (aire) { const dx = fx - CAE.x, dy = fy - CAE.y, d = Math.hypot(dx, dy); if (d > 30 && d < aire.hasta && m < 1) aires.push(y * W + x, dx / d, dy / d, d, 1 - m) }
         if (m <= 0) continue
         p.push(y * W + x); u.push(cu * (R - 1.5) + N / 2 - .5); v.push(cv2 * (R - 1.5) + N / 2 - .5); t.push(m)
       }
-      px = Int32Array.from(p); gu = Float32Array.from(u); gv = Float32Array.from(v); tapa = Float32Array.from(t)
+      px = Int32Array.from(p); gu = Float32Array.from(u); gv = Float32Array.from(v); tapa = Float32Array.from(t); viento = Float32Array.from(aires)
       return true
     }
 
@@ -56,8 +100,8 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
       if (ve.bottom < 0 || ve.top > window.innerHeight || !armar() || !ctx || !base) return
       const src = base
       a.fill(0); b.fill(0)
-      const ci = Math.round((CAE.x - CAFE.x) / CAFE.rx * R + N / 2), cj = Math.round((CAE.y - CAFE.y) / CAFE.ry * R + N / 2)
-      const gotas: Gota[] = [[-66, -178, 3.1], [52, -206, 2.6], [-20, -236, 3.5], [92, -138, 2.2], [16, -160, 2.7], [-104, -120, 2], [34, -112, 1.8]].map(([vx, vy, r], i) => ({ x: CAE.x + vx * .06, y: CAE.y + 2, vx, vy, r, piso: CAE.y + 4 + (i * 7) % 17 }))
+      const ci = Math.round((CAE.x - P.x) / P.rx * R + N / 2), cj = Math.round((CAE.y - P.y) / P.ry * R + N / 2)
+      const gotas: Gota[] = caso.gotas.map(([vx, vy, r], i) => ({ x: CAE.x + vx * .06, y: CAE.y + 2, vx, vy, r, piso: CAE.y + 4 + (i * 7) % 17 }))
       let pasos = 0, t0 = 0
       const empujar = (ui: number, vj: number, f: number, ancho: number) => {
         for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const n = (vj + j) * N + ui + i; if (dentro[n]) a[n] += f * Math.exp(-(i * i + j * j) / ancho) }
@@ -65,24 +109,24 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
       const agua = () => {
         const s = pasos++ * PASO
         // La pelota hunde el café, el hueco se cierra y sube, y así unas veces cada vez más chico: de ahí salen los anillos
-        if (s < .62) empujar(ci, cj, -.34 * Math.cos(s * 36) * Math.exp(-s * 6.5), 9)
+        if (s < .62) empujar(ci, cj, -caso.fuerza * Math.cos(s * caso.vibra) * Math.exp(-s * caso.apaga), caso.ancho)
         for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
           const n = j * N + i
           if (!dentro[n]) continue
           const h = a[n]
           // Del lado de la pared no hay agua: la ola se encuentra consigo misma y rebota
           const s4 = (dentro[n - 1] ? a[n - 1] : h) + (dentro[n + 1] ? a[n + 1] : h) + (dentro[n - N] ? a[n - N] : h) + (dentro[n + N] ? a[n + N] : h)
-          b[n] = (h + (h - b[n]) * .991 + .22 * (s4 - 4 * h)) * .9985
+          b[n] = (h + (h - b[n]) * caso.freno + .22 * (s4 - 4 * h)) * .9985
         }
         const z = a; a = b; b = z
       }
       const cuadroAgua = (now: number) => {
         t0 ||= now
         const t = (now - t0) / 1000
-        if (t > DURA) { ctx.clearRect(0, 0, W, H); return }
+        if (t > caso.dura) { ctx.clearRect(0, 0, W, H); return }
         for (let k = 0; k < 8 && pasos * PASO < t; k++) agua()
         if (pasos * PASO < t - .05) t0 = now - pasos * PASO * 1000 // si el teléfono se atrasa, la ola va más lenta pero no salta
-        const fin = Math.min(1, (DURA - t) / .7), d = out.data
+        const fin = Math.min(1, (caso.dura - t) / .7), d = out.data
         // La pendiente en cada punto del agua, pareja de un punto al otro para que la ola no se vea en escalones
         for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
           const n = j * N + i, h = a[n]
@@ -96,10 +140,10 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
           const alto = a[n] * p0 + a[n + 1] * p1 + a[n + N] * p2 + a[n + N + 1] * p3
           const p = px[q], x = p % W, y = (p / W) | 0
           // El punto de la foto que se ve ahí: corrido por la pendiente y por lo que sube el café
-          const mx = Math.min(W - 2, Math.max(0, x + sx * 26)), my = Math.min(H - 2, Math.max(0, y + sy * 12 + alto * 5))
+          const mx = Math.min(W - 2, Math.max(0, x + sx * KX)), my = Math.min(H - 2, Math.max(0, y + sy * KY + alto * KH))
           const ix = mx | 0, iy = my | 0, ax = mx - ix, ay = my - iy, o = (iy * W + ix) * 4, w = W * 4
           // La luz viene de atrás a la izquierda: esa cara de la ola brilla y la otra queda en sombra
-          const cara = sx * .75 + sy, luz = 1 + Math.max(-.62, Math.min(.75, cara * 2.8)), brillo = Math.max(0, cara - .085) ** 1.2 * 480
+          const cara = sx * .75 + sy, luz = 1 + Math.max(-.62, Math.min(.75, cara * caso.luz)), brillo = Math.max(0, cara - .085) ** 1.2 * caso.brillo
           const m = tapa[q]
           for (let c = 0; c < 3; c++) {
             const f = (src[o + c] * (1 - ax) + src[o + 4 + c] * ax) * (1 - ay) + (src[o + w + c] * (1 - ax) + src[o + w + 4 + c] * ax) * ay
@@ -107,13 +151,25 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
           }
           d[p * 4 + 3] = 255 * m
         }
+        if (aire) {
+          // El anillo de aire: se abre desde la paleta, corre un poco lo que hay detrás y se pierde
+          const radio = aire.desde + (aire.hasta - aire.desde) * (1 - Math.exp(-t * 6)), fuerza = Math.exp(-t * 5.5)
+          for (let q = 0; q < viento.length; q += 5) {
+            const p = viento[q], z = (viento[q + 3] - radio) / 7, g = Math.exp(-z * z) * fuerza * suave((aire.hasta - viento[q + 3]) / 14) * viento[q + 4]
+            if (g < .012) { if (viento[q + 4] === 1) d[p * 4 + 3] = 0; continue }
+            const x = p % W, y = (p / W) | 0, o = (Math.min(H - 1, Math.max(0, Math.round(y - viento[q + 2] * g * 9))) * W + Math.min(W - 1, Math.max(0, Math.round(x - viento[q + 1] * g * 9)))) * 4
+            const m = d[p * 4 + 3] / 255 * (viento[q + 4] < 1 ? 1 : 0), l = 1 + g * .5, w = g * 46
+            for (let c = 0; c < 3; c++) d[p * 4 + c] = d[p * 4 + c] * m + (src[o + c] * l + w) * (1 - m)
+            d[p * 4 + 3] = 255 * Math.max(m, Math.min(1, g * 5))
+          }
+        }
         ctx.putImageData(out, 0, 0)
         for (const g of gotas) {
           if (t < .03 || g.r <= 0) continue
           const s = t - .03, x = g.x + g.vx * s, y = g.y + g.vy * s + 330 * s * s
           // Cada gota vuelve a caer en el café y hace su propia onda chiquita
-          if (s > .1 && y > g.piso) { const ui = Math.round((x - CAFE.x) / CAFE.rx * R + N / 2), vj = Math.round((y - CAFE.y) / CAFE.ry * R + N / 2); if (ui > 7 && ui < N - 7 && vj > 7 && vj < N - 7) empujar(ui, vj, -.2 * g.r / 2, 3); g.r = 0; continue }
-          const X = (x - CUADRO.x) * E, Y = (y - CUADRO.y) * E, r = g.r * E
+          if (s > .1 && y > g.piso) { const ui = Math.round((x - P.x) / P.rx * R + N / 2), vj = Math.round((y - P.y) / P.ry * R + N / 2); if (ui > 7 && ui < N - 7 && vj > 7 && vj < N - 7) empujar(ui, vj, -.2 * g.r / 2, 3); g.r = 0; continue }
+          const X = (x - C.x) * E, Y = (y - C.y) * E, r = g.r * E
           ctx.fillStyle = '#7d4a28'; ctx.beginPath(); ctx.ellipse(X, Y, r, r * 1.18, Math.atan2(g.vx, 260) * -.6, 0, 7); ctx.fill()
           ctx.fillStyle = '#f0c89c'; ctx.beginPath(); ctx.arc(X - r * .3, Y - r * .4, r * .36, 0, 7); ctx.fill()
         }
@@ -122,8 +178,8 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>) {
       frame = requestAnimationFrame(cuadroAgua)
     }
 
-    // linea.ts avisa el momento justo en que la pelota toca el café
+    // linea.ts avisa el momento justo en que la pelota toca
     golpe.addEventListener('cae', arrancar)
     return () => { golpe.removeEventListener('cae', arrancar); cancelAnimationFrame(frame) }
-  }, [lienzo])
+  }, [lienzo, caso, de])
 }
