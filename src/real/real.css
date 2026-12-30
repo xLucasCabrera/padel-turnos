@@ -102,3 +102,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .nx.el .el-espera { padding: 24px var(--pad); }
 .nx.el .el-espera .el-aviso { margin: 0; }
 .nx.el .el-aviso .otra { min-height: 44px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.en-curso { display: grid; gap: 14px; margin: 4px var(--pad) 22px; padding: 16px 18px 18px; background: #eff1f0; color: #15181a; border-top: 5px solid var(--lima); }
+.nx.el .en-curso p b { display: block; margin-bottom: 4px; font: 400 23px/1.2 var(--display); }
+.en-curso .boton:focus-visible { outline-color: #15181a; }
+@media (min-width: 760px) { .en-curso { grid-template-columns: 1fr auto; align-items: center; } .en-curso .boton { width: auto; } }

@@ -3,6 +3,7 @@ import type { Env } from './entorno.ts'
 /** Mercado Pago, Checkout Pro con la API de órdenes. */
 export type Orden = {
   id: string; status: string; status_detail?: string; external_reference?: string; total_paid_amount?: string; currency?: string
+  transactions?: { payments?: { id?: string; status?: string; status_detail?: string; amount?: string; payment_method?: { id?: string; type?: string } }[] }
   user_id?: string | number; last_updated_date?: string; checkout_url?: string
 }
 export class FallaMP extends Error {
@@ -50,6 +51,8 @@ export function crearOrden(env: Env, o: { clave: string; codigo: string; importe
 export const resumen = (o: Orden) => ({
   estado: o.status, detalle: o.status_detail ?? null, pagado: o.total_paid_amount ?? null, moneda: o.currency ?? null,
   cuenta: o.user_id === undefined ? null : String(o.user_id), referencia: o.external_reference ?? null, fecha: o.last_updated_date ?? null,
+  // Cada intento de pago dentro de la orden. Solo se guarda, para poder explicar por qué no entró
+  intentos: o.transactions?.payments?.map((p) => ({ id: p.id, estado: p.status, detalle: p.status_detail, importe: p.amount, medio: p.payment_method?.id, tipo: p.payment_method?.type })) ?? null,
 })
 
 /** Firma de los avisos: HMAC-SHA256 de "id:…;request-id:…;ts:…;" con la clave secreta de la aplicación. */

@@ -251,6 +251,11 @@ describe('pago que Mercado Pago deja en proceso', () => {
     await falla(llamar('turno_crear', pedir()), 'ocupado')
     await mp(c, 'processed'); assert.deepEqual(await ver(c), ['confirmada', false]); assert.equal((await tareas(c.id)).length, 0)
   })
+  test('guarda qué dijo Mercado Pago de cada intento, y no lo pierde si una respuesta viene sin eso', async () => {
+    const c = await comprar(), intentos = [{ id: 'PAY1', estado: 'failed', detalle: 'insufficient_amount' }]
+    await mp(c, 'processing', { detalle: 'in_process', intentos }); await mp(c, 'processing', { detalle: 'in_process', intentos: null }); await mp(c, 'processing')
+    assert.deepEqual((await sql('select intentos from club.cobros_mp where id = $1', [c.cobro]))[0].intentos, intentos)
+  })
   test('si al final lo rechaza: a tiempo puede reintentar, tarde se libera sin cobrar', async () => {
     const a = await comprar(); await mp(a, 'processing', { detalle: 'in_process' }); await mp(a, 'failed'); assert.deepEqual(await ver(a), ['pagando', false])
     const b2 = await comprar({ p_hora: '08:00' }); await mp(b2, 'processing', { detalle: 'in_process' }); await vencer(b2); await mp(b2, 'processing', { detalle: 'in_process' }); await mp(b2, 'failed')

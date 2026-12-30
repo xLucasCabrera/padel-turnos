@@ -7,7 +7,7 @@ import { api, Aviso, Campo, Cargando, decir, diaLargo, diaNum, diaSem, diaSemana
 import { Barra, Canchas, Resumen, Semana, Semanas, useSinTapar } from '../views/horario'
 
 const GUARDADA = 'nexo46-compra'
-const recordar = (l: string) => { try { localStorage.setItem(GUARDADA, l) } catch { /* modo privado: queda el link */ } }
+const recordar = (l: string | null) => { try { if (l) localStorage.setItem(GUARDADA, l); else localStorage.removeItem(GUARDADA) } catch { /* modo privado: queda el link */ } }
 const recordada = () => { try { return localStorage.getItem(GUARDADA) } catch { return null } }
 const mayus = (s: string) => s[0].toUpperCase() + s.slice(1)
 const corto = (dia: string) => `${mayus(diaSemana(dia))} ${diaNum(dia)}`
@@ -15,12 +15,32 @@ const masMinutos = (hora: string, n: number) => new Date(Date.parse(`2000-01-01T
 const irA = (l: string | null) => { history.pushState(null, '', l ? `/turno/?c=${l}` : '/turno/'); window.dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0) }
 const Tope = ({ prueba }: { prueba?: boolean }) => <header className="tope"><a href="/" aria-label="Nexo 46, inicio"><img src={logo} alt="Nexo 46" width="104" height="46" /></a>{prueba && <span className="prueba">Pagos de prueba</span>}</header>
 
+/** La reserva que quedó a medias en este celular. Va arriba de todo: si no, la persona ve su propio horario ocupado y no entiende por qué. */
+function EnCurso({ llave }: { llave: string }) {
+  const [c, setC] = useState<CompraVista | null>(null)
+  useEffect(() => {
+    const ver = () => { if (document.visibilityState === 'visible') api<CompraVista>('compra/ver', { llave, consultar: true }).then(setC, (e) => { if (e instanceof ErrorApi && e.codigo === 'no_existe' && recordada() === llave) recordar(null) }) } // si es otra falla, queda el link de abajo
+    ver(); document.addEventListener('visibilitychange', ver); return () => document.removeEventListener('visibilitychange', ver)
+  }, [llave])
+  const ahora = useReloj(c?.estado === 'pagando')
+  if (!c || !['pagando', 'verificando', 'por_aceptar', 'a_resolver'].includes(c.estado)) return null
+  const falta = c.estado === 'pagando' && !c.procesando
+  if (falta && new Date(c.vence_at).getTime() <= ahora) return null
+  return (
+    <aside className="en-curso" aria-label="Tu reserva sin terminar">
+      <p><b>{corto(c.dia)} a las {c.hora}, {c.cancha.toLowerCase()}</b>{falta ? `Lo tenés guardado hasta las ${horaDe(c.vence_at)}. Falta el pago.` : c.estado === 'por_aceptar' ? 'Tu pago llegó tarde. Decinos si todavía querés el turno.' : 'Estamos verificando tu pago. No pagues de nuevo.'}</p>
+      <a className="boton" href={`/turno/?c=${llave}`}>{falta ? 'Seguir con el pago' : 'Ver mi turno'}</a>
+    </aside>
+  )
+}
+
 /* Reservar: el diseño aprobado por Lucas (las piezas son las mismas de la demo, src/views/horario.tsx), con los horarios del servidor. */
 function Reservar() {
   const [hoy, setHoy] = useState(hoyClub), [sem, setSem] = useState(0), [abierta, setAbierta] = useState('')
   const [dias, setDias] = useState<Record<string, Disponibles>>({}), [falla, setFalla] = useState('') // lo que ya se consultó, por día
   const [cancha, setCancha] = useState(''), [eleg, setEleg] = useState<{ dia: string; hora: string } | null>(null), [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState(''), [tel, setTel] = useState('')
+  const [vieja] = useState(recordada) // la que había al abrir: mientras se reserva otra, esta no cambia
   const { yendo, error, setError, hacer } = useAccion()
   const llave = useRef(nuevaLlave()), pedidoN = useRef(0), arriba = useRef<HTMLDivElement>(null)
 
@@ -50,7 +70,7 @@ function Reservar() {
   const cambiarCancha = (id: string) => { setCancha(id); elegir(eleg && libre(eleg.dia, eleg.hora, id) ? eleg : null) }
   const pagar = () => hacer(async () => {
     if (!d || !eleg || !c) return
-    const l = llave.current; recordar(l) // antes de pedir: si se corta la conexión, la compra se puede recuperar
+    const l = llave.current, antes = recordada(); recordar(l) // antes de pedir: si se corta la conexión, la compra se puede recuperar
     try {
       const r = await api<Reservado>('turnos', { ...eleg, cancha: c.id, titular: nombre, telefono: tel, importe: dias[eleg.dia].precio, llave: l })
       if (!r.url) return irA(l)
@@ -58,6 +78,8 @@ function Reservar() {
       location.href = r.url
       await new Promise((listo) => setTimeout(listo, 8000)) // el botón queda quieto mientras cambia de página
     } catch (e) {
+      // Si no se llegó a guardar, el celular sigue recordando la reserva anterior
+      if (e instanceof ErrorApi && !['sin_red', 'interno', 'vencida', 'sin_cuenta_de_cobro'].includes(e.codigo)) recordar(antes)
       if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo'].includes(e.codigo)) {
         setAbierto(false); setEleg(null); setAbierta(eleg.dia); llave.current = nuevaLlave()
         requestAnimationFrame(() => arriba.current?.scrollIntoView({ block: 'start' }))
@@ -76,7 +98,7 @@ function Reservar() {
     const si = buscando || libre(dia, h.hora)
     return { t: h.hora, taken: !si, label: `${diaLargo(dia)}, ${h.hora}, ${buscando ? 'buscando' : si ? 'libre' : 'no disponible'}` }
   })
-  const elegida = ok && eleg.dia === dia ? eleg.hora : undefined, vieja = recordada(), precio = d ? plata(d.precio) : ''
+  const elegida = ok && eleg.dia === dia ? eleg.hora : undefined, precio = d ? plata(d.precio) : ''
   useSinTapar(elegida)
   const nota = !c || !d ? '' : ok ? `${c.nombre}, de ${eleg.hora} a ${masMinutos(eleg.hora, d.minutos)}`
     : !buscando && !horas.some((h) => !h.taken) ? `${c.nombre}. No quedan horarios este día, probá con otro` : `${c.nombre}. Tocá un horario, jugás ${d.minutos === 90 ? 'una hora y media' : `${d.minutos} minutos`}`
@@ -91,6 +113,7 @@ function Reservar() {
         <div className="el-ancho"><h1><span>Elegí tu</span> <span>horario</span></h1>
           <div className="el-que"><p className="on"><b>Jugás una sola vez.</b> Elegí la cancha y tocá un horario libre de las próximas dos semanas.</p></div></div>
       </header>
+      {vieja && <EnCurso key={vieja} llave={vieja} />}
       {!d || !c ? <div className="el-espera">{aviso ?? <Cargando que="Buscando horarios" />}</div> : <>
         <Canchas list={d.canchas.map((x) => ({ id: x.id, name: x.nombre }))} value={c.id} onPick={cambiarCancha} />
         <Semanas value={sem} onPick={(n) => { setSem(n); setAbierta('') }} />
@@ -129,7 +152,7 @@ function MiCompra({ llave }: { llave: string }) {
   const [c, setC] = useState<CompraVista | null>(null), [falla, setFalla] = useState(''), [perdida, setPerdida] = useState(false)
   const { yendo, error, hacer } = useAccion()
   const ver = useCallback(async () => {
-    try { setC(await api<CompraVista>('compra/ver', { llave, consultar: true })); setFalla('') } catch (e) {
+    try { setC(await api<CompraVista>('compra/ver', { llave, consultar: true })); setFalla(''); recordar(llave) } catch (e) {
       if (e instanceof ErrorApi && e.codigo === 'no_existe') setPerdida(true)
       else if (!(e instanceof ErrorApi && e.codigo === 'demasiados_intentos')) setFalla(decir(e))
     }
@@ -137,7 +160,7 @@ function MiCompra({ llave }: { llave: string }) {
   const espera = !c || c.estado === 'pagando' || c.estado === 'verificando' || (!!c.devolucion && c.devolucion === 'aprobada')
   const demora = c?.estado === 'verificando'
   const ahora = useReloj(c?.estado === 'pagando' || c?.estado === 'por_aceptar')
-  useEffect(() => { ver(); recordar(llave) }, [ver])
+  useEffect(() => { ver() }, [ver])
   useEffect(() => {
     if (!espera || perdida) return
     const i = setInterval(() => { if (document.visibilityState === 'visible') ver() }, demora ? 20_000 : 5000) // en revisión puede tardar horas
