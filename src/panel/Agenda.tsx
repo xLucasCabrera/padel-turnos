@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Lock, Plus } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, addDays, countText, dayCount, fmtDay, fromIso, iso, slotDate, slotLive, slotOver, startOfWeek } from '../store'
 import { today } from '../nexo/persist'
 import { Tabs, dayLabel } from '../nexo/bits'
-import { BlockHitsSheet, BlockSheet, ClassSheet, SingleInfoSheet, SingleSheet, TurnSheet } from '../views/AdminOps'
+import { BlockHitsSheet, BlockSheet, ClassSheet, SingleInfoSheet, TurnSheet } from '../views/AdminOps'
 import { Groups } from '../views/AdminLists'
 import { ClassesAdmin } from '../views/AdminClases'
 import { cancha, huecoEn, type Estado, type Hueco } from './datos'
@@ -24,7 +24,7 @@ export function Agenda({ s, now, r, ir }: { s: Estado; now: Date; r: Required<Ru
   return <>
     <header className="pn-cab"><h1>Agenda</h1>{(r.sub === 'dia' || r.sub === 'semana') && <button type="button" className="nx-btn" onClick={() => setCerrar(true)}><Lock size={18} aria-hidden /> Cerrar una cancha</button>}</header>
     <Tabs items={[{ id: 'dia', label: 'Día' }, { id: 'semana', label: 'Semana' }, { id: 'fijos', label: 'Turnos fijos' }, { id: 'clases', label: 'Clases' }]} value={r.sub} onChange={(sub) => a({ sub })} />
-    {r.sub === 'dia' && <Dia key={`${date}${id ?? ''}`} s={s} now={now} date={date} abre={id} cambia={(q) => a({ q: q === t ? '' : q })} />}
+    {r.sub === 'dia' && <Dia key={`${date}${id ?? ''}`} s={s} now={now} date={date} abre={id} cambia={(q) => a({ q: q === t ? '' : q })} dar={(q) => ir({ sec: 'dar', q })} />}
     {r.sub === 'semana' && <Semana s={s} now={now} date={date} cambia={(q) => a({ q: q === t ? '' : q })} ver={(q) => a({ sub: 'dia', q: q === t ? '' : q })} />}
     {r.sub === 'fijos' && <Viejo><Groups key={r.q} initialQ={r.q} /></Viejo>}
     {r.sub === 'clases' && <>
@@ -34,8 +34,8 @@ export function Agenda({ s, now, r, ir }: { s: Estado; now: Date; r: Required<Ru
   </>
 }
 
-type Abierta = { x: Hueco; date: string } | { nuevo: { courtId: string; date: string; time: string } }
-function Dia({ s, now, date, abre, cambia }: { s: Estado; now: Date; date: string; abre?: string; cambia: (d: string) => void }) {
+type Abierta = { x: Hueco; date: string }
+function Dia({ s, now, date, abre, cambia, dar }: { dar: (q: string) => void; s: Estado; now: Date; date: string; abre?: string; cambia: (d: string) => void }) {
   const t = today(now), lun = startOfWeek(fromIso(date)), dias = Array.from({ length: 7 }, (_, i) => iso(addDays(lun, i)))
   const filas = TIMES.map((h) => ({ h, c: COURTS.map((k) => huecoEn(s, k.id, date, h, now)) }))
   const [open, setOpen] = useState<Abierta | null>(() => { const x = abre && filas.flatMap((f) => f.c).find((y) => [y.b?.id, y.s?.id, y.k?.id, y.bl?.id].includes(abre)); return x ? { x, date } : null })
@@ -53,11 +53,10 @@ function Dia({ s, now, date, abre, cambia }: { s: Estado; now: Date; date: strin
       <tbody>{filas.map(({ h, c }) => { const vivo = slotLive(date, h, 90, now), fue = slotOver(date, h, 90, now), abierto = slotDate(date, h) > now; return (
         <tr key={h} className={vivo ? 'is-ahora' : fue ? 'is-ya' : ''}><th scope="row">{h}{vivo && <small>Ahora</small>}</th>
           {c.map((x, i) => { const k = COURTS[i]; return <td key={k.id}>{x.tipo === 'libre'
-            ? abierto ? <button type="button" className="pn-hueco" onClick={() => setOpen({ nuevo: { courtId: k.id, date, time: h } })} aria-label={`Anotar en la ${k.name} a las ${h}${x.sub ? `. ${x.sub}` : ''}`}><Plus size={18} aria-hidden /><span>{x.sub || 'Anotar'}</span></button> : <span className="pn-hueco is-fue">{x.sub}</span>
+            ? abierto ? <button type="button" className="pn-hueco" onClick={() => dar(`${date}|${k.id}|${h}`)} aria-label={`Anotar en la ${k.name} a las ${h}${x.sub ? `. ${x.sub}` : ''}`}><Plus size={18} aria-hidden /><span>{x.sub || 'Anotar'}</span></button> : <span className="pn-hueco is-fue">{x.sub}</span>
             : <button type="button" className={`pn-turno ${claseDe(x)}`} onClick={() => setOpen({ x, date })} aria-label={`${k.name}, ${h}: ${x.quien}, ${x.sub}`}><strong>{x.quien}</strong><small>{x.sub}</small></button>}</td> })}
         </tr>) })}</tbody></table>
-    {open && 'nuevo' in open && <SingleSheet en={open.nuevo} onClose={cerrar} />}
-    {open && 'x' in open && (open.x.b ? <TurnSheet b={open.x.b} date={date} onClose={cerrar} /> : open.x.s ? <SingleInfoSheet id={open.x.s.id} onClose={cerrar} /> : open.x.k ? <ClassSheet k={open.x.k} date={date} onClose={cerrar} /> : open.x.bl ? <BlockHitsSheet bl={open.x.bl} onClose={cerrar} /> : null)}
+    {open && (open.x.b ? <TurnSheet b={open.x.b} date={date} onClose={cerrar} /> : open.x.s ? <SingleInfoSheet id={open.x.s.id} onClose={cerrar} /> : open.x.k ? <ClassSheet k={open.x.k} date={date} onClose={cerrar} /> : open.x.bl ? <BlockHitsSheet bl={open.x.bl} onClose={cerrar} /> : null)}
   </>
 }
 

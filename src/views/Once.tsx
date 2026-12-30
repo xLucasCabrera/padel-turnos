@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageCircle } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, actions, addDays, addMinutes, blockAt, fmtDay, fromIso, iso, money, normPhone, priceOn, slotAt, slotDate, stateNow, useStore, type Single } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, actions, addDays, addMinutes, blockAt, fmtDay, fromIso, iso, money, normPhone, priceOn, slotAt, slotDate, stateNow, useStore, rememberCode, fmtCode, type Single } from '../store'
 import { Sheet, buzz } from '../ui'
 import { holidayOf } from '../club'
 import { Barra, Resumen, Semana, Semanas, useSinTapar } from './horario'
@@ -13,7 +13,7 @@ import { MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe } from './Joi
 const AHEAD = 14
 const long = (d: string) => `${WEEKDAYS_LONG[fromIso(d).getDay()]} ${fromIso(d).getDate()}`
 
-/** Turno único: una fecha, un horario libre y tus datos. No lleva código de grupo. Se paga entero y recién ahí queda registrado. */
+/** Turno único: una fecha, un horario libre y tus datos. Lleva su código, para volver a verlo. Se paga entero y recién ahí queda registrado. */
 export function Once({ court }: { court: string }) {
   const s = useStore(), now = useNow()
   const dates = Array.from({ length: AHEAD }, (_, i) => iso(addDays(now, i)))
@@ -60,7 +60,8 @@ export function Once({ court }: { court: string }) {
     if (slotDate(date, time) <= new Date() || slotAt(stateNow(), court, date, time)) return taken()
     const who = name.trim()
     saveMe({ name, phone })
-    setDone(actions.addSingle({ courtId: court, date, time, name: who, phone: normPhone(phone) ?? '', price, payment: { paidAt: new Date().toISOString(), method: 'mercadopago', amount: price, name: who } }))
+    const x = actions.addSingle({ courtId: court, date, time, name: who, phone: normPhone(phone) ?? '', price, payment: { paidAt: new Date().toISOString(), method: 'mercadopago', amount: price, name: who } })
+    rememberCode(x.code!); setDone(x)
     buzz([12, 70, 18])
   }
   const close = () => { cancel(); setOpen(false); if (done) setTimeout(() => { setDone(null); setDay(''); setTime(''); setTried(false); page.current?.focus({ preventScroll: true }) }, 350) }
@@ -76,10 +77,10 @@ export function Once({ court }: { court: string }) {
     <Barra ready={ok} title={ok ? `${Long(date)} a las ${time}` : ''} detalle={`${money(price)} en un solo pago, ${c.name.toLowerCase()}`} onGo={() => setOpen(true)} />
 
     {done ? <Sheet open={open} onClose={close} title="¡Reservado!" footer={
-      <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. El turno ya está pago.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar por WhatsApp</a>}>
+      <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. El turno ya está pago. Código: ${fmtCode(done.code!)}.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar por WhatsApp</a>}>
       <div className="r22-done">
         <div className="r22-tk"><h3 ref={ticket} tabIndex={-1} className="r22-tk-t"><span>{long(done.date)}</span> <span>{done.time}</span> <em><i>es tuyo.</i></em></h3><p className="r22-tk-s">{c.name} · a nombre de {done.name}</p></div>
-        <dl className="mj1-next"><div><dt>Pagaste</dt><dd>{money(done.price)} <span>en un solo pago</span></dd></div></dl>
+        <dl className="mj1-next"><div><dt>Pagaste</dt><dd>{money(done.price)} <span>en un solo pago</span></dd></div><div><dt>Tu código</dt><dd>{fmtCode(done.code!)} <span>para volver a ver tu turno en Pagar</span></dd></div></dl>
         <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${done.name}. Tengo un turno el ${fmtDay(done.date)} a las ${done.time} en la ${c.name} y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>
         <div className="r22-done-b"><button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={close}>Listo</button></div>
       </div>

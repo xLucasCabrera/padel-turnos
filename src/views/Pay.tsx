@@ -1,3 +1,4 @@
+import { ClubLink } from './Club'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Pasos } from '../nexo/Pasos'
 import gsap from 'gsap'
@@ -7,7 +8,7 @@ import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Share2 } from 'lucide-react'
 import { CambiarFecha } from './CambiarFecha'
-import { AVISO_H, COURTS, reglaFaltas, canReschedule, absencesOf, actions, courtOn, courtNameOn, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, useStore, fmtCode, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
+import { AVISO_H, COURTS, singleByCode, addMinutes, WEEKDAYS_LONG, fromIso, type Single, reglaFaltas, canReschedule, absencesOf, actions, courtOn, courtNameOn, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, useStore, fmtCode, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, leaveStep, reduced, useReveal } from '../ui'
 import { DemoPago, Procesando } from '../pago'
 import { ClubFaq } from './Club'
@@ -115,6 +116,11 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
     if (!card || !head || reduced() || matchMedia('(min-width: 900px)').matches) return
     gsap.fromTo(card, { height: head.offsetHeight }, { height: card.offsetHeight, duration: 0.4, ease: 'power3.out', clearProps: 'height' })
   })
+
+  // Un turno de una sola vez: no hay nada más que pagar, se ve cuándo y dónde
+  const uno = b ? undefined : singleByCode(store.singles, bookingRef)
+  useEffect(() => { if (uno) rememberCode(uno.code!) }, [uno?.code])
+  if (uno) return <TurnoUnico key={uno.code} x={uno} salir={() => setBookingRef(null)} />
 
   // Sin grupo elegido: Pagar arranca pidiendo el código
   if (!b) return (
@@ -383,3 +389,23 @@ export const shareLink = (b: FixedBooking) => wa(
   `Para ver las fechas y pagarlas, sin registrarse: ${joinUrl(b)}\n` +
   `Si el link no abre, en Pagar va el código ${fmtCode(b.code)}.`)
 const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
+
+/** El turno de una sola vez, para quien lo reservó en la página o se lo dieron en el mostrador. */
+function TurnoUnico({ x, salir }: { x: Single; salir: () => void }) {
+  const d = fromIso(x.date), cuando = `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`, cancha = COURTS.find((c) => c.id === x.courtId)!.name
+  const ya = slotOver(x.date, x.time), pagado = x.payment ? x.payment.amount ?? x.price : 0
+  return (
+    <div className="view v-pay v-uno">
+      <header className="view-head group-head ed-has-tex">
+        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texVidrio})` }} />
+        <button className="head-link" onClick={salir}><ChevronLeft size={16} /> Entrar con otro código</button>
+        <h1 className="view-title">Tu turno</h1>
+        <p className="muted">Código {fmtCode(x.code!)}, a nombre de {x.name}</p>
+      </header>
+      <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{ya ? 'ya se jugó.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
+      <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : 'Se paga en el club.'}</p>
+      {!ya && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>}
+      <a className="btn btn-ghost-dark btn-lg btn-block" href="#book">Reservar otro turno</a>
+    </div>
+  )
+}

@@ -13,18 +13,19 @@ import { today, useNow } from '../nexo/persist'
 import { Notes, plural } from '../nexo/bits'
 import PanelGym from '../nexo/PanelGym'
 import PanelBar from '../nexo/PanelBar'
-import { BlockSheet, SingleSheet } from '../views/AdminOps'
+import { BlockSheet } from '../views/AdminOps'
 import { EQUIPO, club, pagosDe, personasDe, pospuesta, tareasDe, useClub, type Persona } from './datos'
 import { Hoy, link } from './Hoy'
 import { Pendientes } from './Tareas'
 import { Agenda } from './Agenda'
+import { Dar } from './Dar'
 import { Personas } from './Personas'
 import { Plata } from './Plata'
 import { Ajustes } from './Ajustes'
 import { useRuta, type Ir, type Ruta, type Sec } from './ruta'
 
 const MENU: { sec: Sec; t: string; I: LucideIcon }[] = [
-  { sec: 'hoy', t: 'Hoy', I: Sun }, { sec: 'pendientes', t: 'Pendientes', I: ListChecks }, { sec: 'agenda', t: 'Agenda', I: CalendarDays },
+  { sec: 'hoy', t: 'Hoy', I: Sun }, { sec: 'dar', t: 'Dar un turno', I: CalendarPlus }, { sec: 'pendientes', t: 'Pendientes', I: ListChecks }, { sec: 'agenda', t: 'Agenda', I: CalendarDays },
   { sec: 'gimnasio', t: 'Gimnasio', I: Dumbbell }, { sec: 'confiteria', t: 'Confitería', I: Coffee }, { sec: 'personas', t: 'Personas', I: UsersRound }, { sec: 'plata', t: 'Plata', I: Wallet }, { sec: 'ajustes', t: 'Ajustes', I: Settings },
 ]
 const ABAJO: Sec[] = ['hoy', 'agenda', 'pendientes']
@@ -33,7 +34,7 @@ const ABAJO: Sec[] = ['hoy', 'agenda', 'pendientes']
  *  siempre arriba; en el celular, la barra de abajo. */
 export default function Panel({ go }: { go: (v: View) => void }) {
   const s = useStore(), g = useGym(), b = useBar(), c = useClub(), now = useNow(), [r, ir] = useRuta()
-  const [mas, setMas] = useState(false), [nuevo, setNuevo] = useState(false), [hace, setHace] = useState<'' | 'turno' | 'cerrar'>(''), [busca, setBusca] = useState(false)
+  const [mas, setMas] = useState(false), [nuevo, setNuevo] = useState(false), [hace, setHace] = useState<'' | 'cerrar'>(''), [busca, setBusca] = useState(false)
   const lista = useMemo(() => tareasDe(s, g, b, c, now), [s, g, b, c, now])
   const ya = useMemo(() => lista.filter((x) => !pospuesta(c, x, now)), [lista, c, now])
   const pagos = useMemo(() => pagosDe(s, g, b), [s, g, b])
@@ -47,8 +48,8 @@ export default function Panel({ go }: { go: (v: View) => void }) {
   const punto = (sec: Sec) => sec === 'pendientes' && ya.length > 0 ? <em className={urg ? 'is-urg' : ''} aria-label={plural(ya.length, 'pendiente', 'pendientes')}>{ya.length}</em> : null
   const item = ({ sec, t, I }: typeof MENU[number]) => <li key={sec}><a {...link(ir, { sec })} aria-current={r.sec === sec ? 'page' : undefined}><I size={20} aria-hidden /><span>{t}</span>{punto(sec)}</a></li>
   const NUEVO: [string, string, LucideIcon, () => void][] = [
-    ['Un turno de cancha', 'Una vez o todas las semanas', CalendarPlus, () => setHace('turno')],
-    ['Un mes de gimnasio', 'Cobrás y le das su código', UserRoundPlus, () => ir({ sec: 'gimnasio', sub: 'socios', q: 'nuevo' })],
+    ['Un turno de cancha', 'Una vez o todas las semanas', CalendarPlus, () => ir({ sec: 'dar' })],
+    ['Un mes de gimnasio', 'Cobrás y le das su código', UserRoundPlus, () => ir({ sec: 'dar', sub: 'gimnasio' })],
     ['Una venta en la barra', 'Con la carta a la vista', ShoppingBag, () => ir({ sec: 'confiteria' })],
     ['Un cobro', 'Buscá a la persona y elegí qué paga', Banknote, () => ir({ sec: 'personas' })],
     ['El cierre de una cancha', 'Torneo, arreglo o evento', Ban, () => setHace('cerrar')],
@@ -72,8 +73,9 @@ export default function Panel({ go }: { go: (v: View) => void }) {
         <div className="pn-main" key={r.sec}>
           {r.sec === 'hoy' && <Hoy s={s} g={g} b={b} c={c} now={now} lista={ya} pagos={pagos} ir={ir} />}
           {r.sec === 'pendientes' && <Pendientes lista={lista} c={c} now={now} ir={ir} />}
+          {r.sec === 'dar' && <Dar s={s} g={g} todas={todas} now={now} r={r} ir={ir} />}
           {r.sec === 'agenda' && <Agenda s={s} now={now} r={r} ir={ir} />}
-          {r.sec === 'gimnasio' && <><header className="pn-cab"><h1>Gimnasio</h1></header><PanelGym key={r.q} sub={r.sub} nuevo={r.q === 'nuevo'} setSub={(sub) => ir({ sec: 'gimnasio', sub }, true)} /></>}
+          {r.sec === 'gimnasio' && <><header className="pn-cab"><h1>Gimnasio</h1></header><PanelGym key={r.q} sub={r.sub} dar={() => ir({ sec: 'dar', sub: 'gimnasio' })} setSub={(sub) => ir({ sec: 'gimnasio', sub }, true)} /></>}
           {r.sec === 'confiteria' && <><header className="pn-cab"><h1>Confitería</h1></header><PanelBar sub={r.sub} setSub={(sub) => ir({ sec: 'confiteria', sub }, true)} /></>}
           {r.sec === 'personas' && <Personas todas={todas} now={now} q={r.q} ir={ir} />}
           {r.sec === 'plata' && <Plata s={s} g={g} b={b} c={c} now={now} pagos={pagos} r={r} ir={ir} />}
@@ -90,7 +92,6 @@ export default function Panel({ go }: { go: (v: View) => void }) {
           <li><button type="button" onClick={() => cerrar(() => go('inicio'))}><i><Globe size={22} aria-hidden /></i><span><strong>Ver la web</strong></span></button></li></ul>{usa}</div></Sheet>
       <Sheet open={nuevo} onClose={() => setNuevo(false)} title="Anotar"><div className="nx nx-sheet nx-panel pn-hoja">
         <ul className="pn-op">{NUEVO.map(([t, d, I, f]) => <li key={t}><button type="button" onClick={() => { shieldTaps(); cerrar(f) }}><i><I size={22} aria-hidden /></i><span><strong>{t}</strong><small>{d}</small></span></button></li>)}</ul></div></Sheet>
-      {hace === 'turno' && <SingleSheet onClose={() => setHace('')} />}
       {hace === 'cerrar' && <BlockSheet onClose={() => setHace('')} />}
       <UndoBar /><Notes />
     </div>
@@ -108,7 +109,7 @@ function Buscador({ s, b, todas, ir, abierto, abrir, calla }: { s: ReturnType<ty
     out.splice(5)
     for (const x of s.bookings) if (plain(x.group).includes(n) || (cod.length >= 3 && x.code.startsWith(cod))) out.push({ k: x.id, t: x.group, d: `Turno fijo, ${scheduleText(x)}. Código ${fmtCode(x.code)}`, ir: { sec: 'agenda', sub: 'fijos', q: x.group } })
     const t = today()
-    for (const x of s.singles) if (x.date >= t && plain(x.name).includes(n)) out.push({ k: x.id, t: `${x.name}, ${fmtDay(x.date).toLowerCase()} ${x.time}`, d: `Turno único, ${COURTS.find((k) => k.id === x.courtId)?.name}`, ir: { sec: 'agenda', q: `${x.date}|${x.id}` } })
+    for (const x of s.singles) if (x.date >= t && (plain(x.name).includes(n) || (cod.length >= 3 && !!x.code?.startsWith(cod)))) out.push({ k: x.id, t: `${x.name}, ${fmtDay(x.date).toLowerCase()} ${x.time}`, d: `Turno único, ${COURTS.find((k) => k.id === x.courtId)?.name}${x.code ? `. Código ${fmtCode(x.code)}` : ''}`, ir: { sec: 'agenda', q: `${x.date}|${x.id}` } })
     for (const x of b.tabs) if (plain(x.name).includes(n)) out.push({ k: x.id, t: x.name, d: 'Cuenta abierta en la barra', ir: { sec: 'confiteria', sub: 'cuentas' } })
     if (dig && dig === q.trim()) for (const v of b.sales) if (String(v.num) === dig) out.push({ k: v.id, t: `Venta ${v.num}`, d: `Confitería, ${fmtDay(iso(new Date(v.at))).toLowerCase()}`, ir: { sec: 'plata', q: `${iso(new Date(v.at))}|2` } })
     return out.slice(0, 9)

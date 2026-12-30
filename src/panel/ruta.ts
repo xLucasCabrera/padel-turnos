@@ -5,6 +5,7 @@ import { releaseSheetHistory } from '../ui'
  * Lo que va después de ~ es lo elegido (una fecha, una persona, un horario). El "atrás" vuelve a la sección anterior. */
 export const SECCIONES = {
   hoy: [''], pendientes: [''],
+  dar: ['cancha', 'fijo', 'gimnasio'],
   agenda: ['dia', 'semana', 'fijos', 'clases'],
   gimnasio: ['turnos', 'socios'],
   confiteria: ['vender', 'pedidos', 'cuentas', 'carta', 'ventas', 'caja'],
@@ -17,7 +18,7 @@ export type Ruta = { sec: Sec; sub?: string; q?: string }
 
 /** Las direcciones de los tres paneles de antes siguen andando: llevan a su lugar en el nuevo. */
 const VIEJAS: Record<string, string> = {
-  admin: 'agenda', 'admin-cobrar': 'pendientes', 'admin-hoy': 'agenda', 'admin-agenda': 'agenda-semana', 'admin-suelto': 'agenda', 'admin-bloquear': 'agenda',
+  admin: 'agenda', 'admin-cobrar': 'pendientes', 'admin-hoy': 'agenda', 'admin-agenda': 'agenda-semana', 'admin-suelto': 'dar', 'admin-bloquear': 'agenda',
   'admin-clases': 'agenda-clases', 'admin-grupos': 'agenda-fijos', 'admin-caja': 'plata-cajas', 'admin-numeros': 'plata', 'admin-movimientos': 'ajustes-historial',
   'admin-ocupacion': 'plata-reportes', 'admin-reportes': 'plata-reportes', 'admin-ajustes': 'ajustes',
   adminGym: 'gimnasio', 'adminGym-personas': 'gimnasio-socios', 'adminGym-cobros': 'plata', 'adminGym-ajustes': 'ajustes-gimnasio',

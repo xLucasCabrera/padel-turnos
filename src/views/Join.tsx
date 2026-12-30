@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { areaLen, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, myCodes, normPhone, useStore, scheduleText, type FixedBooking } from '../store'
+import { areaLen, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, singleByCode, singlesNow, myCodes, normPhone, useStore, scheduleText, type FixedBooking } from '../store'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
    Nombre y WhatsApp se guardan en este celular (nexo46-yo) la primera vez que los escribís en Clases o al tomar un lugar,
@@ -98,12 +98,13 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
 /** Entrada a Pagar: el código del turno te lleva a sus fechas y pagos.
     MJ1-pagar · Acepta el código como venga (minúsculas, espacios, sin guion), el link o el mensaje de WhatsApp pegado entero;
     avisa las letras que los códigos no usan y, si falta algo, cuánto. Tus turnos guardados van primero. */
-export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
-  const { bookings } = useStore()
+export function CodeEntry({ onFound }: { onFound: (b: { code: string }) => void }) {
+  const { bookings, singles } = useStore()
+  const de = (c: string) => findByCode(bookings, c) ?? singleByCode(singles, c) as { code: string } | undefined
   const [input, setInput] = useState('')
   const [tried, setTried] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
+  const mine = myCodes().map((c) => { const b = findByCode(bookings, c), x = b ? undefined : singleByCode(singles, c); return b ? { code: b.code, t: scheduleText(b), a: b.group } : x ? { code: x.code!, t: `${fmtDay(x.date).toLowerCase()} ${x.time}`, a: x.name } : null }).filter((x): x is { code: string; t: string; a: string } => !!x)
   const code = cleanCode(input)
   // R3-QA-8 · Con el teclado abierto (pantalla baja), "Ver mi turno" queda a la vista: al enfocar y cuando el teclado achica la pantalla
   const submitRef = useRef<HTMLButtonElement>(null)
@@ -122,13 +123,13 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const extra = codeExtra(input) // QA2-jugador-5 · sobran letras: se avisa, no se corta en silencio
   const bad = badCodeChars(extra ? input.toUpperCase().replace(/[^A-Z0-9]/g, '') : code)
   const short = tried && code.length < 6
-  const notFound = tried && code.length === 6 && !bad.length && !findByCode(bookings, code)
+  const notFound = tried && code.length === 6 && !bad.length && !de(code)
   const err = bad.length > 0 || extra > 0 || short || notFound
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTried(true)
-    const b = !extra && code.length === 6 && findByCode(bookings, code)
+    const b = !extra && code.length === 6 && de(code)
     if (b) onFound(b)
     else inputRef.current?.focus()
   }
@@ -140,9 +141,9 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
           <h2 className="label">Tus turnos en este celular</h2>
           <ul>
             {mine.map((b) => (
-              <li key={b.id}>
+              <li key={b.code}>
                 <button className="mine-item card" onClick={() => onFound(b)}>
-                  <span><strong>{scheduleText(b)}&nbsp;hs</strong><small>{b.group} · {fmtCode(b.code)}</small></span>
+                  <span><strong>{b.t}&nbsp;hs</strong><small>{b.a} · {fmtCode(b.code)}</small></span>
                   <ArrowRight size={18} />
                 </button>
               </li>
@@ -163,7 +164,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
               const over = codeExtra(e.target.value)
               const c = codeFromText(e.target.value)
               setInput(over ? e.target.value.toUpperCase().replace(/[^A-Z0-9-\s]/g, '').slice(0, 20) : c.length > 3 ? fmtCode(c) : c)
-              const b = !over && pasted && c.length === 6 && findByCode(bookingsNow(), c)
+              const b = !over && pasted && c.length === 6 && (findByCode(bookingsNow(), c) ?? singleByCode(singlesNow(), c) as { code: string } | undefined)
               if (b) onFound(b)
             }}
             placeholder="ABC-123"

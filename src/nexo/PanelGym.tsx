@@ -1,5 +1,5 @@
 import { Dentro } from './Boton'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check, MessageCircle, Plus, Search } from 'lucide-react'
 import { WEEKDAYS, WEEK_ORDER, addDays, fmtCode, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { MoneyInput, Sheet, waLink } from '../ui'
@@ -15,12 +15,12 @@ export const porCobrar = (p: Person, t: string) => p.held && (!p.pass || p.pass.
 const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 /** La parte del Gimnasio en el panel único. Los cobros están en Plata y los precios en Ajustes. */
-export default function PanelGym({ sub, setSub, nuevo }: { sub: string; setSub: (s: string) => void; nuevo?: boolean }) {
+export default function PanelGym({ sub, setSub, dar }: { sub: string; setSub: (s: string) => void; dar: () => void }) {
   const g = useGym(), now = useNow()
   const soon = people(g).filter((p) => porCobrar(p, today(now))).length
   return <>
     <Tabs items={[{ id: 'turnos', label: 'Turnos' }, { id: 'socios', label: 'Socios', badge: soon }]} value={sub} onChange={setSub} />
-    {sub === 'socios' ? <Personas g={g} nuevo={nuevo} /> : <Turnos g={g} now={now} />}
+    {sub === 'socios' ? <Personas g={g} dar={dar} /> : <Turnos g={g} now={now} />}
   </>
 }
 
@@ -76,9 +76,8 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
 }
 
 /** Buscar a alguien que ya vino o cargarlo nuevo. El WhatsApp es opcional si se anota en el mostrador, salvo para el mes. */
-function Who({ g, onDone, button, needPhone, children, cambia }: { /** lo elegido en `children`: al cambiar se va el aviso */ cambia?: string; g: Gym; onDone: (w: { name: string; phone: string }) => string; button: string; needPhone?: boolean; children?: React.ReactNode }) {
+function Who({ g, onDone, button, needPhone }: { g: Gym; onDone: (w: { name: string; phone: string }) => string; button: string; needPhone?: boolean }) {
   const [name, setName] = useState(''), [phone, setPhone] = useState(''), [err, setErr] = useState('')
-  useEffect(() => setErr(''), [cambia])
   const known = new Map<string, { name: string; phone: string }>()
   for (const p of [...g.plans, ...g.passes, ...g.visits]) if (p.phone && !known.has(p.phone)) known.set(p.phone, { name: p.name, phone: p.phone })
   const q = plain(name.trim()), hits = q.length < 2 ? [] : [...known.values()].filter((p) => plain(p.name).includes(q) && p.phone !== phone && normPhone(p.phone) !== normPhone(phone)).slice(0, 4)
@@ -87,7 +86,6 @@ function Who({ g, onDone, button, needPhone, children, cambia }: { /** lo elegid
       <label className="nx-f"><span>Nombre y apellido</span><input value={name} onChange={(e) => { setName(e.target.value); setErr('') }} maxLength={30} autoComplete="off" /></label>
       {hits.length > 0 && <div className="nx-chips" role="group" aria-label="Ya vinieron antes">{hits.map((p) => <button key={p.phone} type="button" onClick={() => { setName(p.name); setPhone(fmtPhone(p.phone)); setErr('') }}>{p.name}</button>)}</div>}
       <label className="nx-f"><span>WhatsApp{needPhone ? '' : ' (opcional)'}</span><input type="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(typedPhone(e)); setErr('') }} maxLength={24} autoComplete="off" placeholder="Con código de área" /></label>
-      {children}
       {err && <p className="nx-err" role="alert">{err}</p>}
       <button type="submit" className="nx-cta"><Dentro icono={Check} flecha={false}>{button}</Dentro></button>
     </form>
@@ -139,9 +137,9 @@ function Codigo({ p, onClose }: { p: Pass | null; onClose: () => void }) {
     <button type="button" className="nx-btn is-wide" onClick={onClose}>Listo</button></div>}</Sheet>
 }
 
-function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
-  const t = today(), [q, setQ] = useState(''), [add, setAdd] = useState(nuevo), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
-  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [m, setM] = useState<Method | ''>(''), [cod, setCod] = useState<Pass | null>(null)
+function Personas({ g, dar }: { g: Gym; dar: () => void }) {
+  const t = today(), [q, setQ] = useState(''), [pay, setPay] = useState<Person | null>(null), [mov, setMov] = useState<Person | null>(null)
+  const [days, setDays] = useState<number[]>([]), [slot, setSlot] = useState(''), [err, setErr] = useState(''), [cod, setCod] = useState<Pass | null>(null)
   const digits = q.replace(/\D/g, ''), all = people(g), list = all.filter((p) => !q.trim() || plain(p.name).includes(plain(q.trim())) || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits)))
   const falta = list.filter((p) => !p.held && faltaElegir(g, p.phone)), urge = list.filter((p) => porCobrar(p, t)), lost = list.filter((p) => !p.held && !falta.includes(p)), ok = list.filter((p) => p.held && !porCobrar(p, t))
   const when = (d: number[], s: string) => { setDays(d); setSlot(s); setErr('') }
@@ -169,7 +167,7 @@ function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
   }
   const box = (title: string, note: string, l: Person[]) => l.length > 0 && <section className="nx-box"><h2>{title}</h2>{note && <p className="nx-sub">{note}</p>}<ul className="nx-list">{l.map(row)}</ul></section>
   return <>
-    <div className="nx-box-h"><p className="nx-lead"><b>{all.filter((p) => p.held).length}</b> con lugar guardado. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main gh-cobrar" onClick={() => { when([], ''); setM(''); setAdd(true) }}><Plus size={18} aria-hidden /> Cobrar un mes</button></div>
+    <div className="nx-box-h"><p className="nx-lead"><b>{all.filter((p) => p.held).length}</b> con lugar guardado. El mes sale {money(g.settings.priceMonth)}.</p><button type="button" className="nx-btn is-main gh-cobrar" onClick={dar}><Plus size={18} aria-hidden /> Cobrar un mes</button></div>
     <label className="nx-search"><Search size={20} aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona" aria-label="Buscar persona" autoComplete="off" /></label>
     {box('Pagaron y falta que elijan', 'Con su código entran a la página y eligen días y horario. También se los podés dar vos.', falta)}
     {box('Para cobrar', `Vencen en estos días o ya vencieron. El lugar se guarda ${GRACE} días después de vencido.`, urge)}
@@ -183,23 +181,6 @@ function Personas({ g, nuevo = false }: { g: Gym; nuevo?: boolean }) {
       <button type="button" className="nx-cta" onClick={save}><Dentro icono={Check} flecha={false}>Guardar horario</Dentro></button>
       {mov.plan && <Sure className="nx-btn is-quiet is-wide" yes="¿Dar de baja y liberar su lugar? Sí" onYes={() => { const o = gym.leave(mov.plan!.id); setMov(null); if (o) notify(`${mov.name} dejó su lugar`, () => { if (!gym.putPlan(o)) notify('No se pudo: ese lugar ya no está libre') }) }}>Dar de baja</Sure>}
     </div>}</Sheet>
-    <Sheet open={add} onClose={() => setAdd(false)} title="Cobrar un mes"><div className="nx nx-sheet nx-panel"><Who key={`${add}`} g={g} needPhone cambia={`${m}${days}${slot}`} button={`Cobrar ${money(g.settings.priceMonth)}`} onDone={(w) => {
-      if (!m) return 'Elegí cómo paga.'
-      if (!!days.length !== !!slot) return days.length ? 'Falta elegir el horario, o dejá los días sin marcar para que elija después.' : 'Falta elegir los días, o sacá el horario para que elija después.'
-      const old = g.plans.find((p) => p.phone && normPhone(p.phone) === normPhone(w.phone))
-      if (old && heldPlans(g).includes(old)) return 'Esa persona ya tiene su horario. Buscala en la lista y cobrale desde ahí.'
-      if (faltaElegir(g, w.phone)) return 'Esa persona ya tiene el mes pago y le falta elegir. Buscala en la lista.'
-      if (days.length && slot && Math.min(...days.map((d) => weekLeft(g, d, slot))) < 1) return ISSUE.full
-      const p = gym.payMonth(w, m, undefined, true); if (!p) return 'No se pudo cobrar. Revisá los datos.'
-      setAdd(false)
-      if (days.length && slot) {
-        const r = gym.join({ ...w, days, slot, by: 'club' })
-        if (!('issue' in r)) { notify(`${w.name}: mes pago y horario guardado`, () => { gym.voidPay(p.id); gym.leave(r.plan.id); notify('Se deshizo') }); return '' }
-      }
-      setCod(p); return ''
-    }}><div className="gh-cuando"><span>¿Cómo paga?</span><div className="nx-chips" role="group" aria-label="¿Cómo paga?">{METHODS.map((x) => <button key={x.id} type="button" aria-pressed={m === x.id} onClick={() => setM(x.id)}>{x.name}</button>)}</div></div>
-      <details className="gh-ahora"><summary>Elegir el horario ahora (opcional)</summary><Cuando g={g} days={days} slot={slot} onChange={(d, s) => when(d, s === slot && d === days ? '' : s)} /></details>
-      <p className="nx-sub">Si no, le damos un código y elige en la página.</p></Who></div></Sheet>
     <Codigo p={cod} onClose={() => setCod(null)} />
   </>
 }

@@ -201,7 +201,7 @@ export const classAt = (courtId: string, date: string, time: string) =>
 export const CLASS_MIN = 90
 export const classEnd = (k: ClassSlot) => addMinutes(k.time, CLASS_MIN)
 
-export type Single = { id: string; courtId: string; date: string; time: string; name: string; phone: string; price: number; payment?: Payment; createdAt: string }
+export type Single = { id: string; /** con esto la persona ve su turno en Pagar */ code?: string; courtId: string; date: string; time: string; name: string; phone: string; price: number; payment?: Payment; createdAt: string }
 /** Bloqueo: canchas que no se pueden usar una fecha en un rango de horarios (torneo, mantenimiento…). */
 export type Block = { id: string; courtIds: string[]; date: string; times: string[]; reason: string; createdAt: string }
 /** Cierre de caja de un día. */
@@ -695,7 +695,7 @@ export const actions = {
   /** El turno fijo se guarda junto con el pago entero de su primera fecha: sin pago no hay turno registrado.
    *  R1-QA-9 · `startAt`: si la primera fecha ya la ocupa un turno suelto, el fijo arranca después (la semana siguiente). */
   addBooking(b: Omit<FixedBooking, 'id' | 'createdAt' | 'code'>, startAt: string | undefined, pay: { method: Payment['method']; date?: string }) {
-    const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), ...(startAt ? { bookedAt: new Date().toISOString() } : {}), code: newCode(state.bookings) }
+    const nb = { ...b, id: `b${Date.now()}`, createdAt: startAt ?? new Date().toISOString(), ...(startAt ? { bookedAt: new Date().toISOString() } : {}), code: newCode(state) }
     const who = nb.players[0].name
     const date = pay.date ?? firstTurnOf(nb, state.settings)?.date
     if (!date) return null
@@ -705,7 +705,7 @@ export const actions = {
   },
   /** Un turno suelto se registra ya pagado. */
   addSingle(x: Omit<Single, 'id' | 'createdAt'> & { payment: Payment }) {
-    const ns: Single = { ...x, id: `s${Date.now()}`, createdAt: new Date().toISOString() }
+    const ns: Single = { ...x, id: `s${Date.now()}`, code: newCode(state), createdAt: new Date().toISOString() }
     const court = COURTS.find((c) => c.id === x.courtId)!.name
     set({ ...state, singles: [...state.singles, ns], log: addLog({ kind: 'reserva', date: x.date, text: `Turno suelto para ${x.name}: ${court}, ${fmtDay(x.date)} ${x.time}` }) })
     return ns
@@ -982,7 +982,7 @@ export const areaLen = (d: string) => (d.startsWith('11') ? 2 : AREA3.has(d.slic
 /* ───────────── Código del grupo ───────────── */
 // Sin letras ni números que se confundan (0/O, 1/I/L)
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const newCode = (bookings: FixedBooking[]) => makeCode((c) => bookings.some((b) => b.code === c))
+const newCode = (s: Pick<State, 'bookings' | 'singles'>) => makeCode((c) => s.bookings.some((b) => b.code === c) || s.singles.some((x) => x.code === c))
 /** Un código de seis que todavía no se usó. */
 export function makeCode(usado: (c: string) => boolean) {
   let c = ''
@@ -996,6 +996,8 @@ export function makeCode(usado: (c: string) => boolean) {
 export const cleanCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
 /** Para mostrar: K7P-2QM */
 export const fmtCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`
+/** Un turno único por su código. */
+export const singleByCode = (singles: Single[], raw: string | null) => (raw ? singles.find((x) => !!x.code && x.code === cleanCode(raw)) : undefined)
 export const findByCode = (bookings: FixedBooking[], raw: string) => bookings.find((b) => b.code === cleanCode(raw))
 /** El hash de Pagar puede traer el id del turno o el código del grupo (links compartidos). */
 export const findBooking = (bookings: FixedBooking[], ref: string | null) =>
@@ -1109,6 +1111,7 @@ export function codeFromText(raw: string): string {
 export const badCodeChars = (code: string) => [...new Set(code.replace(new RegExp(`[${CODE_CHARS}]`, 'g'), '').split(''))].filter(Boolean)
 /** MJ1-pagar · Los grupos de este celular en este momento (justo después de sumar uno desde un link pegado). */
 export const bookingsNow = () => state.bookings
+export const singlesNow = () => state.singles
 /** Lo guardado en este momento (para volver a mirar justo antes de cobrar). */
 export const stateNow = () => state
 /** Grupo reservado en este celular (los importados por link y los de ejemplo tienen otro id). */
