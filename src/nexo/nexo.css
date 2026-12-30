@@ -81,15 +81,6 @@
 .nx-days b { font: 400 26px/1.1 var(--display); } .nx .nx-days button:active { transform: scale(.95); }
 .nx .nx-days button[aria-pressed="true"] { background: var(--t); color: #000; border-color: var(--a); } .nx .nx-days button[aria-pressed="true"] small { color: #2b3035; font-weight: 600; }
 .nx .nx-days button:disabled { opacity: .4; } .nx .nx-days .is-off:not([aria-pressed="true"]) { background: none; box-shadow: inset 0 0 0 1px var(--l); color: var(--m); }
-.nx-slots { display: grid; gap: 8px; }
-.nx .nx-slot { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 12px 16px; background: var(--c); transition: transform .14s, background .15s; }
-.nx-slot-h b { font: 400 40px/1 var(--display); } .nx-slot-h small { margin-left: 5px; }
-.nx-slot-t { display: grid; gap: 8px; } .nx-slot-t strong { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 17px; }
-.nx .nx-slot:not(:disabled):active { transform: scale(.985); background: var(--r); }
-.nx .nx-slot:disabled:not(.is-mine) { background: none; box-shadow: inset 0 0 0 1px var(--l); color: var(--m); } .nx .nx-slot:disabled:not(.is-mine) .nx-meter i:not(.on) { background: #434a51; }
-.nx .nx-slot.is-mine { box-shadow: inset 4px 0 0 var(--a); } .nx-slot.is-mine strong svg { color: var(--a); }
-.nx-slot.is-few strong { color: var(--a); }
-@media (hover: hover) { .nx .nx-slot:not(:disabled):hover { background: var(--r); } }
 .nx-mine ul { display: grid; gap: 8px; } .nx-mine li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 8px 12px 16px; background: var(--c); box-shadow: inset 4px 0 0 var(--a); } .nx-mine li > span { display: grid; } .nx-mine strong { font-size: 18px; }
 .nx-price { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; } .nx-price div { border-top: 3px solid var(--a); padding-top: 10px; display: grid; } .nx-price b { font: 400 36px/1.15 var(--display); } .nx-price p { grid-column: 1 / -1; color: var(--m); }
 .nx-when { display: flex; justify-content: space-between; align-items: end; gap: 12px; padding: 0 0 14px !important; } .nx-when b { font: 400 32px/1.1 var(--display); } .nx-when small { display: block; font-family: var(--body); }
@@ -110,7 +101,7 @@
 .nx-pub:has(.nx-carta) { padding-bottom: 0; }
 @media (min-width: 900px) {
   .nx { --pad: 60px; } .nx-sheet { --pad: 0px; }
-  .nx-slots { grid-template-columns: 1fr 1fr; } .nx-days { flex-wrap: wrap; overflow: visible; } .nx .nx-days button { width: 70px; } .nx-price { grid-template-columns: 220px 220px 1fr; align-items: end; }
+  .nx-days { flex-wrap: wrap; overflow: visible; } .nx .nx-days button { width: 70px; } .nx-price { grid-template-columns: 220px 220px 1fr; align-items: end; }
   .nx-cats { top: 68px; justify-content: center; } .nx-carta section { scroll-margin-top: 130px; }
 }
 

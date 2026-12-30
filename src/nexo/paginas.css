@@ -4,21 +4,10 @@
 /* ── Portadas de Gimnasio y Confitería: título atrás, figura adelante ── */
 .pg-hero { position: relative; isolation: isolate; overflow: hidden; overflow: clip; background: radial-gradient(90% 90% at 74% 30%, #3a4148, var(--p) 72%); }
 .pg-hero img { display: block; } .nx .pg-hero h1 { position: relative; z-index: 1; padding: 0 var(--pad); text-transform: uppercase; line-height: 1; white-space: nowrap; } .nx .pg-hero > p { position: relative; z-index: 4; padding: 0 var(--pad); font-size: 18px; line-height: 1.35; color: #d3d9de; }
-.pg-fondo { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent); }
 .pg-capa { position: absolute; z-index: 3; }
-.pg-hero.is-gym { height: 86vw; } .nx .pg-hero.is-gym h1 { padding-top: 6vw; font-size: 24.8vw; } .pg-hero.is-gym .pg-capa { width: 60vw; height: auto; right: 1vw; top: 17vw; } .pg-hero.is-gym > p { position: absolute; left: 0; bottom: 14px; width: 42vw; padding-right: 0; }
-.pg-hero.is-gym::after { content: ''; position: absolute; z-index: 3; inset: auto 0 0; height: 24vw; background: linear-gradient(0deg, var(--p), transparent); }
 .pg-hero.is-bar { height: 92vw; } .nx .pg-hero.is-bar h1 { padding-top: 8vw; font-size: 21.4vw; } .pg-hero.is-bar .pg-capa { width: 104vw; left: 4vw; bottom: -7vw; } .pg-hero.is-bar .pg-capa > img { width: 100%; height: auto; } .pg-hero.is-bar > p { margin-top: 2vw; }
 
-/* ── Horarios del gimnasio: tablero abierto, sin cajas ── */
-.nx-pub .nx-slots { gap: 0; border-top: 1px solid var(--l); } .nx-pub .nx-slots li { border-bottom: 1px solid var(--l); }
-.nx.nx-pub .nx-slot { grid-template-columns: 112px 1fr; min-height: 84px; padding: 12px 0; background: none; } .nx.nx-pub .nx-slot:disabled:not(.is-mine) { box-shadow: none; } .nx.nx-pub .nx-slot.is-mine { padding-left: 14px; }
-.nx-pub .nx-slot-h b { font-size: 54px; } .nx-pub .nx-slot:disabled:not(.is-mine) .nx-slot-h b { opacity: .55; } .nx-pub .nx-slot-t strong { font-size: 18px; }
-.nx-pub .nx-meter { height: 14px; } .nx.nx-pub .nx-meter i { max-width: none; }
-.nx-pub .nx-sec h2 { font-size: 30px; } .nx.nx-pub .nx-days button { width: 64px; height: 80px; } .nx-pub .nx-days b { font-size: 32px; }
 .nx-pub .nx-price b { font-size: min(46px, 12vw); }
-@keyframes pg-raya { from { transform: skewX(-14deg) scaleY(.1); opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) { .nx-pub .nx-slots .nx-meter i { animation: pg-raya .3s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(sibling-index() * 14ms); } }
 
 /* ── La carta ── */
 .nx-pub .nx-cats { margin-top: 0; } .nx-pub .nx-carta li.is-out b { font-size: 16px; line-height: 1.5; }
@@ -34,10 +23,8 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app:is(.v
 
 @media (min-width: 900px) {
   .nx .pg-hero h1, .nx .pg-hero > p { padding-inline: max(60px, calc(50vw - 620px)); }
-  .pg-hero.is-gym { height: 400px; } .nx .pg-hero.is-gym h1 { padding-top: 40px; font-size: min(17.6vw, 240px); } .pg-hero.is-gym .pg-capa { width: 400px; right: max(1vw, calc(50vw - 660px)); top: 24px; } .pg-hero.is-gym > p { width: auto; bottom: 34px; font-size: 20px; } .pg-hero.is-gym::after { height: 70px; }
   .pg-hero.is-bar { height: 430px; } .nx .pg-hero.is-bar h1 { padding-top: 40px; font-size: min(17vw, 234px); } .pg-hero.is-bar > p { margin-top: 14px; font-size: 20px; } .pg-hero.is-bar .pg-capa { width: 600px; left: auto; right: max(3vw, calc(50vw - 640px)); bottom: -70px; }
-  .nx-pub .nx-slots { grid-template-columns: 1fr 1fr; column-gap: 48px; } .nx-pub .nx-sec h2 { font-size: 36px; }
   .nx-pub .nx-carta { padding-bottom: 80px; } .nx-carta { column-width: 480px; column-gap: 90px; padding-inline: max(60px, calc(50vw - 620px)) !important; } .nx-pub .nx-carta section { max-width: none; min-height: 0; break-inside: avoid; }
 }
-@media (min-width: 600px) and (max-width: 899px) { .pg-hero.is-gym, .pg-hero.is-bar { height: 62vw; } .pg-hero.is-bar .pg-capa { width: 66vw; left: 32vw; } .pg-hero.is-gym .pg-capa { width: 44vw; } }
-@media (min-width: 900px) { .nx-pub :is(.nx-sec, .nx-mine, .nx-price) { max-width: none; padding-inline: max(60px, calc(50vw - 620px)); } .nx-pub .nx-cats { justify-content: flex-start; padding-inline: max(60px, calc(50vw - 620px)); } }
+@media (min-width: 600px) and (max-width: 899px) { .pg-hero.is-bar { height: 62vw; } .pg-hero.is-bar .pg-capa { width: 66vw; left: 32vw; } }
+@media (min-width: 900px) { .nx-pub .nx-mine { max-width: none; padding-inline: max(60px, calc(50vw - 620px)); } .nx-pub .nx-cats { justify-content: flex-start; padding-inline: max(60px, calc(50vw - 620px)); } }

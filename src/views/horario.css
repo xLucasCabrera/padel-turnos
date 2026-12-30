@@ -44,8 +44,8 @@
 .nx.el .el-dia b { font: 400 clamp(19px, 5.5vw, 34px)/1 var(--display); }
 .nx.el .el-dia small { color: #b4bcc1; font: 700 14px/1 var(--body); }
 .nx.el .el-dia span { min-height: 14px; color: var(--lima); font: 400 clamp(14px, 4vw, 20px)/1 var(--display); }
-.nx.el .el-dia[aria-current="true"] { color: var(--neg); } .nx.el .el-dia[aria-current="true"]::before { transform: none; }
-.nx.el .el-dia[aria-current="true"] small { color: #566067; } .nx.el .el-dia[aria-current="true"] span { color: var(--neg); }
+.nx.el .el-dia:is([aria-current="true"], [aria-pressed="true"]) { color: var(--neg); } .nx.el .el-dia:is([aria-current="true"], [aria-pressed="true"])::before { transform: none; }
+.nx.el .el-dia:is([aria-current="true"], [aria-pressed="true"]) small { color: #566067; } .nx.el .el-dia:is([aria-current="true"], [aria-pressed="true"]) span { color: var(--neg); }
 .nx.el .el-dia:disabled { color: #7d878d; } .nx.el .el-dia:disabled b { text-decoration: line-through; text-decoration-thickness: 2px; } .nx.el .el-dia:disabled small { color: #7d878d; }
 
 /* ── Las tres franjas ── */
