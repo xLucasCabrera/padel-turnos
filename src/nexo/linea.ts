@@ -101,27 +101,42 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       if (cafe && boca) cup = [mid(cafe)[1] - 4, mid(boca)[1] + .5]
       alto = box.height
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
-      let d = '', a = 0, b = 0
-      const curva = (x: number, y: number) => { const k = (y - b) * .55; d += d ? `C${a} ${b + k} ${x} ${y - k} ${x} ${y}` : `M${x} ${y}`; a = x; b = y }
+      let a = 0, b = 0
+      const tramos: number[][] = [] // cada uno: los 8 números de una curva (sale de x,y; dos manijas; llega a x,y)
+      const tira = (...c: number[]) => { tramos.push([a, b, ...c]); a = c[4]; b = c[5] }
+      let empezo = false
+      const curva = (x: number, y: number) => { const k = (y - b) * .55; if (empezo) tira(a, b + k, x, y - k, x, y); empezo = true; a = x; b = y }
       const frena: [number, string][] = []
       pts.forEach(([x, y], i) => {
         const como = (stops[i] as HTMLElement).dataset.como
         // La pelota nunca sube: si el envión anterior ya pasó de largo este punto, no cuenta
-        if (d && y < b + 4) return
+        if (empezo && y < b + 4) return
         if (!como) return curva(x, y)
         // La paleta mira a la derecha: la pelota le llega de ese lado, pega y vuelve a salir para ahí, en punta.
         // En la medialuna viene por adentro y sale por la punta, para el mismo lado
         const w = Math.min(96, box.width - x - 14), h = 60 + w * .7
         if (como === 'sale') curva(x, y)
-        else { curva(x + w, y - h); d += `C${a} ${y - h * .45} ${x + w * .75} ${y - w * .42} ${x} ${y}` }
-        d += `C${x + w * .7} ${y + w * .3} ${x + w} ${y + h * .5} ${x + w} ${y + h * 1.2}`
-        a = x + w; b = y + h * 1.2; frena.push([y, como])
+        else { curva(x + w, y - h); tira(a, y - h * .45, x + w * .75, y - w * .42, x, y) }
+        tira(x + w * .7, y + w * .3, x + w, y + h * .5, x + w, y + h * 1.2)
+        frena.push([y, como])
       })
       const part = total ? len / total : -1
+      const d = tramos.map((t, i) => `${i ? '' : `M${t[0]} ${t[1]}`}C${t.slice(2).join(' ')}`).join('')
       svg.querySelectorAll('path').forEach((x) => x.setAttribute('d', d))
-      total = path.getTotalLength()
-      const pts2 = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(total * i / N))
-      xs = pts2.map((p) => p.x); ys = pts2.map((p) => p.y)
+      // El recorrido se mide con cuentas propias: preguntárselo 800 veces al SVG trababa casi un segundo al volver a la portada
+      const px = [tramos[0][0]], py = [tramos[0][1]], largo = [0]
+      for (const [x0, y1, x1, y2, x2, y3, x3, y4] of tramos) for (let i = 1; i <= 200; i++) {
+        const t = i / 200, u = 1 - t, c0 = u * u * u, c1 = 3 * u * u * t, c2 = 3 * u * t * t, c3 = t * t * t, n = px.length
+        px.push(c0 * x0 + c1 * x1 + c2 * x2 + c3 * x3); py.push(c0 * y1 + c1 * y2 + c2 * y3 + c3 * y4)
+        largo.push(largo[n - 1] + Math.hypot(px[n] - px[n - 1], py[n] - py[n - 1]))
+      }
+      total = largo[largo.length - 1]; xs = []; ys = []
+      for (let i = 0, k = 1; i <= N; i++) {
+        const l = total * i / N
+        while (k < largo.length - 1 && largo[k] < l) k++
+        const f = (l - largo[k - 1]) / (largo[k] - largo[k - 1] || 1)
+        xs.push(px[k - 1] + (px[k] - px[k - 1]) * f); ys.push(py[k - 1] + (py[k] - py[k - 1]) * f)
+      }
       y0 = pts[0][1]
       topes = frena.map(([y, como]) => como === 'sale' ? { l: en(y), pausa: 300, salto: 74, clase: 'sale' } : { l: en(y), pausa: 90, salto: 60, clase: 'pega' }); pego = null
       len = part < 0 ? goal() : part * total
