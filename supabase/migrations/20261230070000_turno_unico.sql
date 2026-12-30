@@ -364,7 +364,8 @@ begin
   select * into a from club.ajustes;
   if p_dia is null or p_dia < hoy or p_dia > hoy + a.dias_adelante then perform club.error('fuera_de_fecha'); end if;
   return jsonb_build_object('dia', p_dia, 'hoy', hoy, 'hasta', hoy + a.dias_adelante, 'precio', club.precio('cancha', p_dia),
-    'minutos', extract(epoch from a.duracion)::int / 60,
+    'minutos', extract(epoch from a.duracion)::int / 60, 'reserva', a.minutos_reserva,
+    'prueba', (select v.ficticio from club.negocios n join club.vendedores v on v.id = n.vendedor_id where n.id = 'canchas'),
     'canchas', (select jsonb_agg(jsonb_build_object('id', id, 'nombre', nombre, 'tipo', tipo) order by orden) from club.canchas where activa),
     'horarios', (select jsonb_agg(jsonb_build_object('hora', to_char(h, 'HH24:MI'), 'libres', (
         select coalesce(jsonb_agg(k.id order by k.orden), '[]') from club.canchas k
@@ -596,7 +597,11 @@ begin
 
   elsif est = 'created' or (est = 'action_required' and det = 'waiting_payment') then
     if vencida or c.estado in ('liberada', 'cancelada') or m.reemplazado_at is not null then
-      if coalesce((p->>'no_cancelo')::boolean, false) then perform club.dudar(c); else hacer := 'cancelar'; end if;
+      if coalesce((p->>'no_cancelo')::boolean, false) then perform club.dudar(c);
+      else
+        hacer := 'cancelar';
+        update club.cobros_mp set proxima_consulta_at = now() + interval '1 minute' where id = m.id;
+      end if;
     end if;
 
   else -- processing, action_required o un estado que no conocemos: puede terminar en pago
