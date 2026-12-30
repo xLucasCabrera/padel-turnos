@@ -96,13 +96,17 @@ export default function Classes() {
             <p className={level === 'Todas' ? 'on' : ''} aria-hidden={level !== 'Todas'}><b>Una hora y media, de a cuatro por cancha.</b> {money(price)} la clase. ¿No sabés tu nivel? Tocalos y te contamos para quién es cada uno.</p>
             {LEVELS.map((x) => <p key={x} className={level === x ? 'on' : ''} aria-hidden={level !== x}><b>{PARA[x][0]}</b> {PARA[x][1]}{x !== 'Menores' && ' Si dudás entre dos, elegí el más bajo.'} Tocalo de nuevo para ver todas las clases.</p>)}
           </div>
+          {profes.length > 0 && (
+            <div className="cl-lp">
+              <h2 id="cl-lp">Los profes</h2>
+              <p>Cada uno con sus horarios fijos, todas las semanas. Tocá uno para anotarte.</p>
+            </div>
+          )}
         </div>
       </header>
 
       {profes.length > 0 && (
-        <section className="cl-profes">
-          <h2>Los profes</h2>
-          <p>Cada uno con sus horarios fijos, todas las semanas. Tocá uno para anotarte.</p>
+        <section className="cl-profes" aria-labelledby="cl-lp">
           <ul>
             {profes.map(({ name, turnos }) => (
               <li key={name}>
