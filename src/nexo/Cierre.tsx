@@ -1,5 +1,5 @@
 import canchas from '../assets/puerta-canchas.webp'
-import verdes from '../assets/canchas-verdes.webp'
+import piso from '../assets/canchas-piso.webp'
 import fotoPesas from '../assets/puerta-gym.webp'
 import fotoBar from '../assets/puerta-bar.webp'
 import { ArrowRight } from 'lucide-react'
@@ -19,8 +19,8 @@ export function Abierto({ now }: { now: Date }) {
 export const Cierre = ({ en }: { en: string }) => <nav className="nx-otros" aria-label="También en Nexo 46">{LUGARES.filter((l) => l.hash !== en).map((l) => (
   <a key={l.hash} href={`#${l.hash}`}><img src={l.foto} alt="" loading="lazy" /><strong>{l.name}<ArrowRight size={24} aria-hidden /></strong></a>))}</nav>
 
-/** Las tres canchas de noche: las luces se prenden de a una cuando la escena llega (.is-on, ver escena.ts). */
-export const Luces = () => <div className="ld-luces" data-centro><div><img src={verdes} alt="Las tres canchas de noche, con las luces prendidas" width={1400} height={788} loading="lazy" decoding="async" /><i /><i /><i /></div></div>
+/** Las tres canchas de noche: verde solo en el piso, y las luces ya prendidas (Lucas, 29/12: sin animación). */
+export const Luces = () => <div className="ld-luces" data-centro><div><img src={piso} alt="Las tres canchas de noche, con las luces prendidas" width={1400} height={788} loading="lazy" decoding="async" /></div></div>
 
 /** Un lugar por raya. En el panel el lima es lo ocupado; con `free` (lo que ve la gente), lo libre. */
 export function Meter({ n, of, free }: { n: number; of: number; free?: boolean }) {

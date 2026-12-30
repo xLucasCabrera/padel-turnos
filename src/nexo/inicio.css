@@ -132,14 +132,11 @@
 
 /* ── 5. Cierre ── */
 .ld-luces { position: relative; height: 92vw; overflow: hidden; overflow: clip; } .ld-luces > div { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 16 / 9; transform: translateX(-50%); } .ld-luces img { width: 100%; height: 100%; }
-.ld-luces i { position: absolute; inset: 0; background: #0d1012; opacity: .84; } .ld-luces i:nth-of-type(1) { clip-path: polygon(0 0, 38% 0, 38% 24%, 33% 100%, 0 100%); } .ld-luces i:nth-of-type(2) { clip-path: polygon(38% 0, 64% 0, 64% 24%, 68.5% 100%, 33% 100%, 38% 24%); } .ld-luces i:nth-of-type(3) { clip-path: polygon(64% 0, 100% 0, 100% 100%, 68.5% 100%, 64% 24%); }
-.is-on .ld-luces i { opacity: 0; }
 .ld-luces::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--p), transparent 45%); }
 .ld-luces::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 6vw; background: var(--p); clip-path: polygon(0 0, 100% 0, 0 100%); } .ld-fin { margin-top: -3vw; } .ld-fin .ld-t { margin-top: -21vw; padding-bottom: 48px; gap: 18px; } .nx.ld .ld-fin h2 { font-size: 17.4vw; white-space: nowrap; }
 
 @keyframes ld-prende { 0% { opacity: .84; } 12% { opacity: .1; } 22% { opacity: .75; } 34% { opacity: .2; } 46% { opacity: .5; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .is-on .ld-luces i { animation: ld-prende .46s linear backwards; } .is-on .ld-luces i:nth-of-type(2) { animation-delay: .13s; } .is-on .ld-luces i:nth-of-type(3) { animation-delay: .26s; }
   /* El saque: se prende la luz, ella salta, el título cae detrás y la cinta se pega */
   .ld-noche img { opacity: 0; transition: opacity .5s; } .is-in .ld-noche img { opacity: 1; }
   .ld-jug > img:first-child { translate: 9% 11%; scale: .94; rotate: 5deg; opacity: 0; transition: translate .55s cubic-bezier(.16,.9,.25,1), scale .55s cubic-bezier(.16,.9,.25,1), rotate .55s cubic-bezier(.16,.9,.25,1), opacity .14s; } .is-in .ld-jug > img:first-child { translate: 0; scale: 1; rotate: 0deg; opacity: 1; }
