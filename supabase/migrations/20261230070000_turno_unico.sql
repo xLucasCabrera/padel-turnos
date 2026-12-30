@@ -752,7 +752,7 @@ begin
   perform club.anotar(p_personal, 'cancelada', c.id, jsonb_build_object('quien', p_quien, 'motivo', c.motivo));
   if p_quien = 'club' then
     select * into g from club.pagos where compra_id = c.id and estado = 'valido';
-    if found then perform club.devolver(g.id, 'canceló el club: ' || c.motivo, p_personal, club.puede_devolver(q, g.importe)); end if;
+    if found then perform club.devolver(g.id, 'canceló el club (' || c.motivo || ')', p_personal, club.puede_devolver(q, g.importe)); end if;
   end if;
   return club.compra_json(c);
 end $$;

@@ -4,9 +4,11 @@
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && tsc -p tsconfig.servidor.json && vite build",
     "build:single": "tsc && SINGLEFILE=1 vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "local": "npm run build && node pruebas/local.ts",
+    "test": "node --test pruebas/*.test.ts"
   },
   "keywords": [],
   "author": "",

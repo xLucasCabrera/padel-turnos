@@ -92,7 +92,7 @@ export async function simular(base: Base, puerto = 0) {
       }
       return [200, o]
     }
-    if ((m = p.match(/^\/pagar\/(\w+)(?:\/(\w+))?$/))) { // la pantalla de pago, para el recorrido en el navegador
+    if ((m = p.match(/^\/pagar\/(\w+)(?:\/([\w-]+))?$/))) { // la pantalla de pago, para el recorrido en el navegador
       const o = ordenes.get(m[1])!
       if (m[2] === 'si') await pagar(o.id); if (m[2] === 'si-sin-aviso') await pagar(o.id, false); if (m[2] === 'no') await rechazar(o.id)
       if (m[2]) return [302, null, o.volver]
