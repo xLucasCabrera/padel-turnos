@@ -97,14 +97,14 @@ export default function Panel({ go }: { go: (v: View) => void }) {
   )
 }
 
-/** Un solo buscador para todo: nombre, teléfono, código del grupo o número de venta. */
+/** Un solo buscador para todo: nombre, teléfono, código del turno o número de venta. */
 function Buscador({ s, b, todas, ir, abierto, abrir, calla }: { s: ReturnType<typeof useStore>; b: ReturnType<typeof useBar>; todas: Persona[]; ir: Ir; abierto: boolean; abrir: (x: boolean) => void; calla: boolean }) {
   const [q, setQ] = useState(''), box = useRef<HTMLDivElement>(null), inp = useRef<HTMLInputElement>(null)
   const n = plain(q.trim()), dig = q.replace(/\D/g, ''), cod = q.replace(/[^a-z0-9]/gi, '').toUpperCase()
   const hay = useMemo(() => {
     if (n.length < 2) return []
     const out: { k: string; t: string; d: string; ir: Ruta }[] = []
-    for (const p of todas) if (plain(p.nombre).includes(n) || (dig.length >= 4 && p.tel.replace(/\D/g, '').includes(dig))) out.push({ k: `p${p.key}`, t: p.nombre, d: [p.fijos[0]?.b.group, p.socio?.held && 'Gimnasio'].filter(Boolean).join(', ') || 'Persona', ir: { sec: 'personas', q: p.key } })
+    for (const p of todas) if (plain(p.nombre).includes(n) || (dig.length >= 4 && p.tel.replace(/\D/g, '').includes(dig))) out.push({ k: `p${p.key}`, t: p.nombre, d: [p.fijos[0] && 'Turno fijo', p.socio?.held && 'Gimnasio'].filter(Boolean).join(', ') || 'Persona', ir: { sec: 'personas', q: p.key } })
     out.splice(5)
     for (const x of s.bookings) if (plain(x.group).includes(n) || (cod.length >= 3 && x.code.startsWith(cod))) out.push({ k: x.id, t: x.group, d: `Turno fijo, ${scheduleText(x)}. Código ${fmtCode(x.code)}`, ir: { sec: 'agenda', sub: 'fijos', q: x.group } })
     const t = today()

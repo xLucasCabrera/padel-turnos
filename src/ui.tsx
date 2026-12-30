@@ -723,7 +723,7 @@ const holdOf = (el: HTMLElement) => (el.closest('.sheet[data-swap]') ? (isDesk()
  * Entra como zócalo y las fichas giran de a una (la paleta de la portada). Con "reducir movimiento" aparece quieto.
  * El lector de pantalla lee el código entero, letra por letra.
  */
-export function CodeTiles({ code, label = 'Código del grupo', delay = 0.18 }: { code: string; label?: string; delay?: number }) {
+export function CodeTiles({ code, label = 'Tu código', delay = 0.18 }: { code: string; label?: string; delay?: number }) {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = root.current

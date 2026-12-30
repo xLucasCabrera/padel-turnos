@@ -240,8 +240,7 @@ export default function App() {
   // La pestaña dice en qué pantalla estás (historial, lector de pantalla)
   useEffect(() => {
     if (view === 'panel') return // el panel pone el de cada sección
-    const group = view === 'pay' ? findBooking(bookingsNow(), bookingId)?.group : ''
-    const name = group || TITLES[view]
+    const name = view === 'pay' && findBooking(bookingsNow(), bookingId) ? 'Tu turno fijo' : TITLES[view]
     document.title = view === 'inicio' ? 'Nexo 46 · Pádel, gimnasio y confitería' : `${name} · Nexo 46`
   }, [view, bookingId])
 
@@ -341,7 +340,7 @@ export default function App() {
         {view === 'inicio' && <Inicio go={go} />}
         <Suspense fallback={<div className="view" aria-busy="true" />}>
           {view === 'book' && (
-            <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', code) }} />
+            <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! Tu código es ${fmtCode(code)}.`); go('pay', code) }} />
           )}
           {view === 'pay' && <Pay bookingRef={bookingId} setBookingRef={setBookingId} />}
           {view === 'clases' && <Classes />}

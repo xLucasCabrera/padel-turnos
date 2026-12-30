@@ -29,3 +29,8 @@ html:root .el-falta .mj3-row { display: flex; flex-wrap: wrap; gap: 8px; }
 html:root .el-pasada { display: grid; gap: 3px; margin: 10px 0; padding: 14px 16px; border-left: 3px solid #83db18; background: rgb(255 255 255 / .07); color: #b6bdc4; font: 500 15px/1.4 var(--body, inherit); }
 html:root .el-pasada b { color: #fff; font: 400 20px/1.2 var(--display); }
 .mj3-op-ok > svg { flex: none; }
+html:root:root:root:root .el-falta-c select:not(#_e):not(#_e):not(#_e):not(#_e) { min-height: 50px; padding: 0 36px 0 12px; border: 1px solid #5b646c !important; border-radius: 2px !important; background: #15181a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center !important; color: #fff !important; font-size: 16px; appearance: none; }
+html:root:root:root:root .el-falta-c select:not(#_e):not(#_e):not(#_e):not(#_e):disabled { color: #a3abb2 !important; opacity: 1; }
+html .el-falta-c option { background: #15181a; color: #fff; }
+/* El turno pagado: la cancha entera encendida, ya sin iniciales */
+html:root:root:root:root body:has(.v-pay) .sheet .moment .mo-q.is-on:not(#_e):not(#_e):not(#_e):not(#_e) { background: #83db18 !important; box-shadow: none !important; }

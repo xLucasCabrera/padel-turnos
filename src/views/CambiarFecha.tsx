@@ -11,7 +11,7 @@ export function CambiarFecha({ b, date, onDone }: { b: FixedBooking; date: strin
   return (
     <div className="el-falta" role="group" aria-label="Cambiar la fecha">
       {!open ? <>
-        <p>¿No pueden ir? Avisando {AVISO_H} h antes pueden pasarla a otro día. No se devuelve la plata y no cuenta como falta.</p>
+        <p>Avisando {AVISO_H} h antes se puede pasar a otro día. No se devuelve la plata y no cuenta como falta.</p>
         <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setOpen(true)}><ArrowRightLeft size={16} aria-hidden /> Cambiar esta fecha</button>
       </> : <>
         <p><b>¿A qué día pasa el {fmtDay(date).toLowerCase()}?</b> Es solo esta fecha: el turno fijo sigue igual. La cancha se sortea.</p>

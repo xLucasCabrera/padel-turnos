@@ -116,7 +116,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-jug" data-capa><img src={jugadora} alt="" width={692} height={900} {...{ fetchpriority: 'high' }} /><img className="ld-gotas" src={gotas} alt="" width={900} height={900} /><Golpe de="saque" x={39.5} y={5} w={9} /><Paso x={39.5} y={5} /></div>
         <div className="ld-t">
           <p className="ld-tres"><span>Pádel</span><i aria-hidden /><span>gimnasio</span><i aria-hidden /><span>confitería</span></p>
-          {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>{mine.group}</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
+          {mine && <a className={`r22-mine ${mine.late ? 'is-late' : ''}`} {...link('pay', mine.code)}><span><b>Tu turno</b> · {mine.when} · <em>{mine.st}</em></span><ChevronRight size={18} aria-hidden /></a>}
           <div className="ld-dos">
             <Baja a="ld-padel" foto={fCanchas} ve="50% 30%" name="Canchas">Quiero jugar</Baja>
             {CLASSES.length > 0 && <Baja a="ld-clase" foto={fClases} ve="22% 0" name="Clases">Quiero aprender</Baja>}

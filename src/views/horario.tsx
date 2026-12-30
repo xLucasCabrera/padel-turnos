@@ -36,12 +36,12 @@ export function Cabeza({ once, setOnce, precio }: { once: boolean; setOnce: (v: 
 export function Pasos({ once, precio, horas, libera }: { once: boolean; precio: string; horas: number; libera: boolean }) {
   const pasos = once ? [
     ['Elegís y pagás', `${precio} por la cancha entera, en un solo pago.`],
-    ['Queda a tu nombre', 'El turno se registra cuando se confirma el pago. Después le avisás al grupo por WhatsApp.'],
+    ['Queda a tu nombre', 'El turno se registra apenas se confirma el pago, a nombre de una sola persona.'],
     ['Venís a jugar', 'Si no podés venir, avisale antes al club.'],
   ] : [
-    ['Pagás la primera fecha', `${precio} por la cancha entera, en un solo pago. Ahí el horario queda a tu nombre.`],
-    ['Le pasás el código al grupo', 'Te lo damos al reservar. Con el código, cada jugador ve las fechas y toma su lugar.'],
-    ['Las demás fechas, de a una', `Cada una se paga hasta ${horas} h antes de jugar.${libera ? ' Si no se paga, se libera solo esa.' : ''}`],
+    ['Pagás en el momento', `${precio} por la primera fecha, con la cancha entera, en un solo pago.`],
+    ['Queda a tu nombre', 'El horario es tuyo todas las semanas. Lo reserva y lo paga una sola persona.'],
+    ['Las demás fechas, de a una', `Entrás con tu código y pagás cada una hasta ${horas} h antes de jugar.${libera ? ' Si no se paga, se libera solo esa.' : ''}`],
   ]
   return (
     <section className="el-pasos" aria-labelledby="el-como">

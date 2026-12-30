@@ -1,7 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
-import { ArrowRight, MessageCircle } from 'lucide-react'
-import { actions, areaLen, holderAt, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, fmtDay, myCodes, normPhone, payKey, playerAt, useStore, scheduleText, timeOn, packGroup, type FixedBooking } from '../store'
-import { ScoreMoment, Sheet, initials, leaveStep } from '../ui'
+import { ArrowRight } from 'lucide-react'
+import { areaLen, madeHere, badCodeChars, cleanCode, codeExtra, codeFromText, bookingsNow, findByCode, fmtCode, myCodes, normPhone, useStore, scheduleText, type FixedBooking } from '../store'
 
 /* ───────── PR6-01 · Quién sos en este celular ─────────
    Nombre y WhatsApp se guardan en este celular (nexo46-yo) la primera vez que los escribís en Clases o al tomar un lugar,
@@ -42,69 +41,6 @@ export function loadMe(bookings: FixedBooking[] = []): Me {
   return own ? { name: own.players[0].name ?? '', phone: showPhone(own.players[0].phone ?? '') } : { name: '', phone: '' }
 }
 export const saveMe = (m: Me) => { try { localStorage.setItem(ME, JSON.stringify({ name: m.name.trim(), phone: normPhone(m.phone) ?? m.phone.trim() })) } catch {} }
-/** ¿Quien mira este grupo es su titular? (lo reservó en este celular o tiene su mismo WhatsApp) */
-export const ownsGroup = (b: FixedBooking, me: Me) => madeHere(b) || (!!normPhone(me.phone) && normPhone(b.players[0].phone ?? '') === normPhone(me.phone))
-
-/* ───────── PR9-03 · Quién sos dentro del grupo ─────────
-   Con tus datos guardados (nexo46-yo) Pagar sabe cuál de los cuatro sos en cada fecha: tu fila dice VOS y lleva el botón
-   principal. Se compara por WhatsApp (o por nombre, si todavía no hay WhatsApp guardado). Si nunca dijiste quién sos,
-   Pagar te lo pregunta una vez con los nombres del grupo; "No estoy en la lista" no vuelve a preguntar en ese grupo. */
-const NOT_IN = 'nexo46-no-estoy'
-/** ¿Hay algo guardado de quien usa este celular? */
-export const knowsMe = (me: Me) => !!(me.name.trim() || normPhone(me.phone))
-/** Lugar (0-3) que ocupás en esa fecha, o -1 si no estás. who(i) = quien juega en el lugar i esa fecha. */
-export function seatOf(me: Me, who: (i: number) => { name?: string; phone?: string } | null, owner = false): number {
-  const ph = normPhone(me.phone), nm = me.name.trim().toLowerCase()
-  for (let i = 0; i < 4; i++) {
-    const w = who(i)
-    if (!w) continue
-    if (ph ? normPhone(w.phone ?? '') === ph : !!nm && (w.name ?? '').trim().toLowerCase() === nm) return i
-  }
-  return owner && who(0) ? 0 : -1 // la titular que reservó en este celular, aunque haya cambiado su WhatsApp
-}
-const notInList = (): string[] => { try { const v = JSON.parse(localStorage.getItem(NOT_IN) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
-export const saidNotIn = (code: string) => notInList().includes(code)
-export const sayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN, JSON.stringify([...new Set([...notInList(), code])].slice(-30))) } catch {} }
-/** PR10-03 · Elegiste tu nombre en ese grupo: deja de valer el "No estoy en la lista". */
-export const unsayNotIn = (code: string) => { try { localStorage.setItem(NOT_IN, JSON.stringify(notInList().filter((c) => c !== code))) } catch {} }
-
-/** PR9-03 · La pregunta, una sola vez: los nombres del grupo como fichas y "No estoy en la lista".
-    PR10-03 · También se abre a pedido desde "No soy Juan" (current = tu lugar de ahora, marcado; onCancel = dejarlo como estaba). */
-export function WhoAmI({ b, onPick, current = -1, onCancel, spot }: { b: FixedBooking; onPick: () => void; current?: number; onCancel?: () => void; /** hay un lugar libre: quien recibe la invitación y todavía no está en la lista lo toma desde acá */ spot?: { onTake: () => void } | null }) {
-  const named = b.players.map((p, i) => ({ ...p, i })).filter((p) => p.name)
-  const again = !!onCancel
-  return (
-    <section className={`p9-who${again ? ' p10-who-again' : ''}`} data-anim={again ? undefined : true} aria-labelledby="p9-who-t">
-      <h2 className="p9-who-t" id="p9-who-t" tabIndex={again ? -1 : undefined}>¿Quién sos en {b.group}?</h2>
-      <p className="p9-who-p">Queda guardado en este celular.</p>
-      <div className="p9-who-chips" role="group" aria-label="Elegí tu nombre">
-        {named.map((p) => (
-          <button key={p.i} type="button" className="p9-who-chip" aria-pressed={again ? p.i === current : undefined}
-            onClick={() => { saveMe({ name: p.name, phone: p.phone ?? '' }); unsayNotIn(b.code); onPick() }}>
-            <span className="p9-who-ini" aria-hidden>{initials(p.name)}</span>{p.name}
-          </button>
-        ))}
-      </div>
-      {spot && <button type="button" className="r22-new" onClick={spot.onTake}><span>Soy nuevo: tomar un lugar</span><ArrowRight size={20} aria-hidden /></button>}
-      <div className="p10-who-foot">
-        <button type="button" className="btn btn-link p9-who-no" onClick={() => { sayNotIn(b.code); onPick() }}>No estoy en la lista</button>
-        {onCancel && <button type="button" className="btn btn-link p10-who-cancel" onClick={onCancel}>Cancelar</button>}
-      </div>
-    </section>
-  )
-}
-
-/** PR10-03 · Acceso discreto para cambiar quién sos en Pagar: "Estás como Juan P. · No soy Juan". */
-export function WhoLine({ name, onChange }: { name: string | null; onChange: () => void }) {
-  return (
-    <p className="p10-who-line" data-anim>
-      {name
-        ? <><span>Estás como <strong>{name}</strong></span><button type="button" className="p10-who-btn" onClick={onChange}>No soy {name.split(' ')[0]}</button></>
-        : <><span>No figurás en este grupo</span><button type="button" className="p10-who-btn" onClick={onChange}>Soy del grupo</button></>}
-    </p>
-  )
-}
-
 /**
  * PR6-01: tus datos, con el mismo diseño que en Reservar (fieldset "Tus datos", nombre y WhatsApp lado a lado, un solo
  * aviso de error). PR10-01: lo usan Reservar, Clases y Tomar el lugar; cada campo con su rótulo (HouseInput).
@@ -159,9 +95,9 @@ export function MeFields({ name, phone, setName, setPhone, tried, sub, hint, nam
   )
 }
 
-/** Entrada a Pagar: el código del grupo te lleva a sus pagos y vacantes.
+/** Entrada a Pagar: el código del turno te lleva a sus fechas y pagos.
     MJ1-pagar · Acepta el código como venga (minúsculas, espacios, sin guion), el link o el mensaje de WhatsApp pegado entero;
-    avisa las letras que los códigos no usan y, si falta algo, cuánto. Tus grupos guardados van primero. */
+    avisa las letras que los códigos no usan y, si falta algo, cuánto. Tus turnos guardados van primero. */
 export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const { bookings } = useStore()
   const [input, setInput] = useState('')
@@ -169,7 +105,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mine = myCodes().map((c) => findByCode(bookings, c)).filter((b): b is FixedBooking => !!b)
   const code = cleanCode(input)
-  // R3-QA-8 · Con el teclado abierto (pantalla baja), "Entrar al grupo" queda a la vista: al enfocar y cuando el teclado achica la pantalla
+  // R3-QA-8 · Con el teclado abierto (pantalla baja), "Ver mi turno" queda a la vista: al enfocar y cuando el teclado achica la pantalla
   const submitRef = useRef<HTMLButtonElement>(null)
   const showSubmit = () => {
     const vv = window.visualViewport
@@ -201,12 +137,12 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
     <>
       {mine.length > 0 && (
         <section className="mine mj1-mine" data-anim>
-          <h2 className="label">Tus grupos en este celular</h2>
+          <h2 className="label">Tus turnos en este celular</h2>
           <ul>
             {mine.map((b) => (
               <li key={b.id}>
                 <button className="mine-item card" onClick={() => onFound(b)}>
-                  <span><strong>{b.group}</strong><small>{scheduleText(b)} hs · {fmtCode(b.code)}</small></span>
+                  <span><strong>{scheduleText(b)}&nbsp;hs</strong><small>{b.group} · {fmtCode(b.code)}</small></span>
                   <ArrowRight size={18} />
                 </button>
               </li>
@@ -216,7 +152,7 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
       )}
       <form className="code-form card" onSubmit={submit} data-anim noValidate>
         <label className="field">
-          <span>{mine.length ? 'Otro grupo: código' : 'Código del grupo'}</span>
+          <span>{mine.length ? 'Otro turno: código' : 'Tu código'}</span>
           <input
             ref={inputRef}
             className="code-input"
@@ -239,98 +175,18 @@ export function CodeEntry({ onFound }: { onFound: (b: FixedBooking) => void }) {
           {extra > 0
             ? <em className="field-err" id="err-code" role="alert">{extra === 1 ? 'Sobra 1' : `Sobran ${extra}`}: el código tiene 6 letras y números, como <span className="nowrap">K7P-2QM</span>. Revisá que no se haya pegado algo de más.</em>
             : bad.length > 0
-            ? <em className="field-err" id="err-code" role="alert">Los códigos no usan {bad.map((x) => `«${x}»`).join(' ni ')} (no llevan O, 0, I, 1 ni L). Revisá esa letra en el mensaje que te pasaron.</em>
+            ? <em className="field-err" id="err-code" role="alert">Los códigos no usan {bad.map((x) => `«${x}»`).join(' ni ')} (no llevan O, 0, I, 1 ni L). Revisá esa letra en el mensaje que guardaste.</em>
             : short
             ? <em className="field-err" id="err-code" role="alert">{code.length ? `${6 - code.length === 1 ? "Falta 1" : `Faltan ${6 - code.length}`}: el código tiene 6 letras y números` : 'Escribí el código: 6 letras y números'}, como <span className="nowrap">K7P-2QM</span>.</em>
             : notFound
-            ? <em className="field-err" id="err-code" role="alert">Ese grupo todavía no está en este celular. Abrí el link que te mandaron por WhatsApp (trae el grupo adentro) o pegalo acá. Para probar: <span className="nowrap">K7P-2QM</span>.</em>
-            : <em className="hint" id="hint-code">Te lo pasa quien reservó. Podés escribirlo o pegar el link de WhatsApp. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
+            ? <em className="field-err" id="err-code" role="alert">Ese turno todavía no está en este celular. Abrí el link que guardaste en WhatsApp (trae el turno adentro) o pegalo acá. Para probar: <span className="nowrap">K7P-2QM</span>.</em>
+            : <em className="hint" id="hint-code">Te lo dimos al reservar. Podés escribirlo o pegar el link de WhatsApp. Para probar: <span className="nowrap">K7P-2QM</span>.</em>}
         </label>
         <button ref={submitRef} className="btn btn-primary btn-lg btn-block" type="submit">
-          Entrar al grupo <ArrowRight size={20} />
+          Ver mi turno <ArrowRight size={20} />
         </button>
       </form>
     </>
   )
 }
 
-/** Tomar un lugar libre del grupo: nombre y WhatsApp. No se paga nada acá: el turno se paga una sola vez. */
-export function TakeSpot({ b, date, idx, onClose, onKnown }: { b: FixedBooking; date: string; idx: number; onClose: () => void; /** resultó ser alguien que ya está en el grupo */ onKnown?: () => void }) {
-  const left = b.players[idx]
-  const newSpot = !left.name // lugar que el grupo nunca completó (se reservó con menos de 4)
-  const store = useStore()
-  const [me] = useState(() => loadMe(store.bookings)) // PR6-01: precarga quién sos
-  const [name, setName] = useState(me.name)
-  const [phone, setPhone] = useState(me.phone)
-  const [fixed, setFixed] = useState(false)
-  const [tried, setTried] = useState(false)
-  const [done, setDone] = useState(false)
-  // PR2: quiénes juegan esa fecha antes de tomar el lugar, para el marcador
-  const [was, setWas] = useState<boolean[]>([])
-  const nameRef = useRef<HTMLInputElement>(null)
-  const phoneRef = useRef<HTMLInputElement>(null)
-
-  // La misma persona no ocupa dos lugares sin querer: si el nombre o el WhatsApp ya están esa fecha, se pregunta
-  const [twin, setTwin] = useState<number | null>(null)
-  const sameAs = (w: { name?: string; phone?: string } | null) => !!w && ((!!w.phone && normPhone(w.phone) === normPhone(phone)) || (w.name ?? '').trim().toLowerCase() === name.trim().toLowerCase())
-  const submit = (e: React.SyntheticEvent, sure = false) => {
-    e.preventDefault()
-    setTried(true)
-    if (nameIssue(name)) return nameRef.current?.focus()
-    if (phoneIssue(phone)) return phoneRef.current?.focus()
-    const j = sure ? -1 : [0, 1, 2, 3].find((i) => i !== idx && sameAs(playerAt(store, b, date, i))) ?? -1
-    if (j >= 0) return setTwin(j)
-    setTwin(null)
-    saveMe({ name, phone })
-    unsayNotIn(b.code)
-    // PR9-02 · El formulario sale (100 ms) antes de que entre el marcador
-    leaveStep(e.currentTarget as Element, () => {
-      setWas([0, 1, 2, 3].map((i) => i !== idx && !!playerAt(store, b, date, i)))
-      // Quien se había bajado y vuelve recupera su propio lugar: no queda como reemplazo de sí mismo
-      if (store.freed[payKey(b.id, date, idx)] && sameAs(holderAt(b, date, idx))) actions.unfree(b.id, date, idx)
-      else actions.takeSpot(b.id, date, idx, { name: name.trim(), phone: normPhone(phone)! }, fixed)
-      setDone(true)
-    })
-  }
-  const twinWho = twin === null ? null : playerAt(store, b, date, twin)
-  const first = name.trim().split(' ')[0]
-  const msg = `¡Listo! ${first} juega con ${b.group} el ${fmtDay(date)} a las ${timeOn(b, date)}. El turno se ve acá: ${location.href.split("#")[0]}#pay-${b.code}~${packGroup(b)}`
-
-  return (
-    <Sheet open onClose={onClose} title={done ? 'Lugar tomado' : 'Tomar el lugar'}>
-      {!done ? (
-        <form onSubmit={submit} noValidate>
-          <div className="checkout-amount">
-            <small>{b.group} · {fmtDay(date)} · {timeOn(b, date)} hs</small>
-            <span>{newSpot ? 'Te sumás al grupo.' : `Tomás el lugar de ${left.name.replace(/\.$/, '')}.`} No pagás nada acá: el turno se paga una sola vez.</span>
-          </div>
-          <MeFields name={name} phone={phone} setName={(v) => { setName(v); setTwin(null) }} setPhone={(v) => { setPhone(v); setTwin(null) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
-            hint="Para que el club y tu grupo te ubiquen. Quedan guardados en este celular." />
-          <label className="check">
-            <input type="checkbox" checked={fixed} onChange={(e) => setFixed(e.target.checked)} />
-            <span><strong>Quedarme fijo en el grupo</strong><small>{newSpot ? 'Juego con ellos todas las semanas.' : `Reemplazo a ${left.name} todas las semanas, no solo esta fecha.`}</small></span>
-          </label>
-          {twinWho ? (
-            <div className="r22-twin" role="alertdialog" aria-labelledby="twin-t">
-              <strong id="twin-t">¿Sos {twinWho.name}{twin === 0 ? ', titular del turno' : ''}?</strong>
-              <p>Ya tiene un lugar en esta fecha.</p>
-              <button type="button" className="btn btn-primary btn-lg btn-block" autoFocus onClick={() => { saveMe({ name: twinWho.name, phone: twinWho.phone || phone }); unsayNotIn(b.code); onKnown?.(); onClose() }}>Sí, soy yo</button>
-              <button type="button" className="btn btn-ghost-dark btn-lg btn-block" onClick={(e) => submit(e, true)}>Soy otra persona</button>
-            </div>
-          ) : <button className="btn btn-primary btn-lg btn-block" type="submit">Tomar el lugar</button>}
-        </form>
-      ) : (
-        <ScoreMoment lit={was} fresh={[idx]} unit="Juegan" celebrate={false} caption={`${b.group} · ${fmtDay(date)} · ${timeOn(b, date)} hs`}
-          names={[0, 1, 2, 3].map((i) => i === idx ? initials(name) : initials((playerAt(store, b, date, i) ?? b.players[i]).name ?? ''))}>
-          <h3 className="mo-title">Listo, {first}</h3>
-          <div className="mo-rest">
-            {/* QA2-jugador-4 · Sin servidor el lugar tomado no le llega a nadie más: se dice tal cual y se manda a avisar por WhatsApp */}
-            <p className="muted">Por ahora el lugar figura a tu nombre solo en este celular: avisale al grupo por WhatsApp.</p>
-            <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Avisar al grupo</a>
-            <button className="btn btn-link" onClick={onClose}>Volver al grupo</button>
-          </div>
-        </ScoreMoment>
-      )}
-    </Sheet>
-  )
-}

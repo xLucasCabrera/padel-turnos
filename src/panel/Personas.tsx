@@ -30,7 +30,7 @@ export function Personas({ todas, now, q: sel, ir }: { todas: Persona[]; now: Da
       <label className="nx-search"><Search size={20} aria-hidden /><input type="search" value={q} onChange={(e) => { setQ(e.target.value); setMas(false) }} placeholder="Nombre o teléfono" aria-label="Buscar por nombre o teléfono" autoComplete="off" /></label>
       <div className="pn-filtros" role="group" aria-label="Qué mostrar">{F.map(([id, t]) => <button key={t} type="button" aria-pressed={f === id} onClick={() => { setF(id); setMas(false) }}>{t} <small>{todas.filter((x) => es(x, id)).length}</small></button>)}</div>
       {l.length ? <ul className="pn-gente">{(mas ? l : l.slice(0, TOPE)).map((x) => <li key={x.key}><a {...link(ir, { sec: 'personas', q: x.key })} aria-current={x.key === sel || undefined}><i aria-hidden>{inicial(x.nombre)}</i><span><strong>{x.nombre}</strong><small>{donde(x) || 'Sin nada vigente'}</small></span>{x.debe.length > 0 && <b>Debe {money(debeDe(x))}</b>}<ChevronRight size={18} aria-hidden /></a></li>)}</ul>
-        : <p className="nx-empty">No hay nadie {q ? `con “${q}”` : 'en este grupo'}.</p>}
+        : <p className="nx-empty">No hay nadie {q ? `con “${q}”` : 'acá'}.</p>}
       {l.length > TOPE && !mas && <button type="button" className="nx-btn is-wide" onClick={() => setMas(true)}>Ver las {l.length}</button>}
     </div>
     <div className="pn-ficha">{p ? <Ficha key={p.key} p={p} now={now} ir={ir} /> : <div className="nx-blank"><strong>{sel ? 'Esa persona ya no está' : 'Elegí una persona'}</strong><p>Acá se ve todo lo suyo junto: turnos, gimnasio, pagos y lo que debe.</p></div>}</div>
@@ -51,7 +51,7 @@ function Ficha({ p, now, ir }: { p: Persona; now: Date; ir: Ir }) {
       : <p className="pn-aldia">No debe nada</p>}
     {p.favor.length > 0 && <p className="pn-aldia">Tiene {money(p.favor.reduce((n, x) => n + x.amount, 0))} a favor</p>}
     {(p.fijos.length > 0 || vienen.length > 0 || clases.length > 0) && <section><h3>Canchas</h3><ul className="pn-cosas">
-      {p.fijos.map(({ b, titular }) => { const d = sig(b); return <li key={b.id}><a {...link(ir, { sec: 'agenda', sub: 'fijos', q: b.group })}><span><strong>{b.group}</strong><small>{scheduleText(b)}. {titular ? `Es titular, código ${fmtCode(b.code)}` : 'Es jugador'}{d ? `. Próxima: ${fmtDay(d).toLowerCase()}, ${courtNameOn(b, d)}` : ''}</small></span><ChevronRight size={18} aria-hidden /></a></li> })}
+      {p.fijos.map(({ b }) => { const d = sig(b); return <li key={b.id}><a {...link(ir, { sec: 'agenda', sub: 'fijos', q: b.group })}><span><strong>Turno fijo, {scheduleText(b)}</strong><small>Código {fmtCode(b.code)}{d ? `. Próxima: ${fmtDay(d).toLowerCase()}, ${courtNameOn(b, d)}` : ''}</small></span><ChevronRight size={18} aria-hidden /></a></li> })}
       {vienen.map((x) => <li key={x.id}><a {...link(ir, { sec: 'agenda', q: `${x.date}|${x.id}` })}><span><strong>{fmtDay(x.date)} {x.time}</strong><small>Turno único, {COURTS.find((c) => c.id === x.courtId)?.name}</small></span><ChevronRight size={18} aria-hidden /></a></li>)}
       {clases.map((x) => <li key={`${x.k}${x.date}`}><a {...link(ir, { sec: 'agenda', q: `${x.date}|${x.k}` })}><span><strong>{fmtDay(x.date)}</strong><small>{x.que}{x.pago ? '' : ', falta pagar'}</small></span><ChevronRight size={18} aria-hidden /></a></li>)}
     </ul></section>}

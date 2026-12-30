@@ -119,9 +119,9 @@ export function tareasDe(s: Estado, g: Gym, b: Bar, c: Club, now: Date): Tarea[]
     if (turnStatus(s, x, d, now) !== 'open' || !missingParts(s.payments, x, d).length) continue
     const lim = turnLimit(x, d, s.settings), falta = +lim - +now; if (falta > 24 * 3600_000) continue
     const tit = titular(x), owe = oweOn(s, x, d), hasta = `${dia(iso(lim))} a las ${horaDe(lim)}`
-    out.push({ k: `v|${x.id}|${d}`, lugar: 0, nivel: falta < 3 * 3600_000 ? 0 : 1, orden: +lim, que: `Avisarle a ${tit.name}: su turno vence ${hasta}`, det: `${x.group}, ${dia(d)} ${timeOn(x, d)} en la ${cancha(courtOn(x, d))}. ${s.settings.policy === 'release' ? 'Si no lo paga, la cancha se libera.' : 'Si no lo paga, queda debiendo.'}`, monto: owe, nombre: tit.name, tel: tit.phone,
+    out.push({ k: `v|${x.id}|${d}`, lugar: 0, nivel: falta < 3 * 3600_000 ? 0 : 1, orden: +lim, que: `Avisarle a ${tit.name}: su turno vence ${hasta}`, det: `Turno fijo, ${dia(d)} ${timeOn(x, d)} en la ${cancha(courtOn(x, d))}. ${s.settings.policy === 'release' ? 'Si no lo paga, la cancha se libera.' : 'Si no lo paga, queda debiendo.'}`, monto: owe, nombre: tit.name, tel: tit.phone,
       msg: `Hola ${primero(tit.name)}, el turno del ${fmtDay(d)} a las ${timeOn(x, d)} está sin pagar (${money(owe)}). Se paga hasta ${hasta}. Pagá acá: ${joinUrl(x)}`,
-      cobrar: { nombre: tit.name, items: [{ k: `${x.id}|${d}`, que: `${x.group}, ${fmtDay(d).toLowerCase()} ${timeOn(x, d)}`, monto: owe, medios: DOS, hacer: enCancha((m) => actions.payTurn(x.id, d, m, tit.name)) }] }, ver: { sec: 'agenda', q: `${d}|${x.id}` }, busca: x.group })
+      cobrar: { nombre: tit.name, items: [{ k: `${x.id}|${d}`, que: `Turno fijo, ${fmtDay(d).toLowerCase()} ${timeOn(x, d)}`, monto: owe, medios: DOS, hacer: enCancha((m) => actions.payTurn(x.id, d, m, tit.name)) }] }, ver: { sec: 'agenda', q: `${d}|${x.id}` }, busca: x.group })
   }
   for (const x of s.singles) if (x.date === t && !x.payment && !blockAt(s.blocks, x.courtId, x.date, x.time) && slotDate(x.date, x.time) > now)
     out.push({ k: `s|${x.id}`, lugar: 0, nivel: 1, orden: +slotDate(x.date, x.time), que: `Cobrarle a ${x.name} cuando llegue`, det: `Turno suelto de hoy a las ${x.time}, ${cancha(x.courtId)}`, monto: x.price, nombre: x.name, tel: x.phone,
@@ -179,7 +179,7 @@ export function huecoEn(s: Estado, courtId: string, date: string, time: string, 
   if (b) {
     const st = turnStatus(s, b, date, now)
     if (st === 'released') return { tipo: 'libre', est: 'quieto', quien: '', sub: `Liberada: ${b.group} no pagó` }
-    if (s.absent?.[`${b.id}|${date}`]) return { tipo: 'fijo', est: 'quieto', quien: b.group, sub: 'No vinieron', b }
+    if (s.absent?.[`${b.id}|${date}`]) return { tipo: 'fijo', est: 'quieto', quien: b.group, sub: 'No vino', b }
     const falta = missingParts(s.payments, b, date).length > 0
     return { tipo: 'fijo', est: !falta ? 'pago' : st === 'late' ? 'debe' : 'falta', quien: b.group, sub: !falta ? 'Turno fijo' : st === 'late' ? 'Debe el turno' : 'Falta pagar', b }
   }
@@ -201,8 +201,8 @@ export function pagosDe(s: Estado, g: Gym, b: Bar): Pago[] {
   /* Anular vuelve a dejarlo sin pagar. Solo el efectivo, y mientras esa caja siga abierta: lo online se devuelve en Mercado Pago. */
   const anula = (at: string, medio: string, refs: PayRef[]) => (medio === 'efectivo' && !cerrada(at) ? () => { const n = voidPays(refs); return n ? `Se anuló el cobro de ${money(n)}` : 'Ese cobro ya no estaba' } : undefined)
   for (const p of paymentGroups(s.payments, s.settings)) {
-    const x = byId.get(p.bookingId), nombre = p.p.name || 'Jugador'
-    out.push({ k: p.id, at: p.p.paidAt, lugar: 0, nombre, tel: x?.players.find((y) => y.name === nombre)?.phone ?? '', que: x ? `${x.group}, ${p.month ? `cuota de ${monthName(p.month)}` : fmtDay(p.dates[0]).toLowerCase()}` : 'Turno fijo', medio: p.p.method, monto: p.amount, uso: p.dates[0],
+    const x = byId.get(p.bookingId), nombre = p.p.name || x?.group || 'Sin nombre'
+    out.push({ k: p.id, at: p.p.paidAt, lugar: 0, nombre, tel: x?.players.find((y) => y.name === nombre)?.phone ?? '', que: x ? `Turno fijo, ${p.month ? `cuota de ${monthName(p.month)}` : fmtDay(p.dates[0]).toLowerCase()}` : 'Turno fijo', medio: p.p.method, monto: p.amount, uso: p.dates[0],
       anular: vivos.has(p.bookingId) ? anula(p.p.paidAt, p.p.method, p.keys.map((key) => ({ kind: 'turno', key }))) : undefined })
   }
   for (const x of [...s.singles, ...(s.gone ?? [])]) if (x.payment) out.push({ k: x.id, at: x.payment.paidAt, lugar: 0, nombre: x.name, tel: x.phone, que: `Turno único, ${fmtDay(x.date).toLowerCase()} ${x.time}`, medio: x.payment.method, monto: x.payment.amount ?? x.price, uso: x.date, anular: s.singles.includes(x) ? anula(x.payment.paidAt, x.payment.method, [{ kind: 'suelto', id: x.id }]) : undefined })
@@ -225,7 +225,7 @@ export function salidas(s: Estado, b: Bar, desde: string, hasta: string) {
 /* ───────── Personas: una ficha por persona, junte lo que junte ───────── */
 export type Persona = {
   key: string; nombre: string; tel: string
-  fijos: { b: FixedBooking; titular: boolean }[]; sueltos: Single[]; clases: { k: string; date: string; que: string; pago: boolean }[]
+  fijos: { b: FixedBooking }[]; sueltos: Single[]; clases: { k: string; date: string; que: string; pago: boolean }[]
   socio?: Socio; debe: Item[]; pagos: Pago[]; favor: Owed[]
 }
 /** La misma persona aunque su WhatsApp esté escrito distinto; sin teléfono, por el nombre. */
@@ -233,7 +233,7 @@ export const claveDe = (nombre: string, tel: string) => (tel && (normPhone(tel) 
 export function personasDe(s: Estado, g: Gym, b: Bar, now: Date, pagos = pagosDe(s, g, b)): Persona[] {
   const by = new Map<string, Persona>()
   const de = (nombre: string, tel: string) => { const key = claveDe(nombre, tel); let p = by.get(key); if (!p) by.set(key, (p = { key, nombre, tel, fijos: [], sueltos: [], clases: [], debe: [], pagos: [], favor: [] })); return p }
-  for (const x of s.bookings) x.players.forEach((p, i) => { if (p.name.trim()) de(p.name, p.phone).fijos.push({ b: x, titular: i === 0 }) })
+  for (const x of s.bookings) de(x.group, titular(x).phone).fijos.push({ b: x })
   for (const x of s.singles) de(x.name, x.phone).sueltos.push(x)
   for (const [key, l] of Object.entries(s.signups)) { if (key.endsWith('|baja')) continue; const [id, date] = key.split('|'), k = classById(id); for (const p of l) de(p.name, p.phone).clases.push({ k: id, date, que: k ? `Clase de ${k.level.toLowerCase()} con ${k.coach}` : 'Clase', pago: !!p.payment }) }
   for (const p of people(g)) de(p.name, p.phone).socio = p
