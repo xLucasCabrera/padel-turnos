@@ -10,7 +10,7 @@ import gsap from 'gsap'
 import { Flip } from 'gsap/Flip'
 import { Banknote, CalendarDays, FileText, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Check, Sun, CalendarPlus, Ban, ClipboardList, LayoutGrid, Search, X, GraduationCap, HelpCircle, ListChecks, MessageCircle, RotateCcw, SlidersHorizontal, TriangleAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
 import {
-  POLICIES, actions, addDays, fmtDay, money, occurrencesInWeek, paidCount, payKey, oweOn, missText, startOfWeek, useStore,
+  POLICIES, actions, addDays, CLASS_MIN, fmtDay, money, occurrencesInWeek, paidCount, payKey, oweOn, missText, startOfWeek, useStore,
   iso, paidAmount, addMonths, ymOf, debtsOf, debtText, turnStatus, normPhone, classPrice, type Debt, type UnpaidPolicy,
   COURTS, CLASSES, classKey, blockAt, allOccurrencesInWeek, timeOn, turnLimit, missingParts, titular, slotDate, fmtWhen, waitlistFor,
   courtOn, owedOf, slotLive, slotOver, RULES_LEAD_H, priceOn, WEEKDAYS_LONG, courtDays, type FixedBooking,
@@ -282,7 +282,7 @@ export default function Admin() {
           </label>
 
           <label className="field">
-            <span>Precio de la clase (1 hora, por persona)</span>
+            <span>Precio de la clase (1 h 30, por persona)</span>
             <PriceInput key={classPrice(settings)} kind="clase" value={classPrice(settings)} />
           </label>
 
@@ -444,7 +444,7 @@ export default function Admin() {
     // Primero lo que viene (lo más cercano arriba); después lo ya jugado, del más nuevo al más viejo
     ...[
       ...store.singles.filter((x) => match(`${x.name} ${x.phone}`)).map((x) => ({ date: x.date, time: x.time, mins: 90, k: x.id, title: x.name, sub: `Turno suelto · ${fmtDay(x.date)} ${x.time} · ${courtName(x.courtId)}${blockAt(store.blocks, x.courtId, x.date, x.time) ? ' · suspendido' : x.payment ? ' · pagó' : ''}`, open: x.id })),
-      ...CLASSES.flatMap((c) => Object.entries(store.signups).filter(([key]) => key.startsWith(`${c.id}|`) && !key.endsWith('|baja')).flatMap(([key, l]) => l.filter((p) => match(`${p.name} ${p.phone}`)).map((p) => ({ date: key.split('|')[1], time: c.time, mins: 60, k: `${key}|${p.at}`, title: p.name, sub: `Clase de ${c.level.toLowerCase()} · ${fmtDay(key.split('|')[1])} ${c.time}${p.payment ? ' · pagó' : ''}`, open: c.id })))),
+      ...CLASSES.flatMap((c) => Object.entries(store.signups).filter(([key]) => key.startsWith(`${c.id}|`) && !key.endsWith('|baja')).flatMap(([key, l]) => l.filter((p) => match(`${p.name} ${p.phone}`)).map((p) => ({ date: key.split('|')[1], time: c.time, mins: CLASS_MIN, k: `${key}|${p.at}`, title: p.name, sub: `Clase de ${c.level.toLowerCase()} · ${fmtDay(key.split('|')[1])} ${c.time}${p.payment ? ' · pagó' : ''}`, open: c.id })))),
     ].map((x) => ({ ...x, over: slotOver(x.date, x.time, x.mins) }))
       .sort((a, b) => Number(a.over) - Number(b.over) || (a.over ? -1 : 1) * `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
       .map(({ k, title, sub, date, open }) => ({ k, title, sub, view: { tool: 'agenda' as Tool, q: '', focus: { date, open } } })),
@@ -784,12 +784,12 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
         const time = timeOn(b, d), st = turnStatus(s, b, d, now), miss = missingParts(s.payments, b, d), lim = turnLimit(b, d, s.settings)
         const owe = oweOn(s, b, d)
         const tit = titular(b)
-        const state = st === 'suspended' ? 'Suspendido' : st === 'confirmed' ? 'Pago' : st === 'released' ? 'Liberado: sin pagar'
+        const state = st === 'suspended' ? 'Suspendido' : s.absent?.[`${b.id}|${d}`] ? 'No vino' : st === 'confirmed' ? 'Pago' : st === 'released' ? 'Liberado: sin pagar'
           : st === 'late' ? `Debe ${money(owe)}` : `Sin pagar · vence ${hhmm(lim)}`
         const live = st === 'open' || st === 'late'
         rows.push({
           k: `${b.id}|${d}`, time, court: courtName(courtOn(b, d)), who: b.group, sub: `titular ${tit.name}`, name: tit.name, past: slotOver(d, time, 90, now), live: slotLive(d, time, 90, now) && st !== 'suspended' && st !== 'released',
-          tone: st === 'confirmed' ? 'ok' : st === 'late' ? 'bad' : st === 'open' ? '' : 'off', state, owe: live ? owe : 0,
+          tone: s.absent?.[`${b.id}|${d}`] ? 'off' : st === 'confirmed' ? 'ok' : st === 'late' ? 'bad' : st === 'open' ? '' : 'off', state, owe: live ? owe : 0,
           phone: live ? tit.phone : undefined,
           msg: `Hola ${first(tit.name)}, el turno de hoy a las ${time} (${COURTS.find((c) => c.id === courtOn(b, d))?.name}) está ${missLeft(miss.length)}: ${money(owe)}. ${st === 'late' ? 'Ya venció el plazo, quedó a tu nombre.' : `Se paga hasta las ${hhmm(lim)}.`} Pagá acá: ${payLink(b)}`,
           collect: live ? () => actions.payTurn(b.id, d, 'efectivo', tit.name) : undefined,
@@ -819,7 +819,7 @@ function Hoy({ tick, mob = false }: { tick: number; mob?: boolean }) {
     const wd = now.getDay()
     const classes = CLASSES.filter((k) => k.weekday === wd).map((k) => {
       const key = classKey(k.id, t), list = s.signups[key] ?? []
-      return { k, key, n: list.length, unpaid: list.filter((p) => !p.payment).length, wait: waitlistFor(key).length, off: !!blockAt(s.blocks, k.courtId, t, k.time), past: slotOver(t, k.time, 60, now), live: slotLive(t, k.time, 60, now) }
+      return { k, key, n: list.length, unpaid: list.filter((p) => !p.payment).length, wait: waitlistFor(key).length, off: !!blockAt(s.blocks, k.courtId, t, k.time), past: slotOver(t, k.time, CLASS_MIN, now), live: slotLive(t, k.time, CLASS_MIN, now) }
     })
     return { rows, soon, classes }
     // eslint-disable-next-line react-hooks/exhaustive-deps

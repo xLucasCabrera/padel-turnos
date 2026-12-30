@@ -101,7 +101,7 @@ export default function Classes() {
       <header className="view-head" data-anim>
         <div className="ed-head-foto" aria-hidden><img key={level} src={level === 'Iniciación' ? fotoIni : level === 'Avanzado' ? fotoAva : level === 'Menores' ? fotoMen : fotoProfe} alt="" width={780} height={975} decoding="async" /></div>
         <h1 className="view-title">Clases</h1>
-        <p className="muted">Clases de 1 hora con profe, de a 4 por cancha. Elegí el día, anotate y pagá tu lugar: {money(price)} la clase.</p>
+        <p className="muted">Clases de 1 h 30 con profe, de a 4 por cancha. Elegí el día, anotate y pagá tu lugar: {money(price)} la clase.</p>
       </header>
 
       <div ref={levelsRef} className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>

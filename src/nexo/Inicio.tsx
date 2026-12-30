@@ -152,7 +152,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         </div>
         <div className="ld-t">
           <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
-          <dl className="ld-dato"><dt>{money(classPrice(store.settings))}</dt><dd>cada clase, una hora con profe</dd></dl>
+          <dl className="ld-dato"><dt>{money(classPrice(store.settings))}</dt><dd>cada clase, una hora y media con profe</dd></dl>
           <Ir icono={GraduationCap} {...link('clases')}>Ver las clases</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={80} /></span>

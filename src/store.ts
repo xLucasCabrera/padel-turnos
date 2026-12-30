@@ -62,6 +62,8 @@ type State = {
   subs: Record<string, Player>
   /** Lugares que el titular liberó para una fecha ("me bajo") y todavía nadie tomó */
   freed: Record<string, true>
+  /** Fechas pagas a las que el grupo no vino: `${bookingId}|${fecha}`. A las dos se libera el turno fijo (el dueño, 30/12). */
+  absent?: Record<string, true>
   /** Los datos ya están en el esquema de un solo pago por turno */
   onePay?: 1
   log: LogEntry[]
@@ -90,8 +92,8 @@ export type Resolved = Omit<Owed, 'id'> & { how: 'devuelto' | 'favor' | 'usado';
 export type CashMove = { id: string; at: string; kind: 'gasto' | 'retiro' | 'ingreso'; amount: number; text: string }
 export type CashDayInfo = { open?: number; note?: string; moves: CashMove[] }
 /** Turno suelto: una sola fecha, lo paga una persona entera (lo carga recepción). */
-/* ───────────── Clases de 1 hora ─────────────
- * Clases semanales con profe en una cancha (la clase dura 60 min y ocupa ese horario de la cancha).
+/* ───────────── Clases de 1 h 30 ─────────────
+ * Clases semanales con profe en una cancha (la clase dura 90 min, como un turno, y ocupa ese horario de la cancha).
  * Cada persona se anota a una fecha y paga su lugar; los cupos son de 4. */
 export type Level = 'Iniciación' | 'Intermedio' | 'Avanzado' | 'Menores'
 export type ClassSlot = { id: string; weekday: number; time: string; level: Level; coach: string; courtId: string; capacity: number }
@@ -191,7 +193,9 @@ export function moveClass(next: ClassSlot) {
 /** La clase que ocupa una cancha en una fecha y horario (si hay). */
 export const classAt = (courtId: string, date: string, time: string) =>
   CLASSES.find((k) => k.courtId === courtId && k.time === time && k.weekday === fromIso(date).getDay())
-export const classEnd = (k: ClassSlot) => addMinutes(k.time, 60)
+/** Las clases duran lo mismo que un turno (Lucas, 30/12). */
+export const CLASS_MIN = 90
+export const classEnd = (k: ClassSlot) => addMinutes(k.time, CLASS_MIN)
 
 export type Single = { id: string; courtId: string; date: string; time: string; name: string; phone: string; price: number; payment?: Payment; createdAt: string }
 /** Bloqueo: canchas que no se pueden usar una fecha en un rango de horarios (torneo, mantenimiento…). */
@@ -1194,7 +1198,24 @@ export function changeTitular(bookingId: string, idx: number) {
 }
 /** Da de baja un turno fijo: libera el horario desde hoy. Ningún cobro se borra (la caja no cambia):
  *  lo pagado de fechas que no se van a jugar queda en "Devolver o reprogramar". Si `collectDebt`, antes cobra en efectivo lo que debe el titular. */
-export function cancelBooking(bookingId: string, collectDebt: boolean) {
+/** Con cuántas faltas se libera el turno fijo, y si se cuentan dentro del mismo mes (falta que el dueño confirme el mes: con false cuentan siempre). */
+export const FALTAS = 2, FALTAS_POR_MES = true
+export const faltasTxt = `${FALTAS}\u00a0faltas${FALTAS_POR_MES ? ' en el mismo mes' : ''}`
+/** Las faltas de un grupo que cuentan junto con la fecha `on`. */
+export const absencesOf = (s: Pick<State, 'absent'>, bookingId: string, on = iso(new Date())) => Object.keys(s.absent ?? {}).filter((k) => k.startsWith(`${bookingId}|`)).map((k) => k.split('|')[1]).filter((d) => !FALTAS_POR_MES || ymOf(d) === ymOf(on)).sort()
+/** Se puede marcar recién cuando el turno empezó, y solo si se jugaba (ni liberado ni suspendido). */
+export const canMarkAbsent = (s: State, b: FixedBooking, date: string, now = new Date()) => slotDate(date, timeOn(b, date)) <= now && ['confirmed', 'late'].includes(turnStatus(s, b, date, now))
+/** El grupo no vino: pierde esa fecha y lo pagado queda cobrado. Con la segunda falta se libera el turno fijo. */
+export function markAbsent(bookingId: string, date: string, on = true): 'marcada' | 'liberado' | null {
+  const b = state.bookings.find((x) => x.id === bookingId), k = `${bookingId}|${date}`
+  if (!b || !!state.absent?.[k] === on || (on && !canMarkAbsent(state, b, date))) return null
+  const { [k]: _, ...rest } = state.absent ?? {}
+  set({ ...state, absent: on ? { ...rest, [k]: true } : rest, log: addLog({ kind: 'ajuste', bookingId, date, text: on ? `${b.group} no vino el ${fmtDay(date)} (falta ${absencesOf(state, b.id, date).length + 1} de ${FALTAS})` : `${b.group} sí vino el ${fmtDay(date)}: se quitó la falta` }) })
+  if (on && absencesOf(state, bookingId, date).length >= FALTAS) { cancelBooking(bookingId, false, `por ${FALTAS} faltas${FALTAS_POR_MES ? ' en el mes' : ''}`); return 'liberado' }
+  return 'marcada'
+}
+
+export function cancelBooking(bookingId: string, collectDebt: boolean, why = '') {
   const b = state.bookings.find((x) => x.id === bookingId)
   if (!b) return
   if (collectDebt) for (const d of debtsOf(state).filter((d) => d.bookingId === bookingId)) actions.collect(d, 'efectivo')
@@ -1210,7 +1231,7 @@ export function cancelBooking(bookingId: string, collectDebt: boolean) {
   const subsNext = Object.fromEntries(Object.entries(state.subs).filter(([k]) => keep(k)))
   const freed = Object.fromEntries(Object.entries(state.freed).filter(([k]) => keep(k))) as State['freed']
   try { localStorage.setItem(GONE, JSON.stringify([...goneBookings().filter((x) => x.id !== b.id), b])) } catch {}
-  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), subs: subsNext, freed, ...(back.size ? { owed: [...(state.owed ?? []), ...back.values()] } : {}), log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group} (${scheduleText(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
+  set({ ...state, bookings: state.bookings.filter((x) => x.id !== bookingId), subs: subsNext, freed, ...(back.size ? { owed: [...(state.owed ?? []), ...back.values()] } : {}), log: addLog({ kind: 'baja', text: `Baja del turno fijo de ${b.group}${why ? ` ${why}` : ''} (${scheduleText(b)}), titular ${b.players[0].name}${collectDebt ? ', con la deuda cobrada en efectivo' : ''}` }) })
 }
 const GONE = 'nexo46-bajas'
 /** Turnos fijos dados de baja (para que sus pagos viejos sigan apareciendo en Movimientos con el nombre del grupo). */
@@ -1335,7 +1356,7 @@ export function paidClassLeaves() {
 }
 
 /* ───────── R22 · Deshacer cobros, devoluciones y mover un grupo ───────── */
-/** ¿El turno (90 min) o la clase (60 min) ya terminó? Hasta entonces se sigue viendo en Hoy y en Pagar. */
+/** ¿El turno o la clase (90 min los dos) ya terminó? Hasta entonces se sigue viendo en Hoy y en Pagar. */
 export const slotOver = (date: string, time: string, mins = 90, now = new Date()) => slotDate(date, time).getTime() + mins * 60_000 <= now.getTime()
 export const slotLive = (date: string, time: string, mins = 90, now = new Date()) => slotDate(date, time) <= now && !slotOver(date, time, mins, now)
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import {
-  monthOf,
+  monthOf, futurePaid, scheduleText, FALTAS, FALTAS_POR_MES, faltasTxt, absencesOf, canMarkAbsent, markAbsent, classEnd,
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
   type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
@@ -94,7 +94,7 @@ export function Agenda({ ws, start = null, focus }: { ws: Date; start?: 'single'
               <span className="time">{timeOn(o.b, o.date)}</span>
               <div className="pname"><strong>{o.b.group}</strong><small>{courtName(courtOn(o.b, o.date))} · turno fijo · titular {titular(o.b).name}</small>{slotLive(o.date, timeOn(o.b, o.date)) && turnStatus(store, o.b, o.date) !== 'suspended' && <span className="r22-now">Jugando ahora</span>}{/* P4-03 Aviso de vencido en su propio renglón, como sello rojo */}{turnStatus(store, o.b, o.date) === 'late' && <span className="due-text due-tag">Vencido, lo debe el titular</span>}</div>
               <button className="mj3-op-open" onClick={() => setOpen({ b: o.b, date: o.date })} aria-label={`Ver ${o.b.group}: jugadores, cobrar y recordar`}>
-                {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge">Liberado</span> : turnStatus(store, o.b, o.date) === 'suspended' ? <span className="badge">Suspendido</span> : missingParts(payments, o.b, o.date).length ? <span className="pm-tag">Sin pagar</span> : <span className="paid-chip"><Check size={15} /> Pago</span>}
+                {turnStatus(store, o.b, o.date) === 'released' ? <span className="badge">Liberado</span> : turnStatus(store, o.b, o.date) === 'suspended' ? <span className="badge">Suspendido</span> : store.absent?.[`${o.b.id}|${o.date}`] ? <span className="badge">No vino</span> : missingParts(payments, o.b, o.date).length ? <span className="pm-tag">Sin pagar</span> : <span className="paid-chip"><Check size={15} /> Pago</span>}
                 <ChevronRight size={18} aria-hidden />
               </button>
             </div>
@@ -323,9 +323,23 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
   const missing = missingParts(store.payments, b, date), owe = oweOn(store, b, date)
   const owner = titular(b)
   const pago = store.payments[payKey(b.id, date, 0)]
+  const faltas = absencesOf(store, b.id, date), falta = faltas.includes(date), ultima = !falta && faltas.length + 1 >= FALTAS
+  const delMes = FALTAS_POR_MES ? ' este mes' : ''
+  const [asking, setAsking] = useState(false), [fin, setFin] = useState<{ adelantado: boolean } | null>(null), adelantado = futurePaid(b).length > 0
   const tap = (f: () => void) => { if (document.body.classList.contains('tap-shield')) return; f(); shieldTaps() }
   const remind = `Hola ${first(owner.name)}! Te recordamos el turno de ${b.group}: ${fmtDay(date)} a las ${time} en la ${courtName(courtOn(b, date))}. ` +
     `Falta pagarlo: ${money(owe)}. Se paga desde este link: ${joinUrl(b)}`
+  if (fin) return (
+    <Sheet open onClose={onClose} title="Turno fijo liberado" footer={
+      <div className="mj3-op-foot">
+        <WaBtn phone={owner.phone} text={`Hola ${first(owner.name)}. Como el grupo ${b.group} no vino a dos turnos, se liberó el turno fijo (${scheduleText(b)}). Si quieren volver a reservar, pueden hacerlo desde la web de Nexo 46.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
+        <button className="btn btn-primary btn-lg" onClick={onClose}>Listo</button>
+      </div>
+    }>
+      <p className="mj3-op-ok" role="status"><Check size={18} /> {b.group} llegó a {faltasTxt}. El horario ({scheduleText(b)}) quedó libre para otro grupo.</p>
+      {fin.adelantado && <p className="hint">Tenían fechas pagas por adelantado. Están en “Devolver o reprogramar”, dentro de Cobrar.</p>}
+    </Sheet>
+  )
   return (
     <Sheet open onClose={onClose} title={b.group} footer={st === 'released' || st === 'suspended' ? undefined : missing.length > 0 ? (
       <div className="mj3-op-foot">
@@ -337,6 +351,26 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
       {st === 'released' && <p className="note card">Esta fecha se liberó porque no se pagó a tiempo. La cancha quedó libre para un turno suelto.</p>}
       {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagaron está en “Devolver o reprogramar”, dentro de Cobrar.' : ''}</p>}
       {st === 'late' && <p className="due-text">Venció el plazo: el turno lo debe el titular.</p>}
+      {(falta || canMarkAbsent(store, b, date)) && (
+        <div className="el-falta" role="group" aria-label="Asistencia">
+          {falta ? <>
+            <p><b>No vinieron.</b> Perdieron esta fecha y lo pagado queda cobrado. Llevan {faltas.length} de {FALTAS} faltas{delMes}.</p>
+            <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => tap(() => { markAbsent(b.id, date, false) })}>Sí vinieron, sacar la falta</button>
+          </> : asking ? <>
+            <p>{ultima ? <><b>Es la falta número {FALTAS}.</b> Se libera el turno fijo de {b.group} y el horario queda libre para otro grupo.</> : <><b>¿No vino nadie del grupo?</b> Pierden esta fecha y lo pagado queda cobrado. Con {faltasTxt} se libera el turno fijo.</>}</p>
+            <div className="mj3-row">
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => tap(() => {
+                const r = markAbsent(b.id, date); setAsking(false)
+                if (r === 'liberado') setFin({ adelantado })
+              })}>{ultima ? 'Liberar el turno fijo' : 'Anotar la falta'}</button>
+              <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setAsking(false)}>No, volver</button>
+            </div>
+          </> : <>
+            <p>{faltas.length ? `Ya tienen ${faltas.length} de ${FALTAS} faltas${delMes} (${faltas.map(fmtDay).join(', ')}).` : '¿El grupo no vino?'}</p>
+            <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setAsking(true)}>No vinieron</button>
+          </>}
+        </div>
+      )}
       <ul className="mj3-op-list" aria-label="Jugadores">
         {[0, 1, 2, 3].map((i) => {
           const pl = playerAt(store, b, date, i)
@@ -365,7 +399,7 @@ function ClassSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose:
   const what = `la clase de ${k.level.toLowerCase()} del ${fmtDay(date)} a las ${k.time} (profe ${k.coach})`
   return (
     <Sheet open onClose={onClose} title={`Clase de ${k.level.toLowerCase()}`}>
-      <p className="mj3-op-sub">{courtName(k.courtId)} · {fmtDay(date)} · {k.time} a {addMinutes(k.time, 60)} · profe {k.coach}</p>
+      <p className="mj3-op-sub">{courtName(k.courtId)} · {fmtDay(date)} · {k.time} a {classEnd(k)} · profe {k.coach}</p>
       {off && <p className="note card">Suspendida: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.</p>}
       <h4 className="mj3-op-h">Anotados ({people.length}/{k.capacity})</h4>
       {people.length === 0 ? <p className="empty">Todavía no se anotó nadie.</p> : (

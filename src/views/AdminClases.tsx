@@ -160,7 +160,7 @@ function Profes() {
   const add = () => { const n = name.trim(); if (!n || newPhoneBad || COACHES.some((c) => c.name.toLowerCase() === n.toLowerCase())) return; saveCoaches([...COACHES, { name: n, phone: phone.trim() ? normPhone(phone) || '' : '' }]); setName(''); setPhone('') }
   return (
     <div className="pc-profes">
-      <label className="field"><span>Precio de la clase (1 hora, por persona)</span>
+      <label className="field"><span>Precio de la clase (1 h 30, por persona)</span>
         <PriceInput key={classPrice(store.settings)} kind="clase" value={classPrice(store.settings)} />
       </label>
       <ul className="pc-plist">
