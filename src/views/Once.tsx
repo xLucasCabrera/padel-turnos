@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Lock, MessageCircle } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, actions, addDays, addMinutes, blockAt, fmtDay, fromIso, iso, money, normPhone, priceOn, slotAt, slotDate, stateNow, useStore, type Single } from '../store'
-import { Sheet, buzz, reduced } from '../ui'
+import { Sheet, buzz } from '../ui'
 import { holidayOf } from '../club'
-import { CourtArt } from '../courtart'
+import { Barra, Horas, Paso, useSinTapar } from './elegir'
 import { useNow } from '../nexo/persist'
 import { ClubLink } from './Club'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
@@ -36,16 +36,7 @@ export function Once({ court }: { court: string }) {
   const ticket = useRef<HTMLHeadingElement>(null), page = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (done) ticket.current?.focus({ preventScroll: true }) }, [done])
   useEffect(() => setClash(''), [court])
-  // El horario elegido no queda debajo de la barra Continuar
-  useEffect(() => {
-    if (!time) return
-    const id = window.setTimeout(() => {
-      const slot = document.querySelector('.nx-libres .slot.on'), dock = document.querySelector('.v-book .dock.show')
-      const gap = slot && dock && matchMedia('(max-width: 899px)').matches ? slot.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + 16 : 0
-      if (gap > 0) window.scrollBy({ top: gap, behavior: reduced() ? 'auto' : 'smooth' })
-    }, 320)
-    return () => clearTimeout(id)
-  }, [time])
+  useSinTapar(time)
 
   const { paying, pay, cancel } = usePago()
   const btn = useRef<HTMLButtonElement>(null)
@@ -68,38 +59,22 @@ export function Once({ court }: { court: string }) {
   const close = () => { cancel(); setOpen(false); if (done) setTimeout(() => { setDone(null); setDay(''); setTime(''); setTried(false); page.current?.focus({ preventScroll: true }) }, 350) }
 
   return <>
-    <div className="block">
-      <h2 ref={page} tabIndex={-1} className={`label ${date ? 'is-done' : ''}`}>{date && <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /></span>}Fecha</h2>
-      <div className="days nx-fechas" role="group" aria-label="Fecha">
+    <Paso title="Elegí la fecha" note="Próximas dos semanas" headRef={page}>
+      <div className="el-dias is-fechas" role="group" aria-label="Fecha">
         {dates.map((d) => { const n = freeOn(d); return (
-          <button key={d} className={`day ${date === d ? 'on' : ''}`} aria-pressed={date === d} disabled={!n} aria-label={`${long(d)}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`}
+          <button type="button" key={d} className="el-dia" aria-pressed={date === d} disabled={!n} aria-label={`${long(d)}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`}
             onClick={() => { setDay(d); setClash(''); if (time && !isFree(d, time)) setTime('') }}>
-            {fromIso(d).getDate()}<small className="r22-free">{d === dates[0] ? 'hoy' : WEEKDAYS[fromIso(d).getDay()].toLowerCase()}</small>
+            <small>{d === dates[0] ? 'Hoy' : WEEKDAYS[fromIso(d).getDay()]}</small><b>{fromIso(d).getDate()}</b>
           </button>) })}
       </div>
-    </div>
-    <div className="block">
-      <h2 className={`label ${ok ? 'is-done' : ''}`}>{ok && <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /></span>}Horario <span className="muted">90 minutos</span></h2>
-      {clash && <p className="mj1-clash" role="alert">{clash}</p>}
-      {!date ? <p className="hint">Elegí una fecha para ver los horarios libres.</p> : <div className="v5-times">
-        <div className="slots nx-libres" role="group" aria-label={`Horarios del ${long(date)}`}>
-          {TIMES.filter((t) => slotDate(date, t) > now).map((t) => { const f = isFree(date, t), on = f && t === time; return (
-            <button key={t} className={`slot ${f ? '' : 'taken'} ${on ? 'on' : ''}`} disabled={!f} aria-pressed={on} aria-label={f ? `${t} libre, hasta ${addMinutes(t, 90)}` : `${t} ${blockAt(s.blocks, court, date, t) ? 'cerrado' : 'ocupado'}`} onClick={() => { setTime(t); setClash('') }}>
-              <span className="slot-t">{t}</span><span className="slot-s">{!f ? <><Lock size={12} /> Ocupado</> : on ? <><Check size={14} strokeWidth={3} /> Elegido</> : <span className="slot-end">a {addMinutes(t, 90)}</span>}</span>
-            </button>) })}
-        </div>
-      </div>}
-    </div>
+    </Paso>
+    <Paso title="Elegí el horario" note="Una hora y media">
+      {clash && <p className="el-aviso" role="alert">{clash}</p>}
+      {!date ? <p className="el-nota">Primero elegí la fecha. Acá te mostramos los horarios libres.</p>
+        : <Horas label={`Horarios del ${long(date)}`} value={time} onPick={(t) => { setTime(t); setClash('') }} list={TIMES.filter((t) => slotDate(date, t) > now).map((t) => { const f = isFree(date, t); return { t, taken: !f, label: f ? `${t} libre, hasta ${addMinutes(t, 90)}` : `${t} ${blockAt(s.blocks, court, date, t) ? 'cerrado' : 'ocupado'}` } })} />}
+    </Paso>
 
-    <div className={`dock ${ok ? 'show' : ''}`}>
-      <CourtArt techada={/techada/i.test(c.kind)} label={court.replace(/\D/g, '')} />
-      <div>
-        {!ok && <p className="dock-wait">Elegí fecha y horario para ver tu turno</p>}
-        <strong>{ok ? `${fmtDay(date)} · ${time}` : ''}</strong>
-        <small>{c.name} · una sola vez</small>
-      </div>
-      <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ok}>Continuar<span className="dock-go" aria-hidden><ChevronRight size={20} strokeWidth={3} /></span></button>
-    </div>
+    <Barra court={court} ready={ok} wait="Elegí fecha y horario para ver tu turno." title={ok ? `${fmtDay(date)} · ${time}` : ''} when="una sola vez" pago="en un solo pago" price={price} onGo={() => setOpen(true)} />
 
     {done ? <Sheet open={open} onClose={close} title="¡Reservado!" footer={
       <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/?text=${encodeURIComponent(`¡Jugamos al pádel en Nexo 46! ${long(done.date)} a las ${done.time}, ${c.name}. El turno ya está pago.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={20} /> Avisar por WhatsApp</a>}>

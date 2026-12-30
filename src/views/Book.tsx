@@ -1,21 +1,15 @@
-import texCesped from '../assets/reservar-cesped.webp'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import gsap from 'gsap'
-import { Check, ChevronRight, Lock, MessageCircle, Plus } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, iso, money, normPhone, packGroup, slotAt, slotDate, slotOwner, startAfterSingles, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { Check, ChevronRight, MessageCircle, Plus } from 'lucide-react'
+import { CLASSES, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotAt, slotDate, slotOwner, startAfterSingles, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
-import { CourtArt } from '../courtart'
+import { Barra, Cabeza, Canchas, Horas, Paso, useSinTapar } from './elegir'
 import { Once } from './Once'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
 
 const daysLabelOf = (ds: number[]) => { const t = ds.map((d) => WEEKDAYS_LONG[d]); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] ?? '' }
-// Hora de fin del turno (90 minutos) para mostrar "hasta 09:30" en cada horario libre
-const endOf = (t: string) => { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + 90; return `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
-// Paso completo: el cuadrito del número pasa a tilde lima (P4-01); el lector de pantalla oye "listo"
-const StepOk = () => <span className="step-ok"><Check size={16} strokeWidth={3.5} aria-hidden /><span className="sr-only">Listo: </span></span>
 const empty = (): Player[] => Array.from({ length: 4 }, () => ({ name: '', phone: '' }))
 /** PR5: lo que muestra la confirmación de la reserva (el turno ya está guardado) */
 
@@ -75,9 +69,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
     const y0 = window.scrollY
     const id = window.setTimeout(() => {
       if (touched || Math.abs(window.scrollY - y0) > 4) return
-      const slot = document.querySelector<HTMLElement>('.v-book .slot.on')
-      const dock = document.querySelector<HTMLElement>('.v-book .dock.show')
-      if (!slot || !dock) return
+      const slot = document.querySelector<HTMLElement>('.el-h[aria-pressed="true"]')
+      const dock = document.querySelector<HTMLElement>('.el-barra.show')
+      if (!slot || !dock || !matchMedia('(max-width: 899px)').matches) return
       const gap = slot.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + 16
       if (gap > 0) window.scrollTo({ top: window.scrollY + gap, behavior: reduced() ? 'auto' : 'smooth' })
     }, reduced() ? 450 : 650)
@@ -96,24 +90,6 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const [open, setOpen] = useState(false)
   const [booked, setBooked] = useState<Booked | null>(null)
   const ref = useReveal<HTMLDivElement>()
-  const tabs = useRef<HTMLDivElement>(null)
-  const grid = useRef<HTMLDivElement>(null)
-
-  // Indicador deslizante de la cancha elegida
-  useLayoutEffect(() => {
-    const t = tabs.current
-    if (!t) return
-    const active = t.querySelector<HTMLElement>('[aria-pressed="true"]')
-    const pill = t.querySelector<HTMLElement>('.seg-pill')
-    if (!active || !pill) return
-    gsap.to(pill, { x: active.offsetLeft, width: active.offsetWidth, duration: reduced() ? 0 : 0.45, ease: 'expo.out' })
-  }, [court])
-
-  // Ola de aparición de la grilla al cambiar cancha o días
-  useLayoutEffect(() => {
-    if (!grid.current || reduced()) return
-    gsap.fromTo(grid.current.children, { opacity: 0.35 }, { opacity: 1, duration: 0.15, ease: 'power1.out', clearProps: 'opacity' })
-  }, [court, days.join()])
 
   const ordered = WEEK_ORDER.filter((d) => days.includes(d))
   const day = ordered.includes(active) ? active : ordered[0]
@@ -157,7 +133,10 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   }
   // Texto corto para la barra de "Continuar": primero lo que se acaba de elegir (días y hora)
   const shortDays = ordered.map((d) => WEEKDAYS[d])
-  const dockTitle = same ? `${shortDays.length > 1 ? `${shortDays.slice(0, -1).join(', ')} y ${shortDays.at(-1)}` : shortDays[0] ?? ''} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS[d]} ${times[d] ?? '—'}`).join(' · ')
+  const dockTitle = same ? `${shortDays.length > 1 ? `${shortDays.slice(0, -1).join(', ')} y ${shortDays.at(-1)}` : shortDays[0] ?? ''} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS[d]}\u00a0${times[d] ?? '—'}`).join(', ')
+  // En la barra del celular entra un renglón: con muchos días se cuentan
+  const dockShort = ordered.length > (same ? 3 : 2) ? (same ? `${ordered.length} días · ${current ?? ''}` : `${ordered.length} días por semana`) : dockTitle
+  useSinTapar(!once && ready ? times[day] : undefined)
   const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${current ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
   // Solo hacen falta el grupo y tus datos: el resto se suma con el código
@@ -223,126 +202,58 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   }
 
   return (
-    <div ref={ref} className="view v-book">
-      <header className="view-head ed-has-tex" data-anim>
-        <div className="ed-tex" aria-hidden style={{ backgroundImage: `url(${texCesped})` }} />
-        <h1 className="view-title">Elegí tu horario</h1>
-        <p className="muted">{once ? 'Una sola fecha, en el horario que esté libre.' : 'El horario queda para tu grupo todas las semanas.'}</p>
-      </header>
-
-
-      <h2 className="label label-court is-done" data-anim><StepOk />Cancha</h2>
-      <div className="seg" ref={tabs} role="group" aria-label="Cancha" data-anim>
-        <div className="seg-pill" />
-        {COURTS.map((c) => (
-          <button key={c.id} aria-pressed={court === c.id} onClick={() => { setCourt(c.id); setTimes({}); setClash('') }}>
-            <CourtArt techada={/techada/i.test(c.kind)} label={c.id.replace(/\D/g, '')} />
-            <span className="seg-k">Cancha</span>{' '}<strong>{c.name.replace(/^Cancha\s*/, '')}</strong>{' '}<small>{c.kind}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="time-mode nx-modo" role="group" aria-label="Qué turno querés" data-anim>
-        <button className="chip" aria-pressed={!once} onClick={() => { setOnce(false); setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }}>Turno fijo</button>
-        <button className="chip" aria-pressed={once} onClick={() => setOnce(true)}>Turno único</button>
-      </div>
+    <div ref={ref} className="nx el">
+      <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} />
+      <div className="el-cuerpo">
+      <Paso title="Elegí la cancha"><Canchas court={court} onPick={(id) => { if (id === court) return; setCourt(id); setTimes({}); setClash('') }} /></Paso>
 
       {once ? <Once court={court} /> : <>
-      <div className="block" data-anim>
-        <h2 className={`label ${days.length ? 'is-done' : ''}`}>{days.length > 0 && <StepOk />}Días de la semana <span className="muted">uno o varios</span></h2>
+      <Paso title="Elegí los días" note="Uno o varios">
         {/* MJ2-accesibilidad · Los días como grupo con nombre; el lector dice el día entero ("Lunes"), no "Lun" */}
-        <div className="days" role="group" aria-label="Días de la semana, uno o varios">
-          {WEEK_ORDER.map((d) => (
-            <button key={d} className={`day ${days.includes(d) ? 'on' : ''}`} aria-pressed={days.includes(d)} aria-label={`${WEEKDAYS_LONG[d]}, ${freeOn(d) === 0 ? 'completo' : freeOn(d) === 1 ? '1 horario libre' : `${freeOn(d)} horarios libres`}`} onClick={() => toggleDay(d)}>
-              {WEEKDAYS[d]}<small className="r22-free">{freeOn(d) || '–'}<span> {freeOn(d) === 1 ? 'libre' : 'libres'}</span></small>
-            </button>
-          ))}
+        <div className="el-dias" role="group" aria-label="Días de la semana, uno o varios">
+          {WEEK_ORDER.map((d) => {
+            const n = freeOn(d), on = days.includes(d)
+            return (
+              <button type="button" key={d} className="el-dia" aria-pressed={on} disabled={!n && !on} aria-label={`${WEEKDAYS_LONG[d]}, ${n === 0 ? 'completo' : n === 1 ? '1 horario libre' : `${n} horarios libres`}`} onClick={() => toggleDay(d)}>
+                <b>{WEEKDAYS[d]}</b><small className="el-libres">{n === 0 ? 'Completo' : n === 1 ? '1 libre' : `${n} libres`}</small>
+              </button>
+            )
+          })}
         </div>
-      </div>
+      </Paso>
 
-      <div className="block" data-anim>
-        <h2 className={`label ${ready ? 'is-done' : ''}`}>{ready && <StepOk />}Horario <span className="muted">90 minutos</span></h2>
+      <Paso title="Elegí el horario" note="Una hora y media">
+        {clash && <p className="el-aviso" role="alert">{clash}</p>}
         {days.length > 1 && (
-          <div className="time-mode" role="group" aria-label="Horario de cada día">
-            <button className="chip" aria-pressed={same} onClick={() => setMode(true)}>Mismo horario</button>
-            <button className="chip" aria-pressed={!same} onClick={() => setMode(false)}>Un horario por día</button>
+          <div className="el-tabs" role="group" aria-label="Horario de cada día">
+            <button type="button" aria-pressed={same} onClick={() => { if (!same) setMode(true) }}>Mismo horario</button>
+            <button type="button" aria-pressed={!same} onClick={() => { if (same) setMode(false) }}>Uno por día</button>
           </div>
         )}
         {!same && days.length > 1 && (
-          <div className="time-days" role="group" aria-label="Día que estás eligiendo">
+          <div className={`el-tabs is-dias ${ordered.length > 3 ? 'is-muchos' : ''}`} style={{ '--n': ordered.length } as React.CSSProperties} role="group" aria-label="Día que estás eligiendo">
             {ordered.map((d) => (
-              <button key={d} className={`time-day ${times[d] ? 'set' : ''}`} aria-pressed={d === day} onClick={() => setActive(d)}>
-                <strong>{WEEKDAYS[d]}</strong><small>{times[d] ?? 'Elegí'}</small>
+              <button type="button" key={d} aria-pressed={d === day} aria-label={`${WEEKDAYS_LONG[d]}, ${times[d] ?? 'sin horario'}`} onClick={() => setActive(d)}>
+                <b>{WEEKDAYS[d]}</b><small>{times[d] ?? 'Elegí'}</small>
               </button>
             ))}
           </div>
         )}
-        {clash && <p className="mj1-clash" role="alert">{clash}</p>}
         {days.length > 0 && slots.every((x) => x.taken) && (
-          <p className="hint mj1-full" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Un horario por día»' : ''} u otro día.</p>
+          <p className="el-aviso" role="status">No queda ningún horario libre {same && days.length > 1 ? 'en todos esos días a la vez' : 'ese día'} en {courtName}. Probá otra cancha{same && days.length > 1 ? ', «Uno por día»' : ''} u otro día.</p>
         )}
-        {days.length === 0 ? (
-          <>
-            <p className="hint r22-pick">Elegí uno o varios días y tocá el horario que quieran todas las semanas.</p>
-            <div className="v5-times r22-dim" aria-hidden>
-              {PARTS.map(({ name, times: ts }) => (
-                <div key={name} className="v5-part">
-                  <h3>{name}</h3>
-                  <div className="slots" style={{ '--n': ts.length } as React.CSSProperties}>
-                    {ts.map((t) => {
-                      const n = WEEK_ORDER.filter((d) => !takenAt(court, d, t)).length
-                      return <span key={t} className={`slot ${n ? '' : 'taken'}`}><span className="slot-t">{t}</span><span className="slot-s">{n === 0 ? 'Ocupado' : n === 1 ? '1 día' : `${n} días`}</span></span>
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="v5-times" ref={grid}>
-            {PARTS.map(({ name, times: ts }) => (
-            <div key={name} className="v5-part" role="group" aria-label={name}>
-            <h3 aria-hidden>{name}</h3>
-            <div className="slots" style={{ '--n': ts.length } as React.CSSProperties}>
-            {slots.filter((x) => ts.includes(x.t)).map(({ t, taken, from }) => (
-              <button
-                key={t}
-                className={`slot ${taken ? 'taken' : ''} ${current === t ? 'on' : ''}`}
-                disabled={taken}
-                aria-pressed={current === t}
-                onClick={() => { pick(t); setClash('') }}
-                aria-label={taken ? `${t} ocupado` : from ? `${t} libre desde el ${fmtDay(from).toLowerCase()}` : `${t} libre, hasta ${endOf(t)}`}
-              >
-                <span className="slot-t">{t}</span>
-                <span className="slot-s">{taken ? <><Lock size={12} /> Ocupado</> : current === t ? <><Check size={14} strokeWidth={3} /> Elegido</> : from ? <span className="slot-end fj-from">desde {fmtDay(from).replace(/^\S+ /, '')}</span> : <span className="slot-end">a {endOf(t)}</span>}</span>
-              </button>
-            ))}
-            </div>
-            </div>
-            ))}
-          </div>
-        )}
-      </div>
+        {days.length === 0 ? <p className="el-nota">Primero elegí el día. Acá te mostramos los horarios libres.</p>
+          : <Horas label="Horarios" value={current} onPick={(t) => { pick(t); setClash('') }} list={slots.map(({ t, taken, from }) => ({ t, taken, note: from ? `desde ${fmtDay(from).replace(/^\S+ /, '')}` : undefined, label: taken ? `${t} ocupado` : from ? `${t} libre desde el ${fmtDay(from).toLowerCase()}` : `${t} libre, hasta ${addMinutes(t, 90)}` }))} />}
+      </Paso>
 
-      <p className="r22-has" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
+      <p className="el-grupo" data-anim>¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
 
-      <div className={`dock ${ready ? 'show' : ''}`}>
-        <CourtArt techada={/techada/i.test(COURTS.find((c) => c.id === court)!.kind)} label={court.replace(/\D/g, '')} />
-        <div>
-          {/* PR8-02 Ticket de escritorio en espera: el texto ahora está en la página (antes era content del CSS y el lector
-            * de pantalla no lo leía). En el celular el dock está oculto sin horario y este texto no se muestra (p8-escritorio.css). */}
-          {!ready && <p className="dock-wait">Elegí día y horario para ver tu turno</p>}
-          <strong>{dockTitle}</strong>
-          {/* PR6-03 · A 360 "TODAS LAS SEMANAS" no entraba al lado de Continuar: en angosto dice "SEMANAL" */}
-          <small>{courtName} · <span className="pr6-long">todas las semanas</span><span className="pr6-short">semanal</span></small>
-        </div>
-        <button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!ready}>
-          Continuar<span className="dock-go" aria-hidden><ChevronRight size={20} strokeWidth={3} /></span>
-        </button>
+      <Barra court={court} ready={ready} wait="Elegí día y horario para ver tu turno." title={dockTitle} corto={dockShort} when="todas las semanas" pago="cada fecha" price={price} onGo={() => setOpen(true)} />
+      </>}
       </div>
 
       <BookSheet
-        open={open && (ready || !!booked)}
+        open={!once && open && (ready || !!booked)}
         onClose={() => (booked ? toGroup() : setOpen(false))}
         booked={booked} onGroup={toGroup}
         summary={`${courtName} · ${schedule}`} firstTurn={preview}
@@ -353,17 +264,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
         canBook={!!valid && ready}
         onConfirm={confirm}
       />
-      </>}
     </div>
   )
 }
-
-/** Los horarios, agrupados por momento del día. */
-const PARTS = [
-  { name: 'Mañana', times: TIMES.filter((t) => t < '13:00') },
-  { name: 'Tarde', times: TIMES.filter((t) => t >= '13:00' && t < '18:00') },
-  { name: 'Noche', times: TIMES.filter((t) => t >= '18:00') },
-].filter((p) => p.times.length)
 
 /** QA2-jugador-3 · Una línea si el club suspendió fechas de ese horario antes del primer turno. */
 function skipNote(ft: ReturnType<typeof firstTurnOf>): string | null {
