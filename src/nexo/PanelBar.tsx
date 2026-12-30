@@ -3,11 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Minus, NotebookPen, Plus, Search, Split, Trash2, Wallet, X } from 'lucide-react'
 import { fmtDay, iso, money } from '../store'
 import { MoneyInput, Sheet, buzz, shieldTaps } from '../ui'
-import { bar, barNow, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, plain, ranking, rebase, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
+import { bar, barNow, barTotal, bump, byMethod, cashOf, favorites, live, movesOf, openCaja, ordersOf, plain, ranking, rebase, salesOf, salesOn, sum, units, useBar, type Bar, type Caja, type Line, type Move, type PayPart, type Product, type Sale } from './bar'
 import { METHODS, methodName, today, uid, useNow, type Method } from './persist'
+import { Pedidos, QrMesas } from './PanelPedidos'
 import { DayNav, Notes, PayButtons, Sure, Tabs, dayLabel, downloadCsv, hhmm, notify, plural, useSub } from './bits'
 
-const SUBS = ['vender', 'cuentas', 'ventas', 'caja', 'carta'] as const
+const SUBS = ['vender', 'pedidos', 'cuentas', 'ventas', 'caja', 'carta'] as const
 type SubId = typeof SUBS[number]
 
 /* La venta a medio cargar no se pierde al mirar otra pantalla ni al recargar */
@@ -22,6 +23,9 @@ export default function PanelBar() {
   const [draft, setDraftState] = useState<Draft>(readDraft)
   const cur = useRef(draft) // lo último, sin esperar al render: dos toques seguidos no cobran dos veces
   const setDraft = (d: Draft) => { cur.current = d; setDraftState(d); try { sessionStorage.setItem(DRAFT, JSON.stringify(d)) } catch {} }
+  // Con el panel abierto, cada pedido nuevo del QR avisa
+  const nuevos = ordersOf(b).filter((o) => o.state === 'nuevo').length, antes = useRef(nuevos)
+  useEffect(() => { if (nuevos > antes.current && sub !== 'pedidos') { notify('Entró un pedido nuevo', () => setSub('pedidos'), 'Ver'); buzz([20, 60, 20]) } antes.current = nuevos }, [nuevos]) // eslint-disable-line react-hooks/exhaustive-deps
   const openTab = (id: string) => {
     const t = b.tabs.find((x) => x.id === id); if (!t) return
     const d = cur.current
@@ -35,8 +39,9 @@ export default function PanelBar() {
   return (
     <div className="nx nx-panel nx-bar">
       <header className="nx-ph"><h1>Confitería</h1></header>
-      <Tabs items={[{ id: 'vender', label: 'Vender' }, { id: 'cuentas', label: 'Cuentas', badge: b.tabs.length }, { id: 'ventas', label: 'Ventas' }, { id: 'caja', label: 'Caja' }, { id: 'carta', label: 'Carta' }]} value={sub} onChange={setSub} />
+      <Tabs items={[{ id: 'vender', label: 'Vender' }, { id: 'pedidos', label: 'Pedidos', badge: nuevos }, { id: 'cuentas', label: 'Cuentas', badge: b.tabs.length }, { id: 'ventas', label: 'Ventas' }, { id: 'caja', label: 'Caja' }, { id: 'carta', label: 'Carta' }]} value={sub} onChange={setSub} />
       {sub === 'vender' && <Vender b={b} draft={draft} cur={cur} setDraft={setDraft} toCaja={() => setSub('caja')} />}
+      {sub === 'pedidos' && <Pedidos b={b} />}
       {sub === 'cuentas' && <Cuentas b={b} openTab={openTab} dropped={(id) => { if (cur.current.tab?.id === id) setDraft({ lines: [] }) }} toSell={() => { if (cur.current.tab) setDraft({ lines: [] }); setSub('vender') }} />}
       {sub === 'ventas' && <Ventas b={b} />}
       {sub === 'caja' && <CajaView b={b} />}
@@ -242,10 +247,11 @@ function SaleRow({ b, s, open, onOpen }: { b: Bar; s: Sale; open: boolean; onOpe
       </button>
       {open && <div className="nx-detail">
         <p>Venta {s.num}. {s.pays.map((p) => `${methodName(p.method)} ${money(p.amount)}`).join(', ')}.</p>
+        {can && s.order && <p>Pedido por QR, pagado online. Si lo anulás, devolvé la plata desde Mercado Pago.</p>}
         {can ? <>
-          <span className="nx-lab">Cambiar el medio de pago</span>
-          <div className="nx-chips">{METHODS.map((m) => <button key={m.id} type="button" aria-pressed={s.pays.length === 1 && s.pays[0].method === m.id} onClick={() => { const old = s.pays; if (!(old.length === 1 && old[0].method === m.id) && bar.setMethod(s.id, m.id)) notify(`La venta ${s.num} pasó a ${m.name}`, () => { bar.setPays(s.id, old); notify('Quedó como estaba') }) }}>{m.name}</button>)}</div>
-          <Sure className="nx-btn is-bad" yes={`¿Anular ${money(s.total)}? Sí`} onYes={() => { if (!bar.voidSale(s.id)) return; if (s.who) notify(`Se anuló la venta ${s.num}`, () => { bar.saveTab(s.who!, s.lines); notify(`${s.who} volvió a Cuentas`) }, 'Volver a Cuentas'); else notify(`Se anuló la venta ${s.num}`) }}>Anular la venta</Sure>
+          {!s.order && <><span className="nx-lab">Cambiar el medio de pago</span>
+          <div className="nx-chips">{METHODS.map((m) => <button key={m.id} type="button" aria-pressed={s.pays.length === 1 && s.pays[0].method === m.id} onClick={() => { const old = s.pays; if (!(old.length === 1 && old[0].method === m.id) && bar.setMethod(s.id, m.id)) notify(`La venta ${s.num} pasó a ${m.name}`, () => { bar.setPays(s.id, old); notify('Quedó como estaba') }) }}>{m.name}</button>)}</div></>}
+          <Sure className="nx-btn is-bad" yes={`¿Anular ${money(s.total)}? Sí`} onYes={() => { if (!bar.voidSale(s.id)) return; if (s.who && !s.order) notify(`Se anuló la venta ${s.num}`, () => { bar.saveTab(s.who!, s.lines); notify(`${s.who} volvió a Cuentas`) }, 'Volver a Cuentas'); else notify(`Se anuló la venta ${s.num}`) }}>Anular la venta</Sure>
         </> : <p>{s.void ? `Anulada a las ${hhmm(s.void)}.` : 'La caja de esta venta ya se cerró: no se puede cambiar.'}</p>}
       </div>}
     </li>
@@ -292,6 +298,7 @@ function CajaView({ b }: { b: Bar }) {
     <div>
       {c && <form className="nx-box" onSubmit={(e) => { e.preventDefault(); if (counted === '') return; const k = bar.close(counted, note); if (k) { setCounted(''); setNote(''); notify('Caja cerrada', () => notify(bar.reopen(k.id) ? 'La caja sigue abierta' : 'Ya se abrió otra caja')) } }}>
         <h2>Cerrar la caja</h2>
+        {ordersOf(b).some((o) => o.state === 'nuevo') && <p className="nx-err">Quedan pedidos sin preparar.</p>}
         {b.tabs.length > 0 && <p className="nx-err">Quedan {plural(b.tabs.length, 'cuenta', 'cuentas')} sin cobrar.</p>}
         <label className="nx-f"><span>Contá los billetes del cajón</span><MoneyInput value={counted} onChange={setCounted} placeholder="0" /></label>
         {dif !== null && <p className={`nx-dif${dif ? ' is-bad' : ''}`} role="status">{dif === 0 ? 'Da justo' : dif > 0 ? `Sobran ${money(dif)}` : `Faltan ${money(-dif)}`}</p>}
@@ -324,6 +331,7 @@ function Carta({ b, onReset }: { b: Bar; onReset: () => void }) {
           <button type="button" className="nx-rowb" onClick={() => edit(p)} aria-label={`Editar ${p.name}`}><span><strong>{p.name}</strong><small>{p.desc}</small></span><b>{money(p.price)}</b></button>
           <button type="button" className="nx-switch" role="switch" aria-checked={p.on} aria-label={`Hay ${p.name}`} onClick={() => bar.saveProduct({ ...p, on: !p.on })}><i /><span>{p.on ? 'Hay' : 'No hay'}</span></button></li>)}
           {!l.length && <li><p className="nx-empty">Sin productos.</p></li>}</ul></section>) })}
+    <QrMesas b={b} />
     <Sure className="nx-btn is-quiet" yes="¿Volver a los datos de ejemplo? Sí" onYes={() => { bar.reset(); onReset(); notify('Confitería volvió a los datos de ejemplo') }}>Reiniciar los datos de ejemplo de Confitería</Sure>
     <Sheet open={!!ed} onClose={() => setEd(null)} title={isNew ? 'Producto nuevo' : 'Editar producto'}>{ed && <form className="nx nx-sheet nx-panel" onSubmit={save} noValidate>
       <label className="nx-f"><span>Nombre</span><input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} maxLength={40} autoComplete="off" /></label>

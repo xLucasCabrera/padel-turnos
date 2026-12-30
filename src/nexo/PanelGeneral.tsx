@@ -6,7 +6,7 @@ import fotoBar from '../assets/capa-taza.webp'
 import { WEEKDAYS, WEEKDAYS_LONG, addDays, buildReport, countText, dayCount, debtsOf, fmtDay, fromIso, iso, money, monthName, useStore } from '../store'
 import type { View } from '../App'
 import { currentSlot, gymDebts, gymTotal, slotOnAt, slotText, useGym, visitsAt } from './gym'
-import { barTotal, live, openCaja, salesOn, sum, useBar } from './bar'
+import { barTotal, live, openCaja, ordersOf, salesOn, sum, useBar } from './bar'
 import { today, useNow } from './persist'
 import { plural } from './bits'
 
@@ -24,11 +24,11 @@ export default function PanelGeneral({ go }: { go: (v: View, ref?: string) => vo
     return Array.from({ length: 7 }, (_, i) => { const d = iso(addDays(fromIso(t), i - 6)); return { d, v: [cour.get(d) ?? 0, gymTotal(g, d), barTotal(b, d)] } })
   }, [s, g, b, t, now])
   const hoy = days[6], total = suma(hoy.v), top = Math.max(1, ...days.map((x) => suma(x.v))), ve = days.find((x) => x.d === dia) ?? hoy
-  const slot = currentSlot(now), caja = openCaja(b), ventas = salesOn(b, t).filter(live).length, fecha = fromIso(t)
+  const slot = currentSlot(now), caja = openCaja(b), nuevos = ordersOf(b).filter((o) => o.state === 'nuevo').length, ventas = salesOn(b, t).filter(live).length, fecha = fromIso(t)
   const areas: { view: View; foto: string; now: string }[] = [
     { view: 'admin', foto: fotoCanchas, now: `${countText(dayCount(s, t))}` },
     { view: 'adminGym', foto: fotoGym, now: slot ? `${slotOnAt(t, slot, now) ? 'Ahora' : `De ${slotText(slot)}`}: ${visitsAt(g, t, slot).length} de ${g.settings.capacity}` : 'Terminó por hoy' },
-    { view: 'adminBar', foto: fotoBar, now: caja ? plural(ventas, 'venta hoy', 'ventas hoy') : 'Caja cerrada' },
+    { view: 'adminBar', foto: fotoBar, now: nuevos ? plural(nuevos, 'pedido para preparar', 'pedidos para preparar') : caja ? plural(ventas, 'venta hoy', 'ventas hoy') : 'Caja cerrada' },
   ]
   const deben = debtsOf(s, now), gd = gymDebts(g)
   const falta = [

@@ -10,6 +10,7 @@ export const CLUB = {
   whatsapp: '11 5555-0146',
   instagram: 'nexo46.padel',
   hours: 'Todos los días de 8 a 23',
+  web: 'https://padel-turnos.nexo46.workers.dev/', // a dónde llevan los QR de las mesas
   open: [8, 23], // las mismas horas, en números: de acá sale «Abierto ahora»
 }
 export const clubWa = (text: string) => waLink(CLUB.whatsapp, text)

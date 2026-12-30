@@ -2,17 +2,19 @@ import { addDays, iso } from '../store'
 import { METHODS, dice, makeStore, today, uid, type Base, type Method } from './persist'
 
 /* ───────── CONFITERÍA ─────────
- * La gente mira la carta y pide en la barra; acá se registra la venta con pocos toques. Adaptado del sistema de bar de Lucas:
+ * Se pide en la barra, o desde el celular con el QR de la mesa y pago online. Acá se registra la venta con pocos toques. Adaptado del sistema de bar de Lucas:
  * el precio se copia al vender, el efectivo del cajón se compara al cerrar y nada se cobra con la caja cerrada.
- * Sin mesas ni cocina: el QR en las mesas queda para más adelante. Carta y precios de ejemplo. */
+ * Un pedido por QR existe solo si está pagado: entra junto con su venta (Lucas, 30/12). Carta y precios de ejemplo. */
 export type Product = { id: string; name: string; desc: string; cat: string; price: number; on: boolean }
 export type Line = { pid: string; name: string; price: number; qty: number }
 export type PayPart = { method: Method; amount: number }
-export type Sale = { id: string; num: number; at: string; lines: Line[]; total: number; pays: PayPart[]; caja: string; who?: string; void?: string }
+export type Sale = { id: string; num: number; at: string; lines: Line[]; total: number; pays: PayPart[]; caja: string; who?: string; void?: string; /** vino de la carta por QR */ order?: string }
+export type OrderState = 'nuevo' | 'listo' | 'entregado' | 'anulado'
+export type Order = { id: string; num: number; at: string; /** sin mesa: lo retira en la barra */ mesa?: number; name: string; lines: Line[]; total: number; sale: string; state: OrderState }
 export type Tab = { id: string; name: string; at: string; lines: Line[] }
 export type Move = { id: string; at: string; kind: 'gasto' | 'retiro' | 'ingreso'; amount: number; text: string }
 export type Caja = { id: string; at: string; start: number; moves: Move[]; closed?: string; counted?: number; expected?: number; note?: string }
-export type Bar = Base & { cats: string[]; products: Product[]; sales: Sale[]; tabs: Tab[]; cajas: Caja[]; next: number }
+export type Bar = Base & { cats: string[]; products: Product[]; sales: Sale[]; tabs: Tab[]; cajas: Caja[]; next: number; orders?: Order[]; mesas?: number }
 
 const P = (id: string, cat: string, name: string, desc: string, price: number, on = true): Product => ({ id, cat, name, desc, price, on })
 const CATS = ['Cafetería', 'Bebidas', 'Para comer', 'Dulce']
@@ -25,6 +27,13 @@ const MENU: Product[] = [
 ]
 export const sum = (l: Line[]) => l.reduce((n, x) => n + x.price * x.qty, 0)
 export const units = (l: Line[]) => l.reduce((n, x) => n + x.qty, 0)
+
+const MESAS = 8
+export const orderWho = (o: Pick<Order, 'mesa' | 'name'>) => (o.mesa ? `Mesa ${o.mesa}, ${o.name}` : `${o.name}, retira en la barra`)
+export const ordersOf = (b: Bar) => b.orders ?? []
+export const mesasOf = (b: Bar) => b.mesas ?? MESAS
+/** Los que esperan: primero lo que falta preparar, y siempre el más viejo arriba. */
+export const waiting = (b: Bar) => ordersOf(b).filter((o) => o.state === 'nuevo' || o.state === 'listo').sort((a, c) => (a.state === c.state ? a.at.localeCompare(c.at) : a.state === 'nuevo' ? -1 : 1))
 
 function seed(): Bar {
   const day = today(), now = new Date(), sales: Sale[] = [], cajas: Caja[] = []
@@ -53,7 +62,14 @@ function seed(): Bar {
   }
   const L = (pid: string, qty: number): Line => { const p = MENU.find((x) => x.id === pid)!; return { pid, name: p.name, price: p.price, qty } }
   const ago = (m: number) => new Date(+now - m * 60_000).toISOString()
-  return { day, cats: CATS, products: MENU, sales, cajas, next: num, tabs: [{ id: 't1', name: 'Cancha 2, Ramiro', at: ago(34), lines: [L('cerv', 4), L('papas', 1)] }, { id: 't2', name: 'Mesa de la ventana', at: ago(12), lines: [L('cleche', 2), L('media', 4)] }] }
+  const orders: Order[] = [], hoy = cajas[cajas.length - 1]
+  const pide = (m: number, name: string, mesa: number | undefined, state: OrderState, lines: Line[]) => {
+    const at = new Date(Math.max(+new Date(hoy.at), +now - m * 60_000)).toISOString(), id = `o${num}`, total = sum(lines)
+    sales.push({ id: `v${num}`, num, at, lines, total, pays: [{ method: 'mercadopago', amount: total }], caja: hoy.id, who: orderWho({ mesa, name }), order: id })
+    orders.push({ id, num, at, mesa, name, lines, total, sale: `v${num}`, state }); num++
+  }
+  pide(9, 'Martina', undefined, 'listo', [L('licu', 2)]); pide(4, 'Diego', 5, 'nuevo', [L('tost', 2), L('gase', 2)])
+  return { day, cats: CATS, products: MENU, sales, cajas, next: num, orders, mesas: MESAS, tabs: [{ id: 't1', name: 'Cancha 2, Ramiro', at: ago(34), lines: [L('cerv', 4), L('papas', 1)] }, { id: 't2', name: 'Mesa de la ventana', at: ago(12), lines: [L('cleche', 2), L('media', 4)] }] }
 }
 
 /* ── Cuentas ── */
@@ -110,16 +126,30 @@ export const bar = {
     store.set({ ...b, next: b.next + 1, sales: [...b.sales, sale], tabs: tab ? b.tabs.filter((t) => t.id !== tab) : b.tabs })
     return sale
   },
+  /** Pedido por QR ya pagado: guarda la venta y el pedido juntos, o nada. Si la barra cerró o cambió la carta, no se cobra. */
+  order(lines: Line[], name: string, mesa?: number): Order | 'caja' | 'carta' {
+    const b = store.fresh(), c = openCaja(b), total = sum(lines)
+    if (!c) return 'caja'
+    if (!lines.length || lines.some((l) => !b.products.some((p) => p.id === l.pid && p.on && p.price === l.price))) return 'carta'
+    const id = uid(), at = new Date().toISOString(), copy = lines.map((l) => ({ ...l }))
+    const sale: Sale = { id: uid(), num: b.next, at, lines: copy, total, pays: [{ method: 'mercadopago', amount: total }], caja: c.id, who: orderWho({ mesa, name }), order: id }
+    const o: Order = { id, num: b.next, at, mesa, name, lines: copy, total, sale: sale.id, state: 'nuevo' }
+    store.set({ ...b, next: b.next + 1, sales: [...b.sales, sale], orders: [...ordersOf(b), o] })
+    return o
+  },
+  /** Un pedido anulado no vuelve: su venta ya se anuló. */
+  orderState(id: string, state: 'nuevo' | 'listo' | 'entregado') { const b = store.fresh(), o = ordersOf(b).find((x) => x.id === id); if (!o || o.state === 'anulado') return false; store.set({ ...b, orders: ordersOf(b).map((x) => (x.id === id ? { ...x, state } : x)) }); return true },
+  mesas(n: number) { const b = store.fresh(); store.set({ ...b, mesas: Math.max(1, Math.min(60, n)) }) },
   /** Solo se puede corregir una venta mientras su caja sigue abierta. */
   editable: (b: Bar, s: Sale) => !s.void && !!b.cajas.find((c) => c.id === s.caja && !c.closed),
   voidSale(id: string) {
     const b = store.fresh(), s = b.sales.find((x) => x.id === id)
     if (!s || !bar.editable(b, s)) return false
-    store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, void: new Date().toISOString() } : x)) }); return true
+    store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, void: new Date().toISOString() } : x)), orders: ordersOf(b).map((o) => (o.sale === id ? { ...o, state: 'anulado' as const } : o)) }); return true
   },
   setMethod(id: string, method: Method) {
     const b = store.fresh(), s = b.sales.find((x) => x.id === id)
-    if (!s || !bar.editable(b, s)) return false
+    if (!s || s.order || !bar.editable(b, s)) return false
     store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, pays: [{ method, amount: x.total }] } : x)) }); return true
   },
   setPays(id: string, pays: PayPart[]) { const b = store.fresh(), s = b.sales.find((x) => x.id === id); if (!s || !bar.editable(b, s)) return false; store.set({ ...b, sales: b.sales.map((x) => (x.id === id ? { ...x, pays } : x)) }); return true },
@@ -158,3 +188,10 @@ export function bump(lines: Line[], p: Pick<Product, 'id' | 'name' | 'price'>, b
   if (!had) return by > 0 ? [...lines, { pid: p.id, name: p.name, price: p.price, qty: by }] : lines
   return lines.map((l) => (l === had ? { ...l, qty: Math.min(99, l.qty + by) } : l)).filter((l) => l.qty > 0)
 }
+
+/* Los pedidos que se hicieron desde este celular */
+const MINE = 'nexo46-bar-mios'
+const mineIds = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
+export const rememberOrder = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...mineIds(), id].slice(-20))) } catch {} }
+/** Los de hoy que siguen en camino, y los anulados para que se entere. */
+export const myOrders = (b: Bar) => { const m = new Set(mineIds()), t = today(); return ordersOf(b).filter((o) => m.has(o.id) && o.state !== 'entregado' && today(new Date(o.at)) === t).reverse() }
