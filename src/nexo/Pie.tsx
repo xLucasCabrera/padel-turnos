@@ -9,14 +9,14 @@ import './pie.css'
 
 type L = [string, View]
 const COLUMNAS: [string, L[]][] = [
-  ['Pádel', [['Canchas', 'home'], ['Reservar un turno', 'book'], ['Clases con profe', 'clases'], ['Pagar mi turno', 'pay']]],
+  ['Pádel', [['Reservar un turno', 'book'], ['Clases con profe', 'clases'], ['Pagar mi turno', 'pay']]],
   ['El club', [['Gimnasio', 'gimnasio'], ['Confitería', 'confiteria'], ['Panel del club', 'panel']]],
 ]
 
 /** El pie de todas las páginas públicas (lo pone App.tsx). */
 export function Pie({ go }: { go: (v: View) => void }) {
   const now = useNow(), [a, z] = CLUB.open, h = now.getHours(), si = h >= a && h < z
-  const link = (v: View) => ({ href: `#${v === 'home' ? 'canchas' : v}`, onClick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v) } })
+  const link = (v: View) => ({ href: `#${v}`, onClick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v) } })
   return (
     <footer className="pie">
       <div className="pie-in">

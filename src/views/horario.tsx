@@ -11,7 +11,7 @@ import './horario.css'
 const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Título, las dos modalidades justo debajo y qué es cada una. */
-export function Cabeza({ once, setOnce }: { once: boolean; setOnce: (v: boolean) => void }) {
+export function Cabeza({ once, setOnce, precio }: { once: boolean; setOnce: (v: boolean) => void; precio?: string }) {
   return (
     <header className="view-head el-cabeza">
       <img src={portada} alt="" width={1400} height={788} decoding="async" />
@@ -26,8 +26,28 @@ export function Cabeza({ once, setOnce }: { once: boolean; setOnce: (v: boolean)
           <p id="el-que-fijo" className={once ? '' : 'on'} aria-hidden={once}><b>Es tuyo todas las semanas.</b> Elegí un día y su horario, y sumá otro si juegan más veces. La cancha la sorteamos y va cambiando.</p>
           <p id="el-que-unico" className={once ? 'on' : ''} aria-hidden={!once}><b>Jugás una sola vez.</b> Elegí la cancha y tocá un horario libre de las próximas dos semanas.</p>
         </div>
+        {precio && <p className="el-precio"><b>{precio}</b> {once ? 'el turno' : 'cada turno'} de una hora y media</p>}
       </div>
     </header>
+  )
+}
+
+/** Qué pasa después de elegir. Reemplaza al "Cómo funciona" de la pantalla de Canchas (Lucas, 30/12). */
+export function Pasos({ once, precio, horas, libera }: { once: boolean; precio: string; horas: number; libera: boolean }) {
+  const pasos = once ? [
+    ['Elegís y pagás', `${precio} por la cancha entera, en un solo pago.`],
+    ['Queda a tu nombre', 'El turno se registra cuando se confirma el pago. Después le avisás al grupo por WhatsApp.'],
+    ['Venís a jugar', 'Si no podés venir, avisale antes al club.'],
+  ] : [
+    ['Pagás la primera fecha', `${precio} por la cancha entera, en un solo pago. Ahí el horario queda a tu nombre.`],
+    ['Le pasás el código al grupo', 'Te lo damos al reservar. Con el código, cada jugador ve las fechas y toma su lugar.'],
+    ['Las demás fechas, de a una', `Cada una se paga hasta ${horas} h antes de jugar.${libera ? ' Si no se paga, se libera solo esa.' : ''}`],
+  ]
+  return (
+    <section className="el-pasos" aria-labelledby="el-como">
+      <h2 id="el-como">Cómo funciona</h2>
+      <ol>{pasos.map(([t, d]) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>
+    </section>
   )
 }
 

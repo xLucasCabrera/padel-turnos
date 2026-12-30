@@ -5,7 +5,7 @@ import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReve
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
 import { Mes } from './elegir'
-import { Barra, Cabeza, Canchas, Resumen, Semana, useSinTapar, type Dia, type Hora } from './horario'
+import { Barra, Cabeza, Canchas, Pasos, Resumen, Semana, useSinTapar, type Dia, type Hora } from './horario'
 import { Once } from './Once'
 import { DemoPago, Procesando, quieto, usePago } from '../pago'
 import { HouseInput, MeFields, fmtPhone, loadMe, nameIssue, phoneIssue, saveMe, typedPhone } from './Join'
@@ -188,7 +188,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
 
   return (
     <div ref={ref} className="nx el">
-      <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} />
+      <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} precio={money(price)} />
       {once ? <><Canchas list={COURTS} value={court} onPick={setCourt} /><Once court={court} /></> : <>
       <Semana label="Días de la semana" dias={dias} dia={String(active)} onDia={(d) => setActive(+d)} horas={horas} value={times[active]} onHora={pick}
         aviso={clash && <p className="el-aviso" role="alert">{clash}</p>}
@@ -197,6 +197,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <p className="el-grupo">¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
       <Barra ready={ready && !!plan} title={dockTitle} detalle={`${money(price)} cada fecha`} onGo={() => setOpen(true)} />
       </>}
+      <Pasos once={once} precio={money(price)} horas={settings.deadlineHours} libera={settings.policy === 'release'} />
 
       <BookSheet
         open={!once && open && (ready || !!booked)}

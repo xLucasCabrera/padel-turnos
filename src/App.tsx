@@ -3,7 +3,6 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ArrowLeft, LayoutDashboard } from 'lucide-react'
-import Home from './views/Home'
 import Inicio from './nexo/Inicio'
 import { Cierre } from './nexo/Cierre'
 import { Menu } from './nexo/Menu'
@@ -24,7 +23,7 @@ const loaders = {
   gimnasio: () => import('./nexo/Gimnasio'), confiteria: () => import('./nexo/Confiteria'),
   panel: () => import('./panel/Panel'),
 }
-const ready: Partial<Record<View, boolean>> = { inicio: true, home: true }
+const ready: Partial<Record<View, boolean>> = { inicio: true }
 const preloadView = (v: View): Promise<unknown> => v in loaders ? loaders[v as keyof typeof loaders]().then(() => { ready[v] = true }) : Promise.resolve()
 const preloadPublic = () => Promise.all((['gimnasio', 'confiteria', 'book', 'pay', 'clases'] as View[]).map(preloadView))
 const preloadPanels = () => { void Promise.all([preloadView('panel')]).catch(() => {}) }
@@ -40,17 +39,14 @@ export const firstReady: Promise<unknown> = (() => {
   return v in loaders ? preloadView(v as View) : Promise.resolve()
 })()
 
-/* NEXO-1 · La web es el núcleo de tres sistemas: "inicio" es la portada general, "home" la de Canchas (dirección #canchas),
- * y cada sistema tiene su panel. "panel" es el resumen con los tres. */
-export type View = 'inicio' | 'home' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel'
+/* NEXO-1 · La web es el núcleo de tres sistemas: "inicio" es la portada general y "panel" el del club. Canchas no tiene pantalla
+ * propia (Lucas, 30/12): se va directo a Reservar, y la dirección vieja #canchas también abre ahí. */
+export type View = 'inicio' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel'
 type Item = { id: View; label: string }
 // La misma barra en toda la web, en el orden del menú y del pie: pádel, gimnasio, confitería, panel
-const WEB: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'home', label: 'Canchas' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
+const WEB: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
 const VIEWS: View[] = WEB.map((n) => n.id)
-/** De dónde cuelga cada pantalla: ahí lleva "Volver" cuando se entró directo por un link. */
-const UP: Partial<Record<View, View>> = { book: 'home', clases: 'home', pay: 'home' }
-const TITLES: Record<View, string> = { inicio: 'Inicio', home: 'Canchas', book: 'Reservar', clases: 'Clases', pay: 'Pagar', gimnasio: 'Gimnasio', confiteria: 'Confitería', panel: 'Panel' }
-const hashOf = (v: View) => (v === 'home' ? 'canchas' : v)
+const TITLES: Record<View, string> = { inicio: 'Inicio', book: 'Reservar', clases: 'Clases', pay: 'Pagar', gimnasio: 'Gimnasio', confiteria: 'Confitería', panel: 'Panel' }
 /* PR12-02 · Cada paso del historial que abre la app misma (un botón, el logo, el menú, un grupo en Pagar) queda marcado.
  * "Volver" de la cabecera hace atrás del historial solo si el paso es de la app; si la pantalla se abrió directo (el link
  * del grupo #pay-CODIGO por WhatsApp, #admin, un favorito), va a Inicio: nunca saca a nadie de la web. */
@@ -63,7 +59,7 @@ const fromHash = (): { view: View; booking: string | null } => {
   alDia() // las direcciones de los paneles de antes
   if (/^#panel/.test(location.hash)) return { view: 'panel', booking: null }
   const [raw, ...rest] = location.hash.replace('#', '').split('-')
-  const v = raw === 'join' ? 'pay' : raw === 'canchas' ? 'home' : raw
+  const v = raw === 'join' ? 'pay' : raw === 'canchas' ? 'book' : raw
   const view = VIEWS.find((x) => x === v) ?? 'inicio'
   if (view !== 'pay' || !rest.length) return { view, booking: null }
   // El link puede traer el grupo adentro (#pay-CODIGO~datos): si este celular no lo tiene, lo suma
@@ -79,7 +75,7 @@ const fromHash = (): { view: View; booking: string | null } => {
 // entrar y para el otro al volver. Sin View Transitions, o si se pidió menos movimiento: cambio directo.
 type Lado = 'entra' | 'vuelve'
 /** Qué tan adentro está cada pantalla: con eso se sabe si el atrás o el adelante del teléfono entra o vuelve. */
-const HONDO = (v: View) => v === 'inicio' ? 0 : UP[v] ? 2 : 1
+const HONDO = (v: View) => v === 'inicio' ? 0 : v === 'pay' ? 2 : 1
 type VT = { finished: Promise<void> }
 const startVT = (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => VT }).startViewTransition?.bind(document)
 let vtSeq = 0
@@ -115,10 +111,6 @@ const swapView = (apply: () => void, lado: Lado, corta: boolean) => {
  * cero (cartel de paletas, historia con pin, cancha) dentro del toque, antes de que pudiera salir la cortina. Ahora la
  * portada se arma una vez y, al irte a otra pestaña, queda oculta (display: none) con todo puesto; al volver solo se
  * muestra. */
-/* PR11-01 · La cancha 3D se pausa en el mismo toque que sale de Inicio (antes de que arranque la cortina) y vuelve al
- * mostrarse otra vez la portada. Va por evento para no traer el código de la cancha (se carga aparte). */
-const holdCourt = (on: boolean) => window.dispatchEvent(new CustomEvent('court-hold', { detail: on }))
-
 /** Brillo del logo: se vuelve a disparar en cada toque (quitar la clase, forzar el estilo y volver a ponerla) */
 const shine = (el: HTMLElement) => { el.classList.remove('lg-go'); void el.offsetWidth; el.classList.add('lg-go') }
 const SPARKS = Array.from({ length: 10 }, (_, i) => {
@@ -141,13 +133,7 @@ export default function App() {
   const ladoRef = useRef<Lado | null>(null) // para qué lado va el corte, si el cambio lo pidió un botón de la app
   const scrollOf = useRef<Partial<Record<View, number>>>({})
   const firstView = useRef(true)
-  // PR6-01 · La portada se arma la primera vez que se la ve y después queda montada
-  const homeKept = useRef(false)
-  if (view === 'home') homeKept.current = true
-  const homeBack = useRef(false) // ya se la vio y se volvió: la entrada del texto es la corta (.hero-again)
   useLayoutEffect(() => {
-    if (view !== 'home' && homeKept.current) homeBack.current = true
-    if (view === 'home') holdCourt(false) // PR11-01
     if (firstView.current) { firstView.current = false; return }
     const y = scrollOf.current[view] ?? 0
     window.scrollTo(0, y)
@@ -182,7 +168,6 @@ export default function App() {
       const lado = ladoRef.current ?? (HONDO(h.view) > HONDO(from) ? 'entra' : 'vuelve'); ladoRef.current = null
       // El gesto de atrás de algunos teléfonos ya trae su propia animación: ahí no va otra encima
       const quieto = reduced() || !!(ev as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition
-      if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
       const run = () => { if (quieto) apply(); else swapView(apply, lado, false) }
@@ -206,12 +191,11 @@ export default function App() {
   }, [])
 
   const go = (v: View, booking?: string) => {
-    const h = booking ? `${v}-${booking}` : hashOf(v)
+    const h = booking ? `${v}-${booking}` : v
     const same = v === viewRef.current
     if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
-    if (!same && viewRef.current === 'home' && location.hash.replace('#', '') !== h) holdCourt(true) // PR11-01 · en el mismo toque, antes de la cortina
     if (location.hash.replace('#', '') !== h) {
-      if (!same) ladoRef.current = v === 'inicio' || UP[viewRef.current] === v ? 'vuelve' : 'entra'
+      if (!same) ladoRef.current = v === 'inicio' ? 'vuelve' : 'entra'
       location.hash = h
       history.replaceState({ [APP_STEP]: 1 }, '') // PR12-02 · el paso nuevo es de la app (el cambio de hash es inmediato)
     }
@@ -220,7 +204,7 @@ export default function App() {
   }
 
   // PR12-02 · "Volver" de la cabecera (celular, pantallas internas)
-  const back = () => { if (isAppStep()) { ladoRef.current = 'vuelve'; history.back() } else go(UP[view] ?? 'inicio') }
+  const back = () => { if (isAppStep()) { ladoRef.current = 'vuelve'; history.back() } else go('inicio') }
 
   // PR2 · La raya de la pestaña activa se desliza (menú de arriba)
   const topInd = useRef<HTMLSpanElement>(null)
@@ -355,11 +339,6 @@ export default function App() {
 
       <main>
         {view === 'inicio' && <Inicio go={go} />}
-        {homeKept.current && (
-          <div className={`keep-home${homeBack.current ? ' hero-again' : ''}`} hidden={view !== 'home'}>
-            <Home go={go} />
-          </div>
-        )}
         <Suspense fallback={<div className="view" aria-busy="true" />}>
           {view === 'book' && (
             <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', code) }} />
@@ -370,8 +349,8 @@ export default function App() {
           {view === 'confiteria' && <Confiteria />}
           {view === 'panel' && <Panel go={go} />}
         </Suspense>
-        {view === 'clases' && <div className="nx"><Cierre en="canchas" /></div>}
-        {view !== 'panel' && view !== 'book' && <Pie go={go} />}
+        {(view === 'clases' || view === 'book') && <div className="nx"><Cierre en="book" /></div>}
+        {view !== 'panel' && <Pie go={go} />}
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>

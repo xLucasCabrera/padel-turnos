@@ -21,7 +21,7 @@ import fClases from '../assets/acceso-clases.webp'
 import fGym from '../assets/acceso-gym.webp'
 import { CLASSES, TIMES, classPrice, money, useStore } from '../store'
 import type { View } from '../App'
-import { myTurn } from '../views/Home'
+import { myTurn } from '../turno'
 import { SLOTS, SLOT_MIN, useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
@@ -34,6 +34,7 @@ import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
 import { cuadro, GOLPE_PALA, MIGAS, ONDA_CAFE, useDestello, useOnda, useSalpica } from './onda'
 import './inicio.css'
+import './paginas.css' // acá, para que baje siempre antes que las hojas propias de Gimnasio y Confitería, que la pisan
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
 /** `rebota`: la pelota pega en la paleta y vuelve; `sale`: la escupe la medialuna (linea.ts). */
@@ -99,7 +100,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   }, [])
 
   const link = (v: View, ref?: string) => ({
-    href: `#${ref ? `${v}-${ref}` : v === 'home' ? 'canchas' : v}`,
+    href: `#${ref ? `${v}-${ref}` : v}`,
     onClick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v, ref) },
   })
 
@@ -139,7 +140,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
             <dt>{desdeHasta(TIMES, 90)}</dt><dd>todos los días, en turnos de una hora y media</dd>
             <dt>{money(store.settings.pricePerSlot)}</dt><dd>el turno de cancha, en un solo pago</dd>
           </dl>
-          <Ir {...link('home')}>Ver las canchas</Ir>
+          <Ir {...link('book')}>Reservar turno</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={64} /></span><span className="ld-compu"><Paso x={48.5} y={99} /></span>
       </section>

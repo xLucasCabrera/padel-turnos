@@ -11,7 +11,7 @@ type Fila = [string, View]
 /** Un lugar: con `filas` es un grupo de páginas; sin ellas, el nombre mismo es el link. */
 type Lugar = { name: string; icono: Icono; a?: View; filas?: Fila[] }
 const WEB: Lugar[] = [
-  { name: 'Pádel', icono: Pala, filas: [['Canchas', 'home'], ['Reservar un turno', 'book'], ['Clases con profe', 'clases'], ['Pagar mi turno', 'pay']] },
+  { name: 'Pádel', icono: Pala, filas: [['Reservar un turno', 'book'], ['Clases con profe', 'clases'], ['Pagar mi turno', 'pay']] },
   { name: 'Gimnasio', icono: Dumbbell, a: 'gimnasio' },
   { name: 'Confitería', icono: Coffee, a: 'confiteria' },
 ]

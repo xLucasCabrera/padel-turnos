@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react'
 import { CLUB } from '../club'
 
 const LUGARES = [
-  { hash: 'canchas', name: 'Canchas', foto: canchas }, { hash: 'gimnasio', name: 'Gimnasio', foto: fotoPesas }, { hash: 'confiteria', name: 'Confitería', foto: fotoBar },
+  { hash: 'book', name: 'Canchas', foto: canchas }, { hash: 'gimnasio', name: 'Gimnasio', foto: fotoPesas }, { hash: 'confiteria', name: 'Confitería', foto: fotoBar },
 ]
 
 /** Si a esta hora hay alguien en el club. Las horas salen de club.ts. */
