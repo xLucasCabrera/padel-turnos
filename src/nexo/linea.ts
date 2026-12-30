@@ -13,7 +13,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     if (!el || !vela || !corte || !svg || !path || !ball || !cara) return
     const still = reduced(), N = 800
     let total = 0, alto = 0, xs: number[] = [], ys: number[] = [], frame = 0, top = 0, y0 = 0, len = 0, then = 0
-    let first = true
+    let first = true, pala = -1, quieta = 0
     let hits: { n: Element; s: Element | null; y: number; on: boolean; toco?: boolean }[] = [], cup = [0, 0, 0]
     /** A qué altura tendría que estar con este scroll: arranca en la pelota de la foto, enseguida queda a media pantalla y
      *  al final de la página llega a destino. (window.scrollY sin descontar la barra: sale con el primer movimiento.) */
@@ -60,6 +60,8 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
     const step = (t: number) => {
       frame = 0
       if (!total) return
+      // Recién pegó en la paleta: se queda aplastada un instante
+      if (t < quieta) { then = t; frame = requestAnimationFrame(step); return }
       const dt = Math.min(.05, then ? (t - then) / 1000 : .016), to = goal()
       then = t
       // Al volver a la página el scroll se repone después de armarla: la pelota ya aparece en su lugar
@@ -73,6 +75,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       else if (to < len) len = Math.min(len, en(Math.max(m, s + window.innerHeight - top - 24)))
       const was = len
       len = still || Math.abs(to - len) < .4 ? to : len + Math.sign(to - len) * Math.min(Math.abs(to - len) * (1 - Math.exp(-dt * 17)), dt * 5600)
+      if (!still && pala > 0 && was < pala && len >= pala) { len = pala; quieta = t + 90; ball.classList.remove('pega'); void ball.offsetWidth; ball.classList.add('pega') }
       paint((len - was) / dt)
       if (len !== to) frame = requestAnimationFrame(step); else then = 0
     }
@@ -92,13 +95,23 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       if (cafe && plato) { const t = plato.getBoundingClientRect(); cup = [mid(cafe)[1] - 4, t.bottom - box.top, t.left - box.left + t.width * .93] }
       alto = box.height
       svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
-      const d = pts.reduce((d, [x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], k = (y - b) * .55; return `${d}C${a} ${b + k} ${x} ${y - k} ${x} ${y}` }, '')
+      let d = '', a = 0, b = 0
+      const curva = (x: number, y: number) => { const k = (y - b) * .55; d += d ? `C${a} ${b + k} ${x} ${y - k} ${x} ${y}` : `M${x} ${y}`; a = x; b = y }
+      let yPala = 0
+      pts.forEach(([x, y], i) => {
+        if (!(stops[i] as HTMLElement).dataset.rebota) return curva(x, y)
+        // La paleta mira a la derecha: la pelota le llega de ese lado, pega y vuelve a salir para ahí, en punta
+        const w = Math.min(96, box.width - x - 14), h = 60 + w * .7
+        curva(x + w, y - h)
+        d += `C${a} ${y - h * .45} ${x + w * .75} ${y - w * .42} ${x} ${y}C${x + w * .7} ${y + w * .3} ${x + w} ${y + h * .5} ${x + w} ${y + h * 1.2}`
+        a = x + w; b = y + h * 1.2; yPala = y
+      })
       const part = total ? len / total : -1
       path.setAttribute('d', d)
       total = path.getTotalLength()
       const pts2 = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(total * i / N))
       xs = pts2.map((p) => p.x); ys = pts2.map((p) => p.y)
-      y0 = pts[0][1]
+      y0 = pts[0][1]; pala = yPala ? en(yPala) : -1
       len = part < 0 ? goal() : part * total
       paint(0); ask()
     }

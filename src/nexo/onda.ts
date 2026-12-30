@@ -1,9 +1,9 @@
 import { useEffect, type RefObject } from 'react'
 import { reduced } from '../ui'
 
-/* Las dos ondas de la pelota. En el café (useOnda) se calcula la ola de verdad, sobre una superficie con la forma del café:
- * sale del golpe, llega a la pared de la taza y rebota. En la paleta (useOndaAire) la onda se abre en el aire desde la pelota;
- * la paleta y la gente quedan quietas (Lucas, 29/12). Trabajan solo lo que dura la ola; quietas no gastan nada. */
+/* Lo que pasa cuando la pelota toca algo. En el café (useOnda) se calcula la ola de verdad, sobre una superficie con la forma del café:
+ * sale del golpe, llega a la pared de la taza y rebota. En la paleta (useGolpePala) la pelota rebota y larga pelusa.
+ * Trabajan solo lo que dura el golpe; quietas no gastan nada. */
 
 const N = 84, R = N / 2 - 2
 
@@ -33,19 +33,8 @@ export const ONDA_CAFE: Caso = {
   gotas: [[-66, -178, 3.1], [52, -206, 2.6], [-20, -236, 3.5], [92, -138, 2.2], [16, -160, 2.7], [-104, -120, 2], [34, -112, 1.8]],
 }
 
-// El contorno de la cara de la paleta del alumno, punto por punto sobre clase.webp
-const PALETA = [[720, 489], [717.5, 460], [713, 449], [726, 433], [742, 418], [760, 409.5], [780, 407], [796, 410.5], [812, 420.5], [822.5, 435], [828.5, 451], [830, 468], [826, 485], [817, 499.5], [805, 511], [790, 517.5], [772, 517.5], [754, 511.5], [736, 501]]
-/** Distancia al contorno, positiva adentro. */
-const enPaleta = (x: number, y: number) => {
-  let d = 1e9, si = false
-  for (let i = 0, j = PALETA.length - 1; i < PALETA.length; j = i++) {
-    const [ax, ay] = PALETA[j], [bx, by] = PALETA[i], k = suave(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
-    d = Math.min(d, Math.hypot(x - ax - (bx - ax) * k, y - ay - (by - ay) * k))
-    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) si = !si
-  }
-  return si ? d : -d
-}
-export const ONDA_AIRE = { foto: [900, 964] as [number, number], cuadro: { x: 610, y: 306, w: 290, h: 316 }, e: 1.3, cae: { x: 767.7, y: 463.7 }, radio: 156, dura: 1.6 }
+/** El pelotazo en la paleta: el pedazo de foto donde vuelan las pelusas y dónde pega la pelota (igual que el Golpe de Inicio.tsx). */
+export const GOLPE_PALA = { foto: [900, 964] as [number, number], cuadro: { x: 640, y: 250, w: 260, h: 460 }, e: 2, cae: { x: 767.7, y: 463.7 }, dura: 1.1 }
 
 /** Dónde va el lienzo, en % de la foto. */
 export const cuadro = ({ cuadro: c, foto: [w, h] }: Pick<Caso, 'cuadro' | 'foto'>) => ({ left: `${c.x / w * 100}%`, top: `${c.y / h * 100}%`, width: `${c.w / w * 100}%`, height: `${c.h / h * 100}%` })
@@ -164,67 +153,45 @@ export function useOnda(lienzo: RefObject<HTMLCanvasElement | null>, caso: Caso)
   }, [lienzo, caso])
 }
 
-/** La onda del pelotazo: anillos que salen de la pelota y corren lo que hay detrás, como el aire caliente. */
-export function useOndaAire(lienzo: RefObject<HTMLCanvasElement | null>) {
+/** La pelota pega en la paleta y rebota (el rebote está en linea.ts): acá se le sale la pelusa y queda un instante la marca en la cara. La paleta no se mueve. */
+export function useGolpePala(lienzo: RefObject<HTMLCanvasElement | null>) {
   useEffect(() => {
-    const cv = lienzo.current, foto = cv?.parentElement?.querySelector('img'), golpe = document.querySelector('.ld-golpe.is-pala'), ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !foto || !golpe || reduced()) return
-    const { cuadro: C, e: E, cae, radio, dura } = ONDA_AIRE, W = Math.round(C.w * E), H = Math.round(C.h * E), M = Math.round(radio * 2)
-    const corre = new Float32Array(M + 2), luz = new Float32Array(M + 2)
-    let frame = 0, src: Uint8ClampedArray | null = null, out: ImageData, px: Int32Array, lejos: Uint16Array, nx: Float32Array, ny: Float32Array, da: Float32Array
-    const armar = () => {
-      if (src) return true
-      if (!foto.complete || !foto.naturalWidth) return false
-      cv.width = W; cv.height = H
-      const k = foto.naturalWidth / ONDA_AIRE.foto[0]
-      ctx.drawImage(foto, C.x * k, C.y * k, C.w * k, C.h * k, 0, 0, W, H)
-      src = ctx.getImageData(0, 0, W, H).data
-      ctx.clearRect(0, 0, W, H)
-      out = ctx.createImageData(W, H)
-      const p: number[] = [], l: number[] = [], a: number[] = [], b: number[] = [], g: number[] = []
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const fx = C.x + x / E, fy = C.y + y / E, dx = fx - cae.x, dy = fy - cae.y, d = Math.hypot(dx, dy)
-        if (d >= radio) continue
-        // El fondo es verde o casi negro; lo gris claro es la gente y la paleta, y eso no se mueve
-        const o = (y * W + x) * 4, hi = Math.max(src[o], src[o + 1], src[o + 2]), lo = Math.min(src[o], src[o + 1], src[o + 2])
-        const orilla = enPaleta(fx, fy), libre = suave((-orilla - 2) / 13) * (hi < 44 ? 1 : suave(((hi - lo) / hi - .2) * 5))
-        // En la mano y en el canto, que ya son casi blancos, la luz del anillo va suave
-        const claro = orilla > 2 ? .8 : 1 - .72 * suave((hi - 110) / 90) * (1 - libre)
-        p.push(y * W + x); l.push(Math.round(d * 2)); a.push(dx / (d || 1) * libre); b.push(dy / (d || 1) * libre); g.push(claro)
-      }
-      px = Int32Array.from(p); lejos = Uint16Array.from(l); nx = Float32Array.from(a); ny = Float32Array.from(b); da = Float32Array.from(g)
-      return true
-    }
+    const cv = lienzo.current, golpe = document.querySelector('.ld-golpe.is-pala'), ctx = cv?.getContext('2d')
+    if (!cv || !ctx || !golpe || reduced()) return
+    const { cuadro: C, e: E, cae, dura } = GOLPE_PALA, W = cv.width = C.w * E, H = cv.height = C.h * E, X = (cae.x - C.x) * E, Y = (cae.y - C.y) * E
+    let frame = 0
     const arrancar = () => {
       cancelAnimationFrame(frame)
       const ve = cv.getBoundingClientRect()
-      if (ve.bottom < 0 || ve.top > window.innerHeight || !armar() || !src) return
-      const s = src, d = out.data
+      if (ve.bottom < 0 || ve.top > window.innerHeight) return
+      // Salen para el lado del rebote, en abanico; las más rápidas son las más finitas
+      const pelusa = Array.from({ length: 22 }, (_, i) => {
+        const a = (i / 21 - .5) * 2.7 + (Math.random() - .5) * .25, v = 190 + Math.random() * 330
+        return { a, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 1.5 + (520 - v) / 330 * 1.5, vida: .45 + Math.random() * .5 }
+      })
       let t0 = 0
-      const cuadroAire = (now: number) => {
+      const cuadroGolpe = (now: number) => {
         t0 ||= now
         const t = (now - t0) / 1000
-        if (t > dura) { ctx.clearRect(0, 0, W, H); return }
-        // El frente sale rápido y se frena; atrás vienen otros dos anillos, cada vez más flojos
-        const frente = 12 + (radio + 26) * (1 - Math.exp(-t * 2.3)), apaga = Math.exp(-t * 1.05) * suave((dura - t) / .45)
-        for (let i = 0; i <= M; i++) {
-          const q = i / 2, z = frente - q, sobre = z < 0 ? Math.exp(-(z * z) / 30) : Math.exp(-z / 21), orilla = suave((radio - q) / 34)
-          const onda = Math.cos(z * .3) * sobre * apaga * orilla
-          corre[i] = onda * 13; luz[i] = onda
+        ctx.clearRect(0, 0, W, H)
+        if (t > dura) return
+        const m = .62 * (1 - t / dura) ** 1.6, g = ctx.createRadialGradient(X, Y, 0, X, Y, 25 * E)
+        g.addColorStop(0, `rgba(226,246,48,${m})`); g.addColorStop(.6, `rgba(218,240,44,${m * .7})`); g.addColorStop(1, 'rgba(218,240,44,0)')
+        ctx.fillStyle = g; ctx.fillRect(X - 25 * E, Y - 25 * E, 50 * E, 50 * E)
+        ctx.lineCap = 'round'
+        for (const p of pelusa) {
+          const k = t / p.vida
+          if (k >= 1) continue
+          // El aire las frena enseguida y después caen
+          const f = (1 - Math.exp(-t * 5)) / 5, x = X + (Math.cos(p.a) * 16 + p.vx * f) * E, y = Y + (Math.sin(p.a) * 16 + p.vy * f + 150 * t * t) * E
+          const q = Math.exp(-t * 5), largo = (.024 * q + .004) * E
+          ctx.globalAlpha = Math.min(1, (1 - k) * 2); ctx.strokeStyle = '#e4f73a'; ctx.lineWidth = p.r * E
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * largo, y - (p.vy + 300 * t) * largo); ctx.stroke()
         }
-        for (let k = 0; k < px.length; k++) {
-          const i = lejos[k], v = luz[i], p = px[k], q = p * 4
-          if (v < .012 && v > -.012) { d[q + 3] = 0; continue }
-          const x = p % W, y = (p / W) | 0, mx = Math.min(W - 1.01, Math.max(0, x - nx[k] * corre[i])), my = Math.min(H - 1.01, Math.max(0, y - ny[k] * corre[i]))
-          const ix = mx | 0, iy = my | 0, ax = mx - ix, ay = my - iy, o = (iy * W + ix) * 4, w = W * 4
-          const l = 1 + v * .55 * da[k], suma = v > 0 ? v * 92 * da[k] : 0
-          for (let c = 0; c < 3; c++) d[q + c] = ((s[o + c] * (1 - ax) + s[o + 4 + c] * ax) * (1 - ay) + (s[o + w + c] * (1 - ax) + s[o + w + 4 + c] * ax) * ay) * l + suma * (c === 1 ? 1 : c ? .72 : .86)
-          d[q + 3] = 255
-        }
-        ctx.putImageData(out, 0, 0)
-        frame = requestAnimationFrame(cuadroAire)
+        ctx.globalAlpha = 1
+        frame = requestAnimationFrame(cuadroGolpe)
       }
-      frame = requestAnimationFrame(cuadroAire)
+      frame = requestAnimationFrame(cuadroGolpe)
     }
     golpe.addEventListener('cae', arrancar)
     return () => { golpe.removeEventListener('cae', arrancar); cancelAnimationFrame(frame) }

@@ -30,11 +30,12 @@ import { irA } from './ir'
 import { useNexo } from './linea'
 import { Abierto, Luces } from './Cierre'
 import { useEscenas } from './escena'
-import { cuadro, ONDA_AIRE, ONDA_CAFE, useDestello, useOnda, useOndaAire } from './onda'
+import { cuadro, GOLPE_PALA, ONDA_CAFE, useDestello, useGolpePala, useOnda } from './onda'
 import './inicio.css'
 
 /** Punto por donde pasa la línea lima (ver linea.ts), en % de la caja que lo contiene. */
-const Paso = ({ x, y }: { x: number; y: number }) => <i data-paso aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
+/** `rebota`: la pelota pega ahí y sale para el otro lado (linea.ts). */
+const Paso = ({ x, y, rebota }: { x: number; y: number; rebota?: boolean }) => <i data-paso data-rebota={rebota || undefined} aria-hidden style={{ left: `${x}%`, top: `${y}%` }} />
 /** Lo que se enciende cuando llega la pelota: el aro del disco, el café. `w` es el ancho, en % de la foto. */
 const Golpe = ({ de, x, y, w }: { de: string; x: number; y: number; w: number }) => <i data-golpe className={`ld-golpe is-${de}`} aria-hidden style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
 
@@ -61,7 +62,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
   const onda = useRef<HTMLCanvasElement>(null)
   useOnda(onda, ONDA_CAFE)
   const ondaPala = useRef<HTMLCanvasElement>(null)
-  useOndaAire(ondaPala)
+  useGolpePala(ondaPala)
   useDestello(root)
   useNexo(root)
   const mine = myTurn(store)
@@ -125,9 +126,9 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
       {CLASSES.length > 0 && <section id="ld-clase" className="ld-clase" data-escena>
         <h2><span>Aprendé</span> <span className="ld-sin">con profe.</span></h2>
         <div className="ld-aula">
-          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(ONDA_AIRE)} aria-hidden />
+          <img src={clase} alt="Un profe le corrige el golpe a un alumno en la cancha" width={900} height={964} loading="lazy" decoding="async" /><canvas ref={ondaPala} className="ld-onda" style={cuadro(GOLPE_PALA)} aria-hidden />
           <img className="ld-aula-capa" src={claseCapa} alt="" width={529} height={273} loading="lazy" decoding="async" />
-          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} />
+          <i className="ld-centro" data-centro style={{ top: '48.1%' }} /><Golpe de="pala" x={85.3} y={48.1} w={15} /><Paso x={85.3} y={48.1} rebota />
         </div>
         <div className="ld-t">
           <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
