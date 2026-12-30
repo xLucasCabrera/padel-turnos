@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } f
 import { ArrowDown, CalendarCheck, ChevronRight, Coffee, GraduationCap } from 'lucide-react'
 import noche from '../assets/noche.webp'
 import jugadora from '../assets/capa-jugadora.webp'
+import tresCanchas from '../assets/canchas-fondo.webp'
 import pala from '../assets/pala.webp'
 import pelota from '../assets/pelota.webp'
 import pesas from '../assets/capa-pesas.webp'
@@ -110,6 +111,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
       <section id="ld-padel" className="ld-padel" data-escena>
         <div className="ld-piso" aria-hidden />
+        <div className="ld-tras" aria-hidden><img src={tresCanchas} alt="" width={1400} height={788} loading="lazy" decoding="async" /></div>
         <div className="ld-palas" data-centro data-capa role="img" aria-label="Cuatro palas se juntan alrededor de la pelota">
           {[1, 2, 3, 4].map((n) => <img key={n} className={`is-${n}`} src={pala} alt="" width={482} height={521} loading="lazy" decoding="async" />)}
           <Destello /><Paso x={50} y={50} />
