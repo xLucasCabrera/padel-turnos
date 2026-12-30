@@ -70,11 +70,9 @@ export function Once({ court }: { court: string }) {
       <Semanas value={sem} onPick={setSem} />
       <Semana label="Fecha" dias={dias} dia={vista} onDia={setAbierta} horas={horas} value={elegida}
         onHora={(t) => { setClash(''); if (elegida === t) { setDay(''); setTime('') } else { setAbierta(vista); setDay(vista); setTime(t) } }}
-        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>} />
+        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>}
+        resumen={<Resumen title="Tu turno, una sola vez" turnos={[ok ? { dia: Long(date), hora: time } : { dia: Long(vista) }]} nota={ok ? `${c.name}, de ${time} a ${addMinutes(time, 90)}` : `${c.name}. Tocá un horario, jugás una hora y media`} />} />
     </div>
-    <Resumen title="Tu turno, una sola vez" vacio="Tocá la fecha y después el horario." turnos={ok ? [{ dia: Long(date), hora: time }] : []}>
-      {ok && <p>{c.name}, de {time} a {addMinutes(time, 90)}.</p>}
-    </Resumen>
     <Barra ready={ok} title={ok ? `${Long(date)} a las ${time}` : ''} detalle={`${money(price)} en un solo pago, ${c.name.toLowerCase()}`} onGo={() => setOpen(true)} />
 
     {done ? <Sheet open={open} onClose={close} title="¡Reservado!" footer={

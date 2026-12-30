@@ -64,10 +64,10 @@ const corta = (t: string) => t.replace(/^0/, '').replace(':00', '')
 const fin = (t: string, min = 90) => { const [h, m] = t.split(':').map(Number), x = h * 60 + m + min; return `${String((x / 60) | 0).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
 
 /** Los días como pestañas y, debajo, solo los horarios del día abierto. El hilo baja del día y la pelota cae en la hora. */
-export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso }: {
+export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, resumen }: {
   dias: Dia[]; dia: string; onDia: (id: string) => void
   horas: Hora[]; value?: string; onHora: (t: string) => void
-  /** "Días de la semana" o "Fecha" */ label: string; aviso?: ReactNode
+  /** "Días de la semana" o "Fecha" */ label: string; aviso?: ReactNode; /** va entre los días y los horarios (Lucas, 30/12) */ resumen?: ReactNode
 }) {
   const caja = useRef<HTMLElement>(null)
   const [hilo, setHilo] = useState<{ d: string; x: number; y: number } | null>(null)
@@ -106,6 +106,7 @@ export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso }:
           </button>
         ))}
       </div>
+      {resumen}
       <div className="el-franjas">
         {PARTES.map((p, i) => {
           const hs = horas.filter((h) => p.es(h.t)), sig = horas.find((h) => PARTES[i + 1]?.es(h.t))
@@ -132,20 +133,21 @@ export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso }:
   )
 }
 
-/** Lo que llevás elegido, en grande. */
-export function Resumen({ title, vacio, turnos, fechas, children }: {
-  title: string; /** qué hacer cuando todavía no hay nada */ vacio: string
-  turnos: { dia: string; hora: string }[]; /** las próximas fechas, con su cancha */ fechas?: { fecha: string; dia: string; cancha: string }[]
-  children?: ReactNode
+/** Lo que llevás elegido, en grande, justo debajo de los días. El día abierto ya figura con su lugar para la hora: así, al
+ *  elegirla, se completa sin empujar los horarios que la persona está tocando. */
+export function Resumen({ title, turnos, nota, fechas }: {
+  title: string; turnos: { dia: string; /** sin hora: es el día abierto y falta elegirla */ hora?: string }[]
+  nota: ReactNode; /** las próximas fechas, con su cancha */ fechas?: { fecha: string; dia: string; cancha: string }[]
 }) {
   return (
-    <section className={`el-resumen ${turnos.length ? '' : 'is-vacio'}`} aria-live="polite">
-      <h2>{turnos.length ? title : 'Tu turno'}</h2>
-      {!turnos.length ? <p className="el-vacio">{vacio}</p> : <ul className={turnos.length > 3 ? 'is-muchos' : ''}>{turnos.map((t) => <li key={t.dia}>{t.dia} <em>{t.hora}</em></li>)}</ul>}
+    <section className="el-resumen" aria-live="polite">
+      <div>
+        <h2>{title}</h2>
+        <ul className={turnos.length > 2 ? 'is-muchos' : ''}>{turnos.map((t) => <li key={t.dia} className={t.hora ? '' : 'falta'}>{t.dia} {t.hora ? <em key={t.hora}>{t.hora}</em> : <em aria-label="falta la hora">--:--</em>}</li>)}</ul>
+      </div>
       <div className="el-mas">
-        {!!fechas?.length && <><p>Las próximas fechas que quedan a tu nombre</p>
-          <ol>{fechas.map((f) => <li key={f.fecha}><b>{f.fecha}</b><small>{f.dia}</small><small>{f.cancha}</small></li>)}</ol></>}
-        {children}
+        <p>{nota}</p>
+        {!!fechas?.length && <ol>{fechas.map((f) => <li key={f.fecha}><b>{f.fecha}</b><small>{f.dia}</small><small>{f.cancha}</small></li>)}</ol>}
       </div>
     </section>
   )
