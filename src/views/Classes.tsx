@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import fotoProfe from '../assets/clase.webp'
-import pala from '../assets/pala.webp'
 import fotoIni from '../assets/leccion-iniciacion.webp'
 import fotoInt from '../assets/leccion-intermedio.webp'
 import fotoAva from '../assets/leccion-avanzado.webp'
@@ -37,14 +36,14 @@ const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.st
 export default function Classes() {
   const store = useStore()
   const [level, setLevel] = useState<Level | 'Todas'>('Todas') // 'Todas' = ningún nivel elegido; se vuelve tocando de nuevo el elegido
+  const [profe, setProfe] = useState('') // vacío = todos; se vuelve tocando de nuevo el elegido, igual que el nivel
   // Los próximos 7 días, empezando hoy
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => iso(addDays(new Date(), i))), [])
   const now = new Date()
-  const of = (d: string, lv: Level | 'Todas' = level) => CLASSES.filter((k) => k.weekday === fromIso(d).getDay() && (lv === 'Todas' || k.level === lv)).sort((a, b) => a.time.localeCompare(b.time))
+  const of = (d: string, lv: Level | 'Todas' = level, pr = profe) => CLASSES.filter((k) => k.weekday === fromIso(d).getDay() && (lv === 'Todas' || k.level === lv) && (!pr || k.coach === pr)).sort((a, b) => a.time.localeCompare(b.time))
   // PR1: Clases abre en el primer día que todavía tiene una clase por empezar (no en una que ya pasó)
   const ahead = (d: string, k: ClassSlot) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time)
   const [day, setDay] = useState(() => days.find((d) => of(d, 'Todas').some((k) => ahead(d, k))) ?? days[0])
-  const [profe, setProfe] = useState('')
   const [open, setOpen] = useState<{ k: ClassSlot; date: string } | null>(null)
   const ref = useReveal<HTMLDivElement>()
   const price = classPriceOn(store.settings, day)
@@ -53,38 +52,28 @@ export default function Classes() {
   const mine = myClasses()
   // MJ1-clases-1 · Tus próximas clases (anotadas en este celular), arriba de todo: sabés a qué te anotaste y te bajás desde ahí
   const myPhone = normPhone(loadMe(store.bookings).phone) ?? ''
-  const upcoming = days.flatMap((d) => of(d, 'Todas').filter((k) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time))
+  const upcoming = days.flatMap((d) => of(d, 'Todas', '').filter((k) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time))
     .flatMap((k) => { const key = classKey(k.id, d); const ppl = store.signups[key] ?? []; const i = ppl.findIndex((p) => mine.includes(`${key}~${p.at}`)); return i >= 0 ? [{ k, d, paid: !!ppl[i].payment }] : [] }))
   const waiting = (key: string) => !!myPhone && waitlistFor(key).some((w) => w.phone === myPhone)
   const caja = useRef<HTMLDivElement>(null)
-  const verDia = (d: string) => {
-    setDay(d)
-    const el = caja.current
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: reduced() ? 'auto' : 'smooth' })
+  // Al cambiar el nivel o el profe, si el día abierto no tiene una clase para tomar, se abre el primero que sí
+  const filtrar = (lv: Level | 'Todas', pr: string) => {
+    setLevel(lv)
+    setProfe(pr)
+    if (!of(day, lv, pr).some((k) => ahead(day, k))) { const d = days.find((y) => of(y, lv, pr).some((k) => ahead(y, k))) ?? days.find((y) => of(y, lv, pr).length); if (d) setDay(d) }
   }
-  // Al elegir un nivel, si ese día no tiene, se abre el primero que sí
-  const elegirNivel = (x: Level | 'Todas') => {
-    setLevel(x)
-    if (!of(day, x).some((k) => ahead(day, k))) { const d = days.find((y) => of(y, x).some((k) => ahead(y, k))); if (d) setDay(d) }
-  }
+  // Si el profe elegido no da ese nivel, se muestran todos los que sí
+  const elegirNivel = (x: Level | 'Todas') => filtrar(x, x === 'Todas' || CLASSES.some((k) => k.coach === profe && k.level === x) ? profe : '')
   const dias = days.map((d, i) => {
     const ks = of(d), over = ks.length > 0 && !ks.some((k) => ahead(d, k))
     return { id: d, sub: i === 0 ? 'Hoy' : WEEKDAYS[fromIso(d).getDay()], title: String(fromIso(d).getDate()), full: !ks.length,
       extra: !ks.length ? undefined : over ? 'Ya fue' : ks.length > 1 ? `${ks.length} clases` : ks[0].time,
       label: `${WEEKDAYS_LONG[fromIso(d).getDay()]} ${fromIso(d).getDate()}, ${!ks.length ? 'sin clases' : over ? 'ya terminaron' : ks.length === 1 ? `1 clase, a las ${ks[0].time}` : `${ks.length} clases`}` }
   })
-  // Cada profe con sus horarios fijos de la semana, de lunes a domingo, según el nivel elegido (salen de las clases que carga el club en el Panel)
+  // Cada profe con sus horarios fijos, de lunes a domingo (salen de las clases que carga el club en el Panel)
   const profes = [...new Set([...COACHES.map((c) => c.name), ...CLASSES.map((k) => k.coach)])].map((name) => ({
-    name,
-    turnos: CLASSES.filter((k) => k.coach === name && (level === 'Todas' || k.level === level)).sort((a, b) => (a.weekday || 7) - (b.weekday || 7) || a.time.localeCompare(b.time)).map((k) => {
-      const d = days.find((x) => fromIso(x).getDay() === k.weekday)!
-      const left = Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length)
-      return { k, d, left, estado: blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida' : !ahead(d, k) ? 'Ya fue' : left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares` }
-    }),
-  })).filter((p) => CLASSES.some((k) => k.coach === p.name))
-  // El elegido; si no da el nivel que se está mirando, el primero que sí
-  const porFila = [1, 2, 4].includes(profes.length) ? Math.min(2, profes.length) : 3
-  const elegido = profes.find((p) => p.name === profe && p.turnos.length) ?? profes.find((p) => p.turnos.length)
+    name, turnos: CLASSES.filter((k) => k.coach === name).sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7) || a.time.localeCompare(b.time)),
+  })).filter((p) => p.turnos.length)
   // La pelota cae en tu lugar o en el primero libre
   const libre = list.some((k) => ahead(day, k) && (store.signups[classKey(k.id, day)] ?? []).length < k.capacity) || upcoming.some((u) => u.d === day)
 
@@ -104,59 +93,32 @@ export default function Classes() {
         </div>
       </header>
 
-      {elegido && (
+      {/* Los profes filtran la única agenda de la pantalla (Lucas, 30/12: antes había dos, una debajo de la otra) */}
+      {profes.length > 0 && (
         <section className="cl-profes" aria-labelledby="cl-lp">
-          <div className="cl-lp">
+          <div className="cl-tit">
             <h2 id="cl-lp">Los profes</h2>
-            <p>Tocá a cada uno y mirá sus horarios fijos.</p>
-            <img src={pala} alt="" width={600} height={660} loading="lazy" decoding="async" />
+            <p>{profe ? 'Tocalo de nuevo y volvés a todos' : 'Tocá uno y ves solo sus clases'}</p>
           </div>
-          <div className="cl-caras" role="group" aria-label="Profe">
-            {profes.map(({ name, turnos }, i) => (
-              <button type="button" key={name} className={`${i % porFila ? '' : 'is-izq'} ${i % porFila === porFila - 1 || i === profes.length - 1 ? 'is-der' : ''} ${name.length > 8 ? 'is-largo' : ''}`} style={{ flexBasis: `${100 / porFila - 1}%` }} aria-pressed={name === elegido.name} disabled={!turnos.length} onClick={() => setProfe(name)}
-                aria-label={`${name}: ${turnos.length ? turnos.map(({ k }) => WEEKDAYS_LONG[k.weekday]).join(', ') : 'sin clases de este nivel'}`}>
-                <i />
-                <b>{name}</b>
-                <small>{turnos.length ? [...new Set(turnos.map(({ k }) => WEEKDAYS[k.weekday]))].join(', ') : 'Otro nivel'}</small>
-              </button>
-            ))}
+          <div className="cl-nombres" role="group" aria-label="Profe" style={{ '--n': [1, 2, 4].includes(profes.length) ? 2 : 3 } as React.CSSProperties}>
+            {profes.map(({ name, turnos }) => {
+              const da = (k: ClassSlot) => level === 'Todas' || k.level === level
+              return (
+                <button type="button" key={name} className={name.length > 8 ? 'is-largo' : undefined} aria-pressed={profe === name} disabled={!turnos.some(da)} onClick={() => filtrar(level, profe === name ? '' : name)}
+                  aria-label={`${name}: ${turnos.map((k) => `${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}`).join('; ')}`}>
+                  <b>{name}</b>
+                  {turnos.map((k) => <span key={k.id} className={da(k) ? undefined : 'no'}><small>{WEEKDAYS[k.weekday]}</small> {k.time}</span>)}
+                </button>
+              )
+            })}
           </div>
-          <ul key={elegido.name + level} className="cl-turnos" aria-label={`Horarios de ${elegido.name}`}>
-            {elegido.turnos.map(({ k, d, left, estado }) => (
-              <li key={k.id}>
-                <button type="button" aria-label={`${elegido.name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`} onClick={() => verDia(d)}>
-                  <strong>{k.time}</strong>
-                  <span><b>{WEEKDAYS_LONG[k.weekday]}</b><small>{k.level}</small></span>
-                  <em className={!ahead(d, k) || !left ? 'is-llena' : ''}>{estado}</em>
-                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" /></svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* MJ1-clases-1 · A qué te anotaste, con la forma de bajarte */}
-      {upcoming.length > 0 && (
-        <section className="cl-mias" aria-label="Tus clases">
-          <h2>Tus clases</h2>
-          <ul>
-            {upcoming.map(({ k, d, paid }) => (
-              <li key={`${k.id}${d}`}>
-                <button type="button" onClick={() => setOpen({ k, date: d })} aria-label={`${k.level}, ${fmtDay(d)} ${k.time}, profe ${k.coach}. ${paid ? 'Pagada' : 'Pagás en el club'}. Ver o bajarme`}>
-                  <span><b>{Mayus(WEEKDAYS_LONG[fromIso(d).getDay()])} {fromIso(d).getDate()}, {k.time}</b><small>{k.level} con {k.coach}. {paid ? 'Pagada' : 'Pagás en el club'}</small></span>
-                  <em>Ver o bajarme</em>
-                </button>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
       <div className="el-semana" ref={caja}>
         <Dias dias={dias} dia={day} onDia={setDay} label="Día" />
         {/* MJ2-accesibilidad · El cambio de día se anuncia */}
-        <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : `, ${level}`}: {list.length || 'ninguna'}</h2>
+        <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : `, ${level}`}{profe && `, con ${profe}`}: {list.length || 'ninguna'}</h2>
         {holidayOf(day) && list.length > 0 && <p className="cl-aviso" role="status">El {fromIso(day).getDate()}/{fromIso(day).getMonth() + 1} es {holidayOf(day)}. Antes de anotarte, <ClubLink text={`Hola, ¿hay clases el ${fmtDay(day)}?`}>confirmá con el club si hay clase</ClubLink>.</p>}
         {list.length === 0 && <p className="cl-aviso">No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro{level === 'Todas' ? '' : ' día o con otro nivel'}.</p>}
         <ul className="cl-lista" key={day}>
@@ -188,8 +150,25 @@ export default function Classes() {
             )
           })}
         </ul>
-        {libre && <Hilo caja={caja} a=".cl-pie :is(.yo, .libre)" clave={`${day}${level}${upcoming.length}`} centro />}
+        {libre && <Hilo caja={caja} a=".cl-pie :is(.yo, .libre)" clave={`${day}${level}${profe}${upcoming.length}`} centro />}
       </div>
+
+      {/* MJ1-clases-1 · A qué te anotaste, con la forma de bajarte */}
+      {upcoming.length > 0 && (
+        <section className="cl-mias" aria-label="Tus clases">
+          <h2>Tus clases</h2>
+          <ul>
+            {upcoming.map(({ k, d, paid }) => (
+              <li key={`${k.id}${d}`}>
+                <button type="button" onClick={() => setOpen({ k, date: d })} aria-label={`${k.level}, ${fmtDay(d)} ${k.time}, profe ${k.coach}. ${paid ? 'Pagada' : 'Pagás en el club'}. Ver o bajarme`}>
+                  <span><b>{Mayus(WEEKDAYS_LONG[fromIso(d).getDay()])} {fromIso(d).getDate()}, {k.time}</b><small>{k.level} con {k.coach}. {paid ? 'Pagada' : 'Pagás en el club'}</small></span>
+                  <em>Ver o bajarme</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <p className="cl-nota">{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
 

@@ -9,7 +9,7 @@
 .nx.cl .el-modos button { min-height: 44px; font-size: clamp(20px, 5.9vw, 28px); border-bottom-width: 4px; }
 .nx.cl .el-que { max-width: 60ch; }
 
-.nx.cl .cl-mias { padding: 4px var(--pad) 22px; }
+.nx.cl .cl-mias { padding: 26px var(--pad) 4px; }
 .nx.cl .cl-mias h2 { margin: 0; color: #c6ccd0; font-size: 22px; line-height: 1.1; }
 .nx.cl .cl-mias button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 12px 14px; margin-top: 8px; background: #262a2e; border-left: 4px solid var(--lima); text-align: left; }
 .nx.cl .cl-mias b { display: block; color: #fff; font: 400 21px/1.2 var(--display); }
@@ -41,39 +41,23 @@
 .nx.cl .is-fuera > img { opacity: .45; } .nx.cl .is-fuera .cl-datos strong { color: #7a858b; }
 .nx.cl .el-hilo i { width: 34px; height: 34px; margin: -17px; }
 
-/* ── Los profes ── sin fotos de personas (Lucas, 30/12): nombres grandes en pestañas cortadas en diagonal; la elegida se une al papel de sus horarios */
-.nx.cl .cl-lp { position: relative; overflow: hidden; padding: 16px var(--pad) 20px; }
-.nx.cl .cl-lp h2 { position: relative; z-index: 1; margin: 0; color: #fff; font: 400 clamp(44px, 13.4vw, 92px)/1.05 var(--display); }
-.nx.cl .cl-lp p { position: relative; z-index: 1; max-width: 21ch; margin-top: 4px; color: #d3d9de; font: 500 17px/1.45 var(--body); }
-.nx.cl .cl-lp img { position: absolute; right: -26px; top: 14px; width: 176px; height: auto; }
-.nx.cl .cl-caras { --d: 11px; display: flex; flex-wrap: wrap; gap: 3px 0; background: var(--neg); }
-.nx.cl .cl-caras button { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; flex: 1 1 0; min-width: 0; min-height: 96px; padding: 12px 2px 12px 18px; color: #fff; text-align: left; }
-.nx.cl .cl-caras i { position: absolute; z-index: 0; inset: 0 calc(1.5px - var(--d)); background: #2d3338; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); transition: background .2s; }
-.nx.cl .cl-caras .is-izq i { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--d) * 2) 100%, 0 100%); }
-.nx.cl .cl-caras .is-der i { right: 0; clip-path: polygon(calc(var(--d) * 2) 0, 100% 0, 100% 100%, 0 100%); }
-.nx.cl .cl-caras .is-izq.is-der i { clip-path: none; }
-.nx.cl .cl-caras i::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--lima); transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s var(--cur); }
-.nx.cl .cl-caras [aria-pressed="true"] { color: var(--neg); } .nx.cl .cl-caras [aria-pressed="true"] i { background: #eff1f0; } .nx.cl .cl-caras [aria-pressed="true"] i::after { transform: none; }
-.nx.cl .cl-caras button:disabled { color: #a3abb0; } .nx.cl .cl-caras button:disabled i { background: #1f2327; }
-.nx.cl .cl-caras :is(b, small) { position: relative; z-index: 1; max-width: 100%; overflow-wrap: anywhere; }
-.nx.cl .cl-caras b { font: 400 clamp(28px, 8.6vw, 62px)/1.08 var(--display); text-transform: uppercase; }
-.nx.cl .cl-caras .is-largo b { font-size: clamp(18px, 5vw, 40px); }
-.nx.cl .cl-caras [aria-pressed="true"] small { color: #414b51; }
-.nx.cl .cl-caras small { color: #d5dade; font: 600 min(3.8vw, 19px)/1.25 var(--body); }
-.nx.cl .cl-turnos { background: #eff1f0; color: var(--neg); position: relative; margin-top: -1px; margin-bottom: 30px; padding: 6px 0 14px; }
-.nx.cl .cl-turnos li { animation: el-sube .35s var(--cur) backwards; } .nx.cl .cl-turnos li:nth-child(2) { animation-delay: .05s; } .nx.cl .cl-turnos li:nth-child(n + 3) { animation-delay: .1s; }
-.nx.cl .cl-turnos li + li { border-top: 2px solid #d5dade; margin: 0 var(--pad); } .nx.cl .cl-turnos li + li button { padding-left: 0; padding-right: 0; }
-.nx.cl .cl-turnos button { display: grid; grid-template-columns: min(31vw, 210px) minmax(0, 1fr) auto 24px; align-items: center; gap: 0 10px; width: 100%; min-height: 78px; padding: 8px var(--pad); text-align: left; }
-.nx.cl .cl-turnos strong { font: 400 clamp(42px, 12.6vw, 76px)/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.nx.cl .cl-turnos b { display: block; font: 400 clamp(20px, 5.6vw, 32px)/1.15 var(--display); text-transform: uppercase; }
-.nx.cl .cl-turnos small { display: block; margin-top: 2px; color: #414b51; font: 500 16px/1.25 var(--body); }
-.nx.cl .cl-turnos em { color: #357a02; font: 700 16px/1.2 var(--body); white-space: nowrap; } .nx.cl .cl-turnos .is-llena { color: #59636a; }
-.nx.cl .cl-turnos svg { transition: transform .2s var(--cur); } .nx.cl .cl-turnos button:active svg { transform: translateX(4px); }
-@media (hover: hover) { .nx.cl .cl-caras button:not(:disabled, [aria-pressed="true"]):hover i { background: #3b4247; } .nx.cl .cl-turnos button:hover svg { transform: translateX(6px); } }
+/* ── Los profes ── nombres grandes con sus horarios fijos; tocar uno filtra los días de abajo. Una sola agenda en toda la pantalla */
+.nx.cl .cl-profes { padding: 14px var(--pad) 24px; }
+.nx.cl .cl-tit { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
+.nx.cl .cl-tit h2 { margin: 0; color: #c6ccd0; font-size: 24px; line-height: 1.1; }
+.nx.cl .cl-tit p { color: #b4bcc1; font: 500 15px/1.3 var(--body); }
+.nx.cl .cl-nombres { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; gap: 18px 8px; margin-top: 12px; }
+.nx.cl .cl-nombres button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; text-align: left; }
+.nx.cl .cl-nombres b { margin-bottom: 7px; padding-bottom: 5px; border-bottom: 5px solid transparent; color: #fff; font: 400 clamp(32px, 10.4vw, 72px)/1.1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; transition: color .2s, border-color .2s; }
+.nx.cl .cl-nombres .is-largo b { display: flex; align-items: flex-end; box-sizing: content-box; min-height: calc(clamp(32px, 10.4vw, 72px) * 1.1); font-size: clamp(24px, 7vw, 52px); }
+.nx.cl .cl-nombres span { color: #fff; font: 400 clamp(19px, 5.4vw, 28px)/1.3 var(--display); font-variant-numeric: tabular-nums; transition: color .2s; }
+.nx.cl .cl-nombres small { display: inline-block; width: 2.3em; color: #b4bcc1; font: 600 16px/1 var(--body); }
+.nx.cl .cl-nombres:has([aria-pressed="true"]) button:not([aria-pressed="true"]) :is(b, span) { color: #98a2a7; }
+.nx.cl .cl-nombres [aria-pressed="true"] b { border-color: var(--lima); }
+.nx.cl .cl-nombres :is(.no, button:disabled b, button:disabled span) { color: #6f7a80 !important; } .nx.cl .cl-nombres .no small { color: #6f7a80; }
+@media (hover: hover) { .nx.cl .cl-nombres button:not(:disabled):hover b { border-color: #6cc40f; } }
 .nx.cl .el-modos button { color: #ccd3d7; } .nx.cl .el-modos button[aria-pressed="true"] { color: #fff; }
-
 .nx.cl .cl-nota { padding: 18px var(--pad) 34px; color: #b4bcc1; font: 500 15px/1.45 var(--body); max-width: none; }
-
 @media (max-width: 359px) { .nx.cl .cl-datos h3 { font-size: 21px; } .nx.cl .cl-datos p { font-size: 14px; } }
 @media (min-width: 900px) {
   .nx.cl .el-cabeza > img { inset: 0 -14% auto auto; width: 66%; height: 100%; object-position: 50% 24%; -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%); }
@@ -85,13 +69,11 @@
   .nx.cl .cl-datos h3 { font-size: 30px; } .nx.cl .cl-datos p { font-size: 18px; }
   .nx.cl .cl-pie { width: 330px; margin-left: 56px; padding: 0; align-content: center; gap: 16px 14px; }
   .nx.cl .cl-pie ol li { width: 58px; height: 58px; }
-  .nx.cl .cl-lp { padding-top: 30px; padding-bottom: 40px; } .nx.cl .cl-lp p { font-size: 19px; }
-  .nx.cl .cl-lp img { right: calc(var(--pad) + 30px); top: 6px; width: 270px; }
-  .nx.cl .cl-caras { --d: 20px; margin: 0 var(--pad); } .nx.cl .cl-caras button { min-height: 150px; padding: 18px 20px 18px 40px; }
-  .nx.cl .cl-turnos { margin: -1px var(--pad) 48px; padding: 10px 0 18px; } .nx.cl .cl-turnos li + li { margin: 0 40px; } .nx.cl .cl-turnos button { grid-template-columns: 230px minmax(0, 1fr) auto 30px; min-height: 104px; padding: 8px 40px; } .nx.cl .cl-turnos :is(small, em) { font-size: 19px; }
+  .nx.cl .cl-profes { padding: 20px var(--pad) 40px; } .nx.cl .cl-tit { justify-content: flex-start; } .nx.cl .cl-tit h2 { font-size: 32px; } .nx.cl .cl-tit p { font-size: 18px; } .nx.cl .cl-nombres { grid-template-columns: repeat(3, 1fr); justify-content: stretch; margin-top: 18px; } .nx.cl .cl-nombres small { font-size: 19px; }
+  .nx.cl .cl-profes { padding: 20px var(--pad) 40px; } .nx.cl .cl-tit { justify-content: flex-start; } .nx.cl .cl-tit h2 { font-size: 32px; } .nx.cl .cl-tit p { font-size: 18px; } .nx.cl .cl-nombres { grid-template-columns: repeat(3, 1fr); justify-content: stretch; margin-top: 18px; } .nx.cl .cl-nombres small { font-size: 19px; }
   .nx.cl .cl-mias ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 12px; max-width: 880px; }
 }
 @media (max-width: 599px) { .nx.cl .el-dia span { font-size: min(3.4vw, 15px); } }
 @media (max-width: 599px) { .nx.cl .cl-clase > img.cl-men { object-position: 72% 20%; } }
 @media (max-width: 599px) { .nx.cl .el-modos { flex-wrap: nowrap; justify-content: space-between; gap: 0; } .nx.cl .el-modos button { font-size: min(4.9vw, 28px); white-space: nowrap; } }
-@media (min-width: 600px) and (max-width: 899px) { .nx.cl .cl-caras { --d: 16px; } .nx.cl .cl-caras button { min-height: 120px; padding-left: 26px; } .nx.cl .cl-caras .is-izq { padding-left: var(--pad); } .nx.cl .el-cabeza > .el-ancho { padding-top: 200px; } .nx.cl .el-cabeza > img { top: 0; left: 16%; width: 100%; height: 100%; object-position: 0 34%; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); } }
+@media (min-width: 600px) and (max-width: 899px) { .nx.cl .el-cabeza > .el-ancho { padding-top: 200px; } .nx.cl .el-cabeza > img { top: 0; left: 16%; width: 100%; height: 100%; object-position: 0 34%; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); } }
