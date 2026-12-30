@@ -97,7 +97,7 @@ export function useNexo(root: RefObject<HTMLElement | null>) {
       const pts = stops.map(mid)
       if (pts.length < 2) return
       // El disco se prende cuando la pelota toca el aro por arriba, no recién en el centro (Lucas, 30/12)
-      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.classList.contains('is-boca') ? null : n!.closest('[data-escena]'), y: n!.classList.contains('is-disco') ? n!.getBoundingClientRect().top - box.top : mid(n!)[1], on: n!.classList.contains('on') }))
+      hits = [...el.querySelectorAll('[data-golpe]'), pin].filter((n) => !!n).map((n) => ({ n: n!, s: n!.classList.contains('is-boca') ? null : n!.closest(n!.classList.contains('is-letras') ? '.ld-mesa' : '[data-escena]'), y: n!.classList.contains('is-disco') ? n!.getBoundingClientRect().top - box.top : mid(n!)[1], on: n!.classList.contains('on') })).sort((p, q) => p.y - q.y)
       const cafe = el.querySelector('.ld-golpe.is-cafe'), boca = el.querySelector('.ld-golpe.is-boca')
       if (cafe && boca) cup = [mid(cafe)[1] - 4, mid(boca)[1] + .5]
       alto = box.height
