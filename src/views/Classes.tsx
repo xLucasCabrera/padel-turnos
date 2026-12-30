@@ -71,10 +71,10 @@ export default function Classes() {
       extra: !ks.length ? undefined : over ? 'Ya fue' : ks.length > 1 ? `${ks.length} clases` : ks[0].time,
       label: `${WEEKDAYS_LONG[fromIso(d).getDay()]} ${fromIso(d).getDate()}, ${!ks.length ? 'sin clases' : over ? 'ya terminaron' : ks.length === 1 ? `1 clase, a las ${ks[0].time}` : `${ks.length} clases`}` }
   })
-  // Cada profe con sus horarios fijos de la semana, de lunes a domingo (salen de las clases que carga el club en el Panel)
+  // Cada profe con sus horarios fijos de la semana, de lunes a domingo, según el nivel elegido (salen de las clases que carga el club en el Panel)
   const profes = [...new Set([...COACHES.map((c) => c.name), ...CLASSES.map((k) => k.coach)])].map((name) => ({
     name,
-    turnos: CLASSES.filter((k) => k.coach === name).sort((a, b) => (a.weekday || 7) - (b.weekday || 7) || a.time.localeCompare(b.time)).map((k) => {
+    turnos: CLASSES.filter((k) => k.coach === name && (level === 'Todas' || k.level === level)).sort((a, b) => (a.weekday || 7) - (b.weekday || 7) || a.time.localeCompare(b.time)).map((k) => {
       const d = days.find((x) => fromIso(x).getDay() === k.weekday)!
       const left = Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length)
       return { k, d, left, estado: blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida' : !ahead(d, k) ? 'Ya fue' : left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares` }
@@ -98,6 +98,33 @@ export default function Classes() {
           </div>
         </div>
       </header>
+
+      {profes.length > 0 && (
+        <section className="cl-profes">
+          <h2>Los profes</h2>
+          <p>Cada uno con sus horarios fijos, todas las semanas. Tocá uno para anotarte.</p>
+          <ul>
+            {profes.map(({ name, turnos }) => (
+              <li key={name}>
+                <h3>{name}</h3>
+                <ul>
+                  {turnos.map(({ k, d, left, estado }) => {
+                    const cerrada = !ahead(d, k)
+                    return (
+                      <li key={k.id}>
+                        <button type="button" aria-label={`${name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`}
+                          onClick={() => verDia(d)}>
+                          <span>{Mayus(WEEKDAYS_LONG[k.weekday])}</span><b>{k.time}</b><small>{k.level}</small><em className={cerrada || !left ? 'is-llena' : ''}>{estado}</em>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* MJ1-clases-1 · A qué te anotaste, con la forma de bajarte */}
       {upcoming.length > 0 && (
@@ -154,32 +181,6 @@ export default function Classes() {
         {libre && <Hilo caja={caja} a=".cl-pie :is(.yo, .libre)" clave={`${day}${level}${upcoming.length}`} centro />}
       </div>
 
-      {profes.length > 0 && (
-        <section className="cl-profes">
-          <h2>Los profes</h2>
-          <p>Cada uno tiene sus días y horarios fijos, todas las semanas. Tocá uno para ver esa clase.</p>
-          <ul>
-            {profes.map(({ name, turnos }) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <ul>
-                  {turnos.map(({ k, d, left, estado }) => {
-                    const cerrada = !ahead(d, k)
-                    return (
-                      <li key={k.id}>
-                        <button type="button" aria-label={`${name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`}
-                          onClick={() => { if (level !== 'Todas' && level !== k.level) setLevel('Todas'); verDia(d) }}>
-                          <span>{Mayus(WEEKDAYS_LONG[k.weekday])}</span><b>{k.time}</b><small>{k.level}</small><em className={cerrada || !left ? 'is-llena' : ''}>{estado}</em>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <p className="cl-nota">{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
 
       {open && <SignUpSheet k={open.k} date={open.date} onClose={() => setOpen(null)} />}

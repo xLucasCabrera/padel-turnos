@@ -8,7 +8,7 @@
 .nx.cl .el-que { max-width: 60ch; }
 
 .nx.cl .cl-mias { padding: 4px var(--pad) 22px; }
-.nx.cl .cl-mias h2,
+.nx.cl .cl-mias h2 { margin: 0; color: #c6ccd0; font-size: 22px; line-height: 1.1; }
 .nx.cl .cl-mias button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 12px 14px; margin-top: 8px; background: #262a2e; border-left: 4px solid var(--lima); text-align: left; }
 .nx.cl .cl-mias b { display: block; color: #fff; font: 400 21px/1.2 var(--display); }
 .nx.cl .cl-mias small { color: #c6ccd0; font: 500 15px/1.4 var(--body); }
@@ -40,13 +40,13 @@
 .nx.cl .el-hilo i { width: 34px; height: 34px; margin: -17px; }
 
 /* ── Los profes, cada uno con sus horarios fijos ── */
-.nx.cl .cl-profes { padding: 44px var(--pad) 6px; }
-.nx.cl .cl-profes > h2 { color: #fff; font: 400 clamp(46px, 14vw, 104px)/1.05 var(--display); }
-.nx.cl .cl-profes > p { margin-top: 8px; max-width: 46ch; color: #d3d9de; font: 500 17px/1.45 var(--body); }
-.nx.cl .cl-profes > ul { margin-top: 18px; }
-.nx.cl .cl-profes > ul > li { padding: 20px 0 22px; border-top: 1px solid #3b4247; }
-.nx.cl .cl-profes h3 { overflow-wrap: anywhere; color: #fff; font: 400 34px/1.15 var(--display); }
-.nx.cl .cl-profes li ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 0; margin-top: 12px; }
+.nx.cl .cl-profes { padding: 14px var(--pad) 10px; }
+.nx.cl .cl-profes > h2 { color: #fff; font: 400 clamp(38px, 11vw, 72px)/1.05 var(--display); }
+.nx.cl .cl-profes > p { margin-top: 6px; max-width: 46ch; color: #d3d9de; font: 500 17px/1.45 var(--body); }
+.nx.cl .cl-profes > ul { margin-top: 14px; }
+.nx.cl .cl-profes > ul > li { padding: 14px 0 18px; border-top: 1px solid #3b4247; }
+.nx.cl .cl-profes h3 { overflow-wrap: anywhere; color: #fff; font: 400 30px/1.15 var(--display); }
+.nx.cl .cl-profes li ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 0; margin-top: 8px; }
 .nx.cl .cl-profes button { display: grid; justify-items: start; align-content: start; gap: 4px; width: 100%; height: 100%; min-height: 104px; padding: 0 6px 0 12px; border-left: 3px solid var(--lima); text-align: left; transition: transform .15s var(--cur); }
 .nx.cl .cl-profes button:active { transform: scale(.97); }
 .nx.cl .cl-profes button:has(.is-llena) { border-left-color: #59636a; }
@@ -68,9 +68,9 @@
   .nx.cl .cl-datos h3 { font-size: 30px; } .nx.cl .cl-datos p { font-size: 18px; }
   .nx.cl .cl-pie { width: 330px; margin-left: 56px; padding: 0; align-content: center; gap: 16px 14px; }
   .nx.cl .cl-pie ol li { width: 58px; height: 58px; }
-  .nx.cl .cl-profes { padding-top: 76px; }
-  .nx.cl .cl-profes > p { font-size: 19px; } .nx.cl .cl-profes > ul { margin-top: 30px; }
-  .nx.cl .cl-profes > ul > li { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.6fr); align-items: start; padding: 30px 0; }
+  .nx.cl .cl-profes { padding: 34px var(--pad) 26px; }
+  .nx.cl .cl-profes > p { font-size: 19px; } .nx.cl .cl-profes > ul { margin-top: 20px; }
+  .nx.cl .cl-profes > ul > li { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.6fr); align-items: start; padding: 22px 0; }
   .nx.cl .cl-profes h3 { font-size: 60px; line-height: 1; } .nx.cl .cl-profes li ul { margin: 0; }
   .nx.cl .cl-profes button { gap: 6px; padding-left: 18px; } .nx.cl .cl-profes :is(span, small, em) { font-size: 18px; }
   .nx.cl .cl-mias ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 12px; max-width: 880px; }
