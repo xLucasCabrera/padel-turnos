@@ -7,7 +7,7 @@ import fotoMen from '../assets/leccion-menores.webp'
 import { flushSync } from 'react-dom'
 import { Bell, Check, Loader2, UserMinus, UserRound, Wallet } from 'lucide-react'
 import {
-  CLASSES, COURTS, LEVELS, WEEKDAYS, WEEKDAYS_LONG, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
+  CLASSES, COACHES, COURTS, LEVELS, WEEKDAYS, WEEKDAYS_LONG, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
 import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
@@ -71,8 +71,15 @@ export default function Classes() {
       extra: !ks.length ? undefined : over ? 'Ya fue' : ks.length > 1 ? `${ks.length} clases` : ks[0].time,
       label: `${WEEKDAYS_LONG[fromIso(d).getDay()]} ${fromIso(d).getDate()}, ${!ks.length ? 'sin clases' : over ? 'ya terminaron' : ks.length === 1 ? `1 clase, a las ${ks[0].time}` : `${ks.length} clases`}` }
   })
-  // El resto de la semana, para no tener que abrir día por día
-  const resto = days.filter((d) => d !== day).flatMap((d) => of(d).filter((k) => ahead(d, k)).map((k) => ({ d, k, left: Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length) })))
+  // Cada profe con sus horarios fijos de la semana, de lunes a domingo (salen de las clases que carga el club en el Panel)
+  const profes = [...new Set([...COACHES.map((c) => c.name), ...CLASSES.map((k) => k.coach)])].map((name) => ({
+    name,
+    turnos: CLASSES.filter((k) => k.coach === name).sort((a, b) => (a.weekday || 7) - (b.weekday || 7) || a.time.localeCompare(b.time)).map((k) => {
+      const d = days.find((x) => fromIso(x).getDay() === k.weekday)!
+      const left = Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length)
+      return { k, d, left, estado: blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida' : !ahead(d, k) ? 'Ya fue' : left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares` }
+    }),
+  })).filter((p) => p.turnos.length)
   // La pelota cae en tu lugar o en el primero libre
   const libre = list.some((k) => ahead(day, k) && (store.signups[classKey(k.id, day)] ?? []).length < k.capacity) || upcoming.some((u) => u.d === day)
 
@@ -147,15 +154,27 @@ export default function Classes() {
         {libre && <Hilo caja={caja} a=".cl-pie :is(.yo, .libre)" clave={`${day}${level}${upcoming.length}`} centro />}
       </div>
 
-      {resto.length > 0 && (
-        <section className="cl-resto">
-          <h2>El resto de la semana</h2>
+      {profes.length > 0 && (
+        <section className="cl-profes">
+          <h2>Los profes</h2>
+          <p>Cada uno tiene sus días y horarios fijos, todas las semanas. Tocá uno para ver esa clase.</p>
           <ul>
-            {resto.map(({ d, k, left }) => (
-              <li key={d + k.id}>
-                <button type="button" onClick={() => verDia(d)} aria-label={`${fmtDay(d)} ${k.time}, ${k.level} con ${k.coach}, ${left ? lugares(left).toLowerCase() : 'completa'}`}>
-                  <b>{WEEKDAYS[fromIso(d).getDay()]} {fromIso(d).getDate()}</b><b>{k.time}</b><span>{k.level}<small>Con {k.coach}</small></span><em className={left ? '' : 'is-llena'}>{left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares`}</em>
-                </button>
+            {profes.map(({ name, turnos }) => (
+              <li key={name}>
+                <h3>{name}</h3>
+                <ul>
+                  {turnos.map(({ k, d, left, estado }) => {
+                    const cerrada = !ahead(d, k)
+                    return (
+                      <li key={k.id}>
+                        <button type="button" aria-label={`${name}, ${WEEKDAYS_LONG[k.weekday]} a las ${k.time}, ${k.level}. ${fmtDay(d)}: ${estado.toLowerCase()}`}
+                          onClick={() => { if (level !== 'Todas' && level !== k.level) setLevel('Todas'); verDia(d) }}>
+                          <span>{Mayus(WEEKDAYS_LONG[k.weekday])}</span><b>{k.time}</b><small>{k.level}</small><em className={cerrada || !left ? 'is-llena' : ''}>{estado}</em>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
               </li>
             ))}
           </ul>
@@ -173,7 +192,7 @@ function classCourts() {
   const ids = [...new Set(CLASSES.map((k) => k.courtId))]
   const names = ids.map((id) => COURTS.find((c) => c.id === id)?.name ?? id)
   if (!names.length) return ''
-  return ids.length === 1 && ids[0] === 'c3' ? 'Las clases se dan en la Cancha 3 (techada).' : `Las clases se dan en ${names.length === 1 ? 'la' : 'las'} ${names.join(' y ')}.`
+  return ids.length === 1 && ids[0] === 'c3' ? 'Las clases se dan en la Cancha 3.' : `Las clases se dan en ${names.length === 1 ? 'la' : 'las'} ${names.join(' y ')}.`
 }
 
 function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose: () => void }) {
