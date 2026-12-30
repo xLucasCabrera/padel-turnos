@@ -64,6 +64,8 @@ type State = {
   freed: Record<string, true>
   /** Fechas pagas a las que el grupo no vino: `${bookingId}|${fecha}`. A las dos se libera el turno fijo (el dueño, 30/12). */
   absent?: Record<string, true>
+  /** Fechas que el grupo cambió avisando con tiempo: `${bookingId}|${fecha}` → el turno suelto al que pasó. */
+  moved?: Record<string, string>
   /** Los datos ya están en el esquema de un solo pago por turno */
   onePay?: 1
   log: LogEntry[]
@@ -537,7 +539,7 @@ export function occurrencesInWeek(b: FixedBooking, weekStart: Date) {
 /** Incluye las fechas suspendidas por un bloqueo (para avisar en Pagar). */
 export function allOccurrencesInWeek(b: FixedBooking, weekStart: Date) {
   const from = b.createdAt ? new Date(b.createdAt).getTime() : 0
-  return WEEK_ORDER.map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => schedOn(b, d).weekdays.includes(fromIso(d).getDay()) && slotDate(d, timeOn(b, d)).getTime() >= from)
+  return WEEK_ORDER.map((wd) => iso(addDays(weekStart, (wd + 6) % 7))).filter((d) => schedOn(b, d).weekdays.includes(fromIso(d).getDay()) && slotDate(d, timeOn(b, d)).getTime() >= from && !state?.moved?.[`${b.id}|${d}`])
 }
 export const blockAt = (blocks: Block[], courtId: string, date: string, time: string) =>
   blocks.find((x) => x.date === date && x.courtIds.includes(courtId) && x.times.includes(time))
@@ -545,7 +547,7 @@ export const singleAt = (singles: Single[], courtId: string, date: string, time:
   singles.find((x) => x.date === date && x.courtId === courtId && x.time === time)
 /** Turno fijo que juega esa fecha (respeta desde cuándo existe el turno). */
 export const fixedAt = (bookings: FixedBooking[], courtId: string, date: string, time: string) =>
-  bookings.find((b) => courtOn(b, date) === courtId && schedOn(b, date).weekdays.includes(fromIso(date).getDay()) && timeOn(b, date) === time && (!b.createdAt || slotDate(date, time) >= new Date(b.createdAt)) && !(state && turnStatus(state, b, date) === 'released'))
+  bookings.find((b) => courtOn(b, date) === courtId && schedOn(b, date).weekdays.includes(fromIso(date).getDay()) && timeOn(b, date) === time && (!b.createdAt || slotDate(date, time) >= new Date(b.createdAt)) && !(state && (state.moved?.[`${b.id}|${date}`] || turnStatus(state, b, date) === 'released')))
 /** Qué hay en una cancha, una fecha y un horario. */
 export function slotAt(s: Pick<State, 'bookings' | 'singles' | 'blocks'>, courtId: string, date: string, time: string) {
   const bl = blockAt(s.blocks, courtId, date, time)
@@ -1198,11 +1200,12 @@ export function changeTitular(bookingId: string, idx: number) {
 }
 /** Da de baja un turno fijo: libera el horario desde hoy. Ningún cobro se borra (la caja no cambia):
  *  lo pagado de fechas que no se van a jugar queda en "Devolver o reprogramar". Si `collectDebt`, antes cobra en efectivo lo que debe el titular. */
-/** Con cuántas faltas se libera el turno fijo, y si se cuentan dentro del mismo mes (falta que el dueño confirme el mes: con false cuentan siempre). */
-export const FALTAS = 2, FALTAS_POR_MES = true
-export const faltasTxt = `${FALTAS}\u00a0faltas${FALTAS_POR_MES ? ' en el mismo mes' : ''}`
-/** Las faltas de un grupo que cuentan junto con la fecha `on`. */
-export const absencesOf = (s: Pick<State, 'absent'>, bookingId: string, on = iso(new Date())) => Object.keys(s.absent ?? {}).filter((k) => k.startsWith(`${bookingId}|`)).map((k) => k.split('|')[1]).filter((d) => !FALTAS_POR_MES || ymOf(d) === ymOf(on)).sort()
+/** Con cuántas faltas en el mismo mes se libera el turno fijo (Lucas, 30/12: no hace falta que sean seguidas). */
+export const FALTAS = 2
+export const faltasTxt = `${FALTAS}\u00a0faltas en el mismo mes`
+/** Las faltas del grupo en el mes de `on` (hoy, si no se dice). */
+export const absencesOf = (s: Pick<State, 'absent'>, b: FixedBooking, on = iso(new Date())) =>
+  Object.keys(s.absent ?? {}).filter((k) => k.startsWith(`${b.id}|${ymOf(on)}`)).map((k) => k.split('|')[1]).sort()
 /** Se puede marcar recién cuando el turno empezó, y solo si se jugaba (ni liberado ni suspendido). */
 export const canMarkAbsent = (s: State, b: FixedBooking, date: string, now = new Date()) => slotDate(date, timeOn(b, date)) <= now && ['confirmed', 'late'].includes(turnStatus(s, b, date, now))
 /** El grupo no vino: pierde esa fecha y lo pagado queda cobrado. Con la segunda falta se libera el turno fijo. */
@@ -1210,9 +1213,31 @@ export function markAbsent(bookingId: string, date: string, on = true): 'marcada
   const b = state.bookings.find((x) => x.id === bookingId), k = `${bookingId}|${date}`
   if (!b || !!state.absent?.[k] === on || (on && !canMarkAbsent(state, b, date))) return null
   const { [k]: _, ...rest } = state.absent ?? {}
-  set({ ...state, absent: on ? { ...rest, [k]: true } : rest, log: addLog({ kind: 'ajuste', bookingId, date, text: on ? `${b.group} no vino el ${fmtDay(date)} (falta ${absencesOf(state, b.id, date).length + 1} de ${FALTAS})` : `${b.group} sí vino el ${fmtDay(date)}: se quitó la falta` }) })
-  if (on && absencesOf(state, bookingId, date).length >= FALTAS) { cancelBooking(bookingId, false, `por ${FALTAS} faltas${FALTAS_POR_MES ? ' en el mes' : ''}`); return 'liberado' }
+  set({ ...state, absent: on ? { ...rest, [k]: true } : rest, log: addLog({ kind: 'ajuste', bookingId, date, text: on ? `${b.group} no vino el ${fmtDay(date)} (falta ${absencesOf(state, b, date).length + 1})` : `${b.group} sí vino el ${fmtDay(date)}: se quitó la falta` }) })
+  if (on && absencesOf(state, b, date).length >= FALTAS) { cancelBooking(bookingId, false, `por ${FALTAS} faltas en el mes`); return 'liberado' }
   return 'marcada'
+}
+
+/** Con cuánta anticipación se puede cambiar una fecha paga: no se devuelve y no cuenta como falta (Lucas, 30/12). */
+export const AVISO_H = 24
+/** Hasta cuántos días adelante se puede pasar (como el turno único). */
+export const CAMBIO_DIAS = 14
+export const canReschedule = (s: State, b: FixedBooking, date: string, now = new Date()) =>
+  turnStatus(s, b, date, now) === 'confirmed' && slotDate(date, timeOn(b, date)).getTime() - now.getTime() >= AVISO_H * 3600_000
+export const freeCourtsAt = (s: State, date: string, time: string, now = new Date()) =>
+  slotDate(date, time) > now ? COURTS.map((c) => c.id).filter((c) => !slotAt(s, c, date, time)) : []
+/** Pasa una fecha paga a otro día y horario: el pago viaja con ella y la cancha también se sortea. El resto del turno fijo no cambia. */
+export function reschedule(bookingId: string, date: string, to: { date: string; time: string }): Single | null {
+  const b = state.bookings.find((x) => x.id === bookingId)
+  if (!b || !canReschedule(state, b, date) || to.date > iso(addDays(new Date(), CAMBIO_DIAS))) return null
+  const libres = freeCourtsAt(state, to.date, to.time)
+  if (!libres.length) return null
+  const keys = [0, 1, 2, 3].map((i) => payKey(b.id, date, i)), pays = keys.map((k) => state.payments[k]).filter(Boolean), amount = pays.reduce((n, p) => n + paidAmount(p, state.settings), 0)
+  const x: Single = { id: `s${Date.now()}`, createdAt: new Date().toISOString(), courtId: libres[Math.floor(Math.random() * libres.length)], date: to.date, time: to.time, name: b.group, phone: titular(b).phone, price: amount, payment: { ...pays[0], amount } }
+  const sin = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+  set({ ...state, payments: sin(state.payments), subs: sin(state.subs), freed: sin(state.freed) as State['freed'], singles: [...state.singles, x], moved: { ...state.moved, [`${b.id}|${date}`]: x.id },
+    log: addLog({ kind: 'ajuste', bookingId, date, text: `${b.group} avisó y pasó el ${fmtDay(date)} ${timeOn(b, date)} al ${fmtDay(to.date)} ${to.time}` }) })
+  return x
 }
 
 export function cancelBooking(bookingId: string, collectDebt: boolean, why = '') {

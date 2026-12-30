@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, MessageCircle, Plus } from 'lucide-react'
-import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, faltasTxt, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
+import { COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addMinutes, firstTurnOf, fmtCode, fmtDay, fmtWhen, priceOn, money, normPhone, packGroup, slotDate, freeLane, planFixed, faltasTxt, AVISO_H, courtNameOn, monthOf, startOfWeek, timeOn, turnDates, turnLimit, turnStatus, stateNow, useStore, type Player } from '../store'
 import { CodeTiles, Sheet, buzz, initials, reduced, releaseSheetHistory, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
@@ -308,7 +308,7 @@ function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
       )}
       <Mes dates={bk.dates} />
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Si no van, pierden esa fecha y lo pagado no se devuelve; con {faltasTxt} se libera el turno fijo.</p>
+      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Avisando {AVISO_H} h antes pueden cambiar la fecha. Si no van, la pierden y lo pagado no se devuelve; con {faltasTxt} se libera el turno fijo.</p>
       <div className="r22-done-b">
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi grupo<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
@@ -396,7 +396,7 @@ function BookSheet(p: {
         else reserve()
       }}>
       <MeFields name={me.name} phone={me.phone} setName={(v) => upd(0, 'name', v)} setPhone={(v) => upd(0, 'phone', v)} tried={p.tried} sub="sos el titular del turno"
-        hint={`El turno queda registrado a tu nombre cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Si no van, pierden esa fecha y no se devuelve; con ${faltasTxt} se libera el turno fijo.`} />
+        hint={`El turno queda registrado a tu nombre cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Avisando ${AVISO_H}\u00a0h antes pueden cambiar la fecha. Si no van, la pierden y no se devuelve; con ${faltasTxt} se libera el turno fijo.`} />
       </div>
 
       <div className="team">

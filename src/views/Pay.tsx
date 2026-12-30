@@ -5,7 +5,8 @@ import texVidrio from '../assets/pagar-vidrio.webp'
 import fotoPalas from '../assets/pagar-palas.webp'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Check, ChevronLeft, Copy, Share2, UserMinus, UserPlus } from 'lucide-react'
-import { faltasTxt, absencesOf, actions, courtOn, courtNameOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
+import { CambiarFecha } from './CambiarFecha'
+import { COURTS, faltasTxt, canReschedule, absencesOf, actions, courtOn, courtNameOn, holderAt, slotLive, slotOver, stateNow, iso, addDays, startOfWeek, fmtDay, money, blockAt, missText, oweOn, payKey, useStore, fmtCode, playerAt, isSub, findBooking, rememberCode, slotDate, scheduleText, timeOn, packGroup, titular, turnLimit, turnStatus, turnDates, lateTurns, missingParts, rulesFor, type TurnStatus, type FixedBooking } from '../store'
 import { ScoreMoment, Sheet, initials, leaveStep, reduced, useReveal } from '../ui'
 import { CourtArt, CourtBoard } from '../courtart'
 import { DemoPago, Procesando } from '../pago'
@@ -255,7 +256,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
   // Invitado que recién llega: el primer lugar libre de la primera fecha abierta, a un toque desde «¿Quién sos?»
   const spotDate = next.find((d) => canJoin(store, b, d, now) && [0, 1, 2, 3].some((i) => !playerAt(store, b, d, i)))
   const spot = spotDate ? { onTake: () => { setOpenDate(spotDate); setTake({ b, date: spotDate, idx: [0, 1, 2, 3].find((i) => !playerAt(store, b, spotDate, i))! }) } } : null
-  const faltas = absencesOf(store, b.id)
+  const faltas = absencesOf(store, b)
   const lateTotal = late.reduce((n, d) => n + oweOn(store, b, d), 0)
 
   return (
@@ -272,7 +273,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
           <a className="icon-btn on-dark" href={shareLink(b)} target="_blank" rel="noreferrer" aria-label="Compartir código por WhatsApp"><Share2 size={18} /></a>
           <span className="sr-only" aria-live="polite">{copied === 'ok' ? 'Código copiado' : ''}</span>
         </div>
-        {faltas.length > 0 && <p className="el-aviso-falta">Tienen {faltas.length} {faltas.length === 1 ? 'falta' : 'faltas'} ({faltas.map(fmtDay).join(', ')}). Con {faltasTxt} se libera el turno fijo.</p>}
+        {faltas.length > 0 && <p className="el-aviso-falta">Faltaron el {faltas.map(fmtDay).join(', ').toLowerCase()}. Con {faltasTxt} se libera el turno fijo.</p>}
         {copied === 'fail' && <p className="r22-copy" role="alert">No se pudo copiar: mantené apretado el código y elegí «Copiar».</p>}
       </header>
 
@@ -288,6 +289,9 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
         : <WhoLine name={myName} onChange={() => setPicking(true)} />)}
       <h2 className="turn-title" data-anim>{lateShown.length ? 'Vencidos y próximos turnos' : 'Próximos turnos'}</h2>
 
+      {store.singles.filter((x) => Object.entries(store.moved ?? {}).some(([k, id]) => id === x.id && k.startsWith(`${b.id}|`)) && !slotOver(x.date, x.time, 90, now)).map((x) => (
+        <p key={x.id} id={`pasada-${x.id}`} tabIndex={-1} className="el-pasada"><b>{fmtDay(x.date)} {x.time}, {COURTS.find((c) => c.id === x.courtId)!.name}</b>Es la fecha que cambiaron. Ya está paga.</p>
+      ))}
       {turns.map((d) => {
         const st = turnStatus(store, b, d, now)
         const miss = missingParts(payments, b, d)
@@ -376,6 +380,7 @@ export default function Pay({ bookingRef, setBookingRef }: { bookingRef: string 
                     )
                   })}
                 </ul>
+                {iOwn && canReschedule(store, b, d, now) && <CambiarFecha b={b} date={d} onDone={(x) => requestAnimationFrame(() => { const e = document.getElementById(`pasada-${x.id}`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }) })} />}
                 {inside && joinable && free > 0 && (
                   <div className="turn-invite">
                     <p><strong>{free === 1 ? 'Falta 1 jugador' : `Faltan ${free} jugadores`}</strong><small>Mandá el link por WhatsApp: entran y toman el lugar. No pagan nada acá, el turno se paga una sola vez.</small></p>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, Ban, Banknote, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, CreditCard, Download, Lock, MessageCircle, Minus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import {
-  monthOf, futurePaid, scheduleText, FALTAS, FALTAS_POR_MES, faltasTxt, absencesOf, canMarkAbsent, markAbsent, classEnd,
+  monthOf, futurePaid, scheduleText, canReschedule, FALTAS, faltasTxt, absencesOf, canMarkAbsent, markAbsent, classEnd,
   paymentGroups, monthName, titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, playerAt, slotAt,
   slotDate, useStore, CLASSES, classKey, blockAt, classPrice, classPriceOn, waitlistFor, oweOn, priceOn, missingParts, allOccurrencesInWeek, blockHits, cashOut, classById, countText, courtOn, creditsOf, dayCount, goneBookings, normPhone, owedOf, slotLive, freeLane, courtOfLane, voidPays,
   type Block, type BlockHit, type FixedBooking, type PayRef, type Payment, type ClassSlot, type Single,
@@ -10,6 +10,7 @@ import { MoneyInput, Sheet, initials, shieldTaps, waLink } from '../ui'
 import { cobrarCon } from '../undo'
 import { joinUrl } from './Pay'
 import { Mes } from './elegir'
+import { CambiarFecha } from './CambiarFecha'
 import { useEdgeFade, useMob } from './AdminLists'
 
 const courtName = (id: string) => COURTS.find((c) => c.id === id)!.name
@@ -37,7 +38,7 @@ export type Focus = { date: string; open?: string }
 export function Agenda({ ws, start = null, focus }: { ws: Date; start?: 'single' | 'block' | null; focus?: Focus | null }) {
   const store = useStore()
   // Con los suspendidos: la fila lo dice en vez de desaparecer
-  const occ = useMemo(() => store.bookings.flatMap((b) => allOccurrencesInWeek(b, ws).map((date) => ({ b, date }))), [store.bookings, iso(ws)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const occ = useMemo(() => store.bookings.flatMap((b) => allOccurrencesInWeek(b, ws).map((date) => ({ b, date }))), [store.bookings, store.moved, iso(ws)]) // eslint-disable-line react-hooks/exhaustive-deps
   const { payments, singles, blocks } = store
   const [sheet, setSheet] = useState<'single' | 'block' | null>(start)
   // MJ3-operacion · ficha de un turno fijo o de una clase, abierta desde su renglón
@@ -323,16 +324,25 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
   const missing = missingParts(store.payments, b, date), owe = oweOn(store, b, date)
   const owner = titular(b)
   const pago = store.payments[payKey(b.id, date, 0)]
-  const faltas = absencesOf(store, b.id, date), falta = faltas.includes(date), ultima = !falta && faltas.length + 1 >= FALTAS
-  const delMes = FALTAS_POR_MES ? ' este mes' : ''
-  const [asking, setAsking] = useState(false), [fin, setFin] = useState<{ adelantado: boolean } | null>(null), adelantado = futurePaid(b).length > 0
+  const faltas = absencesOf(store, b, date), falta = faltas.includes(date), ultima = !falta && faltas.length + 1 >= FALTAS
+  const [asking, setAsking] = useState(false), [pasada, setPasada] = useState<Single | null>(null), [fin, setFin] = useState<{ adelantado: boolean } | null>(null), adelantado = futurePaid(b).length > 0
   const tap = (f: () => void) => { if (document.body.classList.contains('tap-shield')) return; f(); shieldTaps() }
   const remind = `Hola ${first(owner.name)}! Te recordamos el turno de ${b.group}: ${fmtDay(date)} a las ${time} en la ${courtName(courtOn(b, date))}. ` +
     `Falta pagarlo: ${money(owe)}. Se paga desde este link: ${joinUrl(b)}`
+  if (pasada) return (
+    <Sheet open onClose={onClose} title="Fecha cambiada" footer={
+      <div className="mj3-op-foot">
+        <WaBtn phone={owner.phone} text={`Hola ${first(owner.name)}! Pasamos el turno de ${b.group} del ${fmtDay(date).toLowerCase()} al ${fmtDay(pasada.date).toLowerCase()} a las ${pasada.time}, en la ${courtName(pasada.courtId)}. Ya está pago.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
+        <button className="btn btn-primary btn-lg" onClick={onClose}>Listo</button>
+      </div>
+    }>
+      <p className="mj3-op-ok" role="status"><Check size={18} /> {b.group} juega el {fmtDay(pasada.date).toLowerCase()} a las {pasada.time} en la {courtName(pasada.courtId)}. Ya está pago, y el turno fijo sigue igual.</p>
+    </Sheet>
+  )
   if (fin) return (
     <Sheet open onClose={onClose} title="Turno fijo liberado" footer={
       <div className="mj3-op-foot">
-        <WaBtn phone={owner.phone} text={`Hola ${first(owner.name)}. Como el grupo ${b.group} no vino a dos turnos, se liberó el turno fijo (${scheduleText(b)}). Si quieren volver a reservar, pueden hacerlo desde la web de Nexo 46.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
+        <WaBtn phone={owner.phone} text={`Hola ${first(owner.name)}. Como el grupo ${b.group} no vino a dos turnos en el mismo mes, se liberó el turno fijo (${scheduleText(b)}). Si quieren volver a reservar, pueden hacerlo desde la web de Nexo 46.`} label={`Avisarle a ${owner.name} por WhatsApp`}>Avisarle al titular</WaBtn>
         <button className="btn btn-primary btn-lg" onClick={onClose}>Listo</button>
       </div>
     }>
@@ -351,13 +361,14 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
       {st === 'released' && <p className="note card">Esta fecha se liberó porque no se pagó a tiempo. La cancha quedó libre para un turno suelto.</p>}
       {st === 'suspended' && <p className="note card">Suspendido: la cancha está cerrada por {(blockAt(store.blocks, courtOn(b, date), date, time)?.reason ?? 'el club').toLowerCase()}. Esta fecha no se cobra.{missing.length < 4 ? ' Lo que ya pagaron está en “Devolver o reprogramar”, dentro de Cobrar.' : ''}</p>}
       {st === 'late' && <p className="due-text">Venció el plazo: el turno lo debe el titular.</p>}
+      {canReschedule(store, b, date) && <CambiarFecha b={b} date={date} onDone={setPasada} />}
       {(falta || canMarkAbsent(store, b, date)) && (
         <div className="el-falta" role="group" aria-label="Asistencia">
           {falta ? <>
-            <p><b>No vinieron.</b> Perdieron esta fecha y lo pagado queda cobrado. Llevan {faltas.length} de {FALTAS} faltas{delMes}.</p>
+            <p><b>No vinieron.</b> Perdieron esta fecha y lo pagado queda cobrado. Con otra falta en el mismo mes se libera el turno fijo.</p>
             <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => tap(() => { markAbsent(b.id, date, false) })}>Sí vinieron, sacar la falta</button>
           </> : asking ? <>
-            <p>{ultima ? <><b>Es la falta número {FALTAS}.</b> Se libera el turno fijo de {b.group} y el horario queda libre para otro grupo.</> : <><b>¿No vino nadie del grupo?</b> Pierden esta fecha y lo pagado queda cobrado. Con {faltasTxt} se libera el turno fijo.</>}</p>
+            <p>{ultima ? <><b>Son {faltasTxt}.</b> Se libera el turno fijo de {b.group} y el horario queda libre para otro grupo.</> : <><b>¿No vino nadie del grupo?</b> Pierden esta fecha y lo pagado queda cobrado. Con {faltasTxt} se libera el turno fijo.</>}</p>
             <div className="mj3-row">
               <button type="button" className="btn btn-sm btn-primary" onClick={() => tap(() => {
                 const r = markAbsent(b.id, date); setAsking(false)
@@ -366,7 +377,7 @@ function TurnSheet({ b, date, onClose }: { b: FixedBooking; date: string; onClos
               <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setAsking(false)}>No, volver</button>
             </div>
           </> : <>
-            <p>{faltas.length ? `Ya tienen ${faltas.length} de ${FALTAS} faltas${delMes} (${faltas.map(fmtDay).join(', ')}).` : '¿El grupo no vino?'}</p>
+            <p>{faltas.length ? `También faltaron el ${faltas.map(fmtDay).join(', ').toLowerCase()}.` : '¿El grupo no vino?'}</p>
             <button type="button" className="btn btn-sm btn-ghost-dark" onClick={() => setAsking(true)}>No vinieron</button>
           </>}
         </div>

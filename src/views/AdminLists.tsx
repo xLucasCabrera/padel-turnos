@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
 import { cobrarCon } from '../undo'
-import { FALTAS, FALTAS_POR_MES, absencesOf, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
+import { FALTAS, absencesOf, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
 import { Mes } from './elegir'
@@ -362,7 +362,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   const nextDate = turnDates(b, startOfWeek(), 5).find((d) => slotDate(d, timeOn(b, d)) > new Date() && turnStatus(store, b, d) !== 'suspended')
 
   // Historial: las últimas 8 fechas jugadas o por jugar esta semana, de la más nueva a la más vieja
-  const faltas = absencesOf(store, b.id)
+  const faltas = absencesOf(store, b)
   const history = turnDates(b, addDays(startOfWeek(), -7 * 7), 9).filter((d) => d <= iso(addDays(new Date(), 6))).reverse().slice(0, 8).map((d) => {
     const paid = [0, 1, 2, 3].filter((i) => payments[payKey(b.id, d, i)])
     const amount = paid.reduce((n, i) => n + paidAmount(payments[payKey(b.id, d, i)], settings), 0)
@@ -380,7 +380,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
         <div><dt>Cancha</dt><dd>{nextDate ? <>{courtNameOn(b, nextDate)} <small>el {fmtDay(nextDate).toLowerCase()}, va cambiando</small></> : 'Va cambiando'}</dd></div>
         <div><dt>Horario</dt><dd>{scheduleText(b)}</dd></div>
         <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
-        {faltas.length > 0 && <div><dt>Faltas{FALTAS_POR_MES ? ' del mes' : ''}</dt><dd>{faltas.length} de {FALTAS} <small>{faltas.map(fmtDay).join(', ')}</small></dd></div>}
+        {faltas.length > 0 && <div><dt>Faltas del mes</dt><dd>{faltas.length} de {FALTAS} <small>{faltas.map(fmtDay).join(', ')}</small></dd></div>}
       </dl>
 
       <div className={`mj3-holder ${debt > 0 ? 'bad' : ''}`}>

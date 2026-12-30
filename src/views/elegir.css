@@ -176,3 +176,9 @@ html:root .el-falta { display: grid; justify-items: start; gap: 10px; margin: 12
 html:root .el-falta p { margin: 0; color: #d5dade; font: 500 15px/1.45 var(--body, inherit); }
 html:root .el-falta b { color: #fff; font-weight: 600; }
 html:root .el-aviso-falta { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #ff857d; background: rgb(255 133 125 / .12); color: #ffd3d0; font: 500 15px/1.4 var(--body, inherit); }
+html:root .el-falta svg { vertical-align: -3px; }
+html:root .el-falta-c { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+html:root .el-falta-c select { width: 100%; }
+html:root .el-falta .mj3-row { display: flex; flex-wrap: wrap; gap: 8px; }
+html:root .el-pasada { display: grid; gap: 3px; margin: 10px 0; padding: 14px 16px; border-left: 3px solid #83db18; background: rgb(255 255 255 / .07); color: #b6bdc4; font: 500 15px/1.4 var(--body, inherit); }
+html:root .el-pasada b { color: #fff; font: 400 20px/1.2 var(--display); }
