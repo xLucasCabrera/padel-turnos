@@ -100,7 +100,7 @@ export type CashDayInfo = { open?: number; note?: string; moves: CashMove[] }
 export type Level = 'Iniciación' | 'Intermedio' | 'Avanzado' | 'Menores'
 export type ClassSlot = { id: string; weekday: number; time: string; level: Level; coach: string; courtId: string; capacity: number }
 export type Signup = { name: string; phone: string; at: string; payment?: Payment }
-export const LEVELS: Level[] = ['Iniciación', 'Intermedio', 'Avanzado', 'Menores']
+export const LEVELS: Level['Menores', 'Iniciación', 'Intermedio', 'Avanzado']
 export const DEFAULT_CLASSES: ClassSlot[] = [
   { id: 'k1', weekday: 1, time: '11:00', level: 'Iniciación', coach: 'Laura', courtId: 'c3', capacity: 4 },
   { id: 'k2', weekday: 1, time: '18:30', level: 'Intermedio', coach: 'Diego', courtId: 'c3', capacity: 4 },
