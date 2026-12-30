@@ -24,6 +24,8 @@ export type Yo = { usuario: string; nombre: string; rol: Rol; puede_devolver: bo
 /** GET /api/personal/yo. codigo: falta el segundo control. alta: la dueña todavía no lo activó. */
 export type Sesion = { estado: 'fuera' } | { estado: 'codigo' | 'alta' | 'dentro'; yo: Yo }
 export type CompraPanel = Compra & { telefono: string; origen: 'web' | 'recepcion'; medio: Medio | null }
+/** POST /api/personal/mover. El pago queda como está; devuelve la compra con el día nuevo. */
+export type PedidoMover = { compra: string; cancha: string; dia: string; hora: string; motivo: string }
 export type Medio = 'mercadopago' | 'posnet'
 export type Agenda = {
   dia: string; hoy: string; precio: number; horarios: string[]; canchas: { id: string; nombre: string }[]
@@ -68,6 +70,7 @@ export const ERRORES: Record<string, string> = {
   falta_la_explicacion: 'Escribí qué pasó con la diferencia.',
   falta_el_comprobante: 'Escribí el número de comprobante.',
   no_se_puede_cancelar: 'Este turno no se puede cancelar en su estado actual.',
+  no_se_puede_mover: 'Solo se puede cambiar de día un turno confirmado.',
   no_corresponde: 'Eso ya cambió. Actualizá la pantalla.',
   ya_se_decidio: 'Esta devolución ya se decidió.',
   ya_no_esta: 'Alguien ya resolvió esta tarea.',

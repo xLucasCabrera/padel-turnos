@@ -1,7 +1,7 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import qrcode from 'qrcode-generator'
-import type { Agenda, Caja, Compra, CompraPanel, Disponibles, Medio, Miembro, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
+import type { Agenda, Caja, Compra, CompraPanel, Disponibles, Medio, Miembro, PedidoMover, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
 import logo from '../assets/logo-dark.webp'
 import { api, Aviso, Campo, Cargando, decir, diaLargo, Dias, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
 
@@ -101,8 +101,43 @@ function Cupon({ c, listo }: { c: Compra; listo: () => void }) {
   </form>
 }
 
+/** Abre WhatsApp con el mensaje escrito; lo manda la persona del club. Los de Argentina se guardan con 10 dígitos. */
+const whatsapp = (tel: string, texto: string) => `https://wa.me/${tel.startsWith('+') ? tel.slice(1) : '549' + tel}?text=${encodeURIComponent(texto)}`
+const cuando = (c: Compra) => `${diaLargo(c.dia).replace(',', '')} a las ${c.hora}`
+
+/** Pasa el turno a otro día sin tocar el pago. Primero se habla con la persona; el horario viejo se suelta recién cuando el nuevo ya es suyo. */
+function Mover({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void }) {
+  const hoy = hoyClub(), { yendo, error, setError, hacer } = useAccion(), [dia, setDia] = useState(c.dia), [motivo, setMotivo] = useState('')
+  const [eleg, setEleg] = useState<{ cancha: string; hora: string } | null>(null), [d, setD] = useState<Disponibles | null>(null), [falla, setFalla] = useState(''), [vez, setVez] = useState(0)
+  useEffect(() => {
+    let vale = true; setD(null); setFalla(''); setEleg(null)
+    api<Disponibles>('turnos?dia=' + dia).then((r) => { if (vale) setD(r) }, (e) => { if (vale) setFalla(decir(e)) })
+    return () => { vale = false }
+  }, [dia, vez])
+  const horas = d?.horarios.filter((h) => h.libres.length) ?? [], cancha = d?.canchas.find((x) => x.id === eleg?.cancha)
+  return <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); if (eleg) hacer(async () => {
+    try { listo(await pedir<Compra>('mover', { compra: c.id, dia, ...eleg, motivo } satisfies PedidoMover)) } catch (x) { if (x instanceof ErrorApi && x.codigo === 'ocupado') setVez((n) => n + 1); throw x }
+  }) }}>
+    <p>Acordalo antes con {c.titular}. El pago queda como está y el horario de ahora se libera.</p>
+    <Dias desde={hoy} hasta={sumarDias(hoy, 14)} valor={dia} elegir={(x) => { setDia(x); setError('') }} />
+    <h3>{diaLargo(dia)}</h3>
+    {falla ? <div className="barra"><Aviso>{falla}</Aviso><button type="button" className="boton liso chico" onClick={() => setVez((n) => n + 1)}>Probar de nuevo</button></div> : !d ? <Cargando que="Buscando horarios" /> :
+      !horas.length ? <p className="gris">No quedan horarios libres este día.</p> : <div className="libres">{horas.map((h) => <div key={h.hora}><b>{h.hora}</b>{d.canchas.filter((x) => h.libres.includes(x.id)).map((x) =>
+        <button type="button" key={x.id} className="boton liso chico" aria-pressed={eleg?.hora === h.hora && eleg.cancha === x.id} aria-label={`${h.hora}, ${x.nombre}`} onClick={() => { setEleg({ cancha: x.id, hora: h.hora }); setError('') }}>{x.nombre}</button>)}</div>)}</div>}
+    <Campo rotulo="Motivo" required minLength={3} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+    <Aviso>{error}</Aviso><button className="boton" disabled={yendo || !eleg}>{yendo ? 'Cambiando…' : eleg ? `Pasar al ${diaLargo(dia)}, ${eleg.hora}, ${cancha?.nombre}` : 'Elegí un horario'}</button>
+  </form>
+}
+
 function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
+  const [mueve, setMueve] = useState(false), [nueva, setNueva] = useState<Compra | null>(null), aTiempo = new Date(c.inicia_at) > new Date()
   const { yendo, error, hacer } = useAccion(), [cancela, setCancela] = useState(false), [quien, setQuien] = useState('cliente'), [motivo, setMotivo] = useState('')
+  if (nueva) return <Ventana titulo="Turno cambiado" cerrar={cerrar}>
+    <p>Ahora es el <b>{cuando(nueva)}</b>, en la {nueva.cancha}. Avisale a {c.titular} para que le quede escrito.</p>
+    <a className="boton" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46. Tu turno quedó para el ${cuando(nueva)}, en la ${nueva.cancha}. No tenés que pagar nada más. ¡Te esperamos!`)}>Avisarle por WhatsApp</a>
+    <button className="boton liso" onClick={cerrar}>Listo</button>
+  </Ventana>
+  if (mueve) return <Ventana titulo="Cambiar de día" cerrar={cerrar}><Mover c={c} listo={setNueva} /></Ventana>
   return <Ventana titulo={c.titular} cerrar={cerrar}>
     <div>
       <div className="dato"><span>Estado</span><span>{ESTADO[c.estado]}</span></div>
@@ -114,6 +149,9 @@ function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
     {c.estado === 'pagando' && c.origen === 'recepcion' && <Cupon c={c} listo={cerrar} />}
     {c.estado === 'pagando' && c.origen === 'web' && <p>Se está pagando desde el celular. Vence a las {horaDe(c.vence_at)}.</p>}
     {['verificando', 'a_resolver', 'por_aceptar'].includes(c.estado) && <p>{c.estado === 'por_aceptar' ? 'El pago llegó tarde y la persona tiene que decir si lo quiere.' : 'Se resuelve desde Pendientes.'}</p>}
+    {c.estado === 'confirmada' && aTiempo && !cancela && <>
+      <a className="boton liso" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46 por tu turno del ${cuando(c)}. Necesitamos cambiarlo de día. ¿Qué otro día y horario te queda bien?`)}>Escribirle por WhatsApp</a>
+      <button className="boton" onClick={() => setMueve(true)}>Cambiar de día</button></>}
     {c.estado === 'confirmada' && (!cancela ? <button className="boton liso rojo" onClick={() => setCancela(true)}>Cancelar este turno</button> :
       <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => { await pedir('cancelar', { compra: c.id, quien, motivo }); cerrar() }) }}>
         <label className="campo"><span>¿Quién cancela?</span><select value={quien} onChange={(e) => setQuien(e.target.value)}><option value="cliente">La persona</option><option value="club">El club</option></select></label>

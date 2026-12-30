@@ -97,6 +97,7 @@ const ACCIONES: Record<string, (d: Datos) => [string, Datos]> = {
   agenda: (d) => ['agenda', { p_dia: dia(d.dia) }],
   posnet: (d) => ['posnet_cobrar', { p_compra: uuid(d.compra), p_terminal: texto(d.terminal, 20), p_lote: texto(d.lote, 20), p_cupon: texto(d.cupon, 20), p_fecha: dia(d.fecha), p_importe: numero(d.importe) }],
   cancelar: (d) => ['compra_cancelar', { p_compra: uuid(d.compra), p_quien: texto(d.quien, 10), p_motivo: texto(d.motivo) }],
+  mover: (d) => ['compra_mover', { p_compra: uuid(d.compra), p_cancha: texto(d.cancha, 10), p_dia: dia(d.dia), p_hora: texto(d.hora, 5), p_motivo: texto(d.motivo) }],
   resolver: (d) => ['compra_resolver', { p_compra: uuid(d.compra), p_accion: texto(d.accion, 20), p_motivo: texto(d.motivo) }],
   devolucion: (d) => ['devolucion_decidir', { p_devolucion: uuid(d.devolucion), p_aprueba: d.aprueba === true, p_motivo: texto(d.motivo) || null }],
   devolucion_a_mano: (d) => ['devolucion_a_mano', { p_devolucion: uuid(d.devolucion), p_comprobante: texto(d.comprobante, 60) }],

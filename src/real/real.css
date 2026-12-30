@@ -54,6 +54,10 @@ button:disabled { cursor: default; }
 .campo span { font-size: 15px; color: var(--gris); }
 .campo small { font-size: 14px; color: var(--gris); }
 .campo input, .campo select, .campo textarea { width: 100%; min-height: 50px; padding: 10px 12px; background: var(--fondo); border: 1px solid #6d767e; border-radius: 0; font-size: 17px; }
+.libres { display: grid; gap: 8px; }
+.libres > div { display: grid; grid-template-columns: 50px repeat(3, minmax(0, 1fr)); align-items: center; gap: 8px; }
+.libres .boton { width: 100%; padding: 6px 4px; }
+.libres .boton.liso[aria-pressed='true']:not(:disabled) { background: var(--lima); border-color: var(--lima); color: #14210a; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .aviso { color: var(--rojo); font-weight: 600; }
 .cargando { display: flex; gap: 10px; align-items: center; color: var(--gris); min-height: 48px; }

@@ -59,6 +59,7 @@ Ya comprobado con cuentas de prueba (30/12/2026): órdenes de 10 minutos, vencim
 
 - El aviso y su firma, condición para cobrar de verdad.
 - Falla conocida, reproducida el 30/12/2026: si la dueña rechaza la devolución de un turno que canceló el club (o de un pago a resolver), la persona queda sin turno y sin plata, no queda pendiente y ya no se puede aprobar. Hay que corregirla en una migración nueva antes de abrir; falta decidir si el rechazo se permite.
+- Cambiar un turno de día desde el Panel, con un turno real de prueba. Falta decidir qué hacer si el pago ya se devolvió por fuera: hoy se puede mover igual (queda el pendiente a la vista).
 - Que la pantalla de pago no ofrezca efectivo.
 - Un contracargo y una devolución parcial: están probados solo con Mercado Pago simulado.
 - Qué código da cuando no alcanza el saldo para devolver.
