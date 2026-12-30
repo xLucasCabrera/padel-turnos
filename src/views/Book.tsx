@@ -116,6 +116,8 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
   const dockTitle = !ready ? '' : same ? `${ordered.length === 1 ? Mayus(WEEKDAYS_LONG[ordered[0]]) : y(ordered.map((d) => WEEKDAYS[d]))} a las ${times[ordered[0]]}`
     : ordered.length > 2 ? `${ordered.length} días por semana` : ordered.map((d) => `${WEEKDAYS[d]}\u00a0${times[d]}`).join(', ')
   const proximas = plan ? monthOf(draft(ordered, chosen, plan)).slice(0, 4).map((x) => { const f = new Date(`${x.date}T12:00`); return { fecha: `${f.getDate()}/${f.getMonth() + 1}`, dia: Mayus(WEEKDAYS_LONG[f.getDay()]), cancha: x.court } }) : []
+  // Antes de elegir la hora: las fechas de ese día, todavía sin cancha
+  const posibles = Array.from({ length: 4 }, (_, i) => { const f = new Date(); f.setDate(f.getDate() + ((active - f.getDay() + 7) % 7 || 7) + i * 7); return { fecha: `${f.getDate()}/${f.getMonth() + 1}`, dia: Mayus(WEEKDAYS_LONG[active]), cancha: 'A sortear' } })
   useSinTapar(!once ? times[active] : undefined)
   const schedule = same ? `todos los ${daysLabelOf(ordered)} · ${times[ordered[0]] ?? ''}` : ordered.map((d) => `${WEEKDAYS_LONG[d]} ${times[d] ?? '—'}`).join(' y ')
 
@@ -189,12 +191,9 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <Cabeza once={once} setOnce={(v) => { setOnce(v); if (!v) setPlayers((p) => (p[0].name || p[0].phone ? p : blank())) }} />
       {once ? <><Canchas list={COURTS} value={court} onPick={setCourt} /><Once court={court} /></> : <>
       <Semana label="Días de la semana" dias={dias} dia={String(active)} onDia={(d) => setActive(+d)} horas={horas} value={times[active]} onHora={pick}
-        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>} />
-      <Resumen title="Tu turno, todas las semanas" vacio="Tocá un día arriba y después el horario. Si juegan más de una vez por semana, repetí con otro día."
-        turnos={ordered.map((d) => ({ dia: Mayus(WEEKDAYS_LONG[d]), hora: times[d] }))} fechas={proximas}>
-        {ready && !plan && <p className="el-nota">Esa combinación de días no entra en el sorteo de canchas. Probá cambiar un horario.</p>}
-        {late && <p className="el-nota">{late}</p>}
-      </Resumen>
+        aviso={clash && <p className="el-aviso" role="alert">{clash}</p>}
+        resumen={<Resumen title="Tu turno, todas las semanas" turnos={WEEK_ORDER.filter((d) => times[d] || d === active).map((d) => ({ dia: Mayus(WEEKDAYS_LONG[d]), hora: times[d] }))}
+          nota={!ready ? 'Tocá un horario y estas fechas quedan a tu nombre' : !plan ? 'Esa combinación de días no entra en el sorteo de canchas. Probá cambiar un horario.' : late ?? 'Las próximas fechas que quedan a tu nombre'} fechas={ready ? proximas : posibles} />} />
       <p className="el-grupo">¿Ya tenés grupo? <a href="#pay">Entrá con tu código</a></p>
       <Barra ready={ready && !!plan} title={dockTitle} detalle={`${money(price)} cada fecha`} onGo={() => setOpen(true)} />
       </>}
