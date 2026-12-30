@@ -40,11 +40,13 @@ type Salpica = {
   dura: number; espera: number; n: number; hacia: number; abanico: number; v: [number, number]; r: [number, number]; color: string[]
   /** Radio de la marca que queda donde pegó. */
   marca: number
+  /** Destellos que se prenden alrededor del golpe, titilan y se apagan. */
+  destellos?: number
   /** Clase que se le pone a la capa para que se mueva a la vez. */
   mueve?: string
 }
 /** La pelota pega en la paleta y se le sale la pelusa. */
-export const GOLPE_PALA: Salpica = { golpe: 'is-pala', foto: [1000, 1169], cuadro: { x: 496, y: 296, w: 260, h: 460 }, e: 2, cae: { x: 626, y: 510.9 }, dura: 1.1, espera: 0, n: 22, hacia: 0, abanico: 2.7, v: [190, 520], r: [1.5, 3], color: ['#e4f73a'], marca: 25 }
+export const GOLPE_PALA: Salpica = { golpe: 'is-pala', foto: [1000, 1169], cuadro: { x: 411, y: 276, w: 430, h: 480 }, e: 1.8, cae: { x: 626, y: 510.9 }, dura: 1.45, espera: 0, n: 34, hacia: 0, abanico: 2.7, v: [190, 520], r: [1.5, 3], color: ['#e4f73a'], marca: 25, destellos: 26 }
 /** La medialuna escupe la pelota y saltan unas miguitas. */
 export const MIGAS: Salpica = { golpe: 'is-boca', foto: [704, 493], cuadro: { x: 540, y: 330, w: 164, h: 163 }, e: 2, cae: { x: 602, y: 421 }, dura: 1.2, espera: .3, n: 9, hacia: .1, abanico: 1.7, v: [90, 260], r: [1.6, 3.4], color: ['#e9b765', '#c98338', '#f6dca4'], marca: 0, mueve: 'is-escupe' }
 
@@ -182,6 +184,11 @@ export function useSalpica(lienzo: RefObject<HTMLCanvasElement | null>, caso: Sa
         const a = caso.hacia + (i / (n - 1) - .5) * caso.abanico + (Math.random() - .5) * .25, v = v0 + Math.random() * (v1 - v0)
         return { a, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: r0 + (v1 - v) / (v1 - v0) * (r1 - r0), vida: .45 + Math.random() * .5, color: caso.color[i % caso.color.length] }
       })
+      // Los destellos salen para todos lados: se prenden con el golpe, se abren y titilan hasta apagarse
+      const brillos = Array.from({ length: caso.destellos ?? 0 }, (_, i) => {
+        const a = i * 2.4 + Math.random() * .5, lejos = 46 + ((i * 7) % 20) / 20 * 112 + Math.random() * 14
+        return { x: Math.cos(a) * lejos, y: Math.sin(a) * lejos * 1.08, nace: Math.random() * .12, vida: .55 + Math.random() * .7, r: 13 + Math.random() ** 2 * 23, late: 12 + Math.random() * 9 }
+      })
       let t0 = 0
       const cuadroGolpe = (now: number) => {
         t0 ||= now
@@ -203,6 +210,29 @@ export function useSalpica(lienzo: RefObject<HTMLCanvasElement | null>, caso: Sa
           const q = Math.exp(-t * 5), largo = (.024 * q + .004) * E
           ctx.globalAlpha = Math.min(1, (1 - k) * 2, Math.max(0, (H - y) / (24 * E))); ctx.strokeStyle = p.color; ctx.lineWidth = p.r * E
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * largo, y - (p.vy + 300 * t) * largo); ctx.stroke()
+        }
+        if (brillos.length) {
+          ctx.globalCompositeOperation = 'lighter'
+          // El resplandor del golpe: se abre rápido y se va
+          const L = (60 + 90 * (1 - Math.exp(-t * 9))) * E, m = .5 * Math.exp(-t * 5.5)
+          if (m > .01) {
+            const g = ctx.createRadialGradient(X, Y, 0, X, Y, L)
+            g.addColorStop(0, `rgba(222,246,60,${m})`); g.addColorStop(.35, `rgba(170,232,40,${m * .42})`); g.addColorStop(1, 'rgba(131,219,24,0)')
+            ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(X - L, Y - L, 2 * L, 2 * L)
+          }
+          for (const b of brillos) {
+            const s = t - b.nace, k = s / b.vida
+            if (k <= 0 || k >= 1) continue
+            const luz = Math.min(1, k * 9) * (1 - k) ** .7 * (.68 + .32 * Math.cos(s * b.late)), sale = .3 + .82 * (1 - Math.exp(-s * 6.5)), r = b.r * E * (.5 + .5 * luz)
+            ctx.save(); ctx.translate(X + b.x * sale * E, Y + (b.y * sale + 34 * s * s) * E); ctx.globalAlpha = luz
+            // Un punto de luz con su halo; los más grandes, además, con un reflejo finito como el de una lente
+            const h = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+            h.addColorStop(0, 'rgba(250,255,214,1)'); h.addColorStop(.13, 'rgba(240,255,120,.95)'); h.addColorStop(.26, 'rgba(190,240,50,.42)'); h.addColorStop(1, 'rgba(131,219,24,0)')
+            ctx.fillStyle = h; ctx.fillRect(-r, -r, 2 * r, 2 * r)
+            if (b.r > 19) { ctx.fillStyle = '#eaff80'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.25, r * .035, 0, 0, 7); ctx.ellipse(0, 0, r * .03, r * .8, 0, 0, 7); ctx.fill() }
+            ctx.restore()
+          }
+          ctx.globalCompositeOperation = 'source-over'
         }
         ctx.globalAlpha = 1
         frame = requestAnimationFrame(cuadroGolpe)
