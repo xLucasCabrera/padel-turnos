@@ -1,15 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CalendarPlus } from 'lucide-react'
 import cabeza from '../assets/gym-cabeza.webp'
-import manana from '../assets/gym-manana.webp'
 import tarde from '../assets/gym-tarde.webp'
 import noche from '../assets/gym-noche.webp'
 import { WEEKDAYS, WEEKDAYS_LONG, WEEK_ORDER, addDays, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { Sheet, buzz } from '../ui'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from '../views/Join'
-import { Barra, Hilo, useSinTapar } from '../views/horario'
+import { Barra } from '../views/horario'
 import '../views/clases.css'
-import { GRACE, ISSUE, SLOTS, SLOT_MIN, cap1, closedFor, daysText, firstDate, gym, heldUntil, holds, lastPass, myPlans, rememberPlan, roomFor, slotEnd, slotStart, slotText, useGym, weekLeft, type Gym, type Plan } from './gym'
+import { GRACE, ISSUE, SLOTS, SLOT_MIN, cap1, closedFor, daysText, firstDate, gym, heldUntil, holds, lastPass, myPlans, rememberPlan, roomFor, slotStart, slotText, useGym, weekLeft, type Gym, type Plan } from './gym'
 import { today, useNow } from './persist'
 import { Notes, Sure, dayLabel, notify } from './bits'
 import { Cierre } from './Cierre'
@@ -33,11 +32,6 @@ function cortos(days: number[]) {
   const l = WEEK_ORDER.filter((d) => days.includes(d)), largo = cap1(daysText(l))
   return l.length === 1 || !/,| y /.test(largo) ? largo : l.map((d) => WEEKDAYS[d]).join(l.length === 2 ? ' y ' : ' ')
 }
-const FRANJAS = [
-  { name: 'Mañana', foto: manana, es: (s: string) => s < '12:00' },
-  { name: 'Tarde', foto: tarde, es: (s: string) => s >= '12:00' && s < '18:00' },
-  { name: 'Noche', foto: noche, es: (s: string) => s >= '18:00' },
-]
 /** Después de guardar o cambiar, se ve el lugar ya guardado. */
 const verMio = () => window.setTimeout(() => document.querySelector('.gy-mio')?.scrollIntoView({ block: 'center' }), 60)
 const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
@@ -88,7 +82,12 @@ export default function Gimnasio() {
   const hay = !!slot && open.length > 0 && roomFor(g, open, slot, edit?.id) > 0
   const first = hay ? firstDate(g, open, slot, now) : null
   const paid = lastPass(g, phone), covered = !!paid && paid.until >= t
-  useSinTapar(hay ? slot : undefined)
+  // En el celular, la franja recién elegida no queda debajo de la barra Continuar
+  useEffect(() => {
+    if (!hay) return
+    const id = window.setTimeout(() => document.querySelector('.gy-luz[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', behavior: suave() }), 320)
+    return () => clearTimeout(id)
+  }, [hay, slot])
 
   const limpiar = () => { setDays([]); setSlot(null); setEdit(null) }
   const change = (p: Plan) => { setEdit(p); setDays(p.days); setSlot(p.slot); caja.current?.scrollIntoView({ behavior: suave(), block: 'start' }) }
@@ -130,37 +129,29 @@ export default function Gimnasio() {
               onClick={() => setDays(on ? open.filter((x) => x !== d) : [...open, d])}><b>{WEEKDAYS[d]}</b>{lleno && <span>lleno</span>}</button>
           })}
         </div>
-        <div className="el-resumen" aria-live="polite">
-          <div><h2>{edit ? 'Tu horario nuevo' : 'Tu horario'}</h2><Elegido days={open} slot={slot} /></div>
-          <p className="gy-nota">{!open.length ? (slot ? 'Ahora tocá los días que venís.' : 'Tocá los días que venís. Pueden ser los que quieras, al mismo precio.')
-            : !slot ? 'Ahora elegí el horario. Es el mismo todos tus días.'
-            : !hay ? 'Ese horario se llenó. Elegí otro.' : same ? 'Este es el que ya tenés. Cambiá los días o el horario.'
-            : first ? `${edit ? 'Vale desde' : 'Empezás'} ${first === t ? 'hoy' : `el ${dia(first)}`}. El lugar es tuyo todas las semanas.` : 'Ese horario no tiene fechas abiertas por ahora. Elegí otro.'}</p>
-        </div>
-        <div className="el-franjas">
-          {FRANJAS.map((f, i) => {
-            const hs = SLOTS.filter(f.es)
+        <p className="gy-dice" aria-live="polite">{!open.length ? 'Lo que queda en cada horario, según el día. Tocá tus días y ves los lugares para vos.'
+          : same ? <>Este es el que ya tenés. Cambiá los días o el horario.</>
+          : hay && first ? <><b>{cap1(daysText(open))}, de {slotText(slot!)}.</b> {edit ? 'Vale desde' : 'Empezás'} {first === t ? 'hoy' : `el ${dia(first)}`}.</>
+          : hay ? 'Ese horario no tiene fechas abiertas por ahora. Elegí otro.'
+          : <>Lugares libres para venir <b>{open.length === 7 || daysText(open).includes(' a ') ? '' : 'los '}{open.length > 3 && daysText(open).includes(' a ') ? `de ${daysText(open)}` : daysText(open)}</b>.</>}</p>
+        {/* Cada horario es una franja: lo iluminado son los lugares libres (elegido por Lucas, 30/12) */}
+        <div className="gy-luces" role="group" aria-label="Horarios">
+          <img src={noche} alt="" width={1100} height={670} decoding="async" />
+          {SLOTS.map((s, k) => {
+            const quedan = open.length ? [roomFor(g, open, s, edit?.id)] : g.settings.days.map((d) => weekLeft(g, d, s, edit?.id))
+            const left = Math.max(0, ...quedan), hasta = !open.length && Math.min(...quedan) !== left, on = left > 0 && slot === s
+            const llenos = open.filter((d) => weekLeft(g, d, s, edit?.id) < 1)
+            const cara = <><b>{slotText(s)}</b><span>{left < 1 ? <small>{llenos.length === 1 && open.length > 1 ? `${WEEKDAYS_LONG[llenos[0]]} lleno` : 'completo'}</small>
+              : <><em>{left}</em><small>{left === 1 ? 'lugar' : 'lugares'}</small></>}</span></>
             return (
-              <div key={f.name} className={`el-franja is-${i}`} role="group" aria-label={f.name}>
-                <img src={f.foto} alt="" width={1100} height={670} decoding="async" />
-                <h2>{f.name} <small>de {+hs[0].slice(0, 2)} a {+slotEnd(hs[hs.length - 1]).slice(0, 2)}</small></h2>
-                <div className="el-horas" style={{ '--c': hs.length } as React.CSSProperties}>
-                  {hs.map((s, k) => {
-                    const left = open.length ? roomFor(g, open, s, edit?.id) : Math.max(...g.settings.days.map((d) => weekLeft(g, d, s, edit?.id)), 0)
-                    const llenos = open.filter((d) => weekLeft(g, d, s, edit?.id) < 1), off = left < 1
-                    const nota = off ? (llenos.length === 1 && open.length > 1 ? `${WEEKDAYS[llenos[0]].toLowerCase()} lleno` : 'completo') : !open.length ? '' : left === 1 ? 'queda 1' : left <= 3 ? `quedan ${left}` : `${left} lugares`
-                    const dice = off ? (llenos.length && open.length > 1 ? `completo ${llenos.length === 1 ? 'el' : 'los'} ${daysText(llenos)}` : 'completo') : open.length ? `${left} ${left === 1 ? 'lugar libre' : 'lugares libres'}` : ''
-                    return (
-                      <button type="button" key={s} className={`el-h${!off && open.length && left <= 3 ? ' is-pocos' : ''}`} style={{ '--i': i * 3 + k } as React.CSSProperties} disabled={off} aria-pressed={!off && slot === s} aria-label={`De ${slotText(s)}${dice ? `, ${dice}` : ''}`}
-                        onClick={() => setSlot(slot === s ? null : s)}><b>{slotText(s)}</b>{nota && <small>{nota}</small>}</button>
-                    )
-                  })}
-                </div>
-              </div>
+              <button type="button" key={s} className="gy-luz" disabled={left < 1} aria-pressed={on} style={{ '--i': k, '--f': Math.min(1, left / g.settings.capacity) } as React.CSSProperties}
+                aria-label={`De ${slotText(s)}, ${left < 1 ? `completo${llenos.length && open.length > 1 ? ` ${llenos.length === 1 ? 'el' : 'los'} ${daysText(llenos)}` : ''}` : `${hasta ? 'hasta ' : ''}${left} ${left === 1 ? 'lugar libre' : 'lugares libres'}`}`}
+                onClick={() => setSlot(slot === s ? null : s)}>
+                <span className="gy-cara">{cara}</span>{left > 0 && <span className="gy-cara es-luz" aria-hidden>{cara}</span>}{on && <i aria-hidden />}
+              </button>
             )
           })}
         </div>
-        {hay && <Hilo caja={caja} a='.el-h[aria-pressed="true"]' clave={`${[...open].sort().join('')}${slot}`} />}
       </section>
 
       <section className="el-pasos" aria-labelledby="gy-como">
@@ -172,7 +163,7 @@ export default function Gimnasio() {
         </ol>
       </section>
 
-      <Barra ready={hay && !!first && !same && !ficha} title={hay ? `${cortos(open)}, ${slotText(slot!).replace(/ /g, '\u00a0')}` : ''} detalle={edit ? 'Tu horario nuevo' : `${precio} por mes`} onGo={() => { setDone(null); setErr(''); setTried(false); setFicha(true) }} />
+      <Barra ready={hay && !!first && !same && !ficha} title={hay ? `${cortos(open)}, ${slotText(slot!).replace(/ /g, '\u00a0')}` : ''} detalle={hay ? (n => n === 1 ? 'Queda 1 lugar' : `Quedan ${n} lugares`)(roomFor(g, open, slot!, edit?.id)) : ''} onGo={() => { setDone(null); setErr(''); setTried(false); setFicha(true) }} />
 
       <Sheet open={ficha} onClose={close} title={done ? 'Tu lugar está guardado' : edit ? 'Cambiar mi horario' : 'Guardar mi lugar'} className="clh gy-ficha" footer={!done
         ? <button type="submit" form="gy-anotar" className="clh-ir"><b>{edit ? 'Cambiar horario' : 'Guardar mi lugar'}</b><i>{edit ? <ArrowRight size={28} aria-hidden /> : covered ? 'Mes pago' : precio}</i></button>

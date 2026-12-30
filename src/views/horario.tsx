@@ -97,29 +97,27 @@ export function Dias({ dias, dia, onDia, label }: { dias: Dia[]; dia: string; on
   )
 }
 
-/** El hilo que baja del día tocado (o de cada uno, si son varios) y la pelota que cae en lo elegido. Va adentro de una caja con position: relative. */
+/** El hilo que baja del día tocado y la pelota que cae en lo elegido. Va adentro de una caja con position: relative. */
 export function Hilo({ caja, a, clave, centro }: { caja: RefObject<HTMLElement>; /** selector de adónde cae */ a: string; /** cambia cuando cambia lo elegido: vuelve a caer */ clave: string; /** cae en el centro y no en la esquina */ centro?: boolean }) {
-  const [hilo, setHilo] = useState<{ d: string[]; x: number; y: number } | null>(null)
+  const [hilo, setHilo] = useState<{ d: string; x: number; y: number } | null>(null)
   // useEffect y no useLayoutEffect: la caja es el padre y su ref recién está puesta después
   useEffect(() => {
     const el = caja.current
     if (!el) return
     // Con offset y no con getBoundingClientRect: así no molesta la entrada animada
-    const lugar = (e: HTMLElement) => {
+    const lugar = (q: string) => {
+      const e = el.querySelector<HTMLElement>(q)
+      if (!e) return null
       let x = 0, y = 0
       for (let n: HTMLElement | null = e; n && n !== el; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop }
       return { x, y, w: e.offsetWidth, h: e.offsetHeight }
     }
     const medir = () => {
-      // En Reservar y Clases hay un solo día abierto; en Gimnasio pueden ser varios y de cada uno baja su hilo
-      const dias = [...el.querySelectorAll<HTMLElement>('.el-dia:is([aria-current="true"], [aria-pressed="true"])')], fin = el.querySelector<HTMLElement>(a)
-      if (!dias.length || !fin) return setHilo(null)
-      const b = lugar(fin), x = centro ? b.x + b.w / 2 : b.x + b.w - 7, y = centro ? b.y + b.h / 2 : b.y + 2
-      const d = dias.map((e) => {
-        const de = lugar(e), x0 = de.x + de.w / 2, y0 = de.y + de.h - 6, h = y - y0
-        return `M${x0} ${y0} C${x0} ${y0 + h * 0.45} ${x + (innerWidth > 899 ? 60 : x > x0 ? 26 : -26)} ${y - h * 0.55} ${x} ${y}`
-      })
-      setHilo((v) => (v?.d.join() === d.join() ? v : { d, x, y }))
+      const de = lugar('.el-dia[aria-current="true"]'), b = lugar(a)
+      if (!de || !b) return setHilo(null)
+      const x0 = de.x + de.w / 2, y0 = de.y + de.h - 6, x = centro ? b.x + b.w / 2 : b.x + b.w - 7, y = centro ? b.y + b.h / 2 : b.y + 2, h = y - y0
+      const d = `M${x0} ${y0} C${x0} ${y0 + h * 0.45} ${x + (innerWidth > 899 ? 60 : x > x0 ? 26 : -26)} ${y - h * 0.55} ${x} ${y}`
+      setHilo((v) => (v?.d === d ? v : { d, x, y }))
     }
     medir()
     const ro = new ResizeObserver(medir)
@@ -128,7 +126,7 @@ export function Hilo({ caja, a, clave, centro }: { caja: RefObject<HTMLElement>;
   }, [caja, a, clave, centro])
   return hilo && (
     <div className="el-hilo" key={clave} aria-hidden>
-      <svg>{[[12, 0.14], [7, 0.22], [3, 1]].flatMap(([w, o]) => hilo.d.map((d, i) => <path key={`${w}-${i}`} pathLength={1} d={d} strokeWidth={w} opacity={o} />))}</svg>
+      <svg>{[[12, 0.14], [7, 0.22], [3, 1]].map(([w, o]) => <path key={w} pathLength={1} d={hilo.d} strokeWidth={w} opacity={o} />)}</svg>
       <i style={{ left: hilo.x, top: hilo.y }} />
     </div>
   )
