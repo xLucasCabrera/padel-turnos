@@ -4,6 +4,7 @@
 
   /* ═══ Piezas comunes ═══ */
   & .r22-link { color: #eceff1 !important; font-weight: 600; text-decoration: underline; text-decoration-color: #83db18; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  & .cl-aviso .r22-link { color: #15181a !important; text-decoration-color: #3c8a02; }
   & .r22-hol { margin: 0 0 14px; padding: 10px 12px; background: #2b3035; border-left: 3px solid #83db18; border-radius: 3px; color: #c9cfd5 !important; font-size: 15px; line-height: 1.4; }
 
   /* «Abriendo…» cuando la señal es lenta */

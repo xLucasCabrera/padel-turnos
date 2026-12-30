@@ -1,0 +1,71 @@
+/* ═════ Clases (30/12) ═════ La misma familia de Reservar (horario.css): días como pestañas, papel claro y el hilo.
+   Cada clase es una franja con la foto de su nivel; los cuatro lugares se dibujan y la pelota cae en el tuyo. */
+.nx.cl .el-cabeza > img { object-position: 50% 12%; }
+.nx.cl .el-cabeza > .el-ancho { padding-top: 210px; background: linear-gradient(rgb(21 24 26 / 0) 20%, rgb(21 24 26 / .5) 48%, rgb(21 24 26 / .88) 70%, var(--neg) 94%); }
+.nx.cl h1 { font-size: clamp(50px, 16.4vw, 124px); }
+.nx.cl .el-modos { flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; }
+.nx.cl .el-modos button { min-height: 44px; font-size: clamp(20px, 5.9vw, 28px); border-bottom-width: 4px; }
+.nx.cl .el-que { max-width: 60ch; }
+
+.nx.cl .cl-mias { padding: 4px var(--pad) 22px; }
+.nx.cl .cl-mias h2, .nx.cl .cl-resto h2 { margin: 0; color: #c6ccd0; font-size: 22px; line-height: 1.1; }
+.nx.cl .cl-mias button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 12px 14px; margin-top: 8px; background: #262a2e; border-left: 4px solid var(--lima); text-align: left; }
+.nx.cl .cl-mias b { display: block; color: #fff; font: 400 21px/1.2 var(--display); }
+.nx.cl .cl-mias small { color: #c6ccd0; font: 500 15px/1.4 var(--body); }
+.nx.cl .cl-mias em { flex: none; color: #fff; font: 600 15px/1.3 var(--body); text-decoration: underline; text-decoration-color: var(--lima); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* ── La clase del día ── */
+.nx.cl .cl-aviso { background: #eff1f0; color: #30383d; padding: 16px var(--pad) 10px; font: 500 16px/1.45 var(--body); }
+.nx.cl .cl-aviso { position: relative; } .nx.cl .cl-aviso a { position: relative; z-index: 8; color: var(--neg) !important; font-weight: 700; text-decoration: underline; text-decoration-color: #6cc40f; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.nx.cl .cl-clase { position: relative; background: #eff1f0; color: var(--neg); overflow: hidden; }
+.nx.cl .cl-clase + .cl-clase { background: #2d3338; color: #fff; }
+.nx.cl .cl-clase > img { position: absolute; top: 0; right: 0; width: 56%; height: 236px; object-fit: cover; object-position: 50% 20%; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); }
+.nx.cl .cl-datos { position: relative; z-index: 8; width: 50%; min-height: 236px; padding: 24px 0 0 var(--pad); animation: el-sube .4s var(--cur) backwards; }
+.nx.cl .cl-datos h3 { margin: 0; color: inherit; font: 400 24px/1.1 var(--display); text-transform: uppercase; }
+.nx.cl .cl-datos strong { display: block; margin-top: 4px; font: 400 clamp(62px, 19.6vw, 118px)/1.06 var(--display); font-variant-numeric: tabular-nums; }
+.nx.cl .cl-datos p { margin-top: 8px; color: #414b51; font: 500 16px/1.4 var(--body); }
+.nx.cl .cl-clase + .cl-clase .cl-datos p, .nx.cl .cl-clase + .cl-clase .cl-pie > p { color: #d5dade; }
+.nx.cl .cl-pie { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 14px; padding: 18px var(--pad) 24px; }
+.nx.cl .cl-pie ol { grid-column: 1 / -1; display: flex; gap: 12px; }
+.nx.cl .cl-pie ol li { position: relative; z-index: 6; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; box-shadow: inset 0 0 0 2px #98a2a7; }
+.nx.cl .cl-pie ol .on { background: #30373c; color: #cbd2d5; box-shadow: none; }
+.nx.cl .cl-pie ol :is(.libre, .yo) { box-shadow: inset 0 0 0 3px #6cc40f; }
+.nx.cl .cl-clase + .cl-clase .on { background: #59636a; color: #fff; }
+.nx.cl .cl-pie > p { position: relative; z-index: 8; color: #30383d; font: 600 17px/1.3 var(--body); }
+.nx.cl .el-ir { position: relative; z-index: 8; min-width: 150px; text-align: center; justify-content: center; background: var(--neg); color: #fff; font-size: 20px; }
+.nx.cl .el-ir:not(:disabled):active { background: #30373c; }
+.nx.cl .cl-clase + .cl-clase .el-ir { background: var(--bla); color: var(--neg); }
+.nx.cl .el-ir.is-otro.is-otro { background: none; color: inherit; clip-path: none; box-shadow: inset 0 0 0 2px currentColor; }
+.nx.cl .is-fuera > img { opacity: .45; } .nx.cl .is-fuera .cl-datos strong { color: #7a858b; }
+.nx.cl .el-hilo i { width: 34px; height: 34px; margin: -17px; }
+
+/* ── El resto de la semana ── */
+.nx.cl .cl-resto { padding: 30px var(--pad) 6px; }
+.nx.cl .cl-resto ul { margin-top: 8px; }
+.nx.cl .cl-resto li + li { border-top: 1px solid #353b40; }
+.nx.cl .cl-resto button { display: grid; grid-template-columns: 66px 68px 1fr auto; align-items: center; gap: 0 10px; width: 100%; min-height: 66px; text-align: left; }
+.nx.cl .cl-resto b { color: #fff; font: 400 23px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.nx.cl .cl-resto b:first-child { color: #c6ccd0; }
+.nx.cl .cl-resto span { color: #fff; font: 600 16px/1.3 var(--body); } .nx.cl .cl-resto small { display: block; color: #b4bcc1; font: 500 14px/1.3 var(--body); }
+.nx.cl .cl-resto em { color: var(--lima); font: 600 15px/1.2 var(--body); } .nx.cl .cl-resto .is-llena { color: #a3abb0; }
+@media (hover: hover) { .nx.cl .cl-resto button:hover b { color: var(--lima); } }
+.nx.cl .cl-nota { padding: 18px var(--pad) 34px; color: #b4bcc1; font: 500 15px/1.45 var(--body); max-width: none; }
+
+@media (max-width: 359px) { .nx.cl .cl-resto button { grid-template-columns: 56px 56px 1fr auto; gap: 0 8px; } .nx.cl .cl-resto b { font-size: 20px; } .nx.cl .cl-datos h3 { font-size: 21px; } .nx.cl .cl-datos p { font-size: 14px; } }
+@media (min-width: 900px) {
+  .nx.cl .el-cabeza > img { left: auto; right: 0; width: 62%; object-position: 50% 24%; -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%); }
+  .nx.cl .el-cabeza > .el-ancho { padding-top: 150px; background: linear-gradient(transparent 55%, var(--neg) 98%); }
+  .nx.cl .el-que { max-width: 52ch; }
+  .nx.cl .cl-clase { display: grid; grid-template-columns: auto 1fr; min-height: 330px; }
+  .nx.cl .cl-clase > img { width: 42%; height: 100%; object-position: 50% 6%; clip-path: polygon(90px 0, 100% 0, 100% 100%, 0 100%); }
+  .nx.cl .cl-datos { width: auto; min-height: 0; padding-top: 40px; }
+  .nx.cl .cl-datos h3 { font-size: 30px; } .nx.cl .cl-datos p { font-size: 18px; }
+  .nx.cl .cl-pie { width: 330px; margin-left: 56px; padding: 0; align-content: center; gap: 16px 14px; }
+  .nx.cl .cl-pie ol li { width: 58px; height: 58px; }
+  .nx.cl .cl-resto button { grid-template-columns: 96px 100px 1fr auto; } .nx.cl .cl-resto b { font-size: 30px; } .nx.cl .cl-resto span { font-size: 18px; } .nx.cl .cl-resto em { font-size: 17px; }
+  .nx.cl .cl-resto button { min-height: 76px; }
+  .nx.cl .cl-resto ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 60px; } .nx.cl .cl-resto li:nth-child(2) { border-top: 0; }
+  .nx.cl .cl-mias ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 12px; max-width: 880px; }
+}
+@media (max-width: 599px) { .nx.cl .el-dia span { font-size: min(3.4vw, 15px); } }
+@media (max-width: 599px) { .nx.cl .cl-clase > img.cl-men { object-position: 72% 20%; } }

@@ -120,7 +120,6 @@ html:has(.el-barra.show) { scroll-padding-bottom: 96px; }
 @media (min-width: 900px) {
   .nx.el .el-cabeza > .el-ancho { padding: 146px var(--pad) 26px; }
   .nx.el .el-canchas { height: 230px; }
-  .nx.el .el-dia { height: 92px; }
   .nx.el .el-franjas { display: grid; grid-template-columns: 4fr 3.4fr 4fr; }
   .nx.el .el-franja.el-franja { margin: 0; padding: 34px 26px 40px; }
   .nx.el .el-franja.is-0.is-0 { padding-left: var(--pad); }
@@ -136,3 +135,4 @@ html:has(.el-barra.show) { scroll-padding-bottom: 96px; }
 @media (prefers-reduced-motion: reduce) { .nx.el * { animation: none !important; transition: none !important; } .nx.el .el-hilo path { stroke-dasharray: none; } }
 .nx.el .el-foco { outline: none; }
 main:has(> .nx.el) { padding-bottom: 0; }
+@media (min-width: 600px) { .nx.el .el-dia { height: 92px; } }

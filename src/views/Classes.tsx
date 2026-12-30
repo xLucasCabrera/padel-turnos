@@ -1,74 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import fotoProfe from '../assets/clase.webp'
-import fotoIni from '../assets/clases-iniciacion.webp'
-import fotoAva from '../assets/clases-avanzado.webp'
-import fotoMen from '../assets/clases-menores.webp'
+import fotoIni from '../assets/leccion-iniciacion.webp'
+import fotoInt from '../assets/leccion-intermedio.webp'
+import fotoAva from '../assets/leccion-avanzado.webp'
+import fotoMen from '../assets/leccion-menores.webp'
 import { flushSync } from 'react-dom'
-import { ArrowRight, Bell, Check, ChevronRight, Loader2, UserMinus, UserPlus, Wallet } from 'lucide-react'
+import { Bell, Check, Loader2, UserMinus, UserRound, Wallet } from 'lucide-react'
 import {
-  CLASSES, COURTS, LEVELS, WEEKDAYS, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
+  CLASSES, COURTS, LEVELS, WEEKDAYS, WEEKDAYS_LONG, actions, classJoinIssue, joinWaitlist, leaveWaitlist, waitlistFor, addDays, blockAt, classEnd, classKey, classPriceOn, fmtDay, fromIso, iso, money, normPhone, slotDate, useStore,
   type ClassSlot, type Level,
 } from '../store'
-import { ScoreMoment, Sheet, initials, useReveal } from '../ui'
+import { ScoreMoment, Sheet, initials, reduced, useReveal } from '../ui'
 import { holidayOf } from '../club'
 import { ClubLink } from './Club'
+import { Dias, Hilo } from './horario'
+import './clases.css'
 import { MeFields, loadMe, nameIssue, phoneIssue, saveMe } from './Join'
 
-const LEVEL_TEXT: Record<Level, string> = {
-  Iniciación: 'Para arrancar: golpes básicos y reglas.',
-  Intermedio: 'Ya jugás: táctica, volea y bandeja.',
-  Avanzado: 'Ritmo de partido: víbora, remate y salidas de pared.',
-  Menores: 'Chicos y chicas de 8 a 14 años.',
+const FOTO: Record<Level, string> = { Iniciación: fotoIni, Intermedio: fotoInt, Avanzado: fotoAva, Menores: fotoMen }
+/** Para quién es cada nivel: se lee al tocarlo, en el lugar del texto general. */
+const PARA: Record<Level, [string, string]> = {
+  Iniciación: ['Para arrancar.', 'Nunca jugaste o jugás hace poco. Golpes básicos y reglas.'],
+  Intermedio: ['Ya jugás seguido.', 'Sostenés el peloteo y querés sumar táctica, volea y bandeja.'],
+  Avanzado: ['Competís o jugás torneos.', 'Ritmo de partido: víbora, remate y salidas de pared.'],
+  Menores: ['De 8 a 14 años.', 'Chicos y chicas de cualquier nivel, con su grupo.'],
 }
+const Mayus = (t: string) => t[0].toUpperCase() + t.slice(1)
+const lugares = (n: number) => (n === 1 ? 'Queda 1 lugar' : `Quedan ${n} lugares`)
 
 const MINE = 'nexo46-mis-clases'
 // R2-clases · CB-6: si la clave guarda algo que no es una lista (o trae basura adentro), se ignora en vez de romper Clases
 const myClasses = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 const rememberClass = (id: string) => { try { localStorage.setItem(MINE, JSON.stringify([...new Set([...myClasses(), id])].slice(-30))) } catch {} }
-
-/**
- * PR5-03: fila de fichas que se desliza. Marca de qué lado sigue habiendo fichas (data-more = "l", "r", "lr" o ""),
- * y la hoja premium-pagar.css pone un degradé en ese borde: nada queda cortado en seco.
- */
-function useEdgeFade<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const cue = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const mark = () => {
-      const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-      const v = `${l ? 'l' : ''}${r ? 'r' : ''}`
-      if (el.dataset.more !== v) el.dataset.more = v
-      // PR9-05 · La flecha va pegada al borde derecho de la fila (se ubica con la fila, no con el CSS de cada pantalla)
-      const c = cue.current
-      if (c) {
-        c.hidden = !r
-        c.style.top = `${el.offsetTop}px`; c.style.height = `${el.offsetHeight}px`
-        c.style.left = `${el.offsetLeft + el.offsetWidth - c.offsetWidth}px`
-      }
-    }
-    mark()
-    el.addEventListener('scroll', mark, { passive: true })
-    const ro = new ResizeObserver(mark)
-    ro.observe(el)
-    if (el.parentElement) ro.observe(el.parentElement)
-    return () => { el.removeEventListener('scroll', mark); ro.disconnect() }
-  }, [])
-  return [ref, cue] as const
-}
-
-/** PR9-05 · Las filas de fichas ya no cortan sin avisar: además del degradé, una flecha lima en el borde dice que hay más.
- *  Al tocarla, la fila avanza. Es solo una ayuda visual: con teclado se recorren las fichas (el lector no la anuncia). */
-function MoreCue({ row, cue }: { row: React.RefObject<HTMLElement>; cue: React.RefObject<HTMLButtonElement> }) {
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  return (
-    <button ref={cue} type="button" className="p9-more" aria-hidden tabIndex={-1} hidden
-      onClick={() => { const r = row.current; if (r) r.scrollBy({ left: r.clientWidth * 0.6, behavior: smooth ? 'smooth' : 'auto' }) }}>
-      <ChevronRight size={20} strokeWidth={2.5} />
-    </button>
-  )
-}
 
 export default function Classes() {
   const store = useStore()
@@ -81,7 +44,7 @@ export default function Classes() {
   const ahead = (d: string, k: ClassSlot) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time)
   const [day, setDay] = useState(() => days.find((d) => of(d, 'Todas').some((k) => ahead(d, k))) ?? days[0])
   const [open, setOpen] = useState<{ k: ClassSlot; date: string } | null>(null)
-  const ref = useReveal<HTMLDivElement>([day, level])
+  const ref = useReveal<HTMLDivElement>()
   const price = classPriceOn(store.settings, day)
   // Las que se pueden tomar arriba; las que ya empezaron o se suspendieron, al final
   const list = of(day).sort((a, b) => Number(!ahead(day, a)) - Number(!ahead(day, b)))
@@ -91,43 +54,53 @@ export default function Classes() {
   const upcoming = days.flatMap((d) => of(d, 'Todas').filter((k) => slotDate(d, k.time) > now && !blockAt(store.blocks, k.courtId, d, k.time))
     .flatMap((k) => { const key = classKey(k.id, d); const ppl = store.signups[key] ?? []; const i = ppl.findIndex((p) => mine.includes(`${key}~${p.at}`)); return i >= 0 ? [{ k, d, paid: !!ppl[i].payment }] : [] }))
   const waiting = (key: string) => !!myPhone && waitlistFor(key).some((w) => w.phone === myPhone)
-  // PR6-06: el listado cierra con el día siguiente que tiene clases (no queda media pantalla vacía)
-  const nextDay = days.slice(days.indexOf(day) + 1).find((d) => of(d).some((k) => ahead(d, k)))
-  const [levelsRef, levelsCue] = useEdgeFade<HTMLDivElement>()
-  const [daysRef, daysCue] = useEdgeFade<HTMLDivElement>()
+  const caja = useRef<HTMLDivElement>(null)
+  const verDia = (d: string) => {
+    setDay(d)
+    const el = caja.current
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: reduced() ? 'auto' : 'smooth' })
+  }
+  // Al elegir un nivel, si ese día no tiene, se abre el primero que sí
+  const elegirNivel = (x: Level | 'Todas') => {
+    setLevel(x)
+    if (!of(day, x).some((k) => ahead(day, k))) { const d = days.find((y) => of(y, x).some((k) => ahead(y, k))); if (d) setDay(d) }
+  }
+  const dias = days.map((d, i) => {
+    const ks = of(d), over = ks.length > 0 && !ks.some((k) => ahead(d, k))
+    return { id: d, sub: i === 0 ? 'Hoy' : WEEKDAYS[fromIso(d).getDay()], title: String(fromIso(d).getDate()), full: !ks.length,
+      extra: !ks.length ? undefined : over ? 'Ya fue' : ks.length > 1 ? `${ks.length} clases` : ks[0].time,
+      label: `${WEEKDAYS_LONG[fromIso(d).getDay()]} ${fromIso(d).getDate()}, ${!ks.length ? 'sin clases' : over ? 'ya terminaron' : ks.length === 1 ? `1 clase, a las ${ks[0].time}` : `${ks.length} clases`}` }
+  })
+  // El resto de la semana, para no tener que abrir día por día
+  const resto = days.filter((d) => d !== day).flatMap((d) => of(d).filter((k) => ahead(d, k)).map((k) => ({ d, k, left: Math.max(0, k.capacity - (store.signups[classKey(k.id, d)] ?? []).length) })))
+  // La pelota cae en tu lugar o en el primero libre
+  const libre = list.some((k) => ahead(day, k) && (store.signups[classKey(k.id, day)] ?? []).length < k.capacity) || upcoming.some((u) => u.d === day)
 
   return (
-    <div ref={ref} className="view classes">
-      <header className="view-head" data-anim>
-        <div className="ed-head-foto" aria-hidden><img key={level} src={level === 'Iniciación' ? fotoIni : level === 'Avanzado' ? fotoAva : level === 'Menores' ? fotoMen : fotoProfe} alt="" width={780} height={975} decoding="async" /></div>
-        <h1 className="view-title">Clases</h1>
-        <p className="muted">Clases de 1 h 30 con profe, de a 4 por cancha. Elegí el día, anotate y pagá tu lugar: {money(price)} la clase.</p>
+    <div ref={ref} className="nx el cl">
+      <header className="view-head el-cabeza">
+        <img src={fotoProfe} alt="" width={900} height={964} decoding="async" />
+        <div className="el-ancho">
+          <h1><span>Clases</span> <span>con profe</span></h1>
+          <div className="el-modos" role="group" aria-label="Nivel">
+            {(['Todas', ...LEVELS] as const).map((x) => <button type="button" key={x} aria-pressed={level === x} onClick={() => elegirNivel(x)}>{x}</button>)}
+          </div>
+          <div className="el-que" aria-live="polite">
+            <p className={level === 'Todas' ? 'on' : ''} aria-hidden={level !== 'Todas'}><b>Una hora y media, de a cuatro por cancha.</b> {money(price)} la clase. ¿No sabés tu nivel? Tocalos y te contamos para quién es cada uno.</p>
+            {LEVELS.map((x) => <p key={x} className={level === x ? 'on' : ''} aria-hidden={level !== x}><b>{PARA[x][0]}</b> {PARA[x][1]}{x !== 'Menores' && ' Si dudás entre dos, elegí el más bajo.'}</p>)}
+          </div>
+        </div>
       </header>
 
-      <div ref={levelsRef} className="seg-plain class-levels" role="group" aria-label="Nivel" data-anim>
-        {(['Todas', ...LEVELS] as const).map((x) => <button key={x} className="chip" aria-pressed={level === x} onClick={() => setLevel(x)}>{x}</button>)}
-      </div>
-      <MoreCue row={levelsRef} cue={levelsCue} />
-      {/* MJ1-clases-2 · Cómo saber qué nivel te toca, plegado para no alargar la pantalla */}
-      <details className="mj1-lv" data-anim>
-        <summary>¿Qué nivel me toca?</summary>
-        <ul>
-          <li><b>Iniciación</b> Nunca jugaste o jugás hace poco y todavía te cuesta pasarla.</li>
-          <li><b>Intermedio</b> Jugás partidos seguido y sostenés el peloteo.</li>
-          <li><b>Avanzado</b> Competís o jugás torneos; querés pulir golpes de ataque.</li>
-          <li><b>Menores</b> Chicos y chicas de 8 a 14 años, cualquier nivel.</li>
-        </ul>
-        <p>Si dudás entre dos, elegí el más bajo: el profe te reubica después de la primera clase.</p>
-      </details>
-
+      {/* MJ1-clases-1 · A qué te anotaste, con la forma de bajarte */}
       {upcoming.length > 0 && (
-        <section className="mj1-mine" aria-label="Tus clases" data-anim>
-          <h2 className="label">Tus clases</h2>
+        <section className="cl-mias" aria-label="Tus clases">
+          <h2>Tus clases</h2>
           <ul>
             {upcoming.map(({ k, d, paid }) => (
               <li key={`${k.id}${d}`}>
                 <button type="button" onClick={() => setOpen({ k, date: d })} aria-label={`${k.level}, ${fmtDay(d)} ${k.time}, profe ${k.coach}. ${paid ? 'Pagada' : 'Pagás en el club'}. Ver o bajarme`}>
-                  <span><strong>{fmtDay(d)} · {k.time}</strong><small>{k.level} · Profe {k.coach} · {paid ? 'Pagada' : 'Pagás en el club'}</small></span>
+                  <span><b>{Mayus(WEEKDAYS_LONG[fromIso(d).getDay()])} {fromIso(d).getDate()}, {k.time}</b><small>{k.level} con {k.coach}. {paid ? 'Pagada' : 'Pagás en el club'}</small></span>
                   <em>Ver o bajarme</em>
                 </button>
               </li>
@@ -136,82 +109,59 @@ export default function Classes() {
         </section>
       )}
 
-      <div ref={daysRef} className="class-days" role="group" aria-label="Día" data-anim>
-        {days.map((d, i) => {
-          const n = of(d).length
-          // PR6-04: si hoy ya no queda ninguna clase por empezar, HOY lo dice (por eso Clases abre en el día siguiente)
-          const over = n > 0 && !of(d).some((k) => ahead(d, k))
-          // PR9-06 · Un día sin clases se ve apagado (como los horarios ocupados) y lo dice: "Sin clases" en vez de "—"
-          const txt = over ? (n === 1 ? 'Terminó' : 'Terminaron') : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : 'Sin clases'
-          return (
-            <button key={d} className={`chip class-day ${over ? 'is-over' : ''} ${n ? '' : 'p9-none'}`} aria-pressed={day === d} onClick={() => setDay(d)}
-              aria-label={`${fmtDay(d)}, ${over ? `${n === 1 ? 'la clase ya terminó' : 'las clases ya terminaron'}` : n ? `${n} ${n === 1 ? 'clase' : 'clases'}` : 'sin clases'}`}>
-              <span>{i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : WEEKDAYS[fromIso(d).getDay()]}</span>
-              <strong>{fromIso(d).getDate()}</strong>
-              <small>{txt}</small>
-            </button>
-          )
-        })}
-      </div>
-      <MoreCue row={daysRef} cue={daysCue} />
-      {/* ED-F3 · Franja de la red: corte entre el selector y la lista de clases */}
-
-      {/* MJ2-accesibilidad · Título (oculto a la vista) entre "Clases" y cada profe, y el cambio de día se anuncia */}
-      <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : ` · ${level}`}: {list.length === 0 ? 'ninguna' : list.length}</h2>
-      {holidayOf(day) && list.length > 0 && <p className="r22-hol" role="status">El {fromIso(day).getDate()}/{fromIso(day).getMonth() + 1} es {holidayOf(day)}: antes de anotarte, <ClubLink text={`Hola, ¿hay clases el ${fmtDay(day)}?`}>confirmá con el club si hay clase</ClubLink>.</p>}
-      {list.length === 0 && <p className="card occ-empty" data-anim>No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro día{level === 'Todas' ? '' : ' o con otro nivel'}.</p>}
-
-      <ul className="class-list">
-        {list.map((k) => {
-          const key = classKey(k.id, day)
-          const people = store.signups[key] ?? []
-          // R1-QA-5 / R3-QA-2 · Con más anotados que cupo cuenta como completa (nunca "Quedan -N" ni "Anotarme")
-          const left = Math.max(0, k.capacity - people.length)
-          const started = slotDate(day, k.time) <= now
-          const off = blockAt(store.blocks, k.courtId, day, k.time)
-          const isMine = people.some((p) => mine.includes(`${key}~${p.at}`)) // PR6-02: si te bajaste, deja de decir "Anotado"
-          const st = off ? 'off' : started ? 'past' : left === 0 ? 'full' : left === 1 ? 'few' : 'ok'
-          return (
-            <li key={k.id} className={`card class-card ${left === 0 ? 'full' : ''} ${started || off ? 'past' : ''} ${isMine ? 'mine' : ''}`} data-lv={k.level} data-anim>
-              <div className="class-time">
-                <strong>{k.time}</strong>
-                <small>Hasta {classEnd(k)}</small>
-              </div>
-              <div className="class-info">
-                <span className="class-level">{k.level}</span>
-                {/* PR22-01 · El profe con su ficha de marcador (inicial); el nombre lo lee el h3 */}
-                <h3><b className="p22-coach" aria-hidden>{k.coach.charAt(0)}</b>Profe {k.coach}</h3>
-                <p>{LEVEL_TEXT[k.level]}</p>
-                <small>{COURTS.find((c) => c.id === k.courtId)!.name}</small>
-              </div>
-              <div className="class-side">
-                <div className={`class-spots ${left === 0 && !started && !off ? 'fx-full' : ''}`} aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
-                  {Array.from({ length: k.capacity }, (_, i) => <i key={i} className={i < people.length ? 'on' : ''} />)}
-                  {/* PR15-02 · El cupo como marcador: la cuenta al lado de los casilleros (el lector ya la tiene en el aria-label) */}
-                  <b className="p15-of" aria-hidden>{people.length}/{k.capacity}</b>
+      <div className="el-semana" ref={caja}>
+        <Dias dias={dias} dia={day} onDia={setDay} label="Día" />
+        {/* MJ2-accesibilidad · El cambio de día se anuncia */}
+        <h2 className="sr-only" aria-live="polite">Clases del {fmtDay(day)}{level === 'Todas' ? '' : `, ${level}`}: {list.length || 'ninguna'}</h2>
+        {holidayOf(day) && list.length > 0 && <p className="cl-aviso" role="status">El {fromIso(day).getDate()}/{fromIso(day).getMonth() + 1} es {holidayOf(day)}. Antes de anotarte, <ClubLink text={`Hola, ¿hay clases el ${fmtDay(day)}?`}>confirmá con el club si hay clase</ClubLink>.</p>}
+        {list.length === 0 && <p className="cl-aviso">No hay clases {level === 'Todas' ? '' : `de ${level.toLowerCase()} `}este día. Probá con otro{level === 'Todas' ? '' : ' día o con otro nivel'}.</p>}
+        <ul className="cl-lista" key={day}>
+          {list.map((k) => {
+            const key = classKey(k.id, day), people = store.signups[key] ?? []
+            // R1-QA-5 / R3-QA-2 · Con más anotados que cupo cuenta como completa (nunca "Quedan -N" ni "Anotarme")
+            const left = Math.max(0, k.capacity - people.length)
+            const started = slotDate(day, k.time) <= now, off = blockAt(store.blocks, k.courtId, day, k.time), va = !started && !off
+            const yo = people.findIndex((p) => mine.includes(`${key}~${p.at}`))
+            return (
+              <li key={k.id} className={`cl-clase ${va ? '' : 'is-fuera'}`}>
+                <img className={k.level === 'Menores' ? 'cl-men' : undefined} src={FOTO[k.level]} alt="" decoding="async" />
+                <div className="cl-datos">
+                  <h3>{k.level}</h3>
+                  <strong>{k.time}</strong>
+                  <p>Hasta las {classEnd(k)}<br />Con {k.coach}, {COURTS.find((c) => c.id === k.courtId)!.name.toLowerCase()}</p>
                 </div>
-                <small className={`class-left st-${st}`}>{off ? 'Suspendida' : started ? 'Ya empezó' : left === 0 ? 'Completa' : left === 1 ? 'Queda 1 lugar' : `Quedan ${left} lugares`}</small>
-                {/* MJ1-clases-3 · Completa ya no es un botón muerto: te anotás en la lista de espera */}
-                {!started && !off && (isMine
-                  ? <button className="btn btn-sm btn-ghost-dark" onClick={() => setOpen({ k, date: day })} aria-label={`Anotado. Ver tu lugar en la clase de las ${k.time}`}><Check size={16} /> Anotado</button>
-                  : left === 0
-                    ? <button className="btn btn-sm btn-ghost-dark mj1-wait" onClick={() => setOpen({ k, date: day })} aria-label={waiting(key) ? `En lista de espera para la clase de las ${k.time}` : `Clase completa. Avisame si se libera un lugar en la de las ${k.time}`}>
-                        <Bell size={16} /> {waiting(key) ? 'En espera' : 'Avisame'}</button>
-                    : <button className="btn btn-sm btn-primary" onClick={() => setOpen({ k, date: day })}><UserPlus size={17} aria-hidden /> Anotarme</button>)}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+                <div className="cl-pie">
+                  <ol aria-label={`${people.length} de ${k.capacity} lugares ocupados`}>
+                    {Array.from({ length: Math.max(k.capacity, people.length) }, (_, i) => <li key={i} className={i === yo ? 'yo' : i < people.length ? 'on' : va && i === people.length && yo < 0 ? 'libre' : ''}>{i < people.length && i !== yo && <UserRound size={20} aria-hidden />}</li>)}
+                  </ol>
+                  <p>{off ? 'Suspendida' : started ? 'Ya empezó' : yo >= 0 ? 'Este lugar es tuyo' : left === 0 ? 'Completa' : lugares(left)}</p>
+                  {/* MJ1-clases-3 · Completa no es un botón muerto: te anotás en la lista de espera */}
+                  {va && <button type="button" className={`el-ir ${yo >= 0 || left === 0 ? 'is-otro' : ''}`} onClick={() => setOpen({ k, date: day })}
+                    aria-label={yo >= 0 ? `Ver tu lugar en la clase de las ${k.time}` : left === 0 ? (waiting(key) ? `En lista de espera para la clase de las ${k.time}` : `Clase completa. Avisame si se libera un lugar en la de las ${k.time}`) : `Anotarme a la clase de las ${k.time}`}>
+                    {yo >= 0 ? 'Ver mi lugar' : left > 0 ? 'Anotarme' : waiting(key) ? 'En espera' : 'Avisame'}</button>}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        {libre && <Hilo caja={caja} a=".cl-pie :is(.yo, .libre)" clave={`${day}${level}${upcoming.length}`} centro />}
+      </div>
 
-      {nextDay && (
-        <button className="class-next" data-anim onClick={() => { setDay(nextDay); requestAnimationFrame(() => daysRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })) }}>
-          <span><small>Siguiente día con clases</small><strong>{fmtDay(nextDay)} · {of(nextDay).length} {of(nextDay).length === 1 ? 'clase' : 'clases'}</strong></span>
-          <span className="dock-go" aria-hidden><ArrowRight size={18} /></span>
-        </button>
+      {resto.length > 0 && (
+        <section className="cl-resto">
+          <h2>El resto de la semana</h2>
+          <ul>
+            {resto.map(({ d, k, left }) => (
+              <li key={d + k.id}>
+                <button type="button" onClick={() => verDia(d)} aria-label={`${fmtDay(d)} ${k.time}, ${k.level} con ${k.coach}, ${left ? lugares(left).toLowerCase() : 'completa'}`}>
+                  <b>{WEEKDAYS[fromIso(d).getDay()]} {fromIso(d).getDate()}</b><b>{k.time}</b><span>{k.level}<small>Con {k.coach}</small></span><em className={left ? '' : 'is-llena'}>{left === 0 ? 'Completa' : left === 1 ? '1 lugar' : `${left} lugares`}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-
-      <p className="hint class-foot" data-anim>{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
+      <p className="cl-nota">{classCourts()} Si no podés ir, bajate antes de que empiece para que otro tome el lugar.</p>
 
       {open && <SignUpSheet k={open.k} date={open.date} onClose={() => setOpen(null)} />}
     </div>

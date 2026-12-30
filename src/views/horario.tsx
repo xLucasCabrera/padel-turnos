@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import portada from '../assets/canchas-piso.webp'
 import manana from '../assets/franja-manana.webp'
 import tarde from '../assets/franja-tarde.webp'
@@ -52,7 +52,7 @@ export function Semanas({ value, onPick }: { value: number; onPick: (n: number) 
   )
 }
 
-export type Dia = { id: string; /** lo grande: "Lun" o "31" */ title: string; /** arriba, chico: "Jue" */ sub?: string; /** el horario que ya tiene elegido */ time?: string; full?: boolean; /** para el lector de pantalla */ label: string }
+export type Dia = { id: string; /** lo grande: "Lun" o "31" */ title: string; /** arriba, chico: "Jue" */ sub?: string; /** el horario que ya tiene elegido */ time?: string; /** en lugar del horario elegido, un dato del día */ extra?: string; full?: boolean; /** para el lector de pantalla */ label: string }
 export type Hora = { t: string; taken: boolean; label: string; /** una aclaración corta debajo de la hora */ note?: string }
 
 const PARTES = [
@@ -63,19 +63,28 @@ const PARTES = [
 const corta = (t: string) => t.replace(/^0/, '').replace(':00', '')
 const fin = (t: string, min = 90) => { const [h, m] = t.split(':').map(Number), x = h * 60 + m + min; return `${String((x / 60) | 0).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` }
 
-/** Los días como pestañas y, debajo, solo los horarios del día abierto. El hilo baja del día y la pelota cae en la hora. */
-export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, resumen }: {
-  dias: Dia[]; dia: string; onDia: (id: string) => void
-  horas: Hora[]; value?: string; onHora: (t: string) => void
-  /** "Días de la semana" o "Fecha" */ label: string; aviso?: ReactNode; /** va entre los días y los horarios (Lucas, 30/12) */ resumen?: ReactNode
-}) {
-  const caja = useRef<HTMLElement>(null)
+/** Los días como pestañas. El tocado sigue en papel claro hacia lo de abajo. */
+export function Dias({ dias, dia, onDia, label }: { dias: Dia[]; dia: string; onDia: (id: string) => void; label: string }) {
+  return (
+  <div className="el-dias" role="group" aria-label={label}>
+    {dias.map((d) => (
+      <button type="button" key={d.id} className="el-dia" aria-current={d.id === dia} disabled={d.full && !d.time && d.id !== dia}
+        aria-label={`${d.label}${d.time ? `, elegiste ${d.time}` : ''}${d.full ? ', completo' : ''}`} onClick={() => onDia(d.id)}>
+        {d.sub && <small>{d.sub}</small>}<b>{d.title}</b>{(d.time || d.extra || !d.sub) && <span>{d.time ?? d.extra}</span>}
+      </button>
+    ))}
+  </div>
+  )
+}
+
+/** El hilo que baja del día tocado y la pelota que cae en lo elegido. Va adentro de una caja con position: relative. */
+export function Hilo({ caja, a, clave, centro }: { caja: RefObject<HTMLElement>; /** selector de adónde cae */ a: string; /** cambia cuando cambia lo elegido: vuelve a caer */ clave: string; /** cae en el centro y no en la esquina */ centro?: boolean }) {
   const [hilo, setHilo] = useState<{ d: string; x: number; y: number } | null>(null)
-  const nombre = dias.find((d) => d.id === dia)?.label ?? ''
-  useLayoutEffect(() => {
+  // useEffect y no useLayoutEffect: la caja es el padre y su ref recién está puesta después
+  useEffect(() => {
     const el = caja.current
     if (!el) return
-    // Con offset y no con getBoundingClientRect: así no molesta la entrada animada de las horas
+    // Con offset y no con getBoundingClientRect: así no molesta la entrada animada
     const lugar = (q: string) => {
       const e = el.querySelector<HTMLElement>(q)
       if (!e) return null
@@ -84,9 +93,9 @@ export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, r
       return { x, y, w: e.offsetWidth, h: e.offsetHeight }
     }
     const medir = () => {
-      const a = value ? lugar('.el-dia[aria-current="true"]') : null, b = value ? lugar('.el-h[aria-pressed="true"]') : null
-      if (!a || !b) return setHilo(null)
-      const x0 = a.x + a.w / 2, y0 = a.y + a.h - 6, x = b.x + b.w - 7, y = b.y + 2, h = y - y0
+      const de = lugar('.el-dia[aria-current="true"]'), b = lugar(a)
+      if (!de || !b) return setHilo(null)
+      const x0 = de.x + de.w / 2, y0 = de.y + de.h - 6, x = centro ? b.x + b.w / 2 : b.x + b.w - 7, y = centro ? b.y + b.h / 2 : b.y + 2, h = y - y0
       const d = `M${x0} ${y0} C${x0} ${y0 + h * 0.45} ${x + (innerWidth > 899 ? 60 : x > x0 ? 26 : -26)} ${y - h * 0.55} ${x} ${y}`
       setHilo((v) => (v?.d === d ? v : { d, x, y }))
     }
@@ -94,18 +103,27 @@ export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, r
     const ro = new ResizeObserver(medir)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [dia, value, dias, horas])
+  }, [caja, a, clave, centro])
+  return hilo && (
+    <div className="el-hilo" key={clave} aria-hidden>
+      <svg>{[[12, 0.14], [7, 0.22], [3, 1]].map(([w, o]) => <path key={w} pathLength={1} d={hilo.d} strokeWidth={w} opacity={o} />)}</svg>
+      <i style={{ left: hilo.x, top: hilo.y }} />
+    </div>
+  )
+}
+
+/** Los días como pestañas y, debajo, solo los horarios del día abierto. El hilo baja del día y la pelota cae en la hora. */
+export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, resumen }: {
+  dias: Dia[]; dia: string; onDia: (id: string) => void
+  horas: Hora[]; value?: string; onHora: (t: string) => void
+  /** "Días de la semana" o "Fecha" */ label: string; aviso?: ReactNode; /** va entre los días y los horarios (Lucas, 30/12) */ resumen?: ReactNode
+}) {
+  const caja = useRef<HTMLElement>(null)
+  const nombre = dias.find((d) => d.id === dia)?.label ?? ''
   return (
     <section className="el-semana" ref={caja} aria-label={label}>
       {aviso}
-      <div className="el-dias" role="group" aria-label={label}>
-        {dias.map((d) => (
-          <button type="button" key={d.id} className="el-dia" aria-current={d.id === dia} disabled={d.full && !d.time && d.id !== dia}
-            aria-label={`${d.label}${d.time ? `, elegiste ${d.time}` : ''}${d.full ? ', completo' : ''}`} onClick={() => onDia(d.id)}>
-            {d.sub && <small>{d.sub}</small>}<b>{d.title}</b>{(d.time || !d.sub) && <span>{d.time}</span>}
-          </button>
-        ))}
-      </div>
+      <Dias dias={dias} dia={dia} onDia={onDia} label={label} />
       {resumen}
       <div className="el-franjas">
         {PARTES.map((p, i) => {
@@ -125,10 +143,7 @@ export function Semana({ dias, dia, onDia, horas, value, onHora, label, aviso, r
           )
         })}
       </div>
-      {hilo && <div className="el-hilo" key={dia + value} aria-hidden>
-        <svg>{[[12, 0.14], [7, 0.22], [3, 1]].map(([w, o]) => <path key={w} pathLength={1} d={hilo.d} strokeWidth={w} opacity={o} />)}</svg>
-        <i style={{ left: hilo.x, top: hilo.y }} />
-      </div>}
+      {value && <Hilo caja={caja} a='.el-h[aria-pressed="true"]' clave={dia + value} />}
     </section>
   )
 }
