@@ -94,9 +94,9 @@ export async function simular(base: Base, puerto = 0) {
     }
     if ((m = p.match(/^\/pagar\/(\w+)(?:\/([\w-]+))?$/))) { // la pantalla de pago, para el recorrido en el navegador
       const o = ordenes.get(m[1])!
-      if (m[2] === 'si') await pagar(o.id); if (m[2] === 'si-sin-aviso') await pagar(o.id, false); if (m[2] === 'no') await rechazar(o.id)
+      if (m[2] === 'si') await pagar(o.id); if (m[2] === 'si-sin-aviso') await pagar(o.id, false); if (m[2] === 'no') await rechazar(o.id); if (m[2] === 'en-proceso') tocar(o, 'processing', 'in_process')
       if (m[2]) return [302, null, o.volver]
-      return [200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Mercado Pago simulado</title><body style="font:18px system-ui;padding:24px"><h1>Mercado Pago simulado</h1><p>${o.titulo}</p><p>$ ${o.total_amount}</p><p><a href="/pagar/${o.id}/si">Pagar</a></p><p><a href="/pagar/${o.id}/si-sin-aviso">Pagar sin aviso</a></p><p><a href="/pagar/${o.id}/no">Tarjeta rechazada</a></p>`]
+      return [200, `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Mercado Pago simulado</title><body style="font:18px system-ui;padding:24px"><h1>Mercado Pago simulado</h1><p>${o.titulo}</p><p>$ ${o.total_amount}</p><p><a href="/pagar/${o.id}/si">Pagar</a></p><p><a href="/pagar/${o.id}/si-sin-aviso">Pagar sin aviso</a></p><p><a href="/pagar/${o.id}/no">Tarjeta rechazada</a></p><p><a href="/pagar/${o.id}/en-proceso">Queda en proceso</a></p>`]
     }
     return [404, { message: 'no simulado: ' + p }]
   }

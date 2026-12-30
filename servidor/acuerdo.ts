@@ -7,6 +7,8 @@ export type Compra = {
   id: string; codigo: string; estado: EstadoCompra; cancha: string; cancha_id: string; dia: string; hora: string; hasta: string; inicia_at: string
   titular: string; importe: number; vence_at: string; aceptar_hasta: string | null; cancelo: 'club' | 'cliente' | null; devolucion: EstadoDevolucion | null
 }
+/** Lo que devuelve /api/compra/ver. `procesando`: ya hay un pago en camino en Mercado Pago, no hay que ofrecer pagar de nuevo. */
+export type CompraVista = Compra & { procesando?: boolean }
 /** GET /api/turnos?dia= */
 export type Disponibles = {
   dia: string; hoy: string; hasta: string; precio: number; minutos: number; reserva: number; prueba: boolean

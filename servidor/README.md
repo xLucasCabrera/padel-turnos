@@ -24,7 +24,7 @@ npm run local   # todo andando, con pagos simulados; muestra las direcciones y l
 1. La base guarda el horario 10 minutos, antes de abrir el pago. Una restricción impide que dos ocupaciones de la misma cancha se crucen.
 2. El aviso de Mercado Pago solo dice qué orden mirar. El servidor la consulta y la base controla cuenta, código, moneda e importe.
 3. Cada minuto se revisan los cobros vencidos. Antes de soltar un horario se cancela la orden, así no se puede pagar después.
-4. Si Mercado Pago no responde, el horario no se vende: pasa a Pendientes.
+4. Si Mercado Pago no responde o deja el pago en proceso, el horario no se vende: pasa a Pendientes y la persona ve que no tiene que pagar de nuevo.
 5. Un pago que llega tarde se confirma si el horario sigue libre, se ofrece si ya se avisó que lo perdió, o se devuelve una sola vez.
 6. Un pago ya confirmado se controla una vez por día durante 30 días y una por semana hasta los 180, por si lo devuelven desde la cuenta de Mercado Pago o lo desconocen y el aviso se pierde. Una devolución parcial solo avisa: no se anota sola en la caja.
 

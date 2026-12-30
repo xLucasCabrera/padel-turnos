@@ -241,6 +241,23 @@ describe('cancelar y devolver', () => {
   })
 })
 
+describe('pago que Mercado Pago deja en proceso', () => {
+  const ver = async (c: C) => { const v = await llamar('compra_ver', { p_llave_hash: c.h }); return [v.estado, v.procesando] }
+  test('desde el primer momento se sabe que hay un pago en camino, y no se libera al vencer', async () => {
+    const c = await comprar(); assert.deepEqual(await ver(c), ['pagando', false])
+    await mp(c, 'action_required', { detalle: 'waiting_payment' }); assert.deepEqual(await ver(c), ['pagando', false])
+    await mp(c, 'processing', { detalle: 'in_process' }); assert.deepEqual(await ver(c), ['pagando', true])
+    await vencer(c); await mp(c, 'processing', { detalle: 'in_process' }); assert.deepEqual(await ver(c), ['verificando', true])
+    await falla(llamar('turno_crear', pedir()), 'ocupado')
+    await mp(c, 'processed'); assert.deepEqual(await ver(c), ['confirmada', false]); assert.equal((await tareas(c.id)).length, 0)
+  })
+  test('si al final lo rechaza: a tiempo puede reintentar, tarde se libera sin cobrar', async () => {
+    const a = await comprar(); await mp(a, 'processing', { detalle: 'in_process' }); await mp(a, 'failed'); assert.deepEqual(await ver(a), ['pagando', false])
+    const b2 = await comprar({ p_hora: '08:00' }); await mp(b2, 'processing', { detalle: 'in_process' }); await vencer(b2); await mp(b2, 'processing', { detalle: 'in_process' }); await mp(b2, 'failed')
+    assert.deepEqual(await ver(b2), ['liberada', false]); assert.equal((await tareas(b2.id)).length, 0); assert.equal((await devs(b2.id)).length, 0)
+  })
+})
+
 describe('control de los pagos ya confirmados', () => {
   const toca = (c: C, edad = '2 days') => sql(`update club.cobros_mp set control_at = now(), creado_at = now() - $2::interval where id = $1`, [c.cobro, edad])
   const revisar = (n = 6) => llamar('cobros_para_revisar', { p_limite: n })

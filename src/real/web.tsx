@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Compra, Disponibles, Reservado } from '../../servidor/acuerdo'
+import type { Compra, CompraVista, Disponibles, Reservado } from '../../servidor/acuerdo'
 import logo from '../assets/logo-dark.webp'
 import portada from '../assets/canchas-piso.webp'
 import { api, Aviso, Campo, Cargando, decir, diaLargo, diaNum, diaSem, diaSemana, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
@@ -125,24 +125,25 @@ function useReloj(activo: boolean) {
 const DEVOLUCION = { pedida: 'La devolución espera la aprobación del club.', aprobada: 'Estamos devolviendo tu plata.', fallida: 'La devolución se demoró. El club ya está avisado.', hecha: 'Tu plata ya fue devuelta por el mismo medio con el que pagaste.' }
 
 function MiCompra({ llave }: { llave: string }) {
-  const [c, setC] = useState<Compra | null>(null), [falla, setFalla] = useState(''), [perdida, setPerdida] = useState(false)
+  const [c, setC] = useState<CompraVista | null>(null), [falla, setFalla] = useState(''), [perdida, setPerdida] = useState(false)
   const { yendo, error, hacer } = useAccion()
   const ver = useCallback(async () => {
-    try { setC(await api<Compra>('compra/ver', { llave, consultar: true })); setFalla('') } catch (e) {
+    try { setC(await api<CompraVista>('compra/ver', { llave, consultar: true })); setFalla('') } catch (e) {
       if (e instanceof ErrorApi && e.codigo === 'no_existe') setPerdida(true)
       else if (!(e instanceof ErrorApi && e.codigo === 'demasiados_intentos')) setFalla(decir(e))
     }
   }, [llave])
   const espera = !c || c.estado === 'pagando' || c.estado === 'verificando' || (!!c.devolucion && c.devolucion === 'aprobada')
+  const demora = c?.estado === 'verificando'
   const ahora = useReloj(c?.estado === 'pagando' || c?.estado === 'por_aceptar')
   useEffect(() => { ver(); recordar(llave) }, [ver])
   useEffect(() => {
     if (!espera || perdida) return
-    const i = setInterval(() => { if (document.visibilityState === 'visible') ver() }, 5000)
+    const i = setInterval(() => { if (document.visibilityState === 'visible') ver() }, demora ? 20_000 : 5000) // en revisión puede tardar horas
     const v = () => { if (document.visibilityState === 'visible') ver() }
     document.addEventListener('visibilitychange', v); addEventListener('pageshow', v)
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); removeEventListener('pageshow', v) }
-  }, [espera, perdida, ver])
+  }, [espera, demora, perdida, ver])
 
   const otro = <button className="boton liso" onClick={() => irA(null)}>Elegir otro horario</button>
   if (perdida) return <main className="pagina"><Tope /><h1>No encontramos esa compra</h1><p>Revisá que el link esté completo. Si pagaste y no la encontrás, escribile al club.</p>{otro}</main>
@@ -167,14 +168,14 @@ function MiCompra({ llave }: { llave: string }) {
   if (c.estado === 'confirmada') {
     titulo = 'Turno confirmado'; tono = 'lima'
     cuerpo = <>{resumen}<p>Mostrá este código en el club si te lo piden. Guardá esta página para volver a verlo.</p></>
-  } else if (c.estado === 'pagando' && resta > 0) {
+  } else if (c.estado === 'pagando' && resta > 0 && !c.procesando) {
     titulo = 'Falta el pago'; tono = 'ambar'
     cuerpo = <><p role="timer">El horario es tuyo por <b>{minutos}</b>.</p>{resumen}<p className="gris">¿Ya pagaste? Esperá en esta página: se confirma sola en unos segundos.</p>
       <button className="boton" disabled={yendo} onClick={seguir}>{yendo ? 'Un momento…' : `Pagar ${plata(c.importe)}`}</button>
       <button className="boton liso" disabled={yendo} onClick={() => hacer(async () => { const x = await api<Compra>('compra/soltar', { llave }); setC(x); if (x.estado === 'liberada') irA(null) })}>Dejar este horario y elegir otro</button></>
   } else if (c.estado === 'pagando' || c.estado === 'verificando') {
     titulo = 'Estamos verificando tu pago'; tono = 'ambar'
-    cuerpo = <><Cargando que="Consultando a Mercado Pago" />{resumen}<p>No vuelvas a pagar. Mientras tanto nadie más puede tomar este horario, y si demora lo revisa el club.</p></>
+    cuerpo = <><Cargando que="Consultando a Mercado Pago" />{resumen}<p><b>No vuelvas a pagar.</b> {c.procesando ? 'Mercado Pago está procesando tu pago y puede demorar unas horas.' : 'Todavía no tenemos la respuesta de Mercado Pago.'} Mientras tanto nadie más puede tomar este horario.</p><p className="gris">Guardá esta página: acá vas a ver si quedó confirmado.</p></>
   } else if (c.estado === 'a_resolver') {
     titulo = 'Recibimos tu pago y el club lo está revisando'; tono = 'ambar'
     cuerpo = <>{resumen}<p>No vuelvas a pagar. Si ya estás en el club, mostrá este código en recepción.</p></>
@@ -187,7 +188,7 @@ function MiCompra({ llave }: { llave: string }) {
     cuerpo = <>{resumen}{c.devolucion && <p>{DEVOLUCION[c.devolucion]}</p>}{otro}</>
   } else {
     titulo = 'Este horario se liberó'; tono = 'roja'
-    cuerpo = <><p>{c.devolucion ? DEVOLUCION[c.devolucion] : `Pasaron los minutos para pagar el turno de las ${c.hora} y no se cobró nada.`}</p>{otro}</>
+    cuerpo = <><p>{c.devolucion ? DEVOLUCION[c.devolucion] : `No se completó el pago del turno de las ${c.hora}. No se te cobró nada.`}</p>{otro}</>
   }
   return (
     <main className="pagina"><Tope />
