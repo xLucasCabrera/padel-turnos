@@ -135,7 +135,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         </div>
         <div className="ld-t">
           <h2><span>Armá el</span> <span>partido.</span></h2>
-          <p>Reservá tu turno fijo, por ejemplo lunes, miércoles y viernes a las 20. O sacá un turno único en el horario que esté libre.</p>
+          <p>Con turno fijo, la cancha es de ustedes todas las semanas. ¿Es por una vez? Elegí un horario libre.</p>
           <dl className="ld-dato">
             <dt>{desdeHasta(TIMES, 90)}</dt><dd>todos los días, en turnos de una hora y media</dd>
             <dt>{money(store.settings.pricePerSlot)}</dt><dd>el turno de cancha, en un solo pago</dd>
@@ -152,7 +152,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
           <i className="ld-centro" data-centro style={{ top: '43.7%' }} /><Golpe de="pala" x={62.6} y={43.7} w={13} /><Paso x={62.6} y={43.7} como="rebota" />
         </div>
         <div className="ld-t">
-          <p>{menores ? 'Para arrancar, para mejorar tu juego y para chicos de 8 a 14 años.' : 'Para arrancar o para mejorar tu juego.'} Son grupos de {cupo} por cancha.</p>
+          <p>Vení aunque nunca hayas agarrado una paleta: son {cupo} por cancha, con un profe. Hay niveles para mejorar tu juego{menores ? ' y clases para chicos de 8\u00a0a\u00a014\u00a0años' : ''}.</p>
           <dl className="ld-dato"><dt>{money(classPrice(store.settings))}</dt><dd>cada clase, una hora y media con profe</dd></dl>
           <Ir {...link('clases')}>Ver las clases</Ir>
         </div>
@@ -161,10 +161,10 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
 
       <section id="ld-gym" className="ld-gym" data-escena>
         <div className="ld-sala" aria-hidden><img src={sala} alt="" width={948} height={720} loading="lazy" decoding="async" /></div>
-        <h2><span>Entrená</span> <span className="ld-sin">sin hacer fila.</span></h2>
+        <h2><span>Entrená</span> <span className="ld-sin">con lugar.</span></h2>
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '74%' }} /><img className="ld-tiza" src={tiza} alt="" width={410} height={442} loading="lazy" decoding="async" /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={36.4} y={74} w={44.8} /><Paso x={36.4} y={74} /></div>
         <div className="ld-t">
-          <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días, en turnos de dos horas para {g.settings.capacity} personas</dd></dl>
+          <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días. Reservás dos horas y entrenan {g.settings.capacity} como máximo</dd></dl>
           <Ir {...link('gimnasio')}>Elegir mi horario</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={81} /><Paso x={97.6} y={95} /></span>
@@ -180,7 +180,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <div className="ld-t ld-carta">
           <span className="ld-cel"><Paso x={97.6} y={9} /></span>
           <div className="ld-ticket">
-            <p>Después de jugar o entrenar, quedate a tomar algo.</p>
+            <p>Quedate a tomar algo: todavía falta discutir ese último punto.</p>
             <ul>{menu.map((p) => <li key={p.id}><span>{p.name}</span><i aria-hidden /><b>{money(p.price)}</b></li>)}</ul>
             <Ir {...link('confiteria')}>Ver la carta</Ir>
           </div>

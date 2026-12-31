@@ -281,3 +281,4 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-inicio 
 .ld-contacto { position: relative; } .ld .ld-baja { display: none; }
 @media (min-width: 900px) { .ld .ld-baja { display: block; left: -26px; top: -32px; } .ld-fin .nx-abierto { margin-bottom: 22px; } }
 .is-vuelta .ld-golpe.is-saque::before { animation: none !important; }
+@media (max-width: 599px) { .ld-gym .ld-dato dd { max-width: 150px; } }
