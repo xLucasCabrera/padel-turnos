@@ -8,7 +8,7 @@
   :root {
     --brand-2: #579446; --brand-deep: #184806; --night-2: #10200c; --night-3: #17310f;
     --accent-hi: #d7f2bf; --accent-lo: #507f0e; --on-night-2: #d1e2cd; --on-night-3: #accba4;
-    --ink: #0f1e0b; --ink-2: #4e594a; --glass: #f2f7f1; --tint: #e6efe3; --line: #e2eddf; --line-2: #cde0c8;
+    --ink: #0f1e0b; --ink-2: #4a535b; --glass: #f4f6f7; --tint: #e6efe3; --line: #e2eddf; --line-2: #cde0c8;
     --ok-bg: #e6f7d7; --warn-bg: #eef5ed;
   }
   .topbar { border-bottom-color: rgba(47,125,18,.35) !important; }
@@ -19,7 +19,7 @@
   .tag { background: #e6f7d7; color: #184806; }
   .move.k-mp .move-icon { background: #dcf4c8; }
   .warn-note { border-color: #c1d8bb; }
-  .heat-cell { background: linear-gradient(rgb(47 125 18 / var(--p)), rgb(47 125 18 / var(--p))), #f2f7f1; }
+  .heat-cell { background: linear-gradient(rgb(47 125 18 / var(--p)), rgb(47 125 18 / var(--p))), #f4f6f7; }
   .debtors > li.collected { background: #ecf9e2 !important; }
   .search:focus-within { box-shadow: 0 0 0 3px rgba(47,125,18,.18); }
   .step { border-top-color: rgba(47,125,18,.45); }

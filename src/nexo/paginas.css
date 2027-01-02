@@ -1,0 +1,30 @@
+/* ═════ PÁGINAS DE CADA LUGAR ═════ La misma escena por capas de la landing, más corta: acá se viene a hacer algo.
+   pg = Gimnasio y Confitería, hm = Canchas. */
+
+/* ── Portadas de Gimnasio y Confitería: título atrás, figura adelante ── */
+.pg-hero { position: relative; isolation: isolate; overflow: hidden; overflow: clip; background: radial-gradient(90% 90% at 74% 30%, #3a4148, var(--p) 72%); }
+.pg-hero img { display: block; } .nx .pg-hero h1 { position: relative; z-index: 1; padding: 0 var(--pad); text-transform: uppercase; line-height: 1; white-space: nowrap; } .nx .pg-hero > p { position: relative; z-index: 4; padding: 0 var(--pad); font-size: 18px; line-height: 1.35; color: #d3d9de; }
+.pg-capa { position: absolute; z-index: 3; }
+.pg-hero.is-bar { height: 92vw; } .nx .pg-hero.is-bar h1 { padding-top: 8vw; font-size: 21.4vw; } .pg-hero.is-bar .pg-capa { width: 104vw; left: 4vw; bottom: -7vw; } .pg-hero.is-bar .pg-capa > img { width: 100%; height: auto; } .pg-hero.is-bar > p { margin-top: 2vw; }
+
+.nx-pub .nx-price b { font-size: min(46px, 12vw); }
+
+/* ── La carta ── */
+.nx-pub .nx-cats { margin-top: 0; } .nx-pub .nx-carta li.is-out b { font-size: 16px; line-height: 1.5; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .app:is(.v-gimnasio, .v-confiteria) .topbar { background: #1d2023 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.nx-pub .nx-carta h2 { font-size: clamp(56px, 17vw, 84px); margin-bottom: 10px; } .nx-pub .nx-carta section { padding-top: 34px; }
+.nx-pub .nx-carta li { align-items: flex-start; border: 0; padding: 11px 0; } .nx-pub .nx-carta strong { font-size: 20px; } .nx-pub .nx-carta li b { font-size: 26px; line-height: 1.05; }
+
+.nx-pub .nx-carta li > i { flex: 1; align-self: flex-start; height: 17px; border-bottom: 2px dotted #a3abb2; } .nx-pub .nx-carta li > span { max-width: 68%; } .nx-pub .nx-carta li { gap: 10px; }
+.nx-pub .nx-price p strong { color: #fff; }
+@media (max-width: 899px) { .nx-pub .nx-carta section:nth-child(even) { max-width: none; margin: 30px calc(var(--pad) * -1) 14px; padding: calc(30px + 5vw) var(--pad) calc(24px + 5vw); background: var(--p); color: #fff; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 calc(100% - 5vw)); } .nx.nx-pub .nx-carta section:nth-child(even) small { color: #b6bdc4; } .nx-pub .nx-carta section:nth-child(even) li > i { border-color: #5a636b; } .nx-pub .nx-carta section:nth-child(even) .is-out :is(strong, b) { color: #a3abb2; } }
+
+@media (max-width: 899px) { .nx-pub .nx-carta:has(section:last-child:nth-child(even)) { padding-bottom: 0; } .nx-pub .nx-carta section:last-child:nth-child(even) { margin-bottom: 0; padding-bottom: 34px; clip-path: polygon(0 0, 100% 5vw, 100% 100%, 0 100%); } }
+
+@media (min-width: 900px) {
+  .nx .pg-hero h1, .nx .pg-hero > p { padding-inline: max(60px, calc(50vw - 620px)); }
+  .pg-hero.is-bar { height: 430px; } .nx .pg-hero.is-bar h1 { padding-top: 40px; font-size: min(17vw, 234px); } .pg-hero.is-bar > p { margin-top: 14px; font-size: 20px; } .pg-hero.is-bar .pg-capa { width: 600px; left: auto; right: max(3vw, calc(50vw - 640px)); bottom: -70px; }
+  .nx-pub .nx-carta { padding-bottom: 80px; } .nx-carta { column-width: 480px; column-gap: 90px; padding-inline: max(60px, calc(50vw - 620px)) !important; } .nx-pub .nx-carta section { max-width: none; min-height: 0; break-inside: avoid; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .pg-hero.is-bar { height: 62vw; } .pg-hero.is-bar .pg-capa { width: 66vw; left: 32vw; } }
+@media (min-width: 900px) { .nx-pub .nx-mine { max-width: none; padding-inline: max(60px, calc(50vw - 620px)); } .nx-pub .nx-cats { justify-content: flex-start; padding-inline: max(60px, calc(50vw - 620px)); } }

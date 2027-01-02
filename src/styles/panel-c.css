@@ -1,5 +1,5 @@
 /* PANEL-C · "¿Qué querés hacer?" — inicio corto con botones de acción + editor de Clases (estilo Grafito) */
-html body #root .view.admin.pc { --g-page:#1d2023; --g-sunk:#23272b; --g-card:#2b3035; --g-head:#31373d; --g-row:#33393f; --g-line:#3a4046; --g-hi:#4a535b; --g-tx:#eceff1; --g-tx2:#b6bdc4; --g-lime:#8bd61f; --g-red:#ff857d; color: var(--g-tx); }
+html body #root .view.admin.pc { --g-page:#1d2023; --g-sunk:#23272b; --g-card:#2b3035; --g-head:#31373d; --g-row:#33393f; --g-line:#3a4046; --g-hi:#4a535b; --g-tx:#eceff1; --g-tx2:#b6bdc4; --g-lime:#83db18; --g-red:#ff857d; color: var(--g-tx); }
 html body #root .view.admin.pc .pc-shell { max-width: 980px; margin: 0 auto; padding: 0 0 40px; }
 html body #root .view.admin.pc .pc-home { display: flex; flex-direction: column; gap: 16px; }
 html body #root .view.admin.pc .pc-hello h1 { font-family: Anton, sans-serif; font-size: clamp(34px, 9vw, 48px); line-height: 1; margin: 4px 0 6px; letter-spacing: .01em; text-transform: none; }

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRightLeft, Pencil, Crown, History, Users, GraduationCap, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
-import { cobrarCon } from '../undo'
-import { classPriceOn, normPhone, classById, futurePaid as paidAhead, editPlayer, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtLabel, iso, timeOn, paymentGroups, monthName, ymOf, addMonths, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, changeTitular, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, isOverdue, money, openSpots, paidAmount, payKey, playerAt, useStore, occurrencesInWeek, addDays, startOfWeek, shareOn, type FixedBooking, type LogKind } from '../store'
+import { AlertTriangle, ArrowRightLeft, Pencil, History, X, Ban, Wallet, Banknote, CalendarPlus, ChevronDown, CreditCard, Download, ExternalLink, MessageCircle, Search, Settings2, Share2, UserMinus } from 'lucide-react'
+import { CobrarDos } from '../undo'
+import { FALTAS, absencesOf, absencesWith, monthOf, classPriceOn, normPhone, classById, futurePaid as paidAhead, editTitular, moveBooking, moveIssue, moveFrom, timeOfDay, TIMES, WEEK_ORDER, blockAt, CLASSES, classPrice, COURTS, courtNameOn, slotDate, scheduleText, iso, timeOn, paymentGroups, monthName, debtsOf, fmtCode, fmtDay, fromIso, goneBookings, cancelBooking, turnStatus, turnDates, titular, actions, waitlistFor, leaveWaitlist, classKey, WEEKDAYS_LONG, type Debt, money, paidAmount, payKey, useStore, addDays, startOfWeek, type FixedBooking, type LogKind } from '../store'
 import { initials, waLink, Sheet } from '../ui'
 import { shareLink } from './Pay'
+import { Mes } from './elegir'
 
 /**
  * PR6-06 Fila de filtros que se desliza: marca de qué lado sigue habiendo más (data-more = "l", "r", "lr" o "") y
@@ -64,7 +65,7 @@ const PERIODS = [
   { id: 'todo', label: 'Todo', days: Infinity },
 ] as const
 
-const dayLong = (d: Date) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric' })
+const dayLong = (d: Date) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'numeric' }).replace(/-/g, '/')
 const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -88,10 +89,10 @@ export function Movements() {
     for (const g of paymentGroups(payments, settings)) {
       const b = byId.get(g.bookingId)
       if (!b) continue
-      const name = g.p.name || b.players[g.idx]?.name || 'Jugador'
+      const name = g.p.name || titular(b).name
       moves.push({
-        id: g.id, at: new Date(g.p.paidAt), kind: g.p.method === 'efectivo' ? 'efectivo' : 'mp', amount: g.amount, bookingId: g.bookingId, group: b.group,
-        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}${g.p.batch ? (g.amount >= 4 * (g.p.amount ?? 0) ? ' · turno entero' : ' · varias partes') : ''}`,
+        id: g.id, at: new Date(g.p.paidAt), kind: g.p.method === 'efectivo' ? 'efectivo' : 'mp', amount: g.amount, bookingId: g.bookingId, group: 'Turno fijo',
+        slot: g.month ? `cuota de ${monthName(g.month)} (${g.dates.length} turnos)` : `${fmtDay(g.dates[0])} ${timeOn(b, g.dates[0])}`,
         text: name,
       })
     }
@@ -99,7 +100,7 @@ export function Movements() {
       if (!x.payment) continue
       const court = COURTS.find((c) => c.id === x.courtId)!.name
       moves.push({
-        id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno suelto', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
+        id: x.id, at: new Date(x.payment.paidAt), kind: x.payment.method === 'efectivo' ? 'efectivo' : 'mp', amount: x.payment.amount ?? x.price, group: 'Turno único', slot: `${court} ${fmtDay(x.date)} ${x.time}`,
         text: x.name,
       })
     }
@@ -112,7 +113,7 @@ export function Movements() {
     }
     for (const e of log) {
       const b = e.bookingId ? byId.get(e.bookingId) : undefined
-      moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b?.group ?? '', slot: e.date && b ? `${fmtDay(e.date)} ${timeOn(b, e.date)}` : undefined })
+      moves.push({ id: e.id, at: new Date(e.at), kind: e.kind, text: e.text, amount: 0, bookingId: e.bookingId, group: b ? 'Turno fijo' : '', slot: e.date && b ? `${fmtDay(e.date)} ${timeOn(b, e.date)}` : undefined })
     }
     // MJ3-listas: lo que se debe también se busca acá (filtro Deudas), con la fecha del turno más reciente
     for (const d of debts) {
@@ -150,7 +151,7 @@ export function Movements() {
   }
 
   const download = async () => {
-    const rows = [['Fecha', 'Hora', 'Tipo', 'Detalle', 'Grupo', 'Turno', 'Monto']]
+    const rows = [['Fecha', 'Hora', 'Tipo', 'Detalle', 'Qué', 'Turno', 'Monto']]
     for (const m of list) rows.push([m.at.toLocaleDateString('es-AR'), m.kind === 'deuda' ? '' : hhmm(m.at), KIND_NAME[m.kind], m.text, m.group, m.slot ?? '', m.amount ? String(m.amount) : ''])
     // MJ3-listas: totales del filtro al pie, para que el Excel cierre igual que la pantalla
     rows.push([])
@@ -182,7 +183,7 @@ export function Movements() {
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(step) }} placeholder="Buscar jugador o grupo" aria-label="Buscar jugador o grupo" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+          <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(step) }} placeholder="Buscar por nombre" aria-label="Buscar por nombre" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
         </label>
         <div className="chips" ref={chipsRow} role="group" aria-label="Tipo de movimiento">
@@ -192,7 +193,7 @@ export function Movements() {
         </div>
         <div className="filter-row">
           <label className="field compact">
-            <span>Grupo</span>
+            <span>Turno fijo</span>
             <select value={group} onChange={(e) => setGroup(e.target.value)}>
               <option value="all">Todos</option>
               {bookings.map((b) => <option key={b.id} value={b.id}>{b.group}</option>)}
@@ -237,7 +238,7 @@ export function Movements() {
                     <strong>{m.text}</strong>
                     <span className="move-meta">
                       <small>{hhmm(m.at)} · {KIND_NAME[m.kind]}</small>
-                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.kind === 'deuda' || m.group === 'Turno suelto' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
+                      {(m.group || m.slot) && <small>{[m.group, m.slot && `${m.slot.startsWith('cuota') || m.kind === 'deuda' || m.group === 'Turno único' || m.group === 'Turno fijo' || m.group === 'Clase' ? '' : 'turno '}${m.slot}`].filter(Boolean).join(' · ')}</small>}
                     </span>
                   </div>
                   {/* PR5-03 El mismo cobro se escribe igual que en la Caja del día: sin signo (acá todo monto es un cobro) */}
@@ -257,14 +258,13 @@ export function Movements() {
 type GFilter = 'todos' | 'deuda' | 'libres' | 'aldia'
 const digits = (t: string) => t.replace(/\D/g, '')
 
-export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
+export function Groups({ initialQ = '', tab = 'fijos', anotar }: { initialQ?: string; tab?: 'fijos' | 'clases'; /** clase|fecha */ anotar?: (q: string) => void } = {}) {
   const store = useStore()
   const { bookings, payments, settings } = store
   const [q, setQ] = useState(initialQ)
   const [f, setF] = useState<GFilter>('todos')
   const [open, setOpen] = useState<string | null>(null)
   const gMob = useMob()
-  const [tab, setTab] = useState<'fijos' | 'clases'>('fijos')
   const [gone, setGone] = useState('')
 
   const all = useMemo(() => debtsOf(store), [store])
@@ -273,8 +273,7 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
     for (const [k, p] of Object.entries(payments)) if (k.startsWith(`${b.id}|`)) collected += paidAmount(p, settings)
     // La misma cuenta que "Quién debe"
     debt = all.filter((d) => d.bookingId === b.id).reduce((t, d) => t + d.amount, 0)
-    const free = openSpots(store, b).reduce((n, o) => n + o.spots.length, 0)
-    return { b, debt, collected, free }
+    return { b, debt, collected }
   }), [bookings, payments, settings, store, all])
 
   // MJ3-listas: busca por nombre, grupo, código (con o sin guion) o teléfono (cualquier parte de los números)
@@ -283,49 +282,44 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
     norm(`${b.group} ${b.code} ${b.players.map((p) => p.name).join(' ')}`).includes(nq) ||
     (cq.length >= 3 && b.code.includes(cq)) ||
     (dq.length >= 4 && b.players.some((p) => digits(p.phone).includes(dq)))
-  const list = rows.filter(({ b, debt, free }) =>
-    (f === 'todos' || (f === 'deuda' && debt > 0) || (f === 'libres' && free > 0) || (f === 'aldia' && debt === 0)) && hit(b))
-  const count = (x: GFilter) => rows.filter(({ debt, free }) => x === 'todos' || (x === 'deuda' && debt > 0) || (x === 'libres' && free > 0) || (x === 'aldia' && debt === 0)).length
+  const list = rows.filter(({ b, debt }) =>
+    (f === 'todos' || (f === 'deuda' && debt > 0) || (f === 'aldia' && debt === 0)) && hit(b))
+  const count = (x: GFilter) => rows.filter(({ debt }) => x === 'todos' || (x === 'deuda' && debt > 0) || (x === 'aldia' && debt === 0)).length
 
   return (
     <section className="groups">
-      <div className="mj3-tabs" role="group" aria-label="Qué mirar">
-        <button className="chip" aria-pressed={tab === 'fijos'} onClick={() => setTab('fijos')}><Users size={16} aria-hidden /> Turnos fijos</button>
-        <button className="chip" aria-pressed={tab === 'clases'} onClick={() => setTab('clases')}><GraduationCap size={16} aria-hidden /> Clases</button>
-      </div>
       <div className="filters card">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'fijos' ? 'Nombre, teléfono o código' : 'Nombre o teléfono del alumno'} aria-label={tab === 'fijos' ? 'Buscar por nombre, teléfono o código del grupo' : 'Buscar alumno por nombre o teléfono'} enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'fijos' ? 'Nombre, teléfono o código' : 'Nombre o teléfono del alumno'} aria-label={tab === 'fijos' ? 'Buscar por nombre, teléfono o código del turno' : 'Buscar alumno por nombre o teléfono'} enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
           {q && <button className="mj3-clear" onClick={() => setQ('')} aria-label="Borrar búsqueda"><X size={16} /></button>}
         </label>
-        {tab === 'fijos' && <div className="chips" role="group" aria-label="Filtrar grupos">
-          {([['todos', 'Todos'], ['deuda', 'Con deuda'], ['libres', 'Con lugares libres'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
+        {tab === 'fijos' && <div className="chips" role="group" aria-label="Filtrar turnos fijos">
+          {([['todos', 'Todos'], ['deuda', 'Deben'], ['aldia', 'Al día']] as [GFilter, string][]).map(([id, label]) => (
             <button key={id} className="chip" aria-pressed={f === id} onClick={() => setF(id)}>{label} <span>{count(id)}</span></button>
           ))}
         </div>}
       </div>
 
-      {tab === 'clases' ? <ClassLists q={q} /> : <>
+      {tab === 'clases' ? <ClassLists q={q} anotar={anotar} /> : <>
       {gone && <p className="mj3-done" role="status">{gone} <button className="btn btn-sm btn-ghost-dark" onClick={() => setGone('')}>Listo</button></p>}
       {list.length === 0 && (
         <div className="empty empty-box" role="status">
           <Search size={22} aria-hidden />
-          <p><strong>Ningún grupo coincide con estos filtros.</strong>{q && ' Probá con el apellido, los últimos números del teléfono o el código (ej. K7P).'}</p>
-          {(q || f !== 'todos') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setF('todos') }}>Ver todos los grupos</button>}
+          <p><strong>Ningún turno fijo coincide con estos filtros.</strong>{q && ' Probá con el apellido, los últimos números del teléfono o el código (ej. K7P).'}</p>
+          {(q || f !== 'todos') && <button className="btn btn-sm btn-ghost-dark" onClick={() => { setQ(''); setF('todos') }}>Ver todos</button>}
         </div>
       )}
       <ul className="group-list">
-        {list.map(({ b, debt, collected, free }) => (
+        {list.map(({ b, debt, collected }) => (
           <li key={b.id} className="card">
             <button className="group-row" aria-expanded={open === b.id} onClick={() => setOpen(open === b.id ? null : b.id)}>
               <div className="pname">
                 <strong>{b.group}</strong>
-                <small>{courtLabel(b)} · {fmtCode(b.code)} · titular {titular(b).name}</small>
+                <small>{scheduleText(b)} · {fmtCode(b.code)}</small>
                 <span className="group-badges">
                   {debt > 0 ? <span className="badge bad">Debe {money(debt)}</span> : <span className="badge ok">Al día</span>}
-                  {free > 0 && <span className="badge free">{free === 1 ? '1 lugar libre' : `${free} lugares libres`}</span>}
                 </span>
               </div>
               <ChevronDown size={20} className="chev" aria-hidden />
@@ -336,8 +330,8 @@ export function Groups({ initialQ = '' }: { initialQ?: string } = {}) {
       </ul>
       {/* PM3-1 En el celular el grupo se abre en una hoja (como la ficha del turno); en la compu sigue desplegándose en la lista */}
       {gMob && (() => { const g = list.find((x) => x.b.id === open); return (
-        <Sheet open={!!g} onClose={() => setOpen(null)} title={g ? g.b.group : 'Grupo'}>
-          {g && <div className="pm3-gsheet" id="pm3g"><p className="pm3-gsub">{courtLabel(g.b)} · {fmtCode(g.b.code)}</p><GroupDetail b={g.b} collected={g.collected} debts={all.filter((d) => d.bookingId === g.b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} /></div>}
+        <Sheet open={!!g} onClose={() => setOpen(null)} title={g ? g.b.group : 'Turno fijo'}>
+          {g && <div className="pm3-gsheet" id="pm3g"><p className="pm3-gsub">{scheduleText(g.b)} · {fmtCode(g.b.code)}</p><GroupDetail b={g.b} collected={g.collected} debts={all.filter((d) => d.bookingId === g.b.id)} onGone={(msg) => { setOpen(null); setGone(msg) }} /></div>}
         </Sheet>) })()}
       </>}
     </section>
@@ -350,84 +344,63 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
   const store = useStore()
   const mob = useMob()
   const [allH, setAllH] = useState(false) // PM2-4 en el celular, las 4 fechas más cercanas y "Ver más fechas"
-  const { payments, settings, freed, subs } = store
+  const { payments, settings } = store
   const since = b.createdAt ? fromIso(iso(new Date(b.createdAt))) : null
-  const [ask, setAsk] = useState<'' | 'baja' | 'mover' | `tit${number}`>('')
-  const [edit, setEdit] = useState<number | null>(null)
+  const [ask, setAsk] = useState<'' | 'baja' | 'mover'>('')
+  const [editing, setEditing] = useState(false)
   const moving = b.prev?.at(-1) && b.prev.at(-1)!.until > iso(new Date()) ? b.prev.at(-1)! : null
   const t = titular(b)
   const debt = debts.reduce((n, d) => n + d.amount, 0)
   const today = iso(new Date())
+  const nextDate = turnDates(b, startOfWeek(), 5).find((d) => slotDate(d, timeOn(b, d)) > new Date() && turnStatus(store, b, d) !== 'suspended')
 
   // Historial: las últimas 8 fechas jugadas o por jugar esta semana, de la más nueva a la más vieja
+  const faltas = absencesOf(store, b)
   const history = turnDates(b, addDays(startOfWeek(), -7 * 7), 9).filter((d) => d <= iso(addDays(new Date(), 6))).reverse().slice(0, 8).map((d) => {
     const paid = [0, 1, 2, 3].filter((i) => payments[payKey(b.id, d, i)])
     const amount = paid.reduce((n, i) => n + paidAmount(payments[payKey(b.id, d, i)], settings), 0)
-    return { d, paid: paid.length, amount, st: turnStatus(store, b, d), cash: paid.some((i) => payments[payKey(b.id, d, i)].method === 'efectivo') }
+    return { d, who: paid.length ? payments[payKey(b.id, d, paid[0])].name ?? t.name : '', amount, st: turnStatus(store, b, d), cash: paid.some((i) => payments[payKey(b.id, d, i)].method === 'efectivo') }
   })
-  // Quién suele faltar: fechas en que se bajó (lugar liberado o con reemplazo)
-  const missed = b.players.map((_, i) => [...Object.keys(freed), ...Object.keys(subs)].filter((k) => { const [id, , idx] = k.split('|'); return id === b.id && +idx === i }).length)
   const futurePaid = paidAhead(b).reduce((n, [, p]) => n + paidAmount(p, settings), 0)
-  const remind = `Hola ${t.name.split(' ')[0]}, te escribimos de Nexo 46. Del turno de ${b.group} quedan ${money(debt)} sin pagar (${debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}). Lo podés pagar en el club o con el código ${fmtCode(b.code)}.`
+  const remind = `Hola ${t.name.split(' ')[0]}, te escribimos de Nexo 46. De tu turno fijo quedan ${money(debt)} sin pagar (${debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}). Lo podés pagar en el club o con el código ${fmtCode(b.code)}.`
 
   return (
     <div className="group-detail">
       <dl className="group-stats">
         <div><dt>Cobrado en total</dt><dd>{money(collected)}</dd></div>
-        <div><dt>Cancha</dt><dd>{COURTS.find((c) => c.id === b.courtId)!.name}</dd></div>
-        <div><dt>Horario</dt><dd>{courtLabel(b).split(', ').slice(1).join(', ')}</dd></div>
-        <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Grupo de ejemplo'}</dd></div>
+        <div><dt>Cancha</dt><dd>{nextDate ? <>{courtNameOn(b, nextDate)} <small>el {fmtDay(nextDate).toLowerCase()}, va cambiando</small></> : 'Va cambiando'}</dd></div>
+        <div><dt>Horario</dt><dd>{scheduleText(b)}</dd></div>
+        <div><dt>Desde</dt><dd>{since ? fmtDay(iso(new Date(b.createdAt))) : 'Turno de ejemplo'}</dd></div>
+        {faltas.length > 0 && <div><dt>Faltas del mes</dt><dd>{faltas.map((d) => `${fmtDay(d)}, ${absencesWith(store, b, d).length} de ${FALTAS}`).join(' · ')}</dd></div>}
       </dl>
 
       <div className={`mj3-holder ${debt > 0 ? 'bad' : ''}`}>
         <div className="pname">
-          <small>Titular (responde por lo que falte)</small>
+          <small>A nombre de</small>
           <strong>{t.name}</strong>
           {debt > 0 ? <span className="mj3-debt">Debe {money(debt)} · {debts.map((d) => d.dates.map(fmtDay).join(', ')).join(', ')}</span> : <span className="mj3-ok">No debe nada</span>}
         </div>
-        {debt > 0 && <div className="mj3-row">
-          <button className="btn btn-sm btn-primary" onClick={() => cobrarCon(t.name, debt, () => debts.forEach((d) => actions.collect(d, 'efectivo')))}><Banknote size={16} /> Cobrar {money(debt)} en efectivo</button>
-          {t.phone && <a className="btn btn-sm btn-ghost-dark" href={waLink(t.phone, remind)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Avisarle por WhatsApp</a>}
+        {editing ? <PlayerForm name={t.name} phone={t.phone} onCancel={() => setEditing(false)} onSave={(v) => { editTitular(b.id, v); setEditing(false) }} /> : <div className="mj3-row">
+          {debt > 0 && <CobrarDos className="btn btn-sm btn-primary" who={t.name} amount={debt} run={(m) => debts.forEach((d) => actions.collect(d, m))}>Cobrar {money(debt)}</CobrarDos>}
+          {t.phone && <a className="btn btn-sm btn-ghost-dark" href={waLink(t.phone, debt > 0 ? remind : `Hola ${t.name.split(' ')[0]}, te escribimos de Nexo 46.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {debt > 0 ? 'Avisarle' : 'Escribirle'} por WhatsApp</a>}
+          <button className="btn btn-sm btn-ghost-dark" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden /> Cambiar nombre o WhatsApp</button>
         </div>}
       </div>
 
-      {moving && <p className="mj3-note">Esta semana todavía juegan en la {COURTS.find((c) => c.id === moving.courtId)!.name}, {moving.weekdays.map((w) => `${WEEKDAYS_LONG[w]} ${moving.times?.[w] ?? moving.time}`).join(' y ')}. El horario nuevo rige desde el {fmtDay(moving.until)}.</p>}
+      {moving && <p className="mj3-note">Esta semana todavía juega {moving.weekdays.map((w) => `${WEEKDAYS_LONG[w]} ${moving.times?.[w] ?? moving.time}`).join(' y ')}. El horario nuevo rige desde el {fmtDay(moving.until)}.</p>}
 
-      <h4 className="mj3-h">Jugadores</h4>
-      <ul className="plist">
-        {b.players.map((p, i) => edit === i ? (
-          <li key={i} className="r22-edit"><PlayerForm name={p.name} phone={p.phone} onCancel={() => setEdit(null)} onSave={(v) => { editPlayer(b.id, i, v); setEdit(null) }} /></li>
-        ) : (
-          <li key={i} className={p.name ? 'paid' : 'free'}>
-            <span className={`avatar ${p.name ? '' : 'free'}`}>{p.name ? initials(p.name) : '+'}</span>
-            <div className="pname">
-              <strong>{p.name || 'Lugar libre'}</strong>
-              <small>{p.name ? (i === 0 ? 'Titular' : 'Jugador fijo') : 'Se suma con el código'}{p.phone ? ` · ${p.phone}` : ''}</small>
-              {missed[i] > 0 && <small className={missed[i] >= 2 ? 'mj3-miss' : ''}>{missed[i] === 1 ? 'Faltó 1 vez' : `Faltó ${missed[i]} veces`}</small>}
-            </div>
-            <button className="icon-btn" onClick={() => { setAsk(''); setEdit(i) }} aria-label={p.name ? `Corregir nombre o WhatsApp de ${p.name}` : 'Anotar a un jugador en este lugar'}><Pencil size={16} /></button>
-            {i > 0 && p.name && (ask === `tit${i}`
-              ? <span className="mj3-confirm-inline">
-                  <button className="btn btn-sm btn-primary" onClick={() => { changeTitular(b.id, i); setAsk('') }}>Sí, que sea titular</button>
-                  <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk('')}>No</button>
-                </span>
-              : <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(`tit${i}`)} aria-label={`Hacer titular a ${p.name}`}><Crown size={16} aria-hidden /> Hacer titular</button>)}
-            {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
-          </li>
-        ))}
-      </ul>
-      {ask.startsWith('tit') && <p className="mj3-note">{b.players[+ask.slice(3)].name} pasa a responder por lo que falte pagar{debt > 0 ? `, incluidos los ${money(debt)} que hoy debe ${t.name}: si no corresponde, cobralos antes` : ''}. {t.name} sigue en el grupo como jugador.</p>}
+      <Mes dates={monthOf(b)} title="Próximas fechas en la agenda" />
 
       <h4 className="mj3-h"><History size={16} aria-hidden /> Pagos por fecha</h4>
       <table className="mj3-hist">
-        <thead><tr><th scope="col">Fecha</th><th scope="col">Pagaron</th><th scope="col">Entró</th><th scope="col">Estado</th></tr></thead>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Pagó</th><th scope="col">Entró</th><th scope="col">Estado</th></tr></thead>
         <tbody>
           {(mob && !allH ? history.slice(0, 4) : history).map((h) => (
             <tr key={h.d} className={`st-${h.st}`}>
               <td>{fmtDay(h.d)} {timeOn(b, h.d)}{h.d === today && ' (hoy)'}</td>
-              <td>{h.paid}/4</td>
+              <td>{h.who || '—'}</td>
               <td>{h.amount ? `${money(h.amount)}${h.cash ? ' · efectivo' : ''}` : '—'}</td>
-              <td>{STATUS_TXT[h.st]}</td>
+              <td>{store.absent?.[`${b.id}|${h.d}`] ? 'No vino' : STATUS_TXT[h.st]}</td>
             </tr>
           ))}
         </tbody>
@@ -436,23 +409,23 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 
       <div className="group-actions">
         <a className="btn btn-sm btn-ghost-dark" href={`#pay-${b.code}`}><ExternalLink size={16} /> Ver pagos</a>
-        <a className="btn btn-sm btn-ghost-dark" href={shareLink(b, shareOn(settings, today))} target="_blank" rel="noreferrer"><Share2 size={16} /> Pasar link por WhatsApp</a>
-        <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(ask === 'mover' ? '' : 'mover')} aria-expanded={ask === 'mover'}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
+        <a className="btn btn-sm btn-ghost-dark" href={shareLink(b)} target="_blank" rel="noreferrer"><Share2 size={16} /> Pasar link por WhatsApp</a>
+        <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk(ask === 'mover' ? '' : 'mover')} aria-expanded={ask === 'mover'}><ArrowRightLeft size={16} /> Cambiar día u hora</button>
         <button className="btn btn-sm btn-ghost-dark mj3-danger" onClick={() => setAsk(ask === 'baja' ? '' : 'baja')} aria-expanded={ask === 'baja'}><UserMinus size={16} /> Dar de baja el turno fijo</button>
       </div>
       {ask === 'mover' && <div ref={showNow}><MoveForm b={b} onDone={() => setAsk('')} /></div>}
       {ask === 'baja' && (
         <div className="mj3-confirm" role="group" aria-label="Confirmar baja" ref={showNow}>
-          <strong>¿Dar de baja {b.group} ({courtLabel(b)})?</strong>
+          <strong>¿Dar de baja el turno de {b.group} ({scheduleText(b)})?</strong>
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
-            {futurePaid > 0 && <li>Ya pagaron {money(futurePaid)} de fechas que vienen: te queda en “Devolver o reprogramar”, dentro de Cobrar.</li>}
+            {futurePaid > 0 && <li>Ya pagó {money(futurePaid)} de fechas que vienen: no se devuelve.</li>}
             <li>Lo cobrado antes sigue en Movimientos.</li>
           </ul>
           <div className="mj3-row">
-            {debt > 0 && <button className="btn btn-sm btn-primary" onClick={() => { cancelBooking(b.id, true); onGone(`Baja de ${b.group} hecha: cobraste ${money(debt)} en efectivo y el horario quedó libre.`) }}>Cobrar {money(debt)} y dar de baja</button>}
-            <button className={`btn btn-sm ${debt > 0 ? 'btn-ghost-dark mj3-danger' : 'btn-primary'}`} onClick={() => { cancelBooking(b.id, false); onGone(`Baja de ${b.group} hecha: el horario quedó libre.${debt > 0 ? ` Quedaron ${money(debt)} sin cobrar.` : ''}`) }}>{debt > 0 ? 'Dar de baja sin cobrar' : 'Sí, dar de baja'}</button>
+            {debt > 0 && <button className="btn btn-sm btn-primary" onClick={() => { cancelBooking(b.id, true); onGone(`Turno de ${b.group} dado de baja: cobraste ${money(debt)} en efectivo y el horario quedó libre.`) }}>Cobrar {money(debt)} y dar de baja</button>}
+            <button className={`btn btn-sm ${debt > 0 ? 'btn-ghost-dark mj3-danger' : 'btn-primary'}`} onClick={() => { cancelBooking(b.id, false); onGone(`Turno de ${b.group} dado de baja: el horario quedó libre.${debt > 0 ? ` Quedaron ${money(debt)} sin cobrar.` : ''}`) }}>{debt > 0 ? 'Dar de baja sin cobrar' : 'Sí, dar de baja'}</button>
             <button className="btn btn-sm btn-ghost-dark" onClick={() => setAsk('')}>No, volver</button>
           </div>
         </div>
@@ -462,7 +435,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
 }
 
 /* MJ3-listas · Clases: alumnos de cada clase de esta semana y la que viene, con su lista de espera */
-function ClassLists({ q }: { q: string }) {
+function ClassLists({ q, anotar }: { q: string; anotar?: (q: string) => void }) {
   const store = useStore()
   const { signups } = store
   const [, bump] = useState(0)
@@ -483,19 +456,19 @@ function ClassLists({ q }: { q: string }) {
         return (
           <li key={key} className="card">
             <div className="mj3-class-h">
-              <strong>{k.level} · {WEEKDAYS_LONG[k.weekday]} {fmtDay(d)} {k.time}</strong>
+              <strong>{WEEKDAYS_LONG[k.weekday][0].toUpperCase() + WEEKDAYS_LONG[k.weekday].slice(1)} {+d.slice(8)}/{+d.slice(5, 7)}, {k.time}. {k.level}</strong>
               <small>{k.coach} · {list.length}/{k.capacity} anotados{wait.length ? ` · ${wait.length} en espera` : ''}</small>
             </div>
             <ul className="plist">
               {list.map((p, i) => (
                 <li key={i} className={match(p) && (nq || dq) ? 'mj3-hit' : ''}>
                   <span className="avatar">{initials(p.name)}</span>
-                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga en el club'}</small></div>
-                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => cobrarCon(p.name, classPriceOn(store.settings, d), () => actions.payClass(key, i, 'efectivo'))}><Banknote size={16} /> Cobró en efectivo</button>}
+                  <div className="pname"><strong>{p.name}</strong><small>{p.payment ? `Pagó (${p.payment.method === 'efectivo' ? 'efectivo' : 'Mercado Pago'})` : blockAt(store.blocks, k.courtId, d, k.time) ? 'Suspendida: no se cobra' : 'Paga al llegar'}</small></div>
+                  {!p.payment && !blockAt(store.blocks, k.courtId, d, k.time) && <CobrarDos className="btn btn-sm btn-primary" who={p.name} amount={classPriceOn(store.settings, d)} run={(m) => actions.payClass(key, i, m)}>Cobrar {money(classPriceOn(store.settings, d))}</CobrarDos>}
                   {p.phone && <a className="icon-btn wa" href={waLink(p.phone, `Hola ${p.name.split(' ')[0]}, te escribimos de Nexo 46 por la clase de ${k.level.toLowerCase()} del ${fmtDay(d)} a las ${k.time}.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${p.name}`}><MessageCircle size={18} /></a>}
                 </li>
               ))}
-              {freeSpots > 0 && <li className="free"><span className="avatar free">+</span><div className="pname"><strong>{freeSpots === 1 ? '1 lugar libre' : `${freeSpots} lugares libres`}</strong><small>{wait.length ? 'Avisale al primero de la lista de espera' : 'Se anotan desde Clases'}</small></div></li>}
+              {freeSpots > 0 && <li className="free"><span className="avatar free">+</span><div className="pname"><strong>{freeSpots === 1 ? '1 lugar libre' : `${freeSpots} lugares libres`}</strong><small>{wait.length ? 'Avisale al primero de la lista de espera' : 'Se anotan en la web o acá'}</small></div>{anotar && slotDate(d, k.time) > new Date() && !blockAt(store.blocks, k.courtId, d, k.time) && <button className="btn btn-sm btn-ghost-dark" onClick={() => anotar(`${k.id}|${d}`)} aria-label={`Anotar a alguien en la clase del ${fmtDay(d)} a las ${k.time}`}>Anotar</button>}</li>}
             </ul>
             {wait.length > 0 && <>
               <h4 className="mj3-h">Lista de espera</h4>
@@ -519,7 +492,7 @@ function ClassLists({ q }: { q: string }) {
   )
 }
 
-/** R22 · Corregir el nombre o el WhatsApp de un jugador, o anotar a alguien en un lugar libre. */
+/** R22 · Corregir el nombre o el WhatsApp de quien tiene el turno. */
 function PlayerForm({ name: n0, phone: p0, onSave, onCancel }: { name: string; phone: string; onSave: (v: { name: string; phone: string }) => void; onCancel: () => void }) {
   const [name, setName] = useState(n0), [phone, setPhone] = useState(p0), [tried, setTried] = useState(false)
   const badPhone = !!phone.trim() && phone !== p0 && !normPhone(phone)
@@ -540,22 +513,21 @@ const showNow = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest
 function MoveForm({ b, onDone }: { b: FixedBooking; onDone: () => void }) {
   const store = useStore()
   const [from, setFrom] = useState(b.weekdays[0])
-  const [to, setTo] = useState({ weekday: b.weekdays[0], time: timeOfDay(b, b.weekdays[0]), courtId: b.courtId })
-  const same = to.weekday === from && to.time === timeOfDay(b, from) && to.courtId === b.courtId
+  const [to, setTo] = useState({ weekday: b.weekdays[0], time: timeOfDay(b, b.weekdays[0]) })
+  const same = to.weekday === from && to.time === timeOfDay(b, from)
   const issue = moveIssue(store, b, from, to)
   const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
-  const pickFrom = (wd: number) => { setFrom(wd); setTo({ weekday: wd, time: timeOfDay(b, wd), courtId: b.courtId }) }
+  const pickFrom = (wd: number) => { setFrom(wd); setTo({ weekday: wd, time: timeOfDay(b, wd) }) }
   return (
     <div className="mj3-confirm r22-move" role="group" aria-label="Cambiar el turno fijo">
-      <strong>Pasar {b.group} a otro horario</strong>
+      <strong>Pasar el turno de {b.group} a otro horario</strong>
       {b.weekdays.length > 1 && <label className="field"><span>Qué día cambia</span>
         <select value={from} onChange={(e) => pickFrom(+e.target.value)}>{WEEK_ORDER.filter((w) => b.weekdays.includes(w)).map((w) => <option key={w} value={w}>{cap(WEEKDAYS_LONG[w])} {timeOfDay(b, w)}</option>)}</select></label>}
       <div className="r22-three">
         <label className="field"><span>Día</span><select value={to.weekday} onChange={(e) => setTo({ ...to, weekday: +e.target.value })}>{WEEK_ORDER.map((w) => <option key={w} value={w}>{cap(WEEKDAYS_LONG[w])}</option>)}</select></label>
         <label className="field"><span>Horario</span><select value={to.time} onChange={(e) => setTo({ ...to, time: e.target.value })}>{TIMES.map((t) => <option key={t}>{t}</option>)}</select></label>
-        <label className="field"><span>Cancha</span><select value={to.courtId} onChange={(e) => setTo({ ...to, courtId: e.target.value })}>{COURTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       </div>
-      {issue ? <p className="field-err" role="alert">{issue}</p> : <p className="hint">Rige desde el {fmtDay(moveFrom())}: esta semana se juega como siempre. Lo ya pagado de fechas que vienen pasa a la fecha nueva.{b.weekdays.length > 1 && to.courtId !== b.courtId ? ' La cancha cambia para todos sus días.' : ''}</p>}
+      {issue ? <p className="field-err" role="alert">{issue}</p> : <p className="hint">Rige desde el {fmtDay(moveFrom())}: esta semana se juega como siempre. Lo ya pagado de fechas que vienen pasa a la fecha nueva. La cancha se sigue sorteando en cada fecha.</p>}
       <div className="mj3-row">
         <button className="btn btn-sm btn-primary" disabled={same || !!issue} onClick={() => { if (moveBooking(b.id, from, to)) onDone() }}>Guardar el cambio</button>
         <button className="btn btn-sm btn-ghost-dark" onClick={onDone}>Cancelar</button>

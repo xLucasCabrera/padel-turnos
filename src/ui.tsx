@@ -280,7 +280,7 @@ export const buzz = (pattern: number | number[] = 10) => {
   try { navigator.vibrate?.(pattern) } catch { /* sin permiso: nada */ }
 }
 
-export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ open, onClose, title, children, footer, className = '' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; className?: string }) {
   const wrap = useRef<HTMLDivElement>(null)
   const id = useRef(`sheet-${++sheetSeq}`)
   const close = useRef(onClose)
@@ -416,7 +416,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       document.body.style.overflow = ''
       // Si el botón que abrió la hoja ya no existe (se cobró, se borró), el foco va al título de la vista
       if (prev?.isConnected) prev.focus({ preventScroll: true })
-      else document.querySelector<HTMLElement>('.view h1, .view h2, main')?.focus?.({ preventScroll: true })
+      else { const h = document.querySelector<HTMLElement>('.nx h1, .view h1, .view h2, main'); if (h && h.closest('.nx') && !h.hasAttribute('tabindex')) h.tabIndex = -1; h?.focus?.({ preventScroll: true }) }
     }
   }, [open])
   // PR3: arrastrar la hoja hacia abajo desde la manija o la cabecera para cerrarla (solo como hoja inferior)
@@ -541,7 +541,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   return createPortal(
     <div ref={wrap} className="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby={id.current} style={open ? undefined : { pointerEvents: 'none' }}>
       <div className="sheet-bg" onClick={onClose} aria-hidden />
-      <div className="sheet" data-swap={swapping ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <div className={`sheet ${className}`} data-swap={swapping ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
           <h3 id={id.current} tabIndex={-1}>{title}</h3>
@@ -643,8 +643,10 @@ function FlipNum({ value }: { value: number }) {
  * y el título entra como un zócalo. Si se completa, un destello lima barre la cancha (se prenden las luces).
  * lit: lugares que ya estaban; fresh: los que se encienden ahora.
  */
-export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, below, children }: {
+export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate = true, sello, below, children }: {
   lit: boolean[]; fresh: number[]; names?: string[]; unit: string; caption: string; celebrate?: boolean
+  /** en vez de contar lugares (3/4), una palabra: el turno se paga de una sola vez */
+  sello?: string
   /** PR5: algo pegado abajo del tablero, fuera de la imagen (ej.: el código del grupo en fichas) */
   below?: ReactNode; children: ReactNode
 }) {
@@ -689,7 +691,7 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
   }, [])
   return (
     <div ref={root} className={`success moment ${full ? 'is-full' : ''} ${reduced() && full ? 'is-lit' : ''}`} data-moment>
-      <div className="mo-board" role="img" aria-label={`${after} de ${cells} ${unit.toLowerCase()}`}>
+      <div className="mo-board" role="img" aria-label={sello ? `${sello}: ${unit}` : `${after} de ${cells} ${unit.toLowerCase()}`}>
         <span className="mo-cap">{caption}</span>
         <div className="mo-row">
           <div className={`mo-court ${cells === 4 ? '' : 'is-row'}`} aria-hidden>
@@ -702,7 +704,7 @@ export function ScoreMoment({ lit, fresh, names = [], unit, caption, celebrate =
             <i className="mo-sweep" />
           </div>
           <div className="mo-count" aria-hidden>
-            <span className="mo-num"><FlipNum value={n} /><span className="mo-of">/{cells}</span></span>
+            <span className={`mo-num ${sello ? 'is-sello' : ''}`}>{sello ?? <><FlipNum value={n} /><span className="mo-of">/{cells}</span></>}</span>
             <small>{unit}</small>
           </div>
         </div>
@@ -721,7 +723,7 @@ const holdOf = (el: HTMLElement) => (el.closest('.sheet[data-swap]') ? (isDesk()
  * Entra como zócalo y las fichas giran de a una (la paleta de la portada). Con "reducir movimiento" aparece quieto.
  * El lector de pantalla lee el código entero, letra por letra.
  */
-export function CodeTiles({ code, label = 'Código del grupo', delay = 0.18 }: { code: string; label?: string; delay?: number }) {
+export function CodeTiles({ code, label = 'Tu código', delay = 0.18 }: { code: string; label?: string; delay?: number }) {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = root.current

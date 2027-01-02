@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, slotOwner, useStore, type ClassSlot, type Level } from '../store'
-import { PriceInput } from './Admin'
+import { CLASSES, COACHES, COURTS, LEVELS, TIMES, WEEKDAYS_LONG, classPrice, classPriceOn, deleteClass, fmtDay, fromIso, futureSignups, iso, money, moveClass, normPhone, saveClasses, saveCoaches, fixedIn, repool, useStore, type ClassSlot, type Level } from '../store'
+import { PriceInput } from './AdminAjustes'
 
 /* PANEL-C · Clases: lista por día, editar profe/día/horario/nivel/cupo/cancha, agregar y borrar; profes y precio. */
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
@@ -73,14 +73,16 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
   const [sureMove, setSureMove] = useState(false)
   const up = (p: Partial<ClassSlot>) => { setF((x) => ({ ...x, ...p })); setSureMove(false) }
   const clash = CLASSES.find((x) => x.id !== f.id && x.weekday === f.weekday && x.time === f.time && x.courtId === f.courtId)
-  // R1-QA-1 · El mismo control de choques que Reservar: turno fijo, turno suelto futuro o bloqueo futuro en esa cancha, día y hora
+  // R1-QA-1 · El mismo control de choques que Reservar: turno fijo, turno único futuro o bloqueo futuro en esa cancha, día y hora
   const today = iso(new Date())
   const moved = isNew || f.weekday !== k.weekday || f.time !== k.time || f.courtId !== k.courtId
   const sameSlot = (date: string, c: string, t: string) => c === f.courtId && t === f.time && date >= today && fromIso(date).getDay() === f.weekday
-  const fixed = moved ? slotOwner(store.bookings, f.courtId, f.weekday, f.time) : undefined
+  // La cancha del turno fijo va cambiando: una clase nueva saca esa cancha del sorteo, si quedan otras para todos
+  const next = isNew ? [...CLASSES, f] : CLASSES.map((x) => (x.id === f.id ? f : x)), redraw = moved && !clash ? repool(store, next) : ''
+  const fijos = moved && f.courtId ? fixedIn(store.bookings, f.weekday, f.time).map((x) => x.b.group) : []
   const single = moved ? store.singles.find((x) => sameSlot(x.date, x.courtId, x.time)) : undefined
   const block = moved ? store.blocks.find((b) => b.date >= today && fromIso(b.date).getDay() === f.weekday && b.courtIds.includes(f.courtId) && b.times.includes(f.time)) : undefined
-  const taken = fixed ? `Ahí juega el turno fijo de ${fixed.group}.` : single ? `Hay un turno suelto de ${single.name} el ${fmtDay(single.date)}.` : block ? `La cancha está bloqueada el ${fmtDay(block.date)} (${block.reason}).` : ''
+  const taken = single ? `Hay un turno único de ${single.name} el ${fmtDay(single.date)}.` : block ? `La cancha está bloqueada el ${fmtDay(block.date)} (${block.reason}).` : typeof redraw === 'string' ? redraw : ''
   // R1-QA-2/3/5 · Anotados en fechas futuras (las pasadas no cuentan)
   const fut = isNew ? [] : futureSignups(k)
   const nFut = fut.reduce((n, x) => n + x.list.length, 0)
@@ -116,6 +118,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
       </div>
       {clash && <p className="field-err">Ese día y horario la {court(f.courtId)} ya tiene la clase de {clash.level.toLowerCase()}. Elegí otro horario o cancha.</p>}
       {!clash && taken && <p className="field-err">{taken} Elegí otro horario o cancha.</p>}
+      {!clash && !taken && fijos.length > 0 && <p className="hint pc-warn" role="status">A esa hora juega{fijos.length > 1 ? 'n' : ''} {fijos.join(' y ')}. Si les tocaba la {court(f.courtId)}, pasan a otra desde hoy: fijate en la semana y avisales.</p>}
       {f.capacity < minCap && <p className="field-err">Hay {minCap} anotados en una fecha que viene: el cupo no puede ser menor.</p>}
       {busy && !clash && <p className="hint pc-warn" role="status">Ojo: a esa hora {f.coach} ya da la clase de {busy.level.toLowerCase()} en la {court(busy.courtId)}.</p>}
       {!f.coach && <p className="field-err">Primero agregá un profe en “Profes y precio de la clase”.</p>}
@@ -127,7 +130,7 @@ function ClassForm({ k, isNew, onSave, onCancel, onDelete }: { k: ClassSlot; isN
           ? <button className="btn btn-ghost-dark pc-del" type="button" onClick={onDelete}><Trash2 size={16} aria-hidden /> Sí, borrarla</button>
           : <button className="btn btn-ghost-dark pc-del" type="button" onClick={() => { setSure(true); setSureMove(false) }}><Trash2 size={16} aria-hidden /> Borrar la clase</button>)}
       </div>
-      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en “Devolver o reprogramar”, dentro de Cobrar.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
+      {sure && <p className="hint pc-warn" role="alert">{who ? `${who}. Al borrarla se quedan sin clase: avisales antes.${paidN.length ? ` ${paidN.length} ya ${paidN.length === 1 ? 'pagó' : 'pagaron'} ${money(paidSum)}: queda en Caja y cobros, Devoluciones.` : ''}` : 'Nadie está anotado en las próximas fechas. Se deja de ofrecer desde ya.'} Lo que quedó sin pagar de clases ya dadas sigue en Cobrar.</p>}
     </form>
   )
 }
@@ -157,7 +160,7 @@ function Profes() {
   const add = () => { const n = name.trim(); if (!n || newPhoneBad || COACHES.some((c) => c.name.toLowerCase() === n.toLowerCase())) return; saveCoaches([...COACHES, { name: n, phone: phone.trim() ? normPhone(phone) || '' : '' }]); setName(''); setPhone('') }
   return (
     <div className="pc-profes">
-      <label className="field"><span>Precio de la clase (1 hora, por persona)</span>
+      <label className="field"><span>Precio de la clase (1 h 30, por persona)</span>
         <PriceInput key={classPrice(store.settings)} kind="clase" value={classPrice(store.settings)} />
       </label>
       <ul className="pc-plist">

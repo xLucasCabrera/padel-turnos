@@ -40,3 +40,6 @@
   .app .groups .group-row > .pname > :not(.group-badges) { grid-column: 1; }
   .app .groups .group-row > .pname > .group-badges { grid-column: 2; grid-row: 1 / span 2; margin: 0; justify-content: flex-end; }
 }
+/* En monitores anchos la caja del título tapaba "Entrar con otro código" */
+#root .v-pay .view-head .head-link { position: relative; z-index: 3; }
+@media (min-width: 900px) { #root .v-uno > :is(.r22-tk, .btn) { width: min(100%, 620px); max-width: 620px; } #root .v-uno .uno-pago { font-size: 19px; } }

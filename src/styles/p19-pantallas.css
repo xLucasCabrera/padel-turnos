@@ -23,7 +23,7 @@
   :root:root .app .v-book .label .step-ok { width: 22px; height: 22px; grid-template-columns: 22px; border-radius: 2px; box-shadow: none; }
   :root:root .app .v-book .label .step-ok svg { width: 14px; height: 14px; }
   :root:root .app .v-book .label .muted {
-    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c);
+    order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4a535b);
   }
   :root:root .app .v-book .block { margin-top: 30px; }
   :root:root .app .v-book .block:first-of-type { margin-top: 34px; }
@@ -37,7 +37,7 @@
 
   :root:root .app .v-book .block > p.hint {
     min-height: 0; display: block; padding: 16px 18px !important; font-family: var(--body, inherit); text-transform: none; text-align: left;
-    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4f5a4c);
+    font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--ink-2, #4a535b);
   }
 
   :root:root .app .v-book .slots { gap: 8px; }

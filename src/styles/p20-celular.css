@@ -7,8 +7,8 @@
   :root .app:not(.v-home) .view-head {
     box-shadow:
       inset 0 22px 28px -18px rgba(0, 0, 0, .85),
-      inset 0 -70px 80px -50px color-mix(in srgb, #8bd61f 16%, transparent),
-      inset 140px 0 120px -90px color-mix(in srgb, #2f7d12 22%, transparent) !important;
+      inset 0 -70px 80px -50px color-mix(in srgb, #83db18 16%, transparent),
+      inset 140px 0 120px -90px color-mix(in srgb, #3c8a02 22%, transparent) !important;
   }
 
   /* PR20-02 Fondo claro con luz: un cono de luz blanca baja justo debajo de la cabecera y el
@@ -17,7 +17,7 @@
   :root .app.v-book, :root .app.v-clases, :root .app.v-pay {
     background:
       radial-gradient(120% 420px at 50% 230px, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 70%),
-      radial-gradient(140% 90% at 50% 40%, transparent 55%, color-mix(in srgb, #2f7d12 7%, transparent) 100%);
+      radial-gradient(140% 90% at 50% 40%, transparent 55%, color-mix(in srgb, #3c8a02 7%, transparent) 100%);
     background-attachment: scroll;
     min-height: 100svh; /* que la luz no corte en una costura cuando la pantalla es corta */
   }
@@ -28,22 +28,22 @@
      barra lima abajo). El único bloque lima lleno de cada pantalla vuelve a ser la acción. */
   :root:root .app .v-book > .seg .seg-pill,
   :root:root .app .v-book .seg .seg-pill {
-    background: color-mix(in srgb, #8bd61f 14%, #070a06) !important;
-    box-shadow: inset 0 -3px 0 #8bd61f, inset 0 0 0 1px color-mix(in srgb, #8bd61f 45%, transparent) !important;
+    background: color-mix(in srgb, #83db18 14%, #07090a) !important;
+    box-shadow: inset 0 -3px 0 #83db18, inset 0 0 0 1px color-mix(in srgb, #83db18 45%, transparent) !important;
   }
-  :root:root:root .app .v-book > .seg button[aria-pressed='true'] :is(.seg-k, small) { color: #8bd61f !important; }
+  :root:root:root .app .v-book > .seg button[aria-pressed='true'] :is(.seg-k, small) { color: #83db18 !important; }
   :root:root:root .app .v-book > .seg button[aria-pressed='true'] strong { color: #fff !important; }
 
   :root:root .app .classes .class-levels .chip[aria-pressed='true'],
   :root:root .app .classes .class-days .chip[aria-pressed='true'] {
-    background: color-mix(in srgb, #8bd61f 14%, #070a06) !important;
+    background: color-mix(in srgb, #83db18 14%, #07090a) !important;
     background-image: none !important;
-    box-shadow: inset 0 -3px 0 #8bd61f !important;
-    border-color: color-mix(in srgb, #8bd61f 45%, transparent) !important;
-    color: #8bd61f !important;
+    box-shadow: inset 0 -3px 0 #83db18 !important;
+    border-color: color-mix(in srgb, #83db18 45%, transparent) !important;
+    color: #83db18 !important;
   }
   :root:root .app .classes .class-days .chip[aria-pressed='true'] span,
-  :root:root .app .classes .class-days .chip[aria-pressed='true'] small { color: #8bd61f !important; }
+  :root:root .app .classes .class-days .chip[aria-pressed='true'] small { color: #83db18 !important; }
   :root:root .app .classes .class-days .chip[aria-pressed='true'] strong { color: #fff !important; }
 
   /* PR20-04 Ritmo vertical parejo: 24 px entre la cabecera negra y el primer bloque en las

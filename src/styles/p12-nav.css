@@ -43,12 +43,6 @@
   .app:not(.v-home) .topbar .brand-logo { height: 38px; }
   .app:not(.v-home) .topbar::after { font-size: 19px; padding-left: 8px; }
 }
-/* Entrada: Volver llega con la cabecera nueva, corrido apenas desde la izquierda (como los rótulos) */
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-  html.vt-in .app .topbar .p12-back { animation: p12-volver .2s cubic-bezier(.2, .8, .2, 1) .06s both; }
-  @keyframes p12-volver { from { translate: -10px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
-}
-
 /* PR12-03 Clases desde la portada: acción secundaria debajo de "Reservar turno fijo" (al lado en la compu). Sin caja ni
  * relleno, para que el botón lima siga siendo el único botón: texto blanco en condensada con un filete lima debajo y el
  * ícono de birrete. 44 px de alto para el dedo; entra con el botón (misma animación de .h-cta). */

@@ -1,0 +1,43 @@
+/* ── Dar un turno: la tabla a la izquierda, la persona a la derecha ── */
+.dt { display: grid; gap: 18px; margin-top: 4px; }
+.dt-tabla, .dt-lado { min-width: 0; }
+.dt.is-listo .dt-tabla { opacity: .45; transition: opacity .2s; }
+.dt-ayuda { margin: 0 0 10px !important; color: #d3d9de; }
+.dt-g { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin: 0 -3px; }
+.dt-g thead th { padding: 6px 2px; font: 400 18px var(--display); text-align: center; } .dt-g thead th:first-child { width: 50px; } .dt-g tbody th { font: 400 16px/1.1 var(--display); text-align: left; vertical-align: middle; padding: 0; color: #d3d9de; white-space: nowrap; }
+.dt-g td { padding: 0; height: 46px; }
+.nx.nx-panel .dt-g .dt-si { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; height: 100%; padding: 0 4px; background: #353c43; color: #f7f9f9; font-size: 15px; font-weight: 600; transition: background .14s, color .14s; }
+.dt-si b { font: 400 19px/1 var(--display); }
+.nx.nx-panel .dt-g .dt-si[aria-pressed="true"] { background: var(--a); color: #15181a; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.nx.nx-panel .dt-g .dt-si:disabled { opacity: .5; }
+.dt-no { display: flex; align-items: center; justify-content: center; min-height: 46px; height: 100%; padding: 0 6px; background: #181b1e; color: #98a2aa; font-size: 14px; line-height: 1.15; text-align: center; overflow: hidden; overflow-wrap: anywhere; } .dt-no i { font-style: normal; }
+.dt-lado { display: grid; gap: 14px; align-content: start; padding: 18px 16px; background: var(--c); }
+.dt-elegido { display: grid; gap: 3px; padding: 14px 16px 14px 18px; margin: -18px -16px 2px; background: #15181a; color: #d3d9de; } .dt-elegido strong { font: 400 25px/1.12 var(--display); } .dt-elegido small { font-size: 15px; line-height: 1.35; }
+.dt-elegido.on { background: #eff1f0; color: #15181a; box-shadow: inset 5px 0 0 var(--a); } .dt-elegido.on small { color: #434a51; }
+.dt-elegido ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 0; padding: 8px 0 0; list-style: none; border-top: 1px solid #c9cfd2; font-size: 14px; color: #434a51; } .dt-elegido ol b { display: block; font: 400 18px var(--display); color: #15181a; }
+.dt-nota { margin: 0 !important; color: var(--m); font-size: 15px; line-height: 1.4; }
+.dt-cod h2 { font-size: 26px; outline: none; } .dt-cod h3 { margin: 0; font: 400 23px/1.15 var(--display); color: var(--t); } .dt-cod ul { display: grid; gap: 3px; color: #d3d9de; }
+.nx.nx-panel .dt-codigo:not(#_g) { margin: 0 -16px; padding: 18px 10px 16px; background: #eff1f0; color: #15181a; font: 400 clamp(56px, 17vw, 74px)/1.05 var(--display); text-align: center; user-select: all; clip-path: polygon(0 10px, 100% 0, 100% 100%, 0 100%); }
+.dt-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dt-dos .nx-btn { justify-content: center; }
+@media (max-width: 599px) { .dt-sem { border-spacing: 2px; } .dt-sem thead th { font-size: 16px; } .dt-sem .dt-si > span, .dt-sem .dt-no i { display: none; } .dt-sem .dt-si > i { width: 9px; height: 9px; background: #aab3ba; transform: skewX(-14deg); } .dt-sem tbody th { font-size: 14px; } .dt-sem thead th:first-child { width: 46px; } }
+@media (min-width: 600px) { .dt-si > i { display: none; } }
+@media (min-width: 1000px) {
+  .dt { grid-template-columns: minmax(0, 1fr) 372px; gap: 26px; align-items: start; }
+  .dt-lado { position: sticky; top: calc(var(--alto) + 16px); max-height: calc(100svh - var(--alto) - 32px); overflow-y: auto; scrollbar-width: thin; padding: 18px 20px; } .dt-elegido { margin: -18px -20px 2px; padding-left: 20px; } .nx.nx-panel .dt-codigo:not(#_g) { margin-inline: -20px; }
+  form.dt-lado { gap: 11px; } .nx.nx-panel form.dt-lado :is(.nx-f > input, .money-input) { min-height: 46px; }
+  .dt-g td, .nx.nx-panel .dt-g .dt-si, .dt-no { height: 44px; min-height: 44px; } .dt-g thead th:first-child { width: 72px; } .dt-g tbody th { font-size: 18px; }
+}
+@media (hover: hover) and (pointer: fine) { .nx.nx-panel .dt-g .dt-si:not([aria-pressed="true"]):not(:disabled):hover { background: #f7f9f9; color: #15181a; } }
+@media (min-width: 1000px) and (max-width: 1199px) { .dt { grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; } .nx.nx-panel .dt-sem .dt-si { padding: 0; font-size: 13px; } .dt-sem thead th:first-child { width: 58px; } .dt-sem .dt-no { padding: 0; font-size: 11px; } }
+/* Clases: por día, cada una con sus lugares */
+.dt-clases { display: grid; gap: 16px 14px; } .dt-clases section { min-width: 0; } .nx .dt-clases h2 { font-size: 21px; margin-bottom: 6px; } .dt-clases ul { display: grid; gap: 4px; }
+.nx.nx-panel .dt-clases :is(.dt-si, .dt-no) { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 14px; text-align: left; font-size: 16px; } .nx.nx-panel .dt-clases .dt-si { background: #353c43; font-weight: 600; transition: background .14s; }
+.dt-clases b { font: 400 20px var(--display); } .dt-clases small { display: block; font-weight: 400; font-size: 14px; color: var(--m); } .pn .dt-clases em { min-width: 0; padding: 0; background: none; color: inherit; font-size: 15px; font-style: normal; font-weight: 600; }
+.nx.nx-panel .dt-clases .dt-si[aria-pressed="true"] { background: var(--a); color: #15181a; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); } .dt-clases .dt-si[aria-pressed="true"] small { color: #15181a; }
+.dt-dos.is-una { grid-template-columns: 1fr; }
+.dt-codigo.is-hora small { display: block; font: 600 16px/1.3 var(--body); color: #434a51; }
+@media (min-width: 720px) { .dt-clases { grid-template-columns: 1fr 1fr; } }
+@media (hover: hover) and (pointer: fine) { .nx.nx-panel .dt-clases .dt-si:not([aria-pressed="true"]):hover { background: #4a535b; } }
+.dt-no b { display: none; } .dt-marca { display: none; }
+@media (max-width: 599px) { .dt-marca { display: inline; } .dt-sem .dt-no b { display: inline; font: 400 18px var(--display); } }
+@media (min-width: 1000px) { form.dt-lado { grid-template-columns: 1.35fr 1fr; } form.dt-lado > * { grid-column: 1 / -1; } form.dt-lado > .nx-f:has([name="tel"]):has(+ .nx-f) { grid-column: 1; } form.dt-lado > .nx-f:has([name="tel"]) + .nx-f { grid-column: 2; } }

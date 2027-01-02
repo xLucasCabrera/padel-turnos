@@ -1,27 +1,44 @@
-/* TR-C · "Corte de cámara nítido" entre pantallas (elegido por Lucas, reemplaza la cortina diagonal PR2-02).
-   Con View Transitions: la pantalla vieja se acerca y se apaga, un destello blanco con borde lima la "quema",
-   una franja lima y blanca cruza en diagonal y la nueva entra con un golpe de zoom (de 1,12 a 1) que frena suave.
-   Todo con transform y opacity (sin filtros ni mezclas): liviano en celulares de gama media. Total ≈ 0,4 s.
-   La barra de arriba va dentro de la pantalla (sin capa propia): cambia tapada por el destello.
-   La capa .tr-cortina es el destello y su <i> la franja; cada una es una capa propia de la transición. */
-html.vt-run .topbar { view-transition-name: none !important; }
+/* TR-D · "El corte" entre pantallas (Lucas, 29/12: buscar una transición mejor; la elegimos con los agentes). Reemplaza al destello
+   blanco con zoom, que lavaba la pantalla un cuarto de segundo y era igual al ir que al volver.
+   La pantalla nueva se descubre con un borde en diagonal y en el borde viaja el hilo de la pelota. Al entrar viene de la
+   derecha; al volver, al revés (html.vt-atras). Entre paneles es más corta y el hilo no brilla (html.vt-corta).
+   Solo se mueven capas: la nueva va adentro de una ventana inclinada que se corre, y ella se corre al revés para quedarse
+   quieta. Recortar con clip-path hacía lo mismo pero costaba siete veces más. */
+.tr-cortina { display: none; }
+html { --vt-t: .46s; --vt-c: cubic-bezier(.36, .2, .16, 1); --vt-w: calc(100vw + 22vh + 20px); --vt-0: calc(100vw + 10vh); }
+html.vt-atras { --vt-t: .4s; } html.vt-corta { --vt-t: .24s; }
+html.vt-cut { view-transition-name: tr-nueva; }
+html.vt-cut .tr-cortina { display: block; position: fixed; z-index: 1000; inset: 0; pointer-events: none; }
+/* El hilo, en el medio de una tira de 160 px: el mismo brillo que en la portada, y una sombra del lado de la pantalla que se va */
+.tr-cortina i { position: absolute; left: 0; top: 0; width: 160px; height: 100%; view-transition-name: tr-hilo;
+  background: linear-gradient(90deg, transparent 78.5px, #83db18 78.5px 81.5px, transparent 81.5px),
+    linear-gradient(90deg, transparent 56px, rgba(131,219,24, .1) 66px, rgba(131,219,24, .42) 78px 82px, rgba(131,219,24, .1) 94px, transparent 104px),
+    linear-gradient(90deg, transparent, rgba(8,10,11, .5) 80px, transparent 80px); }
+html.vt-atras .tr-cortina i { background: linear-gradient(90deg, transparent 78.5px, #83db18 78.5px 81.5px, transparent 81.5px),
+    linear-gradient(90deg, transparent 56px, rgba(131,219,24, .1) 66px, rgba(131,219,24, .42) 78px 82px, rgba(131,219,24, .1) 94px, transparent 104px),
+    linear-gradient(270deg, transparent, rgba(8,10,11, .5) 80px, transparent 80px); }
+html.vt-corta .tr-cortina i { background: linear-gradient(90deg, transparent 79px, #83db18 79px 81px, transparent 81px); }
 
-html.vt-run .tr-cortina:not(#_c) { z-index: 1000; background: none; }
-html.vt-cut .tr-cortina:not(#_c) { background: radial-gradient(120% 70% at 62% 38%, #fff 0 35%, rgba(139, 214, 31, .75) 100%); }
-html.vt-run .tr-cortina i:not(#_c) { view-transition-name: tr-banda; left: 0; width: 55%; top: -15%; bottom: -15%; transform: none;
-  background: linear-gradient(90deg, transparent, rgba(139, 214, 31, .85) 38%, #fff 47% 53%, rgba(139, 214, 31, .85) 62%, transparent); }
-html.vt-run::view-transition-old(tr-banda) { display: none; }
-html.vt-run::view-transition-group(tr-banda) { animation: none; }
+html.vt-run::view-transition-old(root) { animation: trd-vieja var(--vt-t) var(--vt-c) both; mix-blend-mode: normal; }
+html.vt-run::view-transition-group(tr-nueva) { z-index: 1; width: var(--vt-w); overflow: clip; transform-origin: 0 0; animation: trd-ventana var(--vt-t) var(--vt-c) both; }
+html.vt-run::view-transition-new(tr-nueva) { width: 100vw; transform-origin: 0 0; animation: trd-quieta var(--vt-t) var(--vt-c) both; mix-blend-mode: normal; }
+html.vt-run::view-transition-group(tr-hilo) { z-index: 2; transform-origin: 80px 0; animation: trd-hilo var(--vt-t) var(--vt-c) both; }
+html.vt-run::view-transition-new(tr-hilo) { animation: none; mix-blend-mode: normal; }
+/* La que se va se corre apenas, para el mismo lado que el corte */
+@keyframes trd-vieja { to { transform: translateX(-7vw); } }
+@keyframes trd-ventana { from { transform: translateX(var(--vt-0)) skewX(-12deg); } to { transform: translateX(-20px) skewX(-12deg); } }
+@keyframes trd-quieta { from { transform: skewX(12deg) translateX(calc(var(--vt-0) * -1 + 7vw)); } to { transform: skewX(12deg) translateX(20px); } }
+@keyframes trd-hilo { from { transform: translateX(calc(var(--vt-0) - 80px)) skewX(-12deg); } to { transform: translateX(-100px) skewX(-12deg); } }
 
-html.vt-run::view-transition-old(root) { animation: trc-sale .18s cubic-bezier(.5, 0, 1, 1) both; }
-html.vt-run::view-transition-new(root) { animation: trc-entra .3s cubic-bezier(.15, .85, .25, 1) .1s both; }
-html.vt-run::view-transition-new(tr-cortina) { animation: trc-destello .36s linear both; }
-html.vt-run::view-transition-new(tr-banda) { animation: trc-banda .26s cubic-bezier(.4, 0, .2, 1) both; }
-@keyframes trc-sale { to { transform: scale(1.07); opacity: 0; } }
-@keyframes trc-entra { from { transform: scale(1.12); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes trc-destello { 0% { opacity: 0; } 38% { opacity: .82; } 100% { opacity: 0; } }
-@keyframes trc-banda { from { transform: translateX(-210%) skewX(-16deg); } to { transform: translateX(310%) skewX(-16deg); } }
+html.vt-atras::view-transition-old(root) { animation-name: trd-vieja-a; }
+html.vt-atras::view-transition-group(tr-nueva) { animation-name: trd-ventana-a; }
+html.vt-atras::view-transition-new(tr-nueva) { animation-name: trd-quieta-a; }
+html.vt-atras::view-transition-group(tr-hilo) { animation-name: trd-hilo-a; }
+@keyframes trd-vieja-a { to { transform: translateX(7vw); } }
+@keyframes trd-ventana-a { from { transform: translateX(calc(var(--vt-w) * -1)) skewX(-12deg); } to { transform: translateX(0) skewX(-12deg); } }
+@keyframes trd-quieta-a { from { transform: skewX(12deg) translateX(calc(var(--vt-w) - 7vw)); } to { transform: skewX(12deg) translateX(0); } }
+@keyframes trd-hilo-a { from { transform: translateX(-80px) skewX(-12deg); } to { transform: translateX(calc(var(--vt-w) - 80px)) skewX(-12deg); } }
 
-/* La pantalla nueva entra con el golpe de zoom: sin la entrada aparte de la cabecera (se pisaban) */
+/* La pantalla nueva llega armada: sin la entrada aparte de la cabecera (se pisaban) */
 html.vt-in main .view-head, html.vt-in main .admin-bar, html.vt-in main .view-head > *, html.vt-in main .admin-bar > *,
 html.vt-in main [data-anim] { animation: none !important; }

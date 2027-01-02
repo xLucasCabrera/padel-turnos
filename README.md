@@ -1,7 +1,7 @@
 # Nexo 46 · Turnos fijos
 
 Demo de reservas para el club: turnos fijos semanales (ej. lunes y jueves 20:00) para un grupo de 4,
-donde **cada jugador paga su parte por separado** y el turno se confirma cuando pagan los 4.
+donde **cada fecha se paga entera, en un solo pago**, y el turno queda registrado recién cuando está pago.
 Incluye el panel de la dueña con quién debe, la agenda y los ajustes.
 
 > Demo: los pagos son simulados y los datos se guardan en el navegador (localStorage).

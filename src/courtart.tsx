@@ -13,14 +13,3 @@ export function CourtArt({ techada = false, parts = false, label }: { techada?: 
     </svg>
   )
 }
-
-export type Quarter = { name: string; note: string; tone: 'paid' | 'due' | 'late' | 'free' }
-/** La fecha abierta como cancha grande: quién juega en cada lugar y si ya pagó. */
-export function CourtBoard({ cells }: { cells: Quarter[] }) {
-  return (
-    <div className="v5-board">
-      {cells.map((c, i) => <span key={i} className={`v5-q is-${c.tone}`}><b>{c.name}</b><small>{c.note}</small></span>)}
-      <i className="v5-bnet" aria-hidden />
-    </div>
-  )
-}

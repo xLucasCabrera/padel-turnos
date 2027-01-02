@@ -10,7 +10,7 @@
   .app .v-book .label.is-done::after { content: ''; order: 5; flex: 1 1 auto; min-width: 12px; height: 1px; background: currentColor; opacity: .22; }
   .app .v-book .label.is-done .step-ok { width: 22px; height: 22px; grid-template-columns: 22px; border-radius: 2px; box-shadow: none; }
   .app .v-book .label.is-done .step-ok svg { width: 14px; height: 14px; }
-  .app .v-book .label.is-done .muted { order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4f5a4c); }
+  .app .v-book .label.is-done .muted { order: 6; margin: 0; padding: 0; border: 0; background: none; font-size: 12px; letter-spacing: .12em; color: var(--ink-2, #4a535b); }
 
   /* PR14-02 Días: una sola tira de programación (siete casillas pegadas, con junta de 1 px) en vez de siete cajitas sueltas.
      El día elegido es un bloque negro con letra lima y su barra lima abajo; dos días seguidos se leen como un tramo. */

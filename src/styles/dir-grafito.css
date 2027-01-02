@@ -56,11 +56,11 @@ html:root:root:root #root .view.admin .heat { background: #1d2023 !important; bo
 html:root:root:root #root .view.admin .heat-head span,
 html:root:root:root #root .view.admin .heat-time { color: #b6bdc4 !important; }
 html:root:root:root #root .view.admin .heat-cell {
-  background: color-mix(in srgb, #8bd61f calc(var(--p) * 0.6), #23272b) !important;
+  background: color-mix(in srgb, #83db18 calc(var(--p) * 0.6), #23272b) !important;
   color: #eceff1 !important; }
-html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(var(--p) * 1), #23272b) !important; color: #000 !important; }
+html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #83db18 calc(var(--p) * 1), #23272b) !important; color: #000 !important; }
 html:root:root:root #root .view.admin .heat-legend { color: #b6bdc4 !important; }
-html:root:root:root #root .view.admin .heat-legend i { background: linear-gradient(90deg, #23272b, #8bd61f) !important; border: 1px solid #3a4046 !important; }
+html:root:root:root #root .view.admin .heat-legend i { background: linear-gradient(90deg, #23272b, #83db18) !important; border: 1px solid #3a4046 !important; }
 html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) { color: #eceff1 !important; border: 1px solid #3a4046 !important; }
 html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due)) svg { color: var(--accent) !important; }
 html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary)):hover { border-color: #b6bdc4 !important; }
@@ -91,7 +91,7 @@ html:root:root:root #root .view.admin input[type="radio"] { accent-color: var(--
 html:root:root:root #root .view.admin .policy-opt { background: #1d2023 !important; border: 1px solid #3a4046 !important; color: #eceff1 !important; }
 html:root:root:root #root .view.admin .policy-opt :is(small, p, span) { color: #b6bdc4; }
 html:root:root:root #root .view.admin .note { background: #1d2023 !important; color: #b6bdc4 !important; border-left: 3px solid var(--accent) !important; }
-html:root:root:root #root .view.admin .warn-note { background: #2a1d0a !important; color: #ffb347 !important; border: 1px solid #5a3d12 !important; }
+html:root:root:root #root .view.admin .warn-note { background: #2b3035 !important; color: #ffaaa4 !important; border: 1px solid #5a3d12 !important; }
 html:root:root:root #root .view.admin .field-err { color: #ff857d !important; }
 html:root:root:root #root .view.admin .empty-box,
 html:root:root:root #root .view.admin .empty { background: #1d2023 !important; color: #b6bdc4 !important; border: 1px dashed #3a4046 !important; }
@@ -117,7 +117,7 @@ html:root:root:root #root .view.admin .acc-h > button:focus-visible { outline: 2
 html:root:root body:has(.app.v-admin) { background: #1d2023 !important; }
 html:root:root:root #root .view.admin .btn-primary:disabled,
 html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:disabled { background: #33393f !important; color: #b6bdc4 !important; border: 1px solid #3a4046 !important; }
-html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #8bd61f calc(40% + var(--p) * 0.6), #23272b) !important; }
+html:root:root:root #root .view.admin .heat-cell.hi { background: color-mix(in srgb, #83db18 calc(40% + var(--p) * 0.6), #23272b) !important; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt { background: #1d2023 !important; color: #eceff1 !important; border: 1px solid #3a4046 !important; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt :is(span, small, strong, b) { color: #eceff1 !important; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .policy-opt.on { background: var(--accent) !important; border-color: var(--accent) !important; clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); }
@@ -170,12 +170,12 @@ html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-h { color: #eceff1
 html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list { border: 1px solid #3a4046; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list > li { border-top: 1px solid #3a4046; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list .pname small { color: #b6bdc4; }
-html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list .paid-chip { color: #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-list .paid-chip { color: #83db18; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-av { background: #33393f; border: 1px solid #3a4046; color: #eceff1; }
-html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-ok { color: #8bd61f; }
-html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug { background: #2b3035; color: #eceff1; border: 1px solid #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-ok { color: #83db18; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug { background: #2b3035; color: #eceff1; border: 1px solid #83db18; }
 html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug strong { color: #eceff1; }
-html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug span { color: #8bd61f; }
+html:root:root body:has(.view.admin) #root ~ * .sheet .mj3-op-sug span { color: #83db18; }
 html:root:root:root #root .view.admin .mj3-clear { color: #b6bdc4; }
 html:root:root:root #root .view.admin .mj3-clear:focus-visible { outline: 2px solid var(--accent); }
 html:root:root:root #root .view.admin .mj3-owed,
@@ -294,49 +294,49 @@ html:root:root:root #pm3g#pm3g .mj3-hist td:nth-child(3) { color: #b6bdc4 !impor
 @media (max-width: 899px) {
 html:root:root body:has(.view.admin) .pm3-gsub { color: #b6bdc4; }
 html:root:root:root #pm3g#pm3g .group-stats > div { border: 1px solid #3a4046 !important; }
-html:root:root body:has(.view.admin) .pm3-more-btn { color: #8bd61f; }
+html:root:root body:has(.view.admin) .pm3-more-btn { color: #83db18; }
 }
 /* ── remapeo de ed-reportes.css ── */
 html:root:root body:has(.view.admin) .rep-seg { border: 1px solid #3a4046; }
 html:root:root body:has(.view.admin) .rep-seg button { color: #b6bdc4; }
-html:root:root body:has(.view.admin) .rep-seg button.on { background: #8bd61f; color: #000; }
+html:root:root body:has(.view.admin) .rep-seg button.on { background: #83db18; color: #000; }
 html:root:root body:has(.view.admin) .rep-nav button { background: #33393f; color: #eceff1; border: 1px solid #3a4046; }
 html:root:root body:has(.view.admin) .rep-nav span { color: #eceff1; }
 html:root:root body:has(.view.admin) .rep-nav small { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-btn {
   background: #33393f; color: #eceff1; border: 1px solid #3a4046; }
-html:root:root body:has(.view.admin) .rep-btn.rep-main { background: #8bd61f; color: #000; border-color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-btn.rep-main { background: #83db18; color: #000; border-color: #83db18; }
 html:root:root body:has(.view.admin) .rep-btn:focus-visible,
 html:root:root body:has(.view.admin) .rep-seg button:focus-visible,
-html:root:root body:has(.view.admin) .rep-nav button:focus-visible { outline: 2px solid #8bd61f; }
-html:root:root body:has(.view.admin) .rep-note { border-left: 3px solid #8bd61f; background: #2b3035; color: #eceff1; }
+html:root:root body:has(.view.admin) .rep-nav button:focus-visible { outline: 2px solid #83db18; }
+html:root:root body:has(.view.admin) .rep-note { border-left: 3px solid #83db18; background: #2b3035; color: #eceff1; }
 html:root:root body:has(.view.admin) .rep-preview { border: 1px solid #3a4046; background: #2b3035; }
 html:root:root body:has(.view.admin) .rep-sheet { color: #eceff1; }
-html:root:root body:has(.view.admin) .rep-head { border-bottom: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-head { border-bottom: 2px solid #83db18; }
 html:root:root body:has(.view.admin) .rep-head p { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-head p b { color: #eceff1; }
-html:root:root body:has(.view.admin) .rep-kpis > div { border: 1px solid #3a4046; border-top: 3px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-kpis > div { border: 1px solid #3a4046; border-top: 3px solid #83db18; }
 html:root:root body:has(.view.admin) .rep-kpis small { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-kpis span { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-kpis .rep-bad { border-top-color: #ff857d; }
 html:root:root body:has(.view.admin) .rep-kpis .rep-bad strong { color: #ff857d; }
-html:root:root body:has(.view.admin) .rep-sheet h4 { color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-sheet h4 { color: #83db18; }
 html:root:root body:has(.view.admin) .rep-t td,
 html:root:root body:has(.view.admin) .rep-t th { border-bottom: 1px solid #3a4046; }
 html:root:root body:has(.view.admin) .rep-t th { color: #b6bdc4; }
-html:root:root body:has(.view.admin) .rep-t tfoot td { border-top: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-t tfoot td { border-top: 2px solid #83db18; }
 html:root:root body:has(.view.admin) .rep-t small { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-empty { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-foot { color: #b6bdc4; border-top: 1px solid #3a4046; }
 
 html:root:root body:has(.view.admin) html.rep-tab,
 html:root:root body:has(.view.admin) html.rep-tab body { background: #fff; }
-html:root:root body:has(.view.admin) .rep-t tr.rep-total td { color: #eceff1; border-top: 2px solid #8bd61f; }
+html:root:root body:has(.view.admin) .rep-t tr.rep-total td { color: #eceff1; border-top: 2px solid #83db18; }
 html:root:root body:has(.view.admin) .rep-debts tr.rep-total td:nth-child(2) { color: #b6bdc4; }
-html:root:root body:has(.view.admin) .rep-kpis > div:first-child strong { color: #8bd61f; }
+html:root:root body:has(.view.admin) .rep-kpis > div:first-child strong { color: #83db18; }
 html:root:root body:has(.view.admin) .rep-notes ul { color: #b6bdc4; }
 html:root:root body:has(.view.admin) .rep-notes h4 { color: #b6bdc4 !important; }
-html:root:root body:has(.view.admin) .rep-tabnote { border-left: 3px solid #4f8a10; color: #000; background: #f2f7ea; }
+html:root:root body:has(.view.admin) .rep-tabnote { border-left: 3px solid #4a9a08; color: #000; background: #f4f6f7; }
 
 
 /* ═════════ GRAFITO · capa propia: profundidad, cabeceras y foco ═════════
@@ -373,7 +373,7 @@ html:root:root:root #root .view.admin :is(.mj3-hoy-main, .mj3-box) { background:
 html:root:root:root #root .view.admin .mj3-hoy-main { border-top: 2px solid var(--accent) !important; }
 html:root:root:root #root .view.admin .mj3-hoy-head, html:root:root:root #root .view.admin .mj3-box h3 { background: var(--g-head) !important; border-bottom: 1px solid var(--g-line) !important; }
 html:root:root:root #root .view.admin .mj3-turns > .mj3h-row:hover, html:root:root:root #root .view.admin .mj3-box li:hover { background: rgba(255,255,255,.025); }
-html:root:root:root #root .view.admin .mj3h-row.next { background: linear-gradient(90deg, rgba(139,214,31,.08), transparent 55%) !important; }
+html:root:root:root #root .view.admin .mj3h-row.next { background: linear-gradient(90deg, rgba(131,219,24,.08), transparent 55%) !important; }
 html:root:root:root #root .view.admin .mj3-hoy .icon-btn.wa { background: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 4px; }
 
 /* Resúmenes de caja / movimientos / ocupación: panel hundido, número grande */
@@ -393,7 +393,7 @@ html:root:root:root #root .view.admin :is(input, select, textarea):hover { borde
 html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due), .icon-btn) { background: #353b41 !important; border: 1px solid var(--g-hi) !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; color: var(--g-tx) !important; }
 html:root:root:root #root .view.admin :is(.btn-ghost-dark, .btn:not(.btn-primary):not(.btn-due), .icon-btn):hover { background: #3d444b !important; border-color: #5a646d !important; }
 html:root:root:root #root .view.admin .icon-btn { color: var(--accent) !important; }
-html:root:root:root #root .view.admin .btn-primary:not(:disabled), html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:not(:disabled) { box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 0 0 1px rgba(139,214,31,.35) !important; border-radius: 3px !important; }
+html:root:root:root #root .view.admin .btn-primary:not(:disabled), html:root:root body:has(.view.admin) #root ~ * .sheet .btn-primary:not(:disabled) { box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 0 0 1px rgba(131,219,24,.35) !important; border-radius: 3px !important; }
 html:root:root:root #root .view.admin .chip:not([aria-pressed="true"]):not(.on) { background: var(--g-sink) !important; border-color: var(--g-line) !important; border-radius: 3px !important; color: var(--g-tx) !important; }
 html:root:root:root #root .view.admin .chip:not([aria-pressed="true"]):not(.on):hover { border-color: var(--g-hi) !important; }
 html:root:root:root #root .view.admin :is(.chip[aria-pressed="true"], .chip.on, .policy-opt.on) { clip-path: none !important; border-radius: 3px !important; }

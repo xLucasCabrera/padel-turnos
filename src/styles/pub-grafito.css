@@ -1,6 +1,6 @@
 /* ═════════ GRAFITO PÚBLICO (maqueta) — portada, Reservar, Pagar, Clases y sus hojas ═════════
    Misma paleta que dir-grafito.css (Panel): página #1d2023 → hundido #23272b → tarjeta #2b3035 → cabecera #31373d → fila #33393f;
-   bordes #3a4046, filo de luz #4a535b, texto #eceff1 / #b6bdc4, lima #8bd61f, rojo deuda #ff857d.
+   bordes #3a4046, filo de luz #4a535b, texto #eceff1 / #b6bdc4, lima #83db18, rojo deuda #ff857d.
    Tres partes: (1) base a mano, (2) remapeo automático de los colores de ed-portada/ed-reservar/ed-pagar/ed-clases
    (solo declaraciones de color, misma regla con +3 ids de especificidad), (3) capa de profundidad (+4 ids).
    Nada de esto toca el Panel: todo va con :not(:has(.app.v-admin)) o con selectores de vistas públicas. */
@@ -473,24 +473,24 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is
 /* Campos: hundidos un escalón */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-input, .sheet-wrap .sheet input:not([type=radio]):not([type=checkbox]), .sheet-wrap .sheet select, .sheet-wrap .sheet textarea) {
   background: #23272b !important; border: 1px solid #3a4046 !important; border-radius: 3px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-input, .sheet-wrap .sheet input:not([type=radio]):not([type=checkbox])):focus { border-color: #8bd61f !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35), 0 0 0 1px #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body :is(.v-pay .code-input, .sheet-wrap .sheet input:not([type=radio]):not([type=checkbox])):focus { border-color: #83db18 !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35), 0 0 0 1px #83db18 !important; }
 
 /* Reservar: fichas de cancha, días, modo, horarios = tarjeta con relieve; lo elegido = ficha oscura con filo lima */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book :is(.seg button, .day, .time-mode .chip, .time-day, .slot:not(.taken)) {
   background: linear-gradient(#2e3338, #2b3035) !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3), 0 4px 10px -6px rgba(0,0,0,.5) !important; color: #eceff1 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body:not(#_g) .v-book :is(.seg button[aria-pressed="true"], .day.on, .time-mode .chip[aria-pressed="true"], .time-day[aria-pressed="true"], .slot.on) {
-  background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f, 0 0 0 0 transparent, 0 6px 16px -8px rgba(139,214,31,.35) !important; }
+  background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #83db18 !important; box-shadow: inset 0 0 0 1px #83db18, 0 0 0 0 transparent, 0 6px 16px -8px rgba(131,219,24,.35) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book :is(.seg button[aria-pressed="true"], .time-day[aria-pressed="true"]) :is(small, .seg-k) { color: #b6bdc4 !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.on :is(.slot-s, .slot-s *) { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.on :is(.slot-s, .slot-s *) { color: #83db18 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.taken { background: #23272b !important; border: 1px solid #33393f !important; border-radius: 3px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot.taken .slot-t { color: #959da5 !important; text-decoration-color: #959da5 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .slot:not(.taken):not(.on):hover { border-color: #5a646d !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .step-ok { background: transparent !important; color: #8bd61f !important; box-shadow: inset 0 0 0 1.5px #8bd61f !important; border-radius: 50% !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .step-ok { background: transparent !important; color: #83db18 !important; box-shadow: inset 0 0 0 1.5px #83db18 !important; border-radius: 50% !important; }
 /* Resumen de abajo: barra flotante grafito, filo lima arriba */
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .dock { background: rgba(43,48,53,.96) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; border-top: 2px solid #8bd61f !important; box-shadow: 0 -10px 28px -8px rgba(0,0,0,.6) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-book .dock { background: rgba(43,48,53,.96) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; border-top: 2px solid #83db18 !important; box-shadow: 0 -10px 28px -8px rgba(0,0,0,.6) !important; }
 
 /* Hojas (reservar, festejo, pago, clase): tarjeta flotante con cabecera un escalón más clara */
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet { background: #2b3035 !important; background-image: none !important; border: 1px solid #3a4046 !important; border-top: 2px solid #8bd61f !important; border-radius: 6px 6px 0 0 !important; box-shadow: 0 -14px 40px rgba(0,0,0,.55) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet { background: #2b3035 !important; background-image: none !important; border: 1px solid #3a4046 !important; border-top: 2px solid #83db18 !important; border-radius: 6px 6px 0 0 !important; box-shadow: 0 -14px 40px rgba(0,0,0,.55) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-body { background: #2b3035 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.sheet-head, .sheet-foot) { background: #31373d !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-head { border-bottom: 1px solid #3a4046 !important; border-radius: 5px 5px 0 0; }
@@ -499,42 +499,42 @@ html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wra
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .sheet-summary { background: #23272b !important; border-radius: 3px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.3) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-spot { background: #33393f !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-dot { background: #23272b !important; border-color: #4a535b !important; border-radius: 50% !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-spot.on .team-dot { background: #23272b !important; color: #8bd61f !important; border-color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .team-spot.on .team-dot { background: #23272b !important; color: #83db18 !important; border-color: #83db18 !important; }
 /* Festejo: tablero y código hundidos; las partes cargadas con filo lima, no llenas */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-board, .mo-code, .mj1-next) { background: #23272b !important; border: 1px solid #3a4046 !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .mj1-next > div { background: #2b3035 !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) { background: #33393f !important; color: #8bd61f !important; box-shadow: inset 0 0 0 1.5px #8bd61f !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) * { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) { background: #33393f !important; color: #83db18 !important; box-shadow: inset 0 0 0 1.5px #83db18 !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.mo-q.is-on, .mo-q.is-fresh) * { color: #83db18 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet :is(.btn-ghost-dark, .js-go-group, .btn:not(.btn-primary):not(.btn-due):not(.btn-mp), .sheet-close) { background: #353b41 !important; border: 1px solid #4a535b !important; border-radius: 3px !important; color: #eceff1 !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
 
 /* Pagar: cabecera con el código en ficha hundida; botones secundarios grafito con relieve */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is(.btn-ghost-dark, .icon-btn, .btn:not(.btn-primary):not(.btn-due):not(.btn-mp):not(.btn-link)) { background: #353b41 !important; border: 1px solid #4a535b !important; border-radius: 3px !important; color: #eceff1 !important; box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay .icon-btn { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay .icon-btn { color: #83db18 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay .turn-head { background: #31373d !important; border-bottom: 1px solid #3a4046 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .v-pay :is(.plist > li, .p9-who-chip) { background: #33393f !important; border-color: #3a4046 !important; border-radius: 3px !important; }
 
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .ed-finale { background: #1d2023 !important; box-shadow: inset 0 1px 0 #3a4046; }
 
 /* Foco */
-html:not(:has(.app.v-admin)) body :is(.v-book, .v-pay, .classes, .ed-home, .sheet-wrap) :is(button, a, input):focus-visible { outline: 2px solid #8bd61f !important; outline-offset: 2px !important; }
+html:not(:has(.app.v-admin)) body :is(.v-book, .v-pay, .classes, .ed-home, .sheet-wrap) :is(button, a, input):focus-visible { outline: 2px solid #83db18 !important; outline-offset: 2px !important; }
 
 /* Clases: nivel y día elegidos = ficha oscura con filo lima (antes lima lleno); fichas con relieve */
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes :is(.class-levels .chip, .class-days .class-day:not(.p9-none):not(.is-over)) { background: linear-gradient(#2e3338, #2b3035) !important; border: 1px solid #3a4046 !important; border-top-color: #4a535b !important; border-radius: 3px !important; box-shadow: 0 1px 0 rgba(0,0,0,.3), 0 4px 10px -6px rgba(0,0,0,.5) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-days .class-day:is(.p9-none, .is-over) { border-radius: 3px !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body:not(#_g) .view.classes :is(.class-levels .chip[aria-pressed='true'], .class-days .class-day[aria-pressed='true']) { background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #8bd61f !important; box-shadow: inset 0 0 0 1px #8bd61f, 0 6px 16px -8px rgba(139,214,31,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body:not(#_g) .view.classes :is(.class-levels .chip[aria-pressed='true'], .class-days .class-day[aria-pressed='true']) { background: #33393f !important; color: #fff !important; clip-path: none !important; border-color: #83db18 !important; box-shadow: inset 0 0 0 1px #83db18, 0 6px 16px -8px rgba(131,219,24,.35) !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-day[aria-pressed='true'] :is(span, strong) { color: #fff !important; }
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-day[aria-pressed='true'] small { color: #8bd61f !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .class-day[aria-pressed='true'] small { color: #83db18 !important; }
 html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .view.classes .p9-more { background: #1d2023 !important; }
 /* Hoja de pago: el monto en panel hundido (no en el gris de la página) */
-html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .checkout-amount { background: #23272b !important; border: 1px solid #3a4046 !important; border-left: 3px solid #8bd61f !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
+html:not(:has(.app.v-admin)):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet .checkout-amount { background: #23272b !important; border: 1px solid #3a4046 !important; border-left: 3px solid #83db18 !important; border-radius: 4px !important; box-shadow: inset 0 1px 3px rgba(0,0,0,.35) !important; }
 
 /* Pagar: "Cómo se paga" en papel claro, como "Cómo funciona" de la portada (elegido por Lucas) */
-html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a){background:#eceee8!important;color:#000!important;border:0!important;box-shadow:none!important;margin-left:-18px!important;margin-right:-18px!important;padding:32px 18px!important;border-radius:0!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a){background:#eff1f0!important;color:#000!important;border:0!important;box-shadow:none!important;margin-left:-18px!important;margin-right:-18px!important;padding:32px 18px!important;border-radius:0!important}
 html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(h2,h3,b,strong,p,li,span){color:#000!important}
-html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(small,.pay-how-p){color:#4a4c46!important}
-html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li{border-color:#d3d6cd!important}
-html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li::before{background:#fff!important;color:#000!important;border:1px solid #c5c9bf!important}
-html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta{background:#fff!important;border:1px solid #c5c9bf!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) :is(small,.pay-how-p){color:#4a535b!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li{border-color:#d5dade!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) ol li::before{background:#fff!important;color:#000!important;border:1px solid #c9cfd5!important}
+html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta{background:#fff!important;border:1px solid #c9cfd5!important}
 html body #root .v-pay .pay-how:not(#_a):not(#_a):not(#_a):not(#_a):not(#_a) .pay-how-cta *{color:#000!important}
 
 /* Clases: sin la foto de la red (pedido de Lucas), las clases arrancan cerca de los días */

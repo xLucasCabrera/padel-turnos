@@ -3,45 +3,50 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { ArrowLeft, LayoutDashboard } from 'lucide-react'
-import Home from './views/Home'
+import Inicio from './nexo/Inicio'
+import { Cierre } from './nexo/Cierre'
+import { Menu } from './nexo/Menu'
+import { Pie } from './nexo/Pie'
 import { actions, bookingsNow, cleanCode, findBooking, fmtCode, unpackGroup } from './store'
 import { reduced } from './ui'
+import { alDia } from './panel/ruta'
 import './styles/fuentes.css'
 
 /* MJ3-inicio-1 · Carga diferida del Panel: la portada (link de Instagram) no descarga el Panel (Admin, AdminOps, AdminLists,
  * Flip, la foto de cancha). Se pide al apuntar/enfocar "Panel" o al ir a #admin; la cortina espera a que esté listo, así
  * la pantalla nueva nunca sale vacía. En el archivo único (build:single) queda adentro y carga igual. */
-const loadAdmin = () => import('./views/Admin')
-let adminReady = false
-const preloadAdmin = () => loadAdmin().then(() => { adminReady = true })
-const Admin = lazy(loadAdmin)
 /* R1-CELULAR-3 · Reservar, Pagar y Clases (y Join, que comparten) también van aparte, como el Panel. Se piden al tocar la
  * portada (cualquier toque: el botón "Reservar turno fijo", Clases, el menú) o en un rato libre después de cargar, y la
  * cortina espera a que estén listas (igual que adminReady), así la pantalla nueva nunca sale vacía. */
-const loaders = { book: () => import('./views/Book'), pay: () => import('./views/Pay'), clases: () => import('./views/Classes') }
-const ready: Partial<Record<View, boolean>> = { home: true }
-const preloadView = (v: View): Promise<unknown> => v === 'admin' ? preloadAdmin()
-  : v in loaders ? loaders[v as keyof typeof loaders]().then(() => { ready[v] = true }) : Promise.resolve()
-const preloadPublic = () => Promise.all([preloadView('book'), preloadView('pay'), preloadView('clases')])
+const loaders = {
+  book: () => import('./views/Book'), pay: () => import('./views/Pay'), clases: () => import('./views/Classes'),
+  gimnasio: () => import('./nexo/Gimnasio'), confiteria: () => import('./nexo/Confiteria'),
+  panel: () => import('./panel/Panel'),
+}
+const ready: Partial<Record<View, boolean>> = { inicio: true }
+const preloadView = (v: View): Promise<unknown> => v in loaders ? loaders[v as keyof typeof loaders]().then(() => { ready[v] = true }) : Promise.resolve()
+const preloadPublic = () => Promise.all((['gimnasio', 'confiteria', 'book', 'pay', 'clases'] as View[]).map(preloadView))
+const preloadPanels = () => { void Promise.all([preloadView('panel')]).catch(() => {}) }
 const Book = lazy(loaders.book), Pay = lazy(loaders.pay), Classes = lazy(loaders.clases)
-const isReady = (v: View) => v === 'admin' ? adminReady : !!ready[v]
+const Gimnasio = lazy(loaders.gimnasio), Confiteria = lazy(loaders.confiteria)
+const Panel = lazy(loaders.panel)
+const isReady = (v: View) => !!ready[v]
 /** La pantalla del link (#pay-CODIGO, #book, #admin…) se pide ya, en paralelo con el resto; main.tsx la espera para arrancar. */
 export const firstReady: Promise<unknown> = (() => {
-  const first = location.hash.replace('#', '').split('-')[0]
+  alDia()
+  const first = location.hash.replace('#', '').split(/[-~]/)[0]
   const v = first === 'join' ? 'pay' : first
-  return v in loaders || v === 'admin' ? preloadView(v as View) : Promise.resolve()
+  return v in loaders ? preloadView(v as View) : Promise.resolve()
 })()
 
-export type View = 'home' | 'book' | 'clases' | 'pay' | 'admin'
-// PR12-01 · La barra de pestañas de abajo era solo para probar: se fue. En el celular se navega con el logo (Inicio) y con
-// "Volver" en la cabecera; en la compu queda el menú de arriba (estas mismas secciones).
-const NAV: { id: View; label: string }[] = [
-  { id: 'home', label: 'Inicio' },
-  { id: 'book', label: 'Reservar' },
-  { id: 'clases', label: 'Clases' },
-  { id: 'pay', label: 'Pagar' },
-  { id: 'admin', label: 'Panel' },
-]
+/* NEXO-1 · La web es el núcleo de tres sistemas: "inicio" es la portada general y "panel" el del club. Canchas no tiene pantalla
+ * propia (Lucas, 30/12): se va directo a Reservar, y la dirección vieja #canchas también abre ahí. */
+export type View = 'inicio' | 'book' | 'clases' | 'pay' | 'gimnasio' | 'confiteria' | 'panel'
+type Item = { id: View; label: string }
+// La misma barra en toda la web, en el orden del menú y del pie: pádel, gimnasio, confitería, panel
+const WEB: Item[] = [{ id: 'inicio', label: 'Inicio' }, { id: 'book', label: 'Reservar' }, { id: 'clases', label: 'Clases' }, { id: 'pay', label: 'Pagar' }, { id: 'gimnasio', label: 'Gimnasio' }, { id: 'confiteria', label: 'Confitería' }, { id: 'panel', label: 'Panel' }]
+const VIEWS: View[] = WEB.map((n) => n.id)
+const TITLES: Record<View, string> = { inicio: 'Inicio', book: 'Reservar', clases: 'Clases', pay: 'Pagar', gimnasio: 'Gimnasio', confiteria: 'Confitería', panel: 'Panel' }
 /* PR12-02 · Cada paso del historial que abre la app misma (un botón, el logo, el menú, un grupo en Pagar) queda marcado.
  * "Volver" de la cabecera hace atrás del historial solo si el paso es de la app; si la pantalla se abrió directo (el link
  * del grupo #pay-CODIGO por WhatsApp, #admin, un favorito), va a Inicio: nunca saca a nadie de la web. */
@@ -51,9 +56,11 @@ const isAppStep = () => !!(history.state as Record<string, unknown> | null)?.[AP
 // El hash guarda la vista y, en Pagar, el grupo abierto: #pay-K7P2QM (código) o #pay-b123 (id).
 // Los links viejos #join-CODIGO también abren Pagar.
 const fromHash = (): { view: View; booking: string | null } => {
+  alDia() // las direcciones de los paneles de antes
+  if (/^#panel/.test(location.hash)) return { view: 'panel', booking: null }
   const [raw, ...rest] = location.hash.replace('#', '').split('-')
-  const v = raw === 'join' ? 'pay' : raw
-  const view = (NAV.some((n) => n.id === v) ? v : 'home') as View
+  const v = raw === 'join' ? 'pay' : raw === 'canchas' ? 'book' : raw
+  const view = VIEWS.find((x) => x === v) ?? 'inicio'
   if (view !== 'pay' || !rest.length) return { view, booking: null }
   // El link puede traer el grupo adentro (#pay-CODIGO~datos): si este celular no lo tiene, lo suma
   const [ref, packed] = rest.join('-').split('~')
@@ -64,9 +71,11 @@ const fromHash = (): { view: View; booking: string | null } => {
   return { view, booking: ref }
 }
 
-// PR2 · Transición entre pantallas (ver src/styles/premium-transicion.css)
-// Con View Transitions: la pantalla vieja queda quieta y una cortina lima/brand en diagonal (la de los cortes de cámara)
-// la cruza y deja la nueva debajo. Sin la API: cambio directo. En los dos casos la cabecera entra como zócalo.
+// Transición entre pantallas (ver src/styles/tr-corte.css): la nueva se descubre con un corte en diagonal, para un lado al
+// entrar y para el otro al volver. Sin View Transitions, o si se pidió menos movimiento: cambio directo.
+type Lado = 'entra' | 'vuelve'
+/** Qué tan adentro está cada pantalla: con eso se sabe si el atrás o el adelante del teléfono entra o vuelve. */
+const HONDO = (v: View) => v === 'inicio' ? 0 : v === 'pay' ? 2 : 1
 type VT = { finished: Promise<void> }
 const startVT = (document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => VT }).startViewTransition?.bind(document)
 let vtSeq = 0
@@ -77,7 +86,7 @@ const settleReveal = () => {
   const els = document.querySelectorAll('main [data-anim], main .view-head > *, main .admin-bar > *, main .acc-body')
   if (els.length) gsap.getTweensOf(els).forEach((t) => t.progress(1).kill())
 }
-const swapView = (apply: () => void) => {
+const swapView = (apply: () => void, lado: Lado, corta: boolean) => {
   const root = document.documentElement
   const enter = () => {
     flushSync(apply)
@@ -91,20 +100,17 @@ const swapView = (apply: () => void) => {
   // PR5-05 · La foto de la pantalla vieja se toma con la cortina invisible (si un toque rápido corta otra cortina a medias,
   // vt-cut quedaba puesto y la franja salía quieta en la foto)
   root.classList.remove('vt-cut')
+  root.classList.toggle('vt-atras', lado === 'vuelve'); root.classList.toggle('vt-corta', corta)
   root.classList.add('vt-run')
   // La pantalla nueva se fotografía cuando ya volvió a su scroll (la portada termina de armar su alto un instante después)
   const t = startVT(() => { root.classList.add('vt-cut'); enter(); return new Promise<void>((r) => setTimeout(() => { fixScroll?.(); r() })) })
-  t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut') })
+  t.finished.finally(() => { if (n === vtSeq) root.classList.remove('vt-run', 'vt-cut', 'vt-atras', 'vt-corta') })
 }
 
 /* PR6-01 · Inicio queda armado. Volver a Inicio trababa ~100 ms (300 ms con la CPU 4× más lenta): la portada se armaba de
  * cero (cartel de paletas, historia con pin, cancha) dentro del toque, antes de que pudiera salir la cortina. Ahora la
  * portada se arma una vez y, al irte a otra pestaña, queda oculta (display: none) con todo puesto; al volver solo se
  * muestra. */
-/* PR11-01 · La cancha 3D se pausa en el mismo toque que sale de Inicio (antes de que arranque la cortina) y vuelve al
- * mostrarse otra vez la portada. Va por evento para no traer el código de la cancha (se carga aparte). */
-const holdCourt = (on: boolean) => window.dispatchEvent(new CustomEvent('court-hold', { detail: on }))
-
 /** Brillo del logo: se vuelve a disparar en cada toque (quitar la clase, forzar el estilo y volver a ponerla) */
 const shine = (el: HTMLElement) => { el.classList.remove('lg-go'); void el.offsetWidth; el.classList.add('lg-go') }
 const SPARKS = Array.from({ length: 10 }, (_, i) => {
@@ -124,15 +130,10 @@ export default function App() {
   const [opening, setOpening] = useState(false)
   // PR2 · Cada pestaña recuerda su scroll (como en una app). La primera vez, arriba.
   const viewRef = useRef(view) // la pantalla pedida (se adelanta al render, por si llegan popstate y hashchange juntos)
+  const ladoRef = useRef<Lado | null>(null) // para qué lado va el corte, si el cambio lo pidió un botón de la app
   const scrollOf = useRef<Partial<Record<View, number>>>({})
   const firstView = useRef(true)
-  // PR6-01 · La portada se arma la primera vez que se la ve y después queda montada
-  const homeKept = useRef(false)
-  if (view === 'home') homeKept.current = true
-  const homeBack = useRef(false) // ya se la vio y se volvió: la entrada del texto es la corta (.hero-again)
   useLayoutEffect(() => {
-    if (view !== 'home' && homeKept.current) homeBack.current = true
-    if (view === 'home') holdCourt(false) // PR11-01
     if (firstView.current) { firstView.current = false; return }
     const y = scrollOf.current[view] ?? 0
     window.scrollTo(0, y)
@@ -154,7 +155,7 @@ export default function App() {
     const want = { current: fromHash() }
     let busy = false
     let slow = 0
-    const on = () => {
+    const on = (ev: Event) => {
       const h = want.current = fromHash()
       const from = viewRef.current
       const apply = () => {
@@ -164,10 +165,12 @@ export default function App() {
       }
       if (h.view === from) { if (!busy) apply(); return }
       busy = true
-      if (from === 'home') holdCourt(true) // PR11-01 · atrás/adelante del navegador
+      const lado = ladoRef.current ?? (HONDO(h.view) > HONDO(from) ? 'entra' : 'vuelve'); ladoRef.current = null
+      // El gesto de atrás de algunos teléfonos ya trae su propia animación: ahí no va otra encima
+      const quieto = reduced() || !!(ev as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition
       scrollOf.current[from] = window.scrollY
       viewRef.current = h.view
-      const run = () => { if (reduced()) apply(); else swapView(apply) } // menos movimiento: cambio instantáneo
+      const run = () => { if (quieto) apply(); else swapView(apply, lado, false) }
       clearTimeout(slow); setOpening(false)
       // MJ3-inicio-1 · Al Panel se entra con su código ya cargado (si en el medio se pidió otra pantalla, no se pisa)
       if (!isReady(h.view)) {
@@ -187,27 +190,12 @@ export default function App() {
     }
   }, [])
 
-  // R1-CELULAR-4 · El barrido de luz del Panel (panel-c.css) se pausa en las tarjetas que están fuera de pantalla
-  useEffect(() => {
-    if (view !== 'admin' || typeof IntersectionObserver !== 'function') return
-    const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('pc-fuera', !e.isIntersecting) })
-    const seen = new WeakSet<Element>()
-    const scan = () => document.querySelectorAll('.view.admin .pc-act.pc-foto, .view.admin .pc-aj').forEach((el) => {
-      if (!seen.has(el)) { seen.add(el); io.observe(el) }
-    })
-    scan()
-    const main = document.querySelector('main')
-    const mo = new MutationObserver(scan) // el Panel llega diferido y cambia de pantalla adentro
-    if (main) mo.observe(main, { childList: true, subtree: true })
-    return () => { mo.disconnect(); io.disconnect() }
-  }, [view])
-
   const go = (v: View, booking?: string) => {
     const h = booking ? `${v}-${booking}` : v
     const same = v === viewRef.current
     if (booking) scrollOf.current[v] = 0 // un grupo recién abierto arranca arriba
-    if (!same && viewRef.current === 'home' && location.hash.replace('#', '') !== h) holdCourt(true) // PR11-01 · en el mismo toque, antes de la cortina
     if (location.hash.replace('#', '') !== h) {
+      if (!same) ladoRef.current = v === 'inicio' ? 'vuelve' : 'entra'
       location.hash = h
       history.replaceState({ [APP_STEP]: 1 }, '') // PR12-02 · el paso nuevo es de la app (el cambio de hash es inmediato)
     }
@@ -216,7 +204,7 @@ export default function App() {
   }
 
   // PR12-02 · "Volver" de la cabecera (celular, pantallas internas)
-  const back = () => { if (isAppStep()) history.back(); else go('home') }
+  const back = () => { if (isAppStep()) { ladoRef.current = 'vuelve'; history.back() } else go('inicio') }
 
   // PR2 · La raya de la pestaña activa se desliza (menú de arriba)
   const topInd = useRef<HTMLSpanElement>(null)
@@ -251,15 +239,15 @@ export default function App() {
 
   // La pestaña dice en qué pantalla estás (historial, lector de pantalla)
   useEffect(() => {
-    const group = view === 'pay' ? findBooking(bookingsNow(), bookingId)?.group : ''
-    const name = group || NAV.find((n) => n.id === view)!.label
-    document.title = view === 'home' ? 'Nexo 46 · Turnos fijos de pádel' : `${name} · Nexo 46`
+    if (view === 'panel') return // el panel pone el de cada sección
+    const name = view === 'pay' && findBooking(bookingsNow(), bookingId) ? 'Tu turno fijo' : TITLES[view]
+    document.title = view === 'inicio' ? 'Nexo 46 · Pádel, gimnasio y confitería' : `${name} · Nexo 46`
   }, [view, bookingId])
 
   // Barra superior: transparente sobre la portada, con fondo al bajar
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > window.innerHeight * 0.5)
+    const on = () => setScrolled(window.scrollY > (view === 'inicio' ? 30 : window.innerHeight * 0.5))
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
@@ -277,7 +265,8 @@ export default function App() {
       if (quick && (e.target as HTMLElement | null)?.closest?.('.btn-due')) { e.preventDefault(); e.stopPropagation(); return }
       // MJ2-celular-2 · Doble toque en un botón principal (Reservar, Pagar, Continuar, Anotarme): cuenta uno solo
       const btn = (e.target as HTMLElement | null)?.closest?.('.btn-primary, .btn-lg, .btn-ball') ?? null
-      if (btn && btn === lastBtn && now - lastBtnAt < 400) { e.preventDefault(); e.stopPropagation(); return }
+      // NEXO-2 · También si el botón tocado ya no está: el segundo toque caía en el de WhatsApp de la confirmación
+      if (btn && now - lastBtnAt < 450 && (btn === lastBtn || (lastBtn && !lastBtn.isConnected))) { e.preventDefault(); e.stopPropagation(); return }
       lastBtn = btn; lastBtnAt = now
     }
     document.addEventListener('click', on, true)
@@ -318,14 +307,14 @@ export default function App() {
   }, [toast])
 
   return (
-    <div className={`app v-${view}`}>
-      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-        {view !== 'home' && (
-          <button className="p12-back" onClick={back} aria-label={isAppStep() ? 'Volver' : 'Volver al inicio'}>
+    <div className={`app v-${view}${view === 'panel' ? ' v-admin' : ''}`}>
+      {view !== 'panel' && <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
+        {view !== 'inicio' && (
+          <button className="p12-back" onClick={back} aria-label="Volver">
             <ArrowLeft size={20} aria-hidden /><span>Volver</span>
           </button>
         )}
-        <button className="brand" onClick={(e) => { shine(e.currentTarget); go('home') }} aria-label="Nexo 46, ir al inicio">
+        <button className="brand" onClick={(e) => { shine(e.currentTarget); go('inicio') }} aria-label="Nexo 46, ir al inicio">
           <img className="brand-logo" src={logoDark} alt="" width={100} height={44} />
           {/* Pedido de Lucas: el logo brilla al tocarlo (carga, estalla y suelta onda, rayos y chispas; ver lg-brillo.css) */}
           <span className="lg-fx" aria-hidden>
@@ -334,35 +323,33 @@ export default function App() {
             {SPARKS.map((v, i) => <i key={i} className="lg-ch" style={v} />)}
           </span>
         </button>
-        {/* Pedido de Lucas: en el celular también se entra al Panel (él y la clienta lo usan desde el teléfono) */}
-        {view !== 'admin' && (
-          <button className="mob-panel" onClick={() => go('admin')} onPointerDown={preloadAdmin} aria-label="Panel del club">
-            <LayoutDashboard size={18} aria-hidden /><span>Panel</span>
-          </button>
-        )}
+        {/* Celular: en la portada los accesos ya están en la página y arriba queda solo el Panel; adentro de cada lugar, el menú */}
+        {view === 'inicio'
+          ? <button type="button" className="mob-entrar" onClick={() => go('panel')} onPointerDown={preloadPanels}><LayoutDashboard size={18} aria-hidden />Panel</button>
+          : <Menu view={view} go={go} onPanel={preloadPanels} />}
         <nav className="topnav" aria-label="Secciones">
-          {NAV.map(({ id, label }) => (
+          {WEB.map(({ id, label }) => (
             <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}
-              onPointerEnter={id === 'admin' ? preloadAdmin : undefined} onFocus={id === 'admin' ? preloadAdmin : undefined}>{label}</button>
+              onPointerEnter={id === 'panel' ? preloadPanels : undefined} onFocus={id === 'panel' ? preloadPanels : undefined}>{label}</button>
           ))}
           <span ref={topInd} className="nav-ind top-ind" aria-hidden />
         </nav>
-      </header>
+      </header>}
 
       <main>
-        {homeKept.current && (
-          <div className={`keep-home${homeBack.current ? ' hero-again' : ''}`} hidden={view !== 'home'}>
-            <Home go={go} />
-          </div>
-        )}
+        {view === 'inicio' && <Inicio go={go} />}
         <Suspense fallback={<div className="view" aria-busy="true" />}>
           {view === 'book' && (
-            <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! El código del grupo es ${fmtCode(code)}.`); go('pay', code) }} />
+            <Book onBooked={(id, code) => { setBookingIdState(code); setToast(`¡Turno reservado! Tu código es ${fmtCode(code)}.`); go('pay', code) }} />
           )}
           {view === 'pay' && <Pay bookingRef={bookingId} setBookingRef={setBookingId} />}
           {view === 'clases' && <Classes />}
+          {view === 'gimnasio' && <Gimnasio />}
+          {view === 'confiteria' && <Confiteria />}
+          {view === 'panel' && <Panel go={go} />}
         </Suspense>
-        {view === 'admin' && <Suspense fallback={<div className="view admin" aria-busy="true" />}><Admin /></Suspense>}
+        {(view === 'clases' || view === 'book') && <div className="nx"><Cierre en="book" /></div>}
+        {view !== 'panel' && <Pie go={go} />}
       </main>
 
       <div className="tr-cortina" aria-hidden><i /></div>

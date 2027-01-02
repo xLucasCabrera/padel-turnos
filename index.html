@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#1d2023" />
     <meta name="color-scheme" content="only light" />
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
-    <title>Nexo 46 · Turnos fijos de pádel</title>
-    <meta name="description" content="Tu turno fijo de pádel en Nexo 46: reservás una vez y es tuyo todas las semanas. Cada jugador paga su parte por separado." />
+    <title>Nexo 46 · Pádel, gimnasio y confitería</title>
+    <meta name="description" content="Reservá tu cancha de pádel o tu lugar en el gimnasio, y mirá la carta de la confitería de Nexo 46." />
     <!-- Vista previa del link (Instagram, WhatsApp): la imagen va con dirección https absoluta.
          Si cambia la dirección (dominio propio), cambiar SITIO en og:url y og:image. -->
     <meta property="og:url" content="https://padel-turnos.nexo46.workers.dev/" />
@@ -17,13 +17,13 @@
     <meta name="twitter:image" content="https://padel-turnos.nexo46.workers.dev/og-nexo46.jpg" />
     <meta property="og:site_name" content="Nexo 46" />
     <meta property="og:locale" content="es_AR" />
-    <meta property="og:title" content="Nexo 46 · Tu turno fijo de pádel" />
-    <meta property="og:description" content="Reservás una vez y la cancha es tuya todas las semanas. Cada jugador paga su parte desde el celular." />
+    <meta property="og:title" content="Nexo 46 · Pádel, gimnasio y confitería" />
+    <meta property="og:description" content="Armá el partido, entrená con lugar y quedate a tomar algo. Reservás desde el celular." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Nexo 46 · Tu turno fijo de pádel" />
-    <meta name="twitter:description" content="Reservás una vez y la cancha es tuya todas las semanas. Cada jugador paga su parte desde el celular." />
-    <meta name="claude:search" content="Demo de reservas para un club de pádel: turnos fijos semanales para grupos de cuatro, donde cada jugador paga su parte por separado. Portada con foto, grilla de horarios libres, pagos por jugador, clases con profe y panel del club con cobros, agenda y caja." />
+    <meta name="twitter:title" content="Nexo 46 · Pádel, gimnasio y confitería" />
+    <meta name="twitter:description" content="Armá el partido, entrená con lugar y quedate a tomar algo. Reservás desde el celular." />
+    <meta name="claude:search" content="Demo de reservas para un club de pádel: turnos fijos semanales para grupos de cuatro, donde el turno se paga entero en un solo pago y recién ahí queda registrado. Portada con foto, grilla de horarios libres, pago del turno, clases con profe y panel del club con cobros, agenda y caja." />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <!-- PR3-01 Instalable: "Agregar a inicio" abre como app (sin barra del navegador), con ícono NEXO 46 sobre grafito.
          El manifest se arma en src/main.tsx (con la dirección absoluta de la demo e íconos dibujados en canvas). -->
@@ -40,8 +40,8 @@
       #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #1d2023; }
       #boot .boot-in { display: flex; flex-direction: column; align-items: center; gap: 26px; transform: translateY(-4vh); }
       #boot img { display: block; width: 172px; height: auto; aspect-ratio: 340 / 149; }
-      #boot .boot-bar { position: relative; overflow: hidden; width: 112px; height: 3px; background: rgba(139, 214, 31, .2); }
-      #boot .boot-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: #8bd61f;
+      #boot .boot-bar { position: relative; overflow: hidden; width: 112px; height: 3px; background: rgba(131,219,24, .2); }
+      #boot .boot-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: #83db18;
         animation: boot-run 1.05s cubic-bezier(.65, 0, .35, 1) infinite; }
       @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       #root:not(:empty) + #boot { animation: boot-out .3s cubic-bezier(.2, .8, .2, 1) .04s forwards; pointer-events: none; }

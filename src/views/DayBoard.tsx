@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { CLASSES, COURTS, TIMES, allOccurrencesInWeek, blockAt, classKey, countText, courtOn, dayCount, fromIso, iso, missingParts, slotDate, slotLive, startOfWeek, timeOn, turnStatus, useStore } from '../store'
+import { CLASSES, COURTS, TIMES, allOccurrencesInWeek, blockAt, classKey, countText, courtOn, dayCount, fromIso, iso, missingParts, missText, slotDate, slotLive, startOfWeek, timeOn, turnStatus, useStore } from '../store'
 
 type Cell = { tone: 'paid' | 'due' | 'late' | 'class' | 'off' | 'free'; text: string }
 
@@ -14,7 +14,7 @@ export function DayBoard({ onOpen }: { onOpen: () => void }) {
     const b = s.bookings.find((x) => courtOn(x, date) === courtId && timeOn(x, date) === t && allOccurrencesInWeek(x, ws).includes(date) && turnStatus(s, x, date, now) !== 'released')
     if (b) {
       const miss = missingParts(s.payments, b, date).length
-      return miss === 0 ? { tone: 'paid', text: `${b.group}, pago` } : { tone: turnStatus(s, b, date, now) === 'late' ? 'late' : 'due', text: `${b.group}, ${miss === 1 ? 'falta 1 parte' : `faltan ${miss} partes`}` }
+      return miss === 0 ? { tone: 'paid', text: `${b.group}, pago` } : { tone: turnStatus(s, b, date, now) === 'late' ? 'late' : 'due', text: `${b.group}, ${missText(miss)}` }
     }
     const x = s.singles.find((y) => y.courtId === courtId && y.date === date && y.time === t)
     if (x) return x.payment ? { tone: 'paid', text: `${x.name}, pago` } : { tone: slotDate(date, t) < now ? 'late' : 'due', text: `${x.name}, a cobrar` }

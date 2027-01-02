@@ -25,7 +25,7 @@
   }
   :root:root .app .v-book .time-mode .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
   /* la placa de horarios sigue sin junta, con un filo de 1 px entre las dos piezas */
-  :root:root .app .v-book .time-mode + * { margin-top: 1px !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+  :root:root .app .v-book .time-mode:not(.nx-modo) + * { margin-top: 1px !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 
   /* PR25-02 Pagar: la regla lima de arriba de la caja del código no se veía porque una hoja vieja (PR7-02) anula
      la sombra con !important y deja el borde de arriba transparente. Va como borde real, lima, y el filo blanco fino
