@@ -239,6 +239,24 @@ describe('cancelar y devolver', () => {
     await sql(`update club.compras set inicia_at = now() - interval '1 hour', termina_at = now() + interval '30 minutes' where id = $1`, [a.id])
     await falla(mover({ p_dia: dia(4) }), 'ya_empezo')
   })
+  test('pasar a otra cancha en el mismo horario, aunque ya esté jugando; con el pago devuelto no', async () => {
+    const c = await comprar(); await mp(c, 'processed')
+    const mover = (mas = {}) => llamar('compra_mover', { p_personal: RECE, p_compra: c.id, p_cancha: 'c2', p_dia: dia(3), p_hora: '20:00', p_motivo: 'se cortó la luz', ...mas })
+    const r = await mover(); assert.deepEqual([r.cancha_id, r.dia, r.hora], ['c2', dia(3), '20:00'])
+    assert.equal((await sql(`select accion from club.historial where compra_id = $1 order by id desc limit 1`, [c.id]))[0].accion, 'cambiada_de_cancha')
+    await llamar('turno_crear', pedir()) // la cancha anterior quedó libre
+    // En juego: se corre el turno a un horario de hoy que empezó recién, dejando ese horario en la lista del club
+    const { h, d } = (await sql(`select to_char(x, 'HH24:MI') h, x::date::text d from (select date_trunc('minute', now() at time zone 'America/Argentina/Buenos_Aires') - interval '5 minutes' x) y`))[0]
+    await sql('update club.ajustes set horarios = horarios || $1::time', [h])
+    try {
+      await sql(`update club.compras set inicia_at = club.momento($2, $3::time), termina_at = club.momento($2, $3::time) + interval '90 minutes' where id = $1`, [c.id, d, h])
+      assert.equal((await mover({ p_dia: d, p_hora: h, p_cancha: 'c3' })).cancha_id, 'c3')
+      await falla(mover({ p_dia: dia(4) }), 'ya_empezo')
+      await sql(`update club.compras set termina_at = now() - interval '1 second' where id = $1`, [c.id]); await falla(mover({ p_dia: d, p_hora: h }), 'ya_empezo')
+    } finally { await sql('update club.ajustes set horarios = array_remove(horarios, $1::time)', [h]) }
+    const z = await comprar({ p_dia: dia(6) }); await mp(z, 'processed'); await mp(z, 'refunded')
+    await falla(mover({ p_compra: z.id, p_dia: dia(6) }), 'no_se_puede_mover')
+  })
   test('dos turnos pasan a la vez al mismo horario: entra uno solo', async () => {
     const cs = [await comprar(), await comprar({ p_cancha: 'c2' })]; for (const c of cs) await mp(c, 'processed')
     const r = await Promise.allSettled(cs.map((c) => llamar('compra_mover', { p_personal: RECE, p_compra: c.id, p_cancha: 'c3', p_dia: dia(6), p_hora: '20:00', p_motivo: 'lluvia' })))

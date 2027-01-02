@@ -105,6 +105,23 @@ function Cupon({ c, listo }: { c: Compra; listo: () => void }) {
 const whatsapp = (tel: string, texto: string) => `https://wa.me/${tel.startsWith('+') ? tel.slice(1) : '549' + tel}?text=${encodeURIComponent(texto)}`
 const cuando = (c: Compra) => `${diaLargo(c.dia).replace(',', '')} a las ${c.hora}`
 
+/** Falló la cancha: el mismo horario en otra que esté libre. Sirve también con el turno ya empezado. */
+function OtraCancha({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void }) {
+  const { yendo, error, hacer } = useAccion(), { d, traer, estado } = useDatos<Agenda>('agenda', { dia: c.dia }), [cancha, setCancha] = useState(''), [motivo, setMotivo] = useState('')
+  const libres = d?.canchas.filter((x) => !d.ocupado.some((o) => o.cancha_id === x.id && o.hora === c.hora)) ?? [], eleg = libres.find((x) => x.id === cancha)
+  return <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); if (eleg) hacer(async () => {
+    try { listo(await pedir<Compra>('mover', { compra: c.id, dia: c.dia, hora: c.hora, cancha, motivo } satisfies PedidoMover)) } catch (x) { if (x instanceof ErrorApi && x.codigo === 'ocupado') traer(); throw x }
+  }) }}>
+    <p>Mismo día y horario: {cuando(c)}. El pago queda como está.</p>
+    {estado}
+    {d && (libres.length ? <div className="libres"><div style={{ gridTemplateColumns: `repeat(${libres.length}, minmax(0, 1fr))` }}>{libres.map((x) =>
+      <button type="button" key={x.id} className="boton liso chico" aria-pressed={cancha === x.id} onClick={() => setCancha(x.id)}>{x.nombre}</button>)}</div></div>
+      : <p className="aviso">No hay otra cancha libre a esa hora. Volvé atrás y probá con Cambiar de día.</p>)}
+    <Campo rotulo="Motivo" required minLength={3} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+    <Aviso>{error}</Aviso><button className="boton" disabled={yendo || !eleg}>{yendo ? 'Cambiando…' : eleg ? `Pasar a la ${eleg.nombre}` : 'Elegí una cancha'}</button>
+  </form>
+}
+
 /** Pasa el turno a otro día sin tocar el pago. Primero se habla con la persona; el horario viejo se suelta recién cuando el nuevo ya es suyo. */
 function Mover({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void }) {
   const hoy = hoyClub(), { yendo, error, setError, hacer } = useAccion(), [dia, setDia] = useState(c.dia), [motivo, setMotivo] = useState('')
@@ -130,14 +147,16 @@ function Mover({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void })
 }
 
 function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
-  const [mueve, setMueve] = useState(false), [nueva, setNueva] = useState<Compra | null>(null), aTiempo = new Date(c.inicia_at) > new Date()
+  const [mueve, setMueve] = useState<'' | 'cancha' | 'dia'>(''), [nueva, setNueva] = useState<Compra | null>(null), aTiempo = new Date(c.inicia_at) > new Date(), sigue = new Date(`${c.dia}T${c.hasta}:00-03:00`) > new Date()
   const { yendo, error, hacer } = useAccion(), [cancela, setCancela] = useState(false), [quien, setQuien] = useState('cliente'), [motivo, setMotivo] = useState('')
   if (nueva) return <Ventana titulo="Turno cambiado" cerrar={cerrar}>
     <p>Ahora es el <b>{cuando(nueva)}</b>, en la {nueva.cancha}. Avisale a {c.titular} para que le quede escrito.</p>
     <a className="boton" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46. Tu turno quedó para el ${cuando(nueva)}, en la ${nueva.cancha}. No tenés que pagar nada más. ¡Te esperamos!`)}>Avisarle por WhatsApp</a>
     <button className="boton liso" onClick={cerrar}>Listo</button>
   </Ventana>
-  if (mueve) return <Ventana titulo="Cambiar de día" cerrar={cerrar}><Mover c={c} listo={setNueva} /></Ventana>
+  if (mueve) return <Ventana key={mueve} titulo={mueve === 'cancha' ? 'Cambiar de cancha' : 'Cambiar de día'} cerrar={cerrar}>
+    {mueve === 'cancha' ? <OtraCancha c={c} listo={setNueva} /> : <Mover c={c} listo={setNueva} />}
+    <button className="boton liso" onClick={() => setMueve('')}>Volver</button></Ventana>
   return <Ventana titulo={c.titular} cerrar={cerrar}>
     <div>
       <div className="dato"><span>Estado</span><span>{ESTADO[c.estado]}</span></div>
@@ -149,9 +168,10 @@ function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
     {c.estado === 'pagando' && c.origen === 'recepcion' && <Cupon c={c} listo={cerrar} />}
     {c.estado === 'pagando' && c.origen === 'web' && <p>Se está pagando desde el celular. Vence a las {horaDe(c.vence_at)}.</p>}
     {['verificando', 'a_resolver', 'por_aceptar'].includes(c.estado) && <p>{c.estado === 'por_aceptar' ? 'El pago llegó tarde y la persona tiene que decir si lo quiere.' : 'Se resuelve desde Pendientes.'}</p>}
-    {c.estado === 'confirmada' && aTiempo && !cancela && <>
-      <a className="boton liso" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46 por tu turno del ${cuando(c)}. Necesitamos cambiarlo de día. ¿Qué otro día y horario te queda bien?`)}>Escribirle por WhatsApp</a>
-      <button className="boton" onClick={() => setMueve(true)}>Cambiar de día</button></>}
+    {c.estado === 'confirmada' && sigue && !cancela && <>
+      <button className="boton" onClick={() => setMueve('cancha')}>Cambiar de cancha</button>
+      {aTiempo && <button className="boton liso" onClick={() => setMueve('dia')}>Cambiar de día</button>}
+      <a className="boton liso" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46 por tu turno del ${cuando(c)}.`)}>Escribirle por WhatsApp</a></>}
     {c.estado === 'confirmada' && (!cancela ? <button className="boton liso rojo" onClick={() => setCancela(true)}>Cancelar este turno</button> :
       <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => { await pedir('cancelar', { compra: c.id, quien, motivo }); cerrar() }) }}>
         <label className="campo"><span>¿Quién cancela?</span><select value={quien} onChange={(e) => setQuien(e.target.value)}><option value="cliente">La persona</option><option value="club">El club</option></select></label>
