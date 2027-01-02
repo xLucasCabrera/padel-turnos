@@ -22,7 +22,7 @@ import fGym from '../assets/acceso-gym.webp'
 import { CLASSES, TIMES, classPrice, money, useStore } from '../store'
 import type { View } from '../App'
 import { myTurn } from '../turno'
-import { SLOTS, SLOT_MIN, useGym } from './gym'
+import { SLOTS, SLOT_MIN, daysText, useGym } from './gym'
 import { useBar } from './bar'
 import { useNow } from './persist'
 import { Corte } from './Boton'
@@ -164,7 +164,7 @@ export default function Inicio({ go }: { go: (v: View, ref?: string) => void }) 
         <h2><span>Entrená</span> <span className="ld-sin">con lugar.</span></h2>
         <div className="ld-hombre"><i className="ld-centro" data-centro style={{ top: '74%' }} /><img className="ld-tiza" src={tiza} alt="" width={410} height={442} loading="lazy" decoding="async" /><img src={pesas} alt="Un hombre levanta una barra con discos" width={558} height={960} loading="lazy" decoding="async" /><Golpe de="disco" x={36.4} y={74} w={44.8} /><Paso x={36.4} y={74} /></div>
         <div className="ld-t">
-          <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>todos los días. Reservás dos horas y entrenan {g.settings.capacity} como máximo</dd></dl>
+          <dl className="ld-dato"><dt>{desdeHasta(SLOTS, SLOT_MIN)}</dt><dd>{/ a /.test(daysText(g.settings.days)) ? 'de ' : ''}{daysText(g.settings.days)}. Reservás dos horas y entrenan {g.settings.capacity} como máximo</dd></dl>
           <Ir {...link('gimnasio')}>Elegir mi horario</Ir>
         </div>
         <span className="ld-cel"><Paso x={97.6} y={81} /><Paso x={97.6} y={95} /></span>

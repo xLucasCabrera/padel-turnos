@@ -30,7 +30,7 @@ export function Hoy({ s, g, b, c, now, lista, pagos, ir }: { s: Estado; g: Gym; 
   const hoy = dias[6], top = Math.max(1, ...dias.map((x) => suma(x.v))), ve = dias.find((x) => x.d === dia) ?? hoy
   const salio = suma(salidas(s, b, t, t).map((x) => x.monto))
   const conElla = profesCon(g).flatMap((p) => slotsProfe(g, p.id).filter((x) => slotOnAt(t, x, now) && !closedFor(g, t, x)).map((x) => `${takenAt(g, t, x)} de ${capDe(g, x)} con ${p.name.split(' ')[0]}`))
-  const slot = currentSlot(now), caja = openCaja(b), esperan = ordersOf(b).filter((o) => o.state === 'nuevo').length, listos = ordersOf(b).filter((o) => o.state === 'listo').length
+  const slot = g.settings.days.includes(now.getDay()) ? currentSlot(now) : null, caja = openCaja(b), esperan = ordersOf(b).filter((o) => o.state === 'nuevo').length, listos = ordersOf(b).filter((o) => o.state === 'listo').length
   return <>
     <div className="pn-hoy">
       <section className="pn-urge" aria-labelledby="pn-urge">
@@ -47,7 +47,7 @@ export function Hoy({ s, g, b, c, now, lista, pagos, ir }: { s: Estado; g: Gym; 
                 <small>{sig ? `Sigue ${sig.h}, ${sig.x.tipo === 'cerrada' ? 'cerrada' : sig.x.quien}` : 'No queda nada anotado para hoy'}</small></span>
               <span className="pn-tira" aria-hidden>{x.l.map((y) => <i key={y.h} className={`${claseDe(y.x)}${slotOver(t, y.h, 90, now) ? ' ya' : ''}${slotLive(t, y.h, 90, now) ? ' on' : ''}`} />)}</span>
               <ChevronRight size={18} aria-hidden /></a></li>) })}
-          <li><a {...link(ir, { sec: 'gimnasio' })}><strong>Gimnasio</strong><span className="pn-ahora-t">{slot ? <><b>{takenAt(g, t, slot)} de {g.settings.capacity}</b><small>{slotOnAt(t, slot, now) ? 'Ahora' : 'Sigue'}, de {slotText(slot)}{conElla.length ? `. Además, ${conElla.join(' y ')}` : ''}</small></> : <b>Terminó por hoy</b>}</span>
+          <li><a {...link(ir, { sec: 'gimnasio' })}><strong>Gimnasio</strong><span className="pn-ahora-t">{slot ? <><b>{takenAt(g, t, slot)} de {g.settings.capacity}</b><small>{slotOnAt(t, slot, now) ? 'Ahora' : 'Sigue'}, de {slotText(slot)}{conElla.length ? `. Además, ${conElla.join(' y ')}` : ''}</small></> : <b>{g.settings.days.includes(now.getDay()) ? 'Terminó por hoy' : 'Hoy no abre'}</b>}</span>
             <span className="pn-tira is-cupo" aria-hidden>{slot && <i style={{ transform: `scaleX(${Math.min(1, takenAt(g, t, slot) / g.settings.capacity)})` }} />}</span><ChevronRight size={18} aria-hidden /></a></li>
           <li><a {...link(ir, { sec: 'confiteria', sub: esperan || listos ? 'pedidos' : 'vender' })}><strong>Confitería</strong><span className="pn-ahora-t"><b>{esperan ? plural(esperan, 'pedido para preparar', 'pedidos para preparar') : listos ? plural(listos, 'pedido para entregar', 'pedidos para entregar') : caja ? 'Sin pedidos en espera' : 'Caja cerrada'}</b>
             <small>{b.tabs.length ? plural(b.tabs.length, 'cuenta abierta', 'cuentas abiertas') : 'Sin cuentas abiertas'}</small></span><span className="pn-tira is-nada" aria-hidden /><ChevronRight size={18} aria-hidden /></a></li>

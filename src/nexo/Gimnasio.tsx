@@ -157,7 +157,7 @@ export default function Gimnasio() {
           {[{ id: '', name: 'Musculación' }, ...profes.map((p) => ({ id: p.id, name: `Con ${p.name.split(' ')[0]}` }))].map((m) => <button key={m.id} type="button" aria-pressed={con === m.id} onClick={() => elegir(m.id)}>{m.name}</button>)}</div>}
         <div className="gy-plan">{fijo && <strong>{profe ? `Con ${profe.name}` : 'Musculación'}</strong>}
           <p>{profe ? `Entrenamiento personalizado con ${profe.name}, en grupos chicos.` : `Por tu cuenta, en turnos de dos horas. Hasta ${g.settings.capacity} personas por turno.`}</p>
-          {!fijo && <ul>{tipos(g).filter((x) => (x.profe ?? '') === con).map((x) => <li key={x.hasta ?? 0} className={profe && open.length > 0 && x.hasta === tipo.hasta ? 'is-on' : ''}><b>{money(precioTipo(g, x))}</b><span>{x.profe ? x.hasta ? `por mes, ${x.hasta} veces por semana` : `por mes, ${/ a /.test(daysText(dias)) ? 'de ' : ''}${daysText(dias)}` : 'por mes, los días que quieras'}</span></li>)}</ul>}
+          {!fijo && <ul>{tipos(g).filter((x) => (x.profe ?? '') === con).map((x) => <li key={x.hasta ?? 0} className={profe && open.length > 0 && x.hasta === tipo.hasta ? 'is-on' : ''}><b>{money(precioTipo(g, x))}</b><span>{x.profe ? x.hasta ? `por mes, ${x.hasta} veces por semana` : `por mes, ${/ a /.test(daysText(dias)) ? 'de ' : ''}${daysText(dias)}` : `por mes, los días que quieras${dias.length < 7 ? `, ${/ a /.test(daysText(dias)) ? 'de ' : ''}${daysText(dias)}` : ''}`}</span></li>)}</ul>}
           {tope && <p>Tu mes es de {tope} veces por semana.</p>}</div>
         <h2 className="gy-pide">¿Qué días venís?</h2>
         <div className="el-dias" role="group" aria-label="Días de la semana, podés elegir varios">

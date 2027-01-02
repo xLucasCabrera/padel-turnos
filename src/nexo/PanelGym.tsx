@@ -1,6 +1,6 @@
 import { Dentro } from './Boton'
 import { useState } from 'react'
-import { Check, ChevronDown, Lock, MessageCircle, Plus, Search } from 'lucide-react'
+import { Check, ChevronDown, Lock, MessageCircle, Plus, Search, CalendarX2 } from 'lucide-react'
 import { WEEKDAYS, WEEK_ORDER, addDays, fmtCode, fmtDay, fromIso, iso, money, normPhone } from '../store'
 import { uid } from './persist'
 import { MoneyInput, Sheet, waLink } from '../ui'
@@ -45,8 +45,13 @@ function Turnos({ g, now }: { g: Gym; now: Date }) {
         <button key={s} type="button" aria-pressed={s === slot} className={`${slotOnAt(date, s, now) ? 'is-now' : ''}${slotOverAt(date, s, now) ? ' is-past' : ''}`} onClick={() => setPick(s)} aria-label={`${slotText(s)}, ${c ?? `${n} de ${capDe(g, s)}`}`}>
           <b>{slotText(s)}</b><small>{c ? 'Cerrado' : `${n}/${capDe(g, s)}`}</small><i style={{ transform: `scaleX(${c ? 0 : Math.min(1, n / (capDe(g, s) || 1))})` }} aria-hidden /></button>) })}
     </div>
+  // Un día que no abre no muestra turnos vacíos, salvo que haya quedado alguien anotado
+  const abre = (d: string) => g.settings.days.includes(fromIso(d).getDay()), nadie = todosSlots(g).every((s) => !takenAt(g, date, s))
+  const sig = Array.from({ length: 7 }, (_, i) => iso(addDays(fromIso(date), i + 1))).find(abre)
+  const nav = <DayNav date={date} onChange={(d) => { setDate(d); setPick(null) }} />
+  if (!abre(date) && nadie) return <>{nav}<div className="nx-blank"><CalendarX2 size={30} aria-hidden /><strong>{date === t ? 'Hoy no abre el gimnasio' : 'Ese día no abre el gimnasio'}</strong><p>Abre {/ a /.test(daysText(g.settings.days)) ? 'de ' : ''}{daysText(g.settings.days)}. Se cambia en Ajustes.</p>{sig && <button type="button" className="nx-btn" onClick={() => { setDate(sig); setPick(null) }}>Ver el {fmtDay(sig).toLowerCase()}</button>}</div><Semana g={g} /></>
   return <>
-    <DayNav date={date} onChange={(d) => { setDate(d); setPick(null) }} />
+    {nav}
     {deProfe.length > 0 && <h2 className="gh-quien">Musculación</h2>}
     {barra(SLOTS, 'Turnos de musculación')}
     {deProfe.map(({ p, l }) => <div key={p.id}><h2 className="gh-quien">Con {p.name}</h2>{barra(l, `Turnos con ${p.name}`)}</div>)}
@@ -102,9 +107,10 @@ function Who({ g, onDone, button, needPhone }: { g: Gym; onDone: (w: { name: str
 }
 /** Cuántos lugares fijos quedan en cada horario de la semana. */
 function Semana({ g }: { g: Gym }) {
+  const dias = WEEK_ORDER.filter((d) => g.settings.days.includes(d))
   return <section className="nx-box"><h2>Lugares libres en la semana</h2><p className="nx-sub">Los que quedan para vender en cada horario fijo.</p>
-    <table className="gh-sem"><thead><tr><th><span className="sr-only">Horario</span></th>{WEEK_ORDER.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
-      {[{ n: '', l: SLOTS }, ...profesCon(g).map((p) => ({ n: `Con ${p.name}`, l: slotsProfe(g, p.id) }))].map(({ n: con, l }) => <tbody key={con}>{con && <tr><th scope="rowgroup" colSpan={8} className="gh-con">{con}</th></tr>}{l.map((s) => <tr key={s}><th scope="row">{slotText(s)}</th>{WEEK_ORDER.map((d) => { const off = !seDa(g, d, s), n = weekLeft(g, d, s); return <td key={d} className={off ? 'is-off' : n < 1 ? 'is-full' : n <= 3 ? 'is-few' : ''}>{off ? <span aria-label="no se da">-</span> : n}</td> })}</tr>)}</tbody>)}</table></section>
+    <table className="gh-sem"><thead><tr><th><span className="sr-only">Horario</span></th>{dias.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
+      {[{ n: '', l: SLOTS }, ...profesCon(g).map((p) => ({ n: `Con ${p.name}`, l: slotsProfe(g, p.id) }))].map(({ n: con, l }) => <tbody key={con}>{con && <tr><th scope="rowgroup" colSpan={dias.length + 1} className="gh-con">{con}</th></tr>}{l.map((s) => <tr key={s}><th scope="row">{slotText(s)}</th>{dias.map((d) => { const off = !seDa(g, d, s), n = weekLeft(g, d, s); return <td key={d} className={off ? 'is-off' : n < 1 ? 'is-full' : n <= 3 ? 'is-few' : ''}>{off ? <span aria-label="no se da">-</span> : n}</td> })}</tr>)}</tbody>)}</table></section>
 }
 
 /** Elegir días y horario, con los lugares que quedan. */

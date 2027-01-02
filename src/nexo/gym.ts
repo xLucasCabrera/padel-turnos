@@ -35,10 +35,11 @@ export type GymPay = { at: string; method: Method; amount: number }
 export type Pass = Tipo & { id: string; name: string; phone: string; from: string; until: string; pay: GymPay; /** con esto entra a elegir sus días, desde cualquier celular */ code?: string; /** pagó y todavía no eligió: el mes empieza a correr con su primer día */ nuevo?: boolean }
 export type Closure = { id: string; date: string; slots: string[]; reason: string; /** el día entero: también los turnos que se agreguen después */ todo?: boolean }
 export type GymSettings = { capacity: number; days: number[]; priceMonth: number }
-export type Gym = Base & { plans: Plan[]; visits: Visit[]; passes: Pass[]; closures: Closure[]; profes: Profe[]; turnos: Turno[]; settings: GymSettings }
+export type Gym = Base & { plans: Plan[]; visits: Visit[]; passes: Pass[]; closures: Closure[]; profes: Profe[]; turnos: Turno[]; settings: GymSettings; /** ya se le aplicó el cierre de sábado y domingo */ finde?: true }
 
-const SETTINGS: GymSettings = { capacity: 15, days: [1, 2, 3, 4, 5, 6, 0], priceMonth: 60000 }
 const LAV = [1, 2, 3, 4, 5]
+/* Sábado y domingo está cerrado (Lucas, 2/1/27) */
+const SETTINGS: GymSettings = { capacity: 15, days: LAV, priceMonth: 60000 }
 const PROFES: Profe[] = [{ id: 'mirta', name: 'Mirta Da Silva', precio3: 50000, precio: 60000 }]
 const TURNOS: Turno[] = [['08:00', '09:00', 10], ['09:00', '10:00', 10], ['15:00', '16:00', 6], ['16:00', '17:00', 6]].map(([from, to, cap], i) => ({ id: `t${i + 1}`, profe: 'mirta', from: `${from}`, to: `${to}`, days: LAV, cap: +cap }))
 /** Un mes desde esa fecha, sin pasarse de mes: del 31/1 al 27/2, del 15/3 al 14/4. */
@@ -67,9 +68,9 @@ export const planText = (p: { days: number[]; slot: string }) => `${cap1(daysTex
 
 const A = ['Sofía', 'Tomás', 'Camila', 'Nicolás', 'Julieta', 'Bruno', 'Valentina', 'Matías', 'Micaela', 'Franco', 'Agustina', 'Lautaro', 'Carolina', 'Ignacio', 'Rocío', 'Ezequiel', 'Paula', 'Santiago', 'Milagros', 'Joaquín', 'Daniela', 'Gonzalo', 'Lucía', 'Facundo', 'Florencia']
 const B = ['Herrera', 'Villalba', 'Ríos', 'Ferreyra', 'Paz', 'Acosta', 'Luna', 'Godoy', 'Sosa', 'Medina', 'Vera', 'Ponce', 'Díaz', 'Molina', 'Campos', 'Bravo', 'Quiroga', 'Leiva', 'Ojeda', 'Arias', 'Funes', 'Peralta', 'Benítez', 'Roldán', 'Maidana', 'Correa', 'Suárez', 'Navarro', 'Ibáñez']
-const DAYS = [[1, 3, 5], [2, 4], [1, 3, 5], [2, 4, 6], [1, 2, 3, 4, 5], [1, 3], [2, 4, 6], [6, 0]]
+const DAYS = [[1, 3, 5], [2, 4], [1, 3, 5], [2, 4], LAV, [1, 3], [2, 4], [3, 5]]
 function seed(): Gym {
-  const day = today(), now = new Date(), rnd = dice(`gym${day}`), wd = now.getDay()
+  const day = today(), now = new Date(), rnd = dice(`gym${day}`), wd = LAV.includes(now.getDay()) ? now.getDay() : 1
   const plans: Plan[] = [], passes: Pass[] = [], visits: Visit[] = []
   const add = (days: number[], slot: string, con = '') => {
     const i = plans.length, r = Math.floor(rnd() * 27)
@@ -85,7 +86,7 @@ function seed(): Gym {
   for (const slot of SLOTS) {
     const top = slot === '18:00' ? 15 : 13, n = (d: number) => plans.filter((p) => p.slot === slot && p.days.includes(d)).length
     for (let i = 0; i < want[slot]; i++) { const d = DAYS[(i + SLOTS.indexOf(slot)) % DAYS.length]; if (d.every((x) => n(x) < top)) add(d, slot) }
-    // Un horario completo hoy, para ver cómo se muestra
+    // Un horario completo hoy (o el lunes, si hoy no abre), para ver cómo se muestra
     if (slot === '18:00') while (n(wd) < 15) add([wd], slot)
   }
   TURNOS.forEach((x, k) => { for (let i = 0; i < [7, 5, 3, 4][k]; i++) add([[1, 3, 5], LAV, [2, 4], [1, 3, 5]][(i + k) % 4], turnoKey(x), x.profe) })
@@ -100,7 +101,7 @@ function seed(): Gym {
   }
   // Pagó en el local y todavía no eligió: sirve para probar la entrada con código
   passes.push({ id: 'gmcod', name: 'Martina Suárez', phone: '11 5555-0299', from: day, until: monthFrom(day), code: 'GYM246', nuevo: true, pay: { at: new Date(Math.min(+now, +slotDate(day, '09:00'))).toISOString(), method: 'tarjeta', amount: SETTINGS.priceMonth } })
-  return { day, plans, visits, passes, closures: [], profes: PROFES, turnos: TURNOS, settings: SETTINGS }
+  return { day, plans, visits, passes, closures: [], profes: PROFES, turnos: TURNOS, settings: SETTINGS, finde: true }
 }
 
 /** Lo que ya estaba guardado en este aparato de antes de la profe: se le suman ella, sus turnos y el precio real de musculación. */
@@ -110,7 +111,16 @@ function sumaProfe(g: Gym) {
   if (g.settings?.priceMonth === 45000) g.settings = { ...g.settings, priceMonth: SETTINGS.priceMonth }
   return true
 }
-const store = makeStore<Gym>('nexo46-gimnasio-v3', seed, (g) => sumaProfe(g) && Array.isArray(g.plans) && g.plans.every((p) => Array.isArray(p.days)) && Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
+/** Lo guardado de cuando se abría los siete días: cierra el fin de semana una sola vez, así se puede volver a abrir desde el Panel. */
+function sinFinde(g: Gym) {
+  if (!g || g.finde || !Array.isArray(g.plans) || !Array.isArray(g.settings?.days)) return true
+  g.settings = { ...g.settings, days: g.settings.days.filter((d) => LAV.includes(d)) }
+  if (!g.settings.days.length) g.settings.days = LAV
+  g.plans = g.plans.map((p) => ({ ...p, days: p.days.filter((d) => LAV.includes(d)) })).filter((p) => p.days.length)
+  g.finde = true
+  return true
+}
+const store = makeStore<Gym>('nexo46-gimnasio-v3', seed, (g) => sumaProfe(g) && sinFinde(g) && Array.isArray(g.plans) && g.plans.every((p) => Array.isArray(p.days)) && Array.isArray(g.visits) && Array.isArray(g.passes) && Array.isArray(g.closures) && Number.isFinite(g.settings?.capacity) && Array.isArray(g.settings?.days))
 export const useGym = store.use
 export const gymNow = store.get
 
