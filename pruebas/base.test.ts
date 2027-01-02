@@ -257,6 +257,25 @@ describe('cancelar y devolver', () => {
     const z = await comprar({ p_dia: dia(6) }); await mp(z, 'processed'); await mp(z, 'refunded')
     await falla(mover({ p_compra: z.id, p_dia: dia(6) }), 'no_se_puede_mover')
   })
+  test('cerrar una cancha: no se vende, respeta los turnos que ya tiene y se puede volver a abrir', async () => {
+    const c = await comprar({ p_hora: '21:30' }); await mp(c, 'processed')
+    const cerrar = (mas = {}) => llamar('cancha_cerrar', { p_personal: RECE, p_cancha: 'c1', p_dia: dia(3), p_hora: '18:30', p_resto: true, p_motivo: 'se cortó la luz', ...mas })
+    assert.deepEqual(await cerrar(), { cerrados: ['18:30', '20:00'], con_turno: ['21:30'] })
+    assert.deepEqual(await cerrar(), { cerrados: [], con_turno: ['21:30'] }, 'repetido no duplica')
+    await falla(llamar('turno_crear', pedir()), 'ocupado'); await llamar('turno_crear', pedir({ p_hora: '17:00' })); await llamar('turno_crear', pedir({ p_cancha: 'c2' }))
+    const libres = async (h: string) => (await llamar('turno_disponibles', { p_dia: dia(3) })).horarios.find((x: { hora: string }) => x.hora === h).libres
+    assert.deepEqual(await libres('18:30'), ['c2', 'c3']); assert.equal(await estado(c.id), 'confirmada')
+    const o = (await llamar('agenda', { p_personal: RECE, p_dia: dia(3) })).ocupado.find((x: { tipo: string }) => x.tipo === 'cierre'); assert.deepEqual([o.hora, o.motivo], ['18:30', 'se cortó la luz'])
+    const abrir = (mas = {}) => llamar('cancha_abrir', { p_personal: RECE, p_cancha: 'c1', p_dia: dia(3), p_hora: '18:30', p_resto: false, ...mas })
+    await abrir(); assert.deepEqual(await libres('18:30'), ['c1', 'c2', 'c3']); assert.deepEqual(await libres('20:00'), ['c3']); await falla(abrir(), 'no_corresponde')
+    await abrir({ p_hora: '20:00' }); await falla(abrir({ p_hora: '21:30' }), 'no_corresponde') // un turno no se suelta por acá
+    await falla(cerrar({ p_motivo: '' }), 'falta_el_motivo'); await falla(cerrar({ p_personal: PROFE }), 'sin_permiso'); await falla(cerrar({ p_dia: dia(-1) }), 'fuera_de_fecha')
+  })
+  test('cerrar la cancha mientras alguien la reserva: gana uno solo', async () => {
+    const [v, c] = await Promise.allSettled([llamar('turno_crear', pedir()), llamar('cancha_cerrar', { p_personal: RECE, p_cancha: 'c1', p_dia: dia(3), p_hora: '20:00', p_resto: false, p_motivo: 'lluvia' })])
+    assert.equal(c.status, 'fulfilled'); const r = (c as PromiseFulfilledResult<{ cerrados: string[]; con_turno: string[] }>).value
+    assert.equal(r.cerrados.length, v.status === 'fulfilled' ? 0 : 1); assert.equal((await sql('select 1 from club.ocupaciones where soltada_at is null')).length, 1)
+  })
   test('dos turnos pasan a la vez al mismo horario: entra uno solo', async () => {
     const cs = [await comprar(), await comprar({ p_cancha: 'c2' })]; for (const c of cs) await mp(c, 'processed')
     const r = await Promise.allSettled(cs.map((c) => llamar('compra_mover', { p_personal: RECE, p_compra: c.id, p_cancha: 'c3', p_dia: dia(6), p_hora: '20:00', p_motivo: 'lluvia' })))

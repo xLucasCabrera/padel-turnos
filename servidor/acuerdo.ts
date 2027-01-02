@@ -26,6 +26,9 @@ export type Sesion = { estado: 'fuera' } | { estado: 'codigo' | 'alta' | 'dentro
 export type CompraPanel = Compra & { telefono: string; origen: 'web' | 'recepcion'; medio: Medio | null }
 /** POST /api/personal/mover. El pago queda como está; devuelve la compra con el día nuevo. */
 export type PedidoMover = { compra: string; cancha: string; dia: string; hora: string; motivo: string }
+/** POST /api/personal/cerrar_cancha. `resto`: desde esa hora hasta el fin del día. `con_turno`: horarios que no se cerraron porque tienen un turno. */
+export type PedidoCierre = { cancha: string; dia: string; hora: string; resto: boolean; motivo: string }
+export type Cerrada = { cerrados: string[]; con_turno: string[] }
 export type Medio = 'mercadopago' | 'posnet'
 export type Agenda = {
   dia: string; hoy: string; precio: number; horarios: string[]; canchas: { id: string; nombre: string }[]

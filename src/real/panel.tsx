@@ -1,7 +1,7 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import qrcode from 'qrcode-generator'
-import type { Agenda, Caja, Compra, CompraPanel, Disponibles, Medio, Miembro, PedidoMover, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
+import type { Agenda, Caja, Cerrada, Compra, CompraPanel, Disponibles, Medio, Miembro, PedidoCierre, PedidoMover, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
 import logo from '../assets/logo-dark.webp'
 import { api, Aviso, Campo, Cargando, decir, diaLargo, Dias, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
 
@@ -57,6 +57,7 @@ function useDatos<T>(ruta: string, cuerpo: unknown, cada = 20_000) {
 function VerAgenda() {
   const [dia, setDia] = useState(hoyClub), { d, traer, estado } = useDatos<Agenda>('agenda', { dia })
   const [libre, setLibre] = useState<{ cancha: string; hora: string } | null>(null), [ver, setVer] = useState<CompraPanel | null>(null)
+  const [cerrada, setCerrada] = useState<{ cancha: string; hora: string; motivo: string | null } | null>(null)
   const hoy = hoyClub(), ahora = horaDe(new Date().toISOString())
   return <>
     <Dias desde={hoy} hasta={sumarDias(hoy, 14)} valor={dia} elegir={setDia} />
@@ -67,26 +68,30 @@ function VerAgenda() {
       {d.horarios.map((h) => [<span key={h} className="hora">{h}</span>, ...d.canchas.map((c) => {
         const o = d.ocupado.find((x) => x.cancha_id === c.id && x.hora === h), k = o?.compra
         if (k) return <button key={h + c.id} className={`casilla llena ${k.estado === 'confirmada' ? '' : 'espera'}`} onClick={() => setVer(k)}><span>{k.titular}</span><small>{k.estado === 'confirmada' ? (k.medio ? MEDIO[k.medio] : 'Confirmado') : ESTADO[k.estado]}</small></button>
+        if (o?.tipo === 'cierre' && dia >= hoy) return <button key={h + c.id} className="casilla llena cierre" onClick={() => setCerrada({ cancha: c.id, hora: h, motivo: o.motivo })}><span>Cerrada</span><small>{o.motivo}</small></button>
         if (o) return <div key={h + c.id} className="casilla llena cierre"><span>{o.tipo === 'clase' ? 'Clase' : 'Cerrada'}</span><small>{o.motivo}</small></div>
         const paso = dia < hoy || (dia === hoy && h <= ahora) || dia > sumarDias(hoy, 14)
         return <button key={h + c.id} className="casilla vacia" disabled={paso} aria-label={`${h}, ${c.nombre}, ${paso ? 'pasado' : 'libre: anotar'}`} onClick={() => setLibre({ cancha: c.id, hora: h })}>{paso ? '—' : 'Libre'}</button>
       })])}
     </section>}
     {libre && d && <Vender dia={dia} precio={d.precio} cancha={d.canchas.find((c) => c.id === libre.cancha)!} hora={libre.hora} cerrar={() => { setLibre(null); traer() }} />}
+    {cerrada && d && <Reabrir dia={dia} {...cerrada} nombre={d.canchas.find((c) => c.id === cerrada.cancha)!.nombre} cerrar={() => { setCerrada(null); traer() }} />}
     {ver && <Ficha c={ver} cerrar={() => { setVer(null); traer() }} />}
   </>
 }
 
 /** Venta en recepción: primero se guarda el horario, después se pasa la tarjeta y se anota el cupón. */
 function Vender({ dia, hora, cancha, precio, cerrar }: { dia: string; hora: string; cancha: { id: string; nombre: string }; precio: number; cerrar: () => void }) {
-  const { yendo, error, hacer } = useAccion(), llave = useRef(nuevaLlave())
+  const { yendo, error, hacer } = useAccion(), llave = useRef(nuevaLlave()), [falla, setFalla] = useState(false)
   const [titular, setTitular] = useState(''), [telefono, setTelefono] = useState(''), [c, setC] = useState<Compra | null>(null)
+  if (falla) return <Ventana key="falla" titulo={`Cerrar la ${cancha.nombre}`} cerrar={cerrar}><CerrarCancha dia={dia} hora={hora} cancha={cancha} listo={cerrar} /></Ventana>
   return <Ventana titulo={c ? 'Cobrar con posnet' : 'Anotar un turno'} cerrar={cerrar}>
     <p className="gris">{diaLargo(dia)}, {hora} · {cancha.nombre}</p>
     {!c ? <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => setC(await pedir<Compra>('reservar', { dia, hora, cancha: cancha.id, titular, telefono, importe: precio, llave: llave.current }))) }}>
       <Campo rotulo="Nombre" required minLength={2} maxLength={60} value={titular} onChange={(e) => setTitular(e.target.value)} />
       <Campo rotulo="Celular" type="tel" ayuda="Con código de área, sin 0 ni 15." required value={telefono} onChange={(e) => setTelefono(e.target.value)} />
       <Aviso>{error}</Aviso><button className="boton" disabled={yendo}>{yendo ? 'Guardando…' : 'Guardar el horario y cobrar'}</button>
+      <button type="button" className="boton liso" disabled={yendo} onClick={() => setFalla(true)}>Cerrar esta cancha</button>
     </form> : <Cupon c={c} listo={cerrar} />}
   </Ventana>
 }
@@ -105,12 +110,40 @@ function Cupon({ c, listo }: { c: Compra; listo: () => void }) {
 const whatsapp = (tel: string, texto: string) => `https://wa.me/${tel.startsWith('+') ? tel.slice(1) : '549' + tel}?text=${encodeURIComponent(texto)}`
 const cuando = (c: Compra) => `${diaLargo(c.dia).replace(',', '')} a las ${c.hora}`
 
+const Siguen = ({ horas, cancha }: { horas: string[]; cancha: string }) => <p className="aviso">Ojo: la {cancha} todavía tiene turnos a las {horas.join(', ')}. Tocá cada uno en la agenda para pasarlo a otra cancha.</p>
+
+/** Para que no la vendan la web ni recepción. Los turnos que ya están no se tocan. */
+function CerrarCancha({ dia, hora, cancha, listo }: { dia: string; hora: string; cancha: { id: string; nombre: string }; listo: () => void }) {
+  const { yendo, error, hacer } = useAccion(), [resto, setResto] = useState(true), [motivo, setMotivo] = useState(''), [r, setR] = useState<Cerrada | null>(null)
+  if (r) return <><p>{r.cerrados.length ? `La ${cancha.nombre} quedó cerrada a las ${r.cerrados.join(', ')}.` : 'No se cerró ningún horario.'}</p>{!!r.con_turno.length && <Siguen horas={r.con_turno} cancha={cancha.nombre} />}<button className="boton" onClick={listo}>Listo</button></>
+  return <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => setR(await pedir<Cerrada>('cerrar_cancha', { dia, hora, cancha: cancha.id, resto, motivo } satisfies PedidoCierre))) }}>
+    <p>{diaLargo(dia)}. Mientras esté cerrada no se puede reservar.</p>
+    <label className="campo"><span>¿Hasta cuándo?</span><select value={resto ? 'si' : 'no'} onChange={(e) => setResto(e.target.value === 'si')}><option value="si">Desde las {hora} hasta el fin del día</option><option value="no">Solo el turno de las {hora}</option></select></label>
+    <Campo rotulo="Motivo" required minLength={3} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+    <Aviso>{error}</Aviso><button className="boton" disabled={yendo}>{yendo ? 'Cerrando…' : `Cerrar la ${cancha.nombre}`}</button>
+  </form>
+}
+function Reabrir({ dia, hora, cancha, nombre, motivo, cerrar }: { dia: string; hora: string; cancha: string; nombre: string; motivo: string | null; cerrar: () => void }) {
+  const { yendo, error, hacer } = useAccion()
+  const abrir = (resto: boolean) => hacer(async () => { await pedir('abrir_cancha', { dia, hora, cancha, resto }); cerrar() })
+  return <Ventana titulo={`${nombre} cerrada`} cerrar={cerrar}><p>{diaLargo(dia)}, {hora}. Motivo: {motivo}.</p><Aviso>{error}</Aviso>
+    <button className="boton" disabled={yendo} onClick={() => abrir(true)}>Abrir desde las {hora} en adelante</button><button className="boton liso" disabled={yendo} onClick={() => abrir(false)}>Abrir solo este horario</button></Ventana>
+}
+
 /** Falló la cancha: el mismo horario en otra que esté libre. Sirve también con el turno ya empezado. */
-function OtraCancha({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void }) {
+function OtraCancha({ c, listo }: { c: CompraPanel; listo: (nueva: Compra, aviso?: React.ReactNode) => void }) {
+  const [cierra, setCierra] = useState(true)
   const { yendo, error, hacer } = useAccion(), { d, traer, estado } = useDatos<Agenda>('agenda', { dia: c.dia }), [cancha, setCancha] = useState(''), [motivo, setMotivo] = useState('')
   const libres = d?.canchas.filter((x) => !d.ocupado.some((o) => o.cancha_id === x.id && o.hora === c.hora)) ?? [], eleg = libres.find((x) => x.id === cancha)
   return <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); if (eleg) hacer(async () => {
-    try { listo(await pedir<Compra>('mover', { compra: c.id, dia: c.dia, hora: c.hora, cancha, motivo } satisfies PedidoMover)) } catch (x) { if (x instanceof ErrorApi && x.codigo === 'ocupado') traer(); throw x }
+    try {
+      const nueva = await pedir<Compra>('mover', { compra: c.id, dia: c.dia, hora: c.hora, cancha, motivo } satisfies PedidoMover)
+      if (!cierra) return listo(nueva)
+      // El turno ya cambió: si el cierre falla, se dice y se cierra desde la agenda
+      await pedir<Cerrada>('cerrar_cancha', { cancha: c.cancha_id, dia: c.dia, hora: c.hora, resto: true, motivo } satisfies PedidoCierre).then(
+        (r) => listo(nueva, r.con_turno.length ? <Siguen horas={r.con_turno} cancha={c.cancha} /> : <p>La {c.cancha} quedó cerrada hasta el fin del día.</p>),
+        () => listo(nueva, <p className="aviso">No se pudo cerrar la {c.cancha}. Cerrala tocando un horario libre en la agenda.</p>))
+    } catch (x) { if (x instanceof ErrorApi && x.codigo === 'ocupado') traer(); throw x }
   }) }}>
     <p>Mismo día y horario: {cuando(c)}. El pago queda como está.</p>
     {estado}
@@ -118,6 +151,7 @@ function OtraCancha({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => vo
       <button type="button" key={x.id} className="boton liso chico" aria-pressed={cancha === x.id} onClick={() => setCancha(x.id)}>{x.nombre}</button>)}</div></div>
       : <p className="aviso">No hay otra cancha libre a esa hora. Volvé atrás y probá con Cambiar de día.</p>)}
     <Campo rotulo="Motivo" required minLength={3} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+    <label className="tilde"><input type="checkbox" checked={cierra} onChange={(e) => setCierra(e.target.checked)} /><span>Cerrar la {c.cancha} hasta el fin del día, para que no se venda</span></label>
     <Aviso>{error}</Aviso><button className="boton" disabled={yendo || !eleg}>{yendo ? 'Cambiando…' : eleg ? `Pasar a la ${eleg.nombre}` : 'Elegí una cancha'}</button>
   </form>
 }
@@ -147,15 +181,16 @@ function Mover({ c, listo }: { c: CompraPanel; listo: (nueva: Compra) => void })
 }
 
 function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
-  const [mueve, setMueve] = useState<'' | 'cancha' | 'dia'>(''), [nueva, setNueva] = useState<Compra | null>(null), aTiempo = new Date(c.inicia_at) > new Date(), sigue = new Date(`${c.dia}T${c.hasta}:00-03:00`) > new Date()
+  const [mueve, setMueve] = useState<'' | 'cancha' | 'dia'>(''), [nueva, setNueva] = useState<Compra | null>(null), [extra, setExtra] = useState<React.ReactNode>(null), aTiempo = new Date(c.inicia_at) > new Date(), sigue = new Date(`${c.dia}T${c.hasta}:00-03:00`) > new Date()
   const { yendo, error, hacer } = useAccion(), [cancela, setCancela] = useState(false), [quien, setQuien] = useState('cliente'), [motivo, setMotivo] = useState('')
   if (nueva) return <Ventana titulo="Turno cambiado" cerrar={cerrar}>
     <p>Ahora es el <b>{cuando(nueva)}</b>, en la {nueva.cancha}. Avisale a {c.titular} para que le quede escrito.</p>
+    {extra}
     <a className="boton" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46. Tu turno quedó para el ${cuando(nueva)}, en la ${nueva.cancha}. No tenés que pagar nada más. ¡Te esperamos!`)}>Avisarle por WhatsApp</a>
     <button className="boton liso" onClick={cerrar}>Listo</button>
   </Ventana>
   if (mueve) return <Ventana key={mueve} titulo={mueve === 'cancha' ? 'Cambiar de cancha' : 'Cambiar de día'} cerrar={cerrar}>
-    {mueve === 'cancha' ? <OtraCancha c={c} listo={setNueva} /> : <Mover c={c} listo={setNueva} />}
+    {mueve === 'cancha' ? <OtraCancha c={c} listo={(n, x) => { setNueva(n); setExtra(x) }} /> : <Mover c={c} listo={setNueva} />}
     <button className="boton liso" onClick={() => setMueve('')}>Volver</button></Ventana>
   return <Ventana titulo={c.titular} cerrar={cerrar}>
     <div>
