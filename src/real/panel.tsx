@@ -110,7 +110,7 @@ function Cupon({ c, listo }: { c: Compra; listo: () => void }) {
 const whatsapp = (tel: string, texto: string) => `https://wa.me/${tel.startsWith('+') ? tel.slice(1) : '549' + tel}?text=${encodeURIComponent(texto)}`
 const cuando = (c: Compra) => `${diaLargo(c.dia).replace(',', '')} a las ${c.hora}`
 
-const Siguen = ({ horas, cancha }: { horas: string[]; cancha: string }) => <p className="aviso">Ojo: la {cancha} todavía tiene turnos a las {horas.join(', ')}. Tocá cada uno en la agenda para pasarlo a otra cancha.</p>
+const Siguen = ({ horas, cancha }: { horas: string[]; cancha: string }) => <p className="aviso">Ojo: la {cancha} todavía tiene turnos a las {horas.join(', ')}. Tocá cada uno en la agenda para pasarlo a otra cancha. Si alguno se cancela, ese horario vuelve a estar libre: cerralo también.</p>
 
 /** Para que no la vendan la web ni recepción. Los turnos que ya están no se tocan. */
 function CerrarCancha({ dia, hora, cancha, listo }: { dia: string; hora: string; cancha: { id: string; nombre: string }; listo: () => void }) {
