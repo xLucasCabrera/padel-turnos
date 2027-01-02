@@ -1,12 +1,13 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import qrcode from 'qrcode-generator'
-import type { Agenda, Caja, Cerrada, Compra, CompraPanel, Disponibles, Medio, Miembro, PedidoCierre, PedidoMover, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
+import type { Agenda, Caja, Cerrada, Compra, CompraPanel, Disponibles, DisponiblesFijo, Fijo, FijoPanel, Medio, Miembro, PedidoCierre, PedidoFijo, PedidoMover, Pendiente, Rol, Sesion, Yo } from '../../servidor/acuerdo'
 import logo from '../assets/logo-dark.webp'
-import { api, Aviso, Campo, Cargando, decir, diaLargo, Dias, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
+import { situacion } from './fijo'
+import { api, Aviso, Campo, Cargando, corto, decir, diaLargo, DIAS, Dias, ErrorApi, frase, horaDe, hoyClub, momento, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
 
 const MEDIO: Record<Medio, string> = { mercadopago: 'Mercado Pago', posnet: 'Posnet' }
-const ESTADO: Record<Compra['estado'], string> = { pagando: 'Está pagando', verificando: 'Verificando el pago', confirmada: 'Confirmado', por_aceptar: 'Tiene que aceptar', a_resolver: 'Hay que decidir', liberada: 'Liberado', cancelada: 'Cancelado' }
+const ESTADO: Record<Compra['estado'], string> = { agendada: 'Falta pagar', pagando: 'Está pagando', verificando: 'Verificando el pago', confirmada: 'Confirmado', por_aceptar: 'Tiene que aceptar', a_resolver: 'Hay que decidir', liberada: 'Liberado', cancelada: 'Cancelado' }
 const ROL: Record<Rol, string> = { duena: 'Dueña', recepcion: 'Recepción', barra: 'Barra', profe: 'Profe' }
 let alSalir = () => {}
 /** Si la sesión se cerró, vuelve a la entrada en vez de mostrar un error en cada parte. */
@@ -60,14 +61,14 @@ function VerAgenda() {
   const [cerrada, setCerrada] = useState<{ cancha: string; hora: string; motivo: string | null } | null>(null)
   const hoy = hoyClub(), ahora = horaDe(new Date().toISOString())
   return <>
-    <Dias desde={hoy} hasta={sumarDias(hoy, 14)} valor={dia} elegir={setDia} />
+    <Dias desde={hoy} hasta={sumarDias(hoy, 27)} valor={dia} elegir={setDia} />
     <div className="barra"><h2>{diaLargo(dia)}</h2><div><button className="boton liso chico" onClick={() => setDia(sumarDias(dia, -1))}>Día anterior</button>{dia !== hoy && <button className="boton liso chico" onClick={() => setDia(hoy)}>Hoy</button>}</div></div>
     {estado}
     {d && <section className="grilla" style={{ '--n': d.canchas.length } as React.CSSProperties} aria-label="Agenda">
       <span />{d.canchas.map((c) => <span key={c.id} className="cab"><b>{c.nombre}</b></span>)}
       {d.horarios.map((h) => [<span key={h} className="hora">{h}</span>, ...d.canchas.map((c) => {
         const o = d.ocupado.find((x) => x.cancha_id === c.id && x.hora === h), k = o?.compra
-        if (k) return <button key={h + c.id} className={`casilla llena ${k.estado === 'confirmada' ? '' : 'espera'}`} onClick={() => setVer(k)}><span>{k.titular}</span><small>{k.estado === 'confirmada' ? (k.medio ? MEDIO[k.medio] : 'Confirmado') : ESTADO[k.estado]}</small></button>
+        if (k) return <button key={h + c.id} className={`casilla llena ${k.estado === 'confirmada' ? '' : 'espera'}`} onClick={() => setVer(k)}><span>{k.titular}</span><small>{k.fijo && 'Fijo · '}{k.falta === 'no_vino' ? 'No vinieron' : k.estado === 'confirmada' ? (k.medio ? MEDIO[k.medio] : 'Confirmado') : ESTADO[k.estado]}</small></button>
         if (o?.tipo === 'cierre' && dia >= hoy) return <button key={h + c.id} className="casilla llena cierre" onClick={() => setCerrada({ cancha: c.id, hora: h, motivo: o.motivo })}><span>Cerrada</span><small>{o.motivo}</small></button>
         if (o) return <div key={h + c.id} className="casilla llena cierre"><span>{o.tipo === 'clase' ? 'Clase' : 'Cerrada'}</span><small>{o.motivo}</small></div>
         const paso = dia < hoy || (dia === hoy && h <= ahora) || dia > sumarDias(hoy, 14)
@@ -99,7 +100,7 @@ function Cupon({ c, listo }: { c: Compra; listo: () => void }) {
   const { yendo, error, hacer } = useAccion(), [v, setV] = useState({ terminal: '', lote: '', cupon: '', fecha: hoyClub() })
   const campo = (k: keyof typeof v) => ({ value: v[k], required: true, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value }) })
   return <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => { await pedir('posnet', { compra: c.id, importe: c.importe, ...v }); listo() }) }}>
-    <p>Cobrá <b>{plata(c.importe)}</b> en la terminal y anotá el cupón antes de las <b>{horaDe(c.vence_at)}</b>. Si la tarjeta no pasa, cerrá esta ventana y el horario se libera solo.</p>
+    <p>Cobrá <b>{plata(c.importe)}</b> en la terminal y anotá el cupón antes de las <b>{horaDe(c.vence_at)}</b>. Si la tarjeta no pasa, cerrá esta ventana: {c.fijo ? 'el cobro se cancela solo' : 'el horario se libera solo'}.</p>
     <div className="dos"><Campo rotulo="Terminal" {...campo('terminal')} /><Campo rotulo="Lote" inputMode="numeric" {...campo('lote')} /></div>
     <div className="dos"><Campo rotulo="Cupón" inputMode="numeric" {...campo('cupon')} /><Campo rotulo="Fecha del cupón" type="date" max={hoyClub()} {...campo('fecha')} /></div>
     <Aviso>{error}</Aviso><button className="boton" disabled={yendo}>{yendo ? 'Anotando…' : 'Anotar el pago'}</button>
@@ -200,12 +201,15 @@ function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
       <div className="dato"><span>Importe</span><span>{plata(c.importe)}{c.medio && ` · ${MEDIO[c.medio]}`}</span></div>
       <div className="dato"><span>Código</span><span>{c.codigo}</span></div>
     </div>
+    {c.fijo && <div className="dato"><span>Turno fijo</span><span>{c.estado === 'agendada' ? `Se paga hasta el ${momento(c.pagar_hasta!)}` : c.falta === 'no_vino' ? 'No vinieron: cuenta como falta' : 'Sí'}</span></div>}
+    {c.estado === 'agendada' && new Date(c.pagar_hasta!) > new Date() && <CobrarFecha compra={c.id} importe={c.importe} listo={cerrar} />}
+    {c.fijo && c.estado === 'confirmada' && !aTiempo && <Falta c={c} listo={cerrar} />}
     {c.estado === 'pagando' && c.origen === 'recepcion' && <Cupon c={c} listo={cerrar} />}
     {c.estado === 'pagando' && c.origen === 'web' && <p>Se está pagando desde el celular. Vence a las {horaDe(c.vence_at)}.</p>}
     {['verificando', 'a_resolver', 'por_aceptar'].includes(c.estado) && <p>{c.estado === 'por_aceptar' ? 'El pago llegó tarde y la persona tiene que decir si lo quiere.' : 'Se resuelve desde Pendientes.'}</p>}
-    {c.estado === 'confirmada' && sigue && !cancela && <>
-      <button className="boton" onClick={() => setMueve('cancha')}>Cambiar de cancha</button>
-      {aTiempo && <button className="boton liso" onClick={() => setMueve('dia')}>Cambiar de día</button>}
+    {['confirmada', 'agendada'].includes(c.estado) && sigue && !cancela && <>
+      <button className={`boton ${c.fijo ? 'liso' : ''}`} onClick={() => setMueve('cancha')}>Cambiar de cancha</button>
+      {aTiempo && c.estado === 'confirmada' && <button className="boton liso" onClick={() => setMueve('dia')}>Cambiar de día</button>}
       <a className="boton liso" target="_blank" rel="noreferrer" href={whatsapp(c.telefono, `Hola ${c.titular}, te escribimos de Nexo 46 por tu turno del ${cuando(c)}.`)}>Escribirle por WhatsApp</a></>}
     {c.estado === 'confirmada' && (!cancela ? <button className="boton liso rojo" onClick={() => setCancela(true)}>Cancelar este turno</button> :
       <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => { await pedir('cancelar', { compra: c.id, quien, motivo }); cerrar() }) }}>
@@ -215,6 +219,79 @@ function Ficha({ c, cerrar }: { c: CompraPanel; cerrar: () => void }) {
         <Aviso>{error}</Aviso><button className="boton" disabled={yendo}>{yendo ? 'Cancelando…' : 'Confirmar la cancelación'}</button>
       </form>)}
   </Ventana>
+}
+
+/* ───────────── Turnos fijos ───────────── */
+/** Cobrar en el local una fecha del turno fijo: se reserva el cobro 10 minutos, así no la paga también por la web. */
+function CobrarFecha({ compra, importe, listo }: { compra: string; importe: number; listo: () => void }) {
+  const { yendo, error, hacer } = useAccion(), [c, setC] = useState<Compra | null>(null)
+  if (c) return <Cupon c={c} listo={listo} />
+  return <><Aviso>{error}</Aviso><button className="boton" disabled={yendo} onClick={() => hacer(async () => setC(await pedir<Compra>('fijo_cobrar', { compra })))}>{yendo ? 'Un momento…' : `Cobrar ${plata(importe)} con posnet`}</button></>
+}
+function Falta({ c, listo }: { c: CompraPanel; listo: () => void }) {
+  const { yendo, error, hacer } = useAccion(), falto = c.falta !== 'no_vino'
+  return <><Aviso>{error}</Aviso><button className={`boton liso ${falto ? 'rojo' : ''}`} disabled={yendo} onClick={() => hacer(async () => { await pedir('fijo_falta', { compra: c.id, falto }); listo() })}>{falto ? 'No vinieron' : 'Sacar la falta'}</button></>
+}
+
+function AnotarFijo({ cerrar }: { cerrar: () => void }) {
+  const { yendo, error, hacer } = useAccion(), llave = useRef(nuevaLlave()), [d, setD] = useState<DisponiblesFijo | null>(null), [falla, setFalla] = useState('')
+  const [v, setV] = useState([{ dia: 1, hora: '' }]), [titular, setTitular] = useState(''), [telefono, setTelefono] = useState(''), [f, setF] = useState<Fijo | null>(null)
+  const cargar = () => api<DisponiblesFijo>('fijos').then((x) => { setD(x); setFalla('') }, (e) => setFalla(decir(e)))
+  useEffect(() => { cargar() }, [])
+  const cambiar = (x: typeof v) => { setV(x); llave.current = nuevaLlave() }
+  const de = (x: { dia: number; hora: string }) => d?.dias.find((y) => y.dia === x.dia)?.horas.find((h) => h.hora === x.hora)?.fechas ?? []
+  const fechas = v.flatMap((x) => de(x).map((y) => ({ ...y, hora: x.hora }))).sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : 1)), primera = fechas[0]
+  if (f) return <Ventana titulo="Cobrar la primera fecha" cerrar={cerrar}>
+    <p><b>{frase(f.dias)}</b>, a nombre de {f.titular}. Código para entrar desde su celular: <b>{f.codigo}</b></p>
+    <p className="gris">Primera fecha: {diaLargo(f.fechas[0].dia)}. Las otras quedan anotadas y se pagan de a una.</p><Cupon c={f.fechas.find((x) => x.id === f.primera)!} listo={cerrar} /></Ventana>
+  return <Ventana titulo="Anotar un turno fijo" cerrar={cerrar}><Aviso>{falla}</Aviso>{!d ? !falla && <Cargando /> : <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => {
+    try { setF(await pedir<Fijo>('reservar_fijo', { dias: v, primera: primera.dia, importe: primera.precio, titular, telefono, llave: llave.current } satisfies PedidoFijo)) } catch (x) { if (x instanceof ErrorApi) { llave.current = nuevaLlave(); cargar() } throw x }
+  }) }}>
+    {v.map((x, i) => <div key={i} className="dos">
+      <label className="campo"><span>Día</span><select value={x.dia} onChange={(e) => cambiar(v.map((y, k) => (k === i ? { dia: +e.target.value, hora: '' } : y)))}>{[1, 2, 3, 4, 5, 6, 0].filter((n) => n === x.dia || !v.some((y) => y.dia === n)).map((n) => <option key={n} value={n}>{DIAS[n]}</option>)}</select></label>
+      <label className="campo"><span>Horario</span><select required value={x.hora} onChange={(e) => cambiar(v.map((y, k) => (k === i ? { ...y, hora: e.target.value } : y)))}><option value="">Elegir</option>{d.dias.find((y) => y.dia === x.dia)!.horas.map((h) => <option key={h.hora} value={h.hora} disabled={!h.fechas.length}>{h.hora}{!h.fechas.length && ' (completo)'}</option>)}</select></label>
+    </div>)}
+    <div className="barra"><div>{v.length < 7 && <button type="button" className="boton liso chico" onClick={() => cambiar([...v, { dia: [1, 2, 3, 4, 5, 6, 0].find((n) => !v.some((y) => y.dia === n))!, hora: '' }])}>Sumar otro día</button>}
+      {v.length > 1 && <button type="button" className="boton liso chico" onClick={() => cambiar(v.slice(0, -1))}>Sacar el último</button>}</div></div>
+    <Campo rotulo="Nombre" required minLength={2} maxLength={60} value={titular} onChange={(e) => setTitular(e.target.value)} />
+    <Campo rotulo="Celular" type="tel" ayuda="Con código de área, sin 0 ni 15." required value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+    {primera && <p className="gris">Se cobra ahora la del {diaLargo(primera.dia)}, {primera.hora}: {plata(primera.precio)}.</p>}
+    <Aviso>{error}</Aviso><button className="boton" disabled={yendo || !primera || v.some((x) => !x.hora)}>{yendo ? 'Guardando…' : 'Guardar y cobrar la primera'}</button>
+  </form>}</Ventana>
+}
+
+function FichaFijo({ f, traer, cerrar }: { f: FijoPanel; traer: () => Promise<void>; cerrar: () => void }) {
+  const { yendo, error, hacer } = useAccion(), [cobra, setCobra] = useState(''), [baja, setBaja] = useState(false), [motivo, setMotivo] = useState(''), dias = f.dias.filter((d) => !d.baja)
+  const debe = f.fechas.find((x) => x.estado === 'agendada')
+  return <Ventana titulo={f.titular} cerrar={cerrar}>
+    <div>
+      <div className="dato"><span>Turno fijo</span><span>{frase(dias.length ? dias : f.dias)}</span></div>
+      <div className="dato"><span>Celular</span><span>{f.telefono}</span></div>
+      <div className="dato"><span>Código</span><span>{f.codigo}</span></div>
+      <div className="dato"><span>Faltas este mes</span><span>{dias.map((d) => (dias.length > 1 ? `${DIAS[d.dia]}: ${d.faltas}` : d.faltas)).join(', ') || '—'}</span></div>
+      {f.estado === 'baja' && <div className="dato"><span>Terminó</span><span>{f.baja_motivo}</span></div>}
+    </div>
+    <ul className="fechas">{f.fechas.map((x) => { const [que, tono] = situacion(x)
+      return <li key={x.id}><div><b>{corto(x.dia)}/{+x.dia.slice(5, 7)}, {x.hora}</b><span>{x.estado !== 'liberada' && x.cancha}</span><small className={tono}>{que}</small></div>
+        {x.estado === 'agendada' && cobra !== x.id && <button className="boton liso chico" onClick={() => setCobra(x.id)}>Cobrar</button>}
+        {x.estado === 'agendada' && cobra === x.id && <div><CobrarFecha compra={x.id} importe={x.importe} listo={() => { setCobra(''); traer() }} /></div>}</li> })}</ul>
+    <a className="boton liso" target="_blank" rel="noreferrer" href={whatsapp(f.telefono, `Hola ${f.titular}, te escribimos de Nexo 46 por tu turno fijo.${debe ? ` Falta pagar la fecha del ${cuando(debe)}: tenés hasta el ${momento(debe.pagar_hasta!)}. Entrá a ${location.origin}/turno/ con tu código ${f.codigo} y este celular.` : ''}`)}>{debe ? 'Recordarle el pago por WhatsApp' : 'Escribirle por WhatsApp'}</a>
+    {f.estado === 'activo' && (!baja ? <button className="boton liso rojo" onClick={() => setBaja(true)}>Dar de baja el turno fijo</button> : <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => { await pedir('fijo_baja', { fijo: f.id, motivo }); await traer(); cerrar() }) }}>
+      <p>Se sueltan las fechas sin pagar. Las pagadas se respetan.</p><Campo rotulo="Motivo" required minLength={3} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} /><Aviso>{error}</Aviso><button className="boton" disabled={yendo}>{yendo ? 'Un momento…' : 'Confirmar la baja'}</button></form>)}
+  </Ventana>
+}
+function VerFijos() {
+  const { d, traer, estado } = useDatos<FijoPanel[]>('fijos', {}), [ver, setVer] = useState(''), [anota, setAnota] = useState(false), f = d?.find((x) => x.id === ver)
+  return <>
+    <div className="barra"><h2>Turnos fijos</h2><button className="boton chico" onClick={() => setAnota(true)}>Anotar uno</button></div>
+    {estado}
+    {d && !d.length && <p className="gris">Todavía no hay turnos fijos.</p>}
+    <section>{d?.map((x) => { const dias = x.dias.filter((y) => !y.baja), debe = x.fechas.find((y) => y.estado === 'agendada'), faltas = dias.reduce((n, y) => n + y.faltas, 0)
+      return <div key={x.id} className="fila"><div>{x.titular}<small>{frase(dias.length ? dias : x.dias)}. {x.estado === 'baja' ? <span className="mal">Dado de baja</span> : x.estado === 'pagando' ? <span className="pend">Está pagando la primera fecha</span> : debe ? <span className="pend">Próxima sin pagar: {corto(debe.dia).toLowerCase()}, hasta el {momento(debe.pagar_hasta!)}</span> : <span className="bien">Al día</span>}{faltas > 0 && <span className="mal"> · {faltas} {faltas === 1 ? 'falta' : 'faltas'} este mes</span>}</small></div>
+        <button className="boton liso chico" aria-label={`Ver a ${x.titular}`} onClick={() => setVer(x.id)}>Ver</button></div> })}</section>
+    {f && <FichaFijo f={f} traer={traer} cerrar={() => setVer('')} />}
+    {anota && <AnotarFijo cerrar={() => { setAnota(false); traer() }} />}
+  </>
 }
 
 /* ───────────── Pendientes ───────────── */
@@ -233,6 +310,7 @@ function Tarea({ t, yo, traer }: { t: Pendiente; yo: Yo; traer: () => void }) {
     <p className="gris">{t.responsable ? `La tiene ${t.responsable}.` : 'Nadie la tomó todavía.'} {t.para === 'duena' && 'Para la dueña.'}</p>
     <div className="barra"><div>
       {t.responsable_id !== yo.usuario && b('La tomo yo', () => ir('tomar', { id: t.id }))}
+      {t.tipo === 'faltas_fijo' && <>{conMotivo('Liberar ese día', { rotulo: 'Motivo', boton: 'Liberar los turnos que siguen', mandar: (motivo) => ['fijo_faltas', { id: t.id, libera: true, motivo }] })}{conMotivo('Que lo conserve', { rotulo: 'Motivo', boton: 'Conservar el turno', mandar: (motivo) => ['fijo_faltas', { id: t.id, libera: false, motivo }] })}</>}
       {t.tipo === 'verificar_pago' && c && b('Consultar de nuevo', () => ir('consultar', { compra: c.id }), '')}
       {t.tipo === 'verificar_pago' && c && duena && conMotivo('No entró: liberar', { rotulo: '¿Qué viste en la cuenta de Mercado Pago?', boton: 'Liberar el horario', mandar: resolver('liberar') })}
       {t.tipo === 'pago_a_resolver' && c && <>{conMotivo('Dar por bueno', { rotulo: 'Motivo', boton: 'Confirmar el turno', mandar: resolver('confirmar') })}{conMotivo('Devolver', { rotulo: 'Motivo', boton: 'Pedir la devolución', mandar: resolver('devolver') })}</>}
@@ -304,8 +382,9 @@ function Dentro({ yo, salir }: { yo: Yo; salir: () => void }) {
   useEffect(() => { api<Disponibles>('turnos?dia=' + hoyClub()).then((x) => setPrueba(x.prueba), () => {}) }, [])
   return <main className="pagina ancha">
     <header className="tope"><img src={logo} alt="Nexo 46" width="104" height="46" />{prueba && <span className="prueba">Pagos de prueba</span>}<div className="barra"><span className="gris nombre">{yo.nombre}</span><button className="boton liso chico" onClick={salir}>Salir</button></div></header>
-    <nav className="solapas" aria-label="Secciones">{['Agenda', 'Pendientes', 'Caja', ...(yo.rol === 'duena' ? ['Equipo'] : [])].map((s) => <button key={s} aria-current={ver === s ? 'page' : undefined} onClick={() => setVer(s)}>{s}{s === 'Pendientes' && !!pend.d?.length && <b>{pend.d.length}</b>}</button>)}</nav>
+    <nav className="solapas" aria-label="Secciones">{['Agenda', 'Turnos fijos', 'Pendientes', 'Caja', ...(yo.rol === 'duena' ? ['Equipo'] : [])].map((s) => <button key={s} aria-current={ver === s ? 'page' : undefined} onClick={() => setVer(s)}>{s}{s === 'Pendientes' && !!pend.d?.length && <b>{pend.d.length}</b>}</button>)}</nav>
     {ver === 'Agenda' && <VerAgenda />}
+    {ver === 'Turnos fijos' && <VerFijos />}
     {ver === 'Pendientes' && (pend.estado ?? (pend.d!.length ? <ul className="lista pend">{pend.d!.map((t) => <Tarea key={t.id} t={t} yo={yo} traer={pend.traer} />)}</ul> : <p className="gris">No hay nada pendiente.</p>))}
     {ver === 'Caja' && <VerCaja />}
     {ver === 'Equipo' && <Equipo yo={yo} />}

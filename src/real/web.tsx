@@ -1,19 +1,15 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import type { Compra, CompraVista, Disponibles, Reservado } from '../../servidor/acuerdo'
-import logo from '../assets/logo-dark.webp'
-import portada from '../assets/canchas-piso.webp'
-import { api, Aviso, Campo, Cargando, decir, diaLargo, diaNum, diaSem, diaSemana, ErrorApi, horaDe, hoyClub, nuevaLlave, plata, sumarDias, useAccion, Ventana } from './comun'
-import { Barra, Canchas, Resumen, Semana, Semanas, useSinTapar } from '../views/horario'
+import { api, Aviso, Campo, Cargando, corto, decir, diaLargo, diaNum, diaSem, ErrorApi, horaDe, hoyClub, irA, mayus, momento, nuevaLlave, plata, SIN_DEVOLUCION, sumarDias, Tope, useAccion, Ventana } from './comun'
+import { EnCursoFijo, MiFijo, NuevoFijo, recordadoFijo } from './fijo'
+import { Barra, Cabeza, Canchas, Resumen, Semana, Semanas, useSinTapar } from '../views/horario'
 
 const GUARDADA = 'nexo46-compra'
 const recordar = (l: string | null) => { try { if (l) localStorage.setItem(GUARDADA, l); else localStorage.removeItem(GUARDADA) } catch { /* modo privado: queda el link */ } }
 const recordada = () => { try { return localStorage.getItem(GUARDADA) } catch { return null } }
-const mayus = (s: string) => s[0].toUpperCase() + s.slice(1)
-const corto = (dia: string) => `${mayus(diaSemana(dia))} ${diaNum(dia)}`
 const masMinutos = (hora: string, n: number) => new Date(Date.parse(`2000-01-01T${hora}Z`) + n * 60e3).toISOString().slice(11, 16)
-const irA = (l: string | null) => { history.pushState(null, '', l ? `/turno/?c=${l}` : '/turno/'); window.dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0) }
-const Tope = ({ prueba }: { prueba?: boolean }) => <header className="tope"><a href="/" aria-label="Nexo 46, inicio"><img src={logo} alt="Nexo 46" width="104" height="46" /></a>{prueba && <span className="prueba">Pagos de prueba</span>}</header>
 
 /** La reserva que quedó a medias en este celular. Va arriba de todo: si no, la persona ve su propio horario ocupado y no entiende por qué. */
 function EnCurso({ llave }: { llave: string }) {
@@ -35,12 +31,22 @@ function EnCurso({ llave }: { llave: string }) {
 }
 
 /* Reservar: el diseño aprobado por Lucas (las piezas son las mismas de la demo, src/views/horario.tsx), con los horarios del servidor. */
-function Reservar() {
+function Elegir() {
+  const [once, setOnce] = useState(false), [prueba, setPrueba] = useState(false), [vieja] = useState(recordada), [fijo] = useState(recordadoFijo) // los que había al abrir: mientras se reserva otro, no cambian
+  return <main><div className="nx el">
+    <div className="sobre"><Tope prueba={prueba} /></div>
+    <Cabeza once={once} setOnce={setOnce} />
+    {vieja && <EnCurso llave={vieja} />}
+    {fijo && <EnCursoFijo llave={fijo} />}
+    {once ? <Unico vieja={vieja} enPrueba={setPrueba} /> : <NuevoFijo enPrueba={setPrueba} />}
+  </div></main>
+}
+
+function Unico({ vieja, enPrueba }: { vieja: string | null; enPrueba: (v: boolean) => void }) {
   const [hoy, setHoy] = useState(hoyClub), [sem, setSem] = useState(0), [abierta, setAbierta] = useState('')
   const [dias, setDias] = useState<Record<string, Disponibles>>({}), [falla, setFalla] = useState('') // lo que ya se consultó, por día
   const [cancha, setCancha] = useState(''), [eleg, setEleg] = useState<{ dia: string; hora: string } | null>(null), [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState(''), [tel, setTel] = useState('')
-  const [vieja] = useState(recordada) // la que había al abrir: mientras se reserva otra, esta no cambia
   const { yendo, error, setError, hacer } = useAccion()
   const llave = useRef(nuevaLlave()), pedidoN = useRef(0), arriba = useRef<HTMLDivElement>(null)
 
@@ -54,7 +60,7 @@ function Reservar() {
     const n = ++pedidoN.current; setFalla('')
     try {
       const r = await api<Disponibles>('turnos?dia=' + que)
-      setDias((x) => ({ ...x, [que]: r })); setHoy(r.hoy)
+      setDias((x) => ({ ...x, [que]: r })); setHoy(r.hoy); enPrueba(r.prueba)
       // A última hora hoy ya no queda nada: se abre mañana, salvo que la persona haya elegido el día
       if (que === r.hoy && !r.horarios.some((h) => h.libres.length)) setAbierta((v) => v || sumarDias(r.hoy, 1))
     } catch (e) { if (n === pedidoN.current) setFalla(decir(e)) }
@@ -73,7 +79,7 @@ function Reservar() {
     const l = llave.current, antes = recordada(); recordar(l) // antes de pedir: si se corta la conexión, la compra se puede recuperar
     try {
       const r = await api<Reservado>('turnos', { ...eleg, cancha: c.id, titular: nombre, telefono: tel, importe: dias[eleg.dia].precio, llave: l })
-      if (!r.url) return irA(l)
+      if (!r.url) return irA({ c: l })
       history.replaceState(null, '', `/turno/?c=${l}`) // "atrás" desde Mercado Pago vuelve a la compra, no a un formulario vacío
       location.href = r.url
       await new Promise((listo) => setTimeout(listo, 8000)) // el botón queda quieto mientras cambia de página
@@ -85,7 +91,7 @@ function Reservar() {
         requestAnimationFrame(() => arriba.current?.scrollIntoView({ block: 'start' }))
       }
       if (e instanceof ErrorApi && ['ocupado', 'vencida', 'ya_empezo', 'cambio_el_precio'].includes(e.codigo)) cargar(eleg.dia)
-      if (e instanceof ErrorApi && e.codigo === 'sin_cuenta_de_cobro') return irA(l)
+      if (e instanceof ErrorApi && e.codigo === 'sin_cuenta_de_cobro') return irA({ c: l })
       throw e
     }
   })
@@ -106,14 +112,7 @@ function Reservar() {
     : error && !abierto ? <p className="el-aviso" role="alert">{error}</p> : null
 
   return (
-    <main><div className="nx el">
-      <div className="sobre"><Tope prueba={d?.prueba} /></div>
-      <header className="view-head el-cabeza">
-        <img src={portada} alt="" width={1400} height={788} decoding="async" />
-        <div className="el-ancho"><h1><span>Elegí tu</span> <span>horario</span></h1>
-          <div className="el-que"><p className="on"><b>Jugás una sola vez.</b> Elegí la cancha y tocá un horario libre de las próximas dos semanas.</p></div></div>
-      </header>
-      {vieja && <EnCurso key={vieja} llave={vieja} />}
+    <>
       {!d || !c ? <div className="el-espera">{aviso ?? <Cargando que="Buscando horarios" />}</div> : <>
         <Canchas list={d.canchas.map((x) => ({ id: x.id, name: x.nombre }))} value={c.id} onPick={cambiarCancha} />
         <Semanas value={sem} onPick={(n) => { setSem(n); setAbierta('') }} />
@@ -125,8 +124,7 @@ function Reservar() {
         {vieja && <p className="el-grupo"><a href={`/turno/?c=${vieja}`}>Ver mi última reserva</a></p>}
         <Barra ready={ok} title={ok ? `${corto(eleg.dia)} a las ${eleg.hora}` : ''} detalle={`${precio} en un solo pago, ${c.nombre.toLowerCase()}`} onGo={() => setAbierto(true)} />
       </>}
-    </div>
-      {abierto && ok && d && c && <Ventana titulo="Reservá el turno" cerrar={() => { if (!yendo) setAbierto(false) }}>
+      {abierto && ok && d && c && createPortal(<Ventana titulo="Reservá el turno" cerrar={() => { if (!yendo) setAbierto(false) }}>
         <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); pagar() }}>
           <p><b>{corto(eleg.dia)}, {eleg.hora}</b><br /><span className="gris">{c.nombre}, {c.tipo.toLowerCase()}</span></p>
           <Campo rotulo="Tu nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" required minLength={2} maxLength={60} disabled={yendo} />
@@ -136,8 +134,8 @@ function Reservar() {
           <Aviso>{error}</Aviso>
           <button className="boton" disabled={yendo}>{yendo ? 'Guardando el horario…' : `Pagar ${precio}`}</button>
         </form>
-      </Ventana>}
-    </main>
+      </Ventana>, document.body)}
+    </>
   )
 }
 
@@ -146,19 +144,18 @@ function useReloj(activo: boolean) {
   useEffect(() => { if (!activo) return; const i = setInterval(() => setT(Date.now()), 1000); return () => clearInterval(i) }, [activo])
   return t
 }
-/** Regla del club (Lucas, 02/01/2027): se lee antes de pagar y queda en la página del turno. */
-const SIN_DEVOLUCION = <><b>Si cancelás o no venís, perdés el turno y no se devuelve la plata.</b> Si cancela el club, sí.</>
 const DEVOLUCION = { pedida: 'La devolución espera la aprobación del club.', aprobada: 'Estamos devolviendo tu plata.', fallida: 'La devolución se demoró. El club ya está avisado.', hecha: 'Tu plata ya fue devuelta por el mismo medio con el que pagaste.' }
 
-function MiCompra({ llave }: { llave: string }) {
+/** Un pago, de principio a fin: un turno único, o una fecha de un turno fijo (`primera`: la que lo pone en marcha). */
+function MiCompra({ llave, fecha, primera }: { llave: string; fecha?: string; primera?: boolean }) {
   const [c, setC] = useState<CompraVista | null>(null), [falla, setFalla] = useState(''), [perdida, setPerdida] = useState(false)
   const { yendo, error, hacer } = useAccion()
   const ver = useCallback(async () => {
-    try { setC(await api<CompraVista>('compra/ver', { llave, consultar: true })); setFalla(''); recordar(llave) } catch (e) {
+    try { setC(await api<CompraVista>('compra/ver', { llave, fecha, consultar: true })); setFalla(''); if (!fecha) recordar(llave) } catch (e) {
       if (e instanceof ErrorApi && e.codigo === 'no_existe') setPerdida(true)
       else if (!(e instanceof ErrorApi && e.codigo === 'demasiados_intentos')) setFalla(decir(e))
     }
-  }, [llave])
+  }, [llave, fecha])
   const espera = !c || c.estado === 'pagando' || c.estado === 'verificando' || (!!c.devolucion && c.devolucion === 'aprobada')
   const demora = c?.estado === 'verificando'
   const ahora = useReloj(c?.estado === 'pagando' || c?.estado === 'por_aceptar')
@@ -171,17 +168,17 @@ function MiCompra({ llave }: { llave: string }) {
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); removeEventListener('pageshow', v) }
   }, [espera, demora, perdida, ver])
 
-  const otro = <button className="boton liso" onClick={() => irA(null)}>Elegir otro horario</button>
+  const mio = () => irA({ f: llave }), otro = fecha && !primera ? <button className="boton liso" onClick={mio}>Ver mi turno fijo</button> : <button className="boton liso" onClick={() => irA(null)}>Elegir otro horario</button>
   if (perdida) return <main className="pagina"><Tope /><h1>No encontramos esa compra</h1><p>Revisá que el link esté completo. Si pagaste y no la encontrás, escribile al club.</p>{otro}</main>
   if (!c) return <main className="pagina"><Tope />{falla ? <><Aviso>{falla}</Aviso><button className="boton liso" onClick={ver}>Probar de nuevo</button></> : <Cargando que="Buscando tu turno" />}</main>
 
   const resta = Math.max(0, Math.floor((new Date(c.vence_at).getTime() - ahora) / 1000)), minutos = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`
   const seguir = () => hacer(async () => {
-    const { url } = await api<{ url: string | null }>('compra/pagar', { llave })
+    const { url } = await api<{ url: string | null }>('compra/pagar', { llave, fecha })
     if (!url) throw new ErrorApi('mp_no_responde')
     location.href = url; await new Promise((ok) => setTimeout(ok, 8000))
   })
-  const responder = (acepta: boolean) => hacer(async () => setC(await api<Compra>('compra/aceptar', { llave, acepta })))
+  const responder = (acepta: boolean) => hacer(async () => setC(await api<Compra>('compra/aceptar', { llave, fecha, acepta })))
   const resumen = <div>
     <div className="dato"><span>Cancha</span><span>{c.cancha}</span></div>
     <div className="dato"><span>Horario</span><span>{c.hora} a {c.hasta}</span></div>
@@ -192,13 +189,17 @@ function MiCompra({ llave }: { llave: string }) {
 
   let titulo: string, tono = '', cuerpo: React.ReactNode
   if (c.estado === 'confirmada') {
-    titulo = 'Turno confirmado'; tono = 'lima'
-    cuerpo = <>{resumen}<p>Mostrá este código en el club si te lo piden. Guardá esta página para volver a verlo.</p><p className="gris">{SIN_DEVOLUCION}</p></>
+    titulo = !fecha ? 'Turno confirmado' : primera ? 'El turno fijo es tuyo' : 'Fecha pagada'; tono = 'lima'
+    cuerpo = fecha ? <>{resumen}{primera && <p>Las próximas fechas ya quedaron a tu nombre. Mirá cuándo se paga cada una.</p>}<button className="boton" onClick={mio}>Ver todas mis fechas</button></> : <>{resumen}<p>Mostrá este código en el club si te lo piden. Guardá esta página para volver a verlo.</p><p className="gris">{SIN_DEVOLUCION}</p></>
+  } else if (c.estado === 'agendada') {
+    titulo = 'Falta pagar esta fecha'; tono = 'ambar'
+    cuerpo = <>{resumen}<p>El pago no se completó. La fecha sigue a tu nombre: tenés hasta el <b>{momento(c.pagar_hasta!)}</b> para pagarla.</p><p>{SIN_DEVOLUCION}</p>
+      <button className="boton" disabled={yendo} onClick={seguir}>{yendo ? 'Un momento…' : `Pagar ${plata(c.importe)}`}</button>{otro}</>
   } else if (c.estado === 'pagando' && resta > 0 && !c.procesando) {
     titulo = 'Falta el pago'; tono = 'ambar'
-    cuerpo = <><p role="timer">El horario es tuyo por <b>{minutos}</b>.</p>{resumen}<p>{SIN_DEVOLUCION}</p><p className="gris">¿Ya pagaste? Esperá en esta página: se confirma sola en unos segundos.</p>
+    cuerpo = <><p role="timer">{fecha && !primera ? 'Tenés para pagar' : 'El horario es tuyo por'} <b>{minutos}</b>.</p>{resumen}{primera && <p>Al pagar esta fecha queda en marcha tu turno fijo. Si no se paga, se sueltan todas.</p>}<p>{SIN_DEVOLUCION}</p><p className="gris">¿Ya pagaste? Esperá en esta página: se confirma sola en unos segundos.</p>
       <button className="boton" disabled={yendo} onClick={seguir}>{yendo ? 'Un momento…' : `Pagar ${plata(c.importe)}`}</button>
-      <button className="boton liso" disabled={yendo} onClick={() => hacer(async () => { const x = await api<Compra>('compra/soltar', { llave }); setC(x); if (x.estado === 'liberada') irA(null) })}>Dejar este horario y elegir otro</button></>
+      <button className="boton liso" disabled={yendo} onClick={() => hacer(async () => { const x = await api<Compra>('compra/soltar', { llave, fecha }); setC(x); if (x.estado === 'agendada') mio(); else if (x.estado === 'liberada') irA(null) })}>{fecha && !primera ? 'Ahora no, pagar más tarde' : 'Dejar este horario y elegir otro'}</button></>
   } else if (c.estado === 'pagando' || c.estado === 'verificando') {
     titulo = 'Estamos verificando tu pago'; tono = 'ambar'
     cuerpo = <><Cargando que="Consultando a Mercado Pago" />{resumen}<p><b>No vuelvas a pagar.</b> {c.procesando ? 'Mercado Pago está procesando tu pago y puede demorar unas horas.' : 'Todavía no tenemos la respuesta de Mercado Pago.'} Mientras tanto nadie más puede tomar este horario.</p><p className="gris">Guardá esta página: acá vas a ver si quedó confirmado.</p></>
@@ -228,9 +229,8 @@ function MiCompra({ llave }: { llave: string }) {
 }
 
 function App() {
-  const leer = () => new URLSearchParams(location.search).get('c')
-  const [c, setC] = useState(leer)
-  useEffect(() => { const f = () => setC(leer()); addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
-  return c ? <MiCompra key={c} llave={c} /> : <Reservar />
+  const [q, setQ] = useState(location.search), p = new URLSearchParams(q), c = p.get('c'), f = p.get('f')
+  useEffect(() => { const ir = () => setQ(location.search); addEventListener('popstate', ir); return () => removeEventListener('popstate', ir) }, [])
+  return c ? <MiCompra key={c} llave={c} /> : f ? <MiFijo key={q} llave={f} fecha={p.get('d')} pago={(fecha, primera) => <MiCompra llave={f} fecha={fecha} primera={primera} />} /> : <Elegir />
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

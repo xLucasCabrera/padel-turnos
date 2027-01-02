@@ -1,11 +1,14 @@
 // El acuerdo entre las pantallas y el servidor. Los dos lados usan estos tipos: si cambia un dato, cambia primero acá.
 // Plata: número en pesos, hasta dos decimales. Días: "2026-12-30". Horas: "20:00", siempre de Buenos Aires. `_at`: ISO con zona.
 
-export type EstadoCompra = 'pagando' | 'verificando' | 'confirmada' | 'por_aceptar' | 'a_resolver' | 'liberada' | 'cancelada'
+/** agendada: fecha de un turno fijo que ocupa la cancha y todavía no se pagó. */
+export type EstadoCompra = 'agendada' | 'pagando' | 'verificando' | 'confirmada' | 'por_aceptar' | 'a_resolver' | 'liberada' | 'cancelada'
 export type EstadoDevolucion = 'pedida' | 'aprobada' | 'hecha' | 'fallida'
 export type Compra = {
   id: string; codigo: string; estado: EstadoCompra; cancha: string; cancha_id: string; dia: string; hora: string; hasta: string; inicia_at: string
   titular: string; importe: number; vence_at: string; aceptar_hasta: string | null; cancelo: 'club' | 'cliente' | null; devolucion: EstadoDevolucion | null
+  /** Solo en las fechas de un turno fijo: de cuál es, hasta cuándo se paga y si cuenta como falta. */
+  fijo: string | null; pagar_hasta: string | null; falta: 'no_vino' | 'no_pago' | null
 }
 /** Lo que devuelve /api/compra/ver. `procesando`: ya hay un pago en camino en Mercado Pago, no hay que ofrecer pagar de nuevo. */
 export type CompraVista = Compra & { procesando?: boolean }
@@ -18,6 +21,20 @@ export type Disponibles = {
 export type PedidoTurno = { cancha: string; dia: string; hora: string; titular: string; telefono: string; importe: number; llave: string }
 /** `url` null: el horario quedó guardado pero Mercado Pago no respondió; se reintenta con /api/compra/pagar. */
 export type Reservado = { compra: Compra; url: string | null }
+
+/* Turno fijo. `dia`: 0 = domingo. Cada fecha es una compra: las rutas /api/compra/… la aceptan con { llave, fecha: id }. */
+export type ReglasFijo = { /** hasta cuántas horas antes se paga o se cambia una fecha */ horas: number; max_faltas: number; impaga_es_falta: boolean; /** sigue solo, semana a semana */ renueva: boolean }
+/** GET /api/fijos. `fechas`: las próximas de ese día y horario que tienen cancha; vacío = completo. */
+export type DisponiblesFijo = ReglasFijo & { hoy: string; precio: number; minutos: number; reserva: number; prueba: boolean; dias: { dia: number; horas: { hora: string; fechas: { dia: string; precio: number }[] }[] }[] }
+/** POST /api/fijos. `primera`: la primera fecha que se le mostró; `importe`: lo que sale esa fecha. */
+export type PedidoFijo = { dias: { dia: number; hora: string }[]; primera: string; titular: string; telefono: string; importe: number; llave: string }
+export type FijoReservado = { fijo: Fijo; url: string | null }
+/** POST /api/fijo/ver { llave }, /api/fijo/entrar { codigo, telefono, llave }, /api/fijo/dejar { llave }. Cambiar: /api/fijo/cambiar { llave, fecha, dia, hora } */
+export type Fijo = ReglasFijo & {
+  id: string; codigo: string; estado: 'pagando' | 'activo' | 'liberado' | 'baja'; titular: string; baja_motivo: string | null; /** la fecha que se paga al reservar */ primera: string
+  dias: { dia: number; hora: string; baja: string | null; faltas: number }[]; fechas: (Compra & { se_puede_cambiar: boolean })[]
+}
+export type FijoPanel = Fijo & { telefono: string }
 
 export type Rol = 'duena' | 'recepcion' | 'barra' | 'profe'
 export type Yo = { usuario: string; nombre: string; rol: Rol; puede_devolver: boolean }
@@ -36,7 +53,7 @@ export type Agenda = {
 }
 export type Pendiente = {
   id: number; titulo: string; importe: number | null; para: 'recepcion' | 'duena'; responsable: string | null; responsable_id: string | null
-  tipo: 'verificar_pago' | 'pago_a_resolver' | 'aprobar_devolucion' | 'devolucion_fallida' | 'devolver_en_terminal' | 'devuelto_afuera' | 'contracargo' | 'diferencia_caja'
+  tipo: 'verificar_pago' | 'pago_a_resolver' | 'aprobar_devolucion' | 'devolucion_fallida' | 'devolver_en_terminal' | 'devuelto_afuera' | 'contracargo' | 'diferencia_caja' | 'faltas_fijo'
   vence_at: string | null; creado_at: string; devolucion_id: string | null; error: string | null; compra: (Compra & { telefono: string }) | null
 }
 export type Caja = {
@@ -50,6 +67,10 @@ export type Miembro = { usuario: string; nombre: string; rol: Rol; activo: boole
 export const ERRORES: Record<string, string> = {
   ocupado: 'Ese horario lo acaba de tomar otra persona. Elegí otro.',
   cambio_el_precio: 'El precio cambió. Revisalo antes de seguir.',
+  cambio_la_fecha: 'La primera fecha cambió: alguien tomó ese lugar recién. Revisala antes de seguir.',
+  paso_el_plazo: 'Ya pasó el plazo para pagar esta fecha.',
+  tarde_para_cambiar: 'Ya es tarde para cambiar esta fecha. Se cambia avisando antes.',
+  se_paga_en_recepcion: 'Recepción está cobrando esta fecha en este momento.',
   fuera_de_fecha: 'Esa fecha no está disponible.',
   ya_empezo: 'Ese turno ya empezó o ya terminó.',
   datos_invalidos: 'Revisá los datos: falta algo o no es válido.',

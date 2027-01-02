@@ -160,3 +160,32 @@ describe('Panel', () => {
     await r.post('/api/personal/explicar', { id: t.id, texto: 'El lote cerró al otro día' }); assert.equal((await r.post('/api/personal/pendientes')).j.length, 0)
   })
 })
+
+describe('turno fijo', () => {
+  const W = new Date(dia(1) + 'T12:00Z').getUTCDay()
+  const fijo = (mas = {}) => ({ dias: [{ dia: W, hora: '09:30' }], primera: dia(1), titular: 'Caro', telefono: String(tel++), importe: 60000, llave: llave(), ...mas })
+  test('reserva, paga la primera, arranca, y paga otra fecha con la misma llave', async () => {
+    const g = (await web.get('/api/fijos')).j; assert.equal(g.prueba, true); assert.equal(g.dias[W].horas.find((h: any) => h.hora === '09:30').fechas[0].dia, dia(1))
+    const p = fijo(), r = await web.post('/api/fijos', p); assert.equal(r.estado, 200, JSON.stringify(r.j)); const f = r.j.fijo, orden = r.j.url.split('/').pop()
+    assert.equal(s.ordenes.get(orden)!.volver, `${SITIO}/turno/?f=${p.llave}&d=${f.primera}`)
+    await s.pagar(orden); const v = (await web.post('/api/compra/ver', { llave: p.llave, fecha: f.primera, consultar: true })).j; assert.equal(v.estado, 'confirmada'); assert.equal(v.cobro, undefined)
+    const x = (await web.post('/api/fijo/ver', p)).j; assert.equal(x.estado, 'activo'); assert.ok(!JSON.stringify(x).includes(p.telefono) && !JSON.stringify(x).includes('hash'))
+    const sig = x.fechas[1].id, u = (await web.post('/api/compra/pagar', { llave: p.llave, fecha: sig })).j.url; await s.pagar(u.split('/').pop())
+    await vencer(sig); await minuto(); assert.equal((await web.post('/api/compra/ver', { llave: p.llave, fecha: sig })).j.estado, 'confirmada', 'sin aviso, lo encuentra la revisión')
+    assert.equal((await web.post('/api/compra/ver', { llave: llave(), fecha: sig })).estado, 404); assert.equal((await web.post('/api/compra/pagar', { llave: p.llave, fecha: 'x' })).estado, 400)
+    const otra = llave(); assert.equal((await web.post('/api/fijo/entrar', { codigo: f.codigo, telefono: '1100000000', llave: otra })).estado, 404)
+    assert.equal((await web.post('/api/fijo/entrar', { codigo: f.codigo, telefono: p.telefono, llave: otra })).j.id, f.id)
+    const c = await web.post('/api/fijo/cambiar', { llave: otra, fecha: sig, dia: dia(9), hora: '12:30' }); assert.equal(c.j.dia, dia(9)); assert.equal((await web.post('/api/fijo/dejar', { llave: otra })).j.estado, 'baja')
+  })
+  test('deja el pago sin terminar: se cancela la orden y se sueltan todas las fechas', async () => {
+    const p = fijo({ dias: [{ dia: W, hora: '14:00' }] }), r = (await web.post('/api/fijos', p)).j, c = await web.post('/api/compra/soltar', { llave: p.llave, fecha: r.fijo.primera })
+    assert.equal(c.j.estado, 'liberada'); assert.equal(s.ordenes.get(r.url.split('/').pop())!.status, 'canceled'); assert.equal((await web.post('/api/fijo/ver', p)).j.estado, 'liberado')
+  })
+  test('recepción lo anota, lo cobra con posnet y lo da de baja', async () => {
+    const r = await panel('rece@club.test', 'clave-larga-2'), f = (await r.post('/api/personal/reservar_fijo', fijo({ dias: [{ dia: W, hora: '15:30' }] }))).j
+    assert.equal(f.estado, 'pagando', JSON.stringify(f)); const cobrar = (compra: string, cupon: string) => r.post('/api/personal/posnet', { compra, terminal: 'F1', lote: '1', cupon, fecha: dia(0), importe: 60000 })
+    await cobrar(f.primera, '1'); await r.post('/api/personal/fijo_cobrar', { compra: f.fechas[1].id }); assert.equal((await cobrar(f.fechas[1].id, '2')).j.estado, 'confirmada')
+    assert.equal((await r.post('/api/personal/fijos')).j.find((x: any) => x.id === f.id).estado, 'activo'); await r.post('/api/personal/fijo_baja', { fijo: f.id, motivo: 'se mudó' })
+    assert.equal((await r.post('/api/personal/fijos')).j.find((x: any) => x.id === f.id).estado, 'baja')
+  })
+})

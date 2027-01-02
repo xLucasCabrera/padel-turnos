@@ -1,4 +1,4 @@
-import type { Compra, PedidoTurno } from './acuerdo.ts'
+import type { Compra, Fijo, PedidoTurno } from './acuerdo.ts'
 import { alta, borrar, codigo, crearCuenta, entrar, exigir, quien, salir } from './acceso.ts'
 import { rpc } from './base.ts'
 import { abrirPago, enviarDevoluciones, revisarCobro, revisarTodo } from './cobros.ts'
@@ -43,12 +43,24 @@ async function reservar(env: Env, d: Datos, llave: string, mas: Datos) {
     return rpc<Compra>(env, 'turno_crear', args)
   }
 }
-const volverA = (req: Request, llave: unknown) => `${new URL(req.url).origin}/turno/?c=${llave}`
+/** A dónde vuelve después de pagar: el turno único, o la fecha de su turno fijo. */
+const volverA = (req: Request, llave: unknown, fecha?: string) => `${new URL(req.url).origin}/turno/?${fecha ? `f=${llave}&d=${fecha}` : `c=${llave}`}`
+
+const diasDe = (v: unknown) => {
+  if (!Array.isArray(v) || v.length > 7) throw new Falla('datos_invalidos', 400)
+  return v.map((x) => ({ dia: numero(x?.dia), hora: texto(x?.hora, 5) }))
+}
+function reservarFijo(env: Env, d: Datos, llave: string, mas: Datos) {
+  const tel = telefono(texto(d.telefono, 40))
+  if (!tel) throw new Falla('telefono_invalido', 400)
+  return rpc<Fijo>(env, 'fijo_crear', { p_dias: diasDe(d.dias), p_primera: dia(d.primera), p_titular: texto(d.titular, 60), p_telefono: tel, p_importe: numero(d.importe), p_llave_hash: llave, ...mas })
+}
 
 async function web(req: Request, env: Env, ruta: string): Promise<Response> {
   if (ruta === 'turnos' && req.method === 'GET') return json(await rpc(env, 'turno_disponibles', { p_dia: dia(new URL(req.url).searchParams.get('dia')) }))
+  if (ruta === 'fijos' && req.method === 'GET') return json(await rpc(env, 'fijo_disponibles'))
   if (req.method !== 'POST') throw new Falla('no_existe', 404)
-  const d = await cuerpo(req), h = await llaveHash(d.llave)
+  const d = await cuerpo(req); let h = await llaveHash(d.llave)
   const ip = req.headers.get('cf-connecting-ip') ?? 'local'
   const cliente = (await huella(`${ip}|${env.SUPABASE_SECRET_KEY}`)).slice(0, 32) // no se guarda la dirección, solo una huella
 
@@ -57,9 +69,27 @@ async function web(req: Request, env: Env, ruta: string): Promise<Response> {
     const compra = await reservar(env, d satisfies Partial<Record<keyof PedidoTurno, unknown>>, h, { p_cliente: cliente })
     return json({ compra, url: await abrirPago(env, h, volverA(req, d.llave)) })
   }
+  if (ruta === 'fijos') {
+    await frenar(env.LIMITE, 'reservar:' + cliente)
+    const fijo = await reservarFijo(env, d, h, { p_cliente: cliente })
+    const primera = await rpc<string>(env, 'fijo_pagar', { p_llave_hash: h, p_compra: fijo.primera })
+    return json({ fijo, url: await abrirPago(env, primera, volverA(req, d.llave, fijo.primera)) })
+  }
+  if (ruta === 'fijo/ver') return json(await rpc(env, 'fijo_ver', { p_llave_hash: h }))
+  if (ruta === 'fijo/dejar') return json(await rpc(env, 'fijo_dejar', { p_llave_hash: h }))
+  if (ruta === 'fijo/cambiar') return json(await rpc(env, 'fijo_cambiar', { p_llave_hash: h, p_compra: uuid(d.fecha), p_dia: dia(d.dia), p_hora: texto(d.hora, 5) }))
+  if (ruta === 'fijo/entrar') {
+    const p_codigo = texto(d.codigo, 10).toUpperCase(), p_telefono = telefono(texto(d.telefono, 40))
+    await frenar(env.LIMITE_ENTRAR, 'fijo:' + cliente); await frenar(env.LIMITE_ENTRAR, 'fijo:' + p_codigo) // que nadie pruebe códigos
+    if (!p_telefono) throw new Falla('telefono_invalido', 400)
+    return json(await rpc(env, 'fijo_entrar', { p_codigo, p_telefono, p_llave_hash: h }))
+  }
+  // Una fecha de un turno fijo se paga y se mira con las mismas rutas que un turno único
+  const fecha = d.fecha === undefined ? undefined : uuid(d.fecha)
+  if (fecha) h = await rpc<string>(env, ruta === 'compra/pagar' ? 'fijo_pagar' : 'fijo_fecha', { p_llave_hash: h, p_compra: fecha })
   if (ruta === 'compra/pagar') {
     await frenar(env.LIMITE, 'pagar:' + h)
-    const url = await abrirPago(env, h, volverA(req, d.llave))
+    const url = await abrirPago(env, h, volverA(req, d.llave, fecha))
     return json({ url })
   }
   if (ruta === 'compra/aceptar') {
@@ -108,6 +138,11 @@ const ACCIONES: Record<string, (d: Datos) => [string, Datos]> = {
   pendientes: () => ['pendientes_ver', {}],
   tomar: (d) => ['pendiente_tomar', { p_id: numero(d.id) }],
   explicar: (d) => ['pendiente_explicar', { p_id: numero(d.id), p_texto: texto(d.texto, 500) }],
+  fijos: () => ['fijos_ver', {}],
+  fijo_cobrar: (d) => ['fijo_cobrar', { p_compra: uuid(d.compra) }],
+  fijo_falta: (d) => ['fijo_falta', { p_compra: uuid(d.compra), p_falto: d.falto === true }],
+  fijo_faltas: (d) => ['fijo_faltas_decidir', { p_id: numero(d.id), p_libera: d.libera === true, p_motivo: texto(d.motivo) }],
+  fijo_baja: (d) => ['fijo_baja', { p_fijo: uuid(d.fijo), p_motivo: texto(d.motivo) }],
   equipo: () => ['personal_lista', {}],
 }
 
@@ -131,6 +166,7 @@ async function personal(req: Request, env: Env, ctx: Ctx, ruta: string): Promise
 
   const { yo, cookies } = await exigir(env, req), p_personal = yo.usuario
   if (ruta === 'reservar') return json(await reservar(env, d, await llaveHash(d.llave), { p_personal }), 200, cookies)
+  if (ruta === 'reservar_fijo') return json(await reservarFijo(env, d, await llaveHash(d.llave), { p_personal }), 200, cookies)
   if (ruta === 'consultar') {
     const c = await rpc<string | null>(env, 'compra_cobro', { p_personal, p_compra: uuid(d.compra) })
     if (c) { await frenar(env.LIMITE, 'consultar:' + c); await revisarCobro(env, c) }

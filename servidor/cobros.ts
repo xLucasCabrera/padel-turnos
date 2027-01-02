@@ -65,6 +65,7 @@ export async function enviarDevoluciones(env: Env, limite = 3) {
 export async function revisarTodo(env: Env) {
   const partes = [
     () => rpc(env, 'barrido'),
+    () => rpc(env, 'fijos_barrido'), // las fechas de turnos fijos que no se pagaron, y las semanas que siguen
     async () => { for (const c of await rpc<string[]>(env, 'cobros_para_revisar', { p_limite: 6 })) await revisarCobro(env, c) },
     () => enviarDevoluciones(env),
   ]

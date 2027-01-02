@@ -1,6 +1,6 @@
-# Turno único de punta a punta
+# Turno único y turno fijo de punta a punta
 
-Elegir horario, pagarlo en Mercado Pago, confirmarlo, devolverlo y cerrar el día. No incluye turnos fijos, clases, gimnasio ni carta por QR.
+Elegir horario, pagarlo en Mercado Pago, confirmarlo, devolverlo y cerrar el día. Incluye el turno fijo. No incluye clases, gimnasio ni carta por QR.
 
 | Dónde | Qué hace |
 |---|---|
@@ -29,6 +29,18 @@ npm run local   # todo andando, con pagos simulados; muestra las direcciones y l
 6. Un pago ya confirmado se controla una vez por día durante 30 días y una por semana hasta los 180, por si lo devuelven desde la cuenta de Mercado Pago o lo desconocen y el aviso se pierde. Una devolución parcial solo avisa: no se anota sola en la caja.
 
 Elegido por nosotros, se cambia en `club.ajustes` o en la migración: 30 minutos para aceptar un pago tardío, hasta 2 reservas sin pagar por teléfono.
+
+## Turno fijo
+
+Cada fecha es una compra como la del turno único: se cobra, se mueve, se cancela y entra a la caja con las mismas funciones. Lo propio del turno fijo está en `club.fijos`, `club.fijo_dias` y la migración `turno_fijo`.
+
+1. Al reservar se guardan juntas las próximas 4 fechas de cada día. La primera queda 10 minutos para pagar; si no se paga, se sueltan todas.
+2. Las demás quedan "agendadas": ocupan la cancha y no suman a la caja. Se pagan de a una hasta 24 horas antes; si no, se libera esa sola. Vale el momento en que empieza a pagar.
+3. Cada turno tiene un lugar en el sorteo de su horario. La cancha avanza una por semana, así pasa por las tres sin repetir ni chocar con otro turno fijo. Si esa cancha está ocupada, va otra libre; si no queda ninguna, esa semana se saltea y se ve antes de pagar.
+4. La persona pasa una fecha paga a otro día avisando 24 horas antes. Con dos faltas en el mes, recepción decide en Pendientes si pierde ese día. Lo pagado se respeta.
+5. Se vuelve a entrar con el link, o con el código y el celular.
+
+Se cambia en `club.ajustes`, sin tocar código: `fijo_semanas` (4), `fijo_horas` (24), `fijo_faltas` (2) y dos propuestas que el club todavía no confirmó: `fijo_renueva` (sigue solo, semana a semana) y `fijo_impaga_es_falta` (una fecha sin pagar cuenta como falta). Con `fijo_renueva` apagado, el turno termina con su última fecha.
 
 ## Conectarlo (Worker `padel-turnos-pruebas`)
 
