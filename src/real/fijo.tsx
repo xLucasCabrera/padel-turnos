@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Compra, Disponibles, DisponiblesFijo, Fijo, FijoReservado, PedidoFijo, ReglasFijo } from '../../servidor/acuerdo'
+import { Pasos } from '../nexo/Pasos'
 import { Barra, Resumen, Semana, useSinTapar } from '../views/horario'
 import { api, Aviso, Campo, Cargando, corto, decir, DIAS, Dias, diaLargo, ErrorApi, fechaCorta, frase, hoyClub, irA, mayus, momento, nuevaLlave, plata, SIN_DEVOLUCION, sumarDias, Tope, useAccion, Ventana } from './comun'
 
@@ -96,9 +97,15 @@ export function NuevoFijo({ enPrueba }: { enPrueba: (v: boolean) => void }) {
     }
   })
 
-  if (!d) return <div className="el-espera">{falla ? <div className="el-aviso" role="alert">{falla} <button type="button" className="otra" onClick={cargar}>Probar de nuevo</button></div> : <Cargando que="Buscando horarios" />}</div>
+  const pasos = <Pasos pasos={[
+    ['Elegís días y horario', `Pagás la primera fecha${d ? `, ${plata(d.precio)}` : ''}, en un solo pago.`],
+    ['Queda a tu nombre', 'El horario es tuyo todas las semanas.'],
+    ['Las demás fechas, de a una', `Con tu código, hasta ${d?.horas ?? 24} h antes. Si no se paga, se libera solo esa.`],
+  ]} />
+  if (!d) return <>{pasos}<div className="el-espera">{falla ? <div className="el-aviso" role="alert">{falla} <button type="button" className="otra" onClick={cargar}>Probar de nuevo</button></div> : <Cargando que="Buscando horarios" />}</div></>
   const lista = (ok ? fechas : []).slice(0, 4).map((f) => ({ fecha: fechaCorta(f.dia), dia: mayus(DIAS[diaDe(f.dia)]), cancha: 'A sortear' }))
   return <>
+    {pasos}
     <div ref={arriba}>
       <Semana label="Días de la semana" dia={String(w)} onDia={(x) => setDia(+x)} value={hora} onHora={tocar}
         dias={ORDEN.map((x) => ({ id: String(x), title: mayus(DIAS[x]).slice(0, 3), label: DIAS[x], full: lleno(x), time: de(x, horas[x]).length ? horas[x] : undefined }))}

@@ -2,6 +2,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import type { Compra, CompraVista, Disponibles, Reservado } from '../../servidor/acuerdo'
+import { Pasos } from '../nexo/Pasos'
 import { api, Aviso, Campo, Cargando, corto, decir, diaLargo, diaNum, diaSem, ErrorApi, horaDe, hoyClub, irA, mayus, momento, nuevaLlave, plata, SIN_DEVOLUCION, sumarDias, Tope, useAccion, Ventana } from './comun'
 import { EnCursoFijo, MiFijo, NuevoFijo, recordadoFijo } from './fijo'
 import { Barra, Cabeza, Canchas, Resumen, Semana, Semanas, useSinTapar } from '../views/horario'
@@ -113,6 +114,11 @@ function Unico({ vieja, enPrueba }: { vieja: string | null; enPrueba: (v: boolea
 
   return (
     <>
+      <Pasos pasos={[
+        ['Elegís y pagás', `${d ? `${precio} por la` : 'La'} cancha entera, en un solo pago.`],
+        ['Queda a tu nombre', 'Se registra apenas se confirma el pago.'],
+        ['Venís a jugar', 'Si cancelás o no venís, perdés el turno y no se devuelve la plata.'],
+      ]} />
       {!d || !c ? <div className="el-espera">{aviso ?? <Cargando que="Buscando horarios" />}</div> : <>
         <Canchas list={d.canchas.map((x) => ({ id: x.id, name: x.nombre }))} value={c.id} onPick={cambiarCancha} />
         <Semanas value={sem} onPick={(n) => { setSem(n); setAbierta('') }} />
