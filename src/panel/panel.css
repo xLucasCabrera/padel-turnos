@@ -163,3 +163,5 @@ html:has(.pn .pn-abajo) :is(.nx-note, .r22-undo.on) { margin-bottom: 64px; }
 @media (max-width: 599px) { .nx .pn-viejo:not(#_a#_b#_c) .plist > li > .cd-dos { flex: 1 0 100%; } .sheet:not(#_a) .mj3-op-list li:has(.cd-dos) > .row-actions { flex: 1 0 100%; } .sheet:not(#_a) .mj3-op-list .row-actions .cd-dos { flex: 1; } }
 .cd-dos > button:not(#_a#_b#_c#_d) { flex: 1 1 auto; margin: 0; }
 .nx .pn-viejo:not(#_a#_b#_c) .cd-dos { display: flex; gap: 8px; } .nx .pn-viejo .btn-primary, .cd-dos > button { font-weight: 600 !important; }
+.nx.nx-panel .pn-cuentas { margin-bottom: 12px; } .pn-cuentas .pn-tabla { margin-top: 10px; } .pn-cuentas td:last-child b { font: 400 19px var(--display); } .nx.nx-panel .pn-mes .pn-cuentas { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 599px) { .pn-tabla tr { justify-items: end; } .pn-tabla tbody th, .pn-tabla td::before { justify-self: start; } }

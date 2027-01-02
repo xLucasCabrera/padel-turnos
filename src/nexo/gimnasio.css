@@ -78,3 +78,23 @@ html:not(#_g):not(#_g):not(#_g):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-
   & .gy-cod input::placeholder { color: #69737a; } & .gy-cod input:focus { background: #30363b; border-color: var(--lima); } & .gy-cod input[aria-invalid="true"] { border-color: #ff8f80; }
   & .gy-err { margin: 14px 0 0; padding: 10px 12px; background: rgb(255 133 125 / .12); color: #ffaaa4; font: 600 16px/1.4 var(--body); }
 }
+
+/* ── Por tu cuenta o con la profe (2/1/27) ── */
+.nx.el.gy .gy-modos { display: flex; gap: 24px; padding: 18px var(--pad) 0; }
+.nx.el.gy .gy-modos button { min-height: 48px; padding: 6px 0 7px; border-bottom: 5px solid transparent; color: #b4bcc1; font: 400 clamp(24px, 7.2vw, 36px)/1.2 var(--display); text-transform: uppercase; transition: color .2s; }
+.nx.el.gy .gy-modos button[aria-pressed="true"] { color: #fff; border-color: var(--lima); }
+.nx.el.gy .gy-plan { padding: 14px var(--pad) 4px; color: #dfe4e6; font: 500 16px/1.45 var(--body); }
+.nx.el.gy .gy-plan strong { display: block; color: #fff; font: 400 clamp(24px, 7.2vw, 36px)/1.2 var(--display); text-transform: uppercase; }
+.nx.el.gy .gy-plan p { max-width: 60ch; margin: 0; }
+.nx.el.gy .gy-plan ul { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 10px; }
+.nx.el.gy .gy-plan li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.nx.el.gy .gy-plan li b { color: #fff; font: 400 30px/1.15 var(--display); white-space: nowrap; transition: color .2s; } .nx.el.gy .gy-plan li.is-on b { color: var(--lima); }
+.nx.el.gy .gy-mio p.gy-con { color: #fff; font-weight: 700; }
+html:not(#_g):not(#_g):not(#_g):not(#_g):not(#_g):not(#_g):not(#_g) body .sheet-wrap .sheet.gy-ficha .gy-tipos {
+  margin: 0 0 18px; padding: 0; border: 0;
+  & legend { margin: 0 0 6px; padding: 0; color: #ccd3d7; font: 600 15px/1.3 var(--body); }
+  & label { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0; padding: 6px 12px; background: #262a2e; color: #fff; font: 600 16px/1.3 var(--body); cursor: pointer; } & label + label { margin-top: 3px; }
+  & label span { flex: 1; min-width: 0; } & label b { font: 400 22px/1 var(--display); white-space: nowrap; }
+  & input { appearance: none; flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 2px solid #98a2a7; border-radius: 50% !important; background: none; } & input:checked { border: 6px solid var(--lima); background: #15181a; }
+  & label:has(:checked) { box-shadow: inset 4px 0 0 var(--lima); background: #30363b; } & label:has(:focus-visible) { outline: 3px solid var(--lima); outline-offset: 2px; }
+}

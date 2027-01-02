@@ -100,3 +100,8 @@ html:has(.pn):not(#_a#_b#_c#_d#_e) .sheet .sheet-body .empty { padding: 12px 0 !
 }
 html:has(.pn):not(#_a#_b#_c#_d#_e) .sheet-wrap { backdrop-filter: none !important; background: none !important; } html:has(.pn):not(#_a#_b#_c#_d#_e) .sheet-bg { backdrop-filter: none !important; background: rgba(12, 14, 16, .6) !important; }
 html:has(.pn):not(#_a#_b#_c#_d#_e) .sheet .nx-pay button, html:has(.pn):not(#_a#_b#_c#_d#_e) .sheet .nx-sheet :is(b, strong) { color: #f7f9f9; }
+/* Cancha cerrada: el nombre arriba y los botones abajo, así el detalle se lee de corrido */
+html:root:root:root body .sheet .mj3-op-list.es-cierre {
+  & > li { flex-wrap: wrap !important; padding: 10px !important; } & .pname { flex: 1 0 calc(100% - 60px) !important; max-width: none !important; }
+  & .btn { flex: 1 1 0; white-space: nowrap; }
+}

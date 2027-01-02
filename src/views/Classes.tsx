@@ -96,7 +96,7 @@ export default function Classes() {
 
       <Pasos pasos={[
         ['Elegís tu clase', 'Por nivel, por día o por profe.'],
-        ['Te anotás', `${money(price)}: pagás en el momento o en el club.`],
+        ['Te anotás', `${money(price)}: se paga online y el lugar es tuyo.`],
         ['Venís a jugar', 'Si no podés, bajate antes de que empiece y otro toma el lugar.'],
       ]} />
 
@@ -211,7 +211,6 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   const [stage, setStage] = useState<'form' | 'paying' | 'done' | 'full' | 'mine' | 'left' | 'waiting' | 'started'>(() =>
     myIdx >= 0 ? 'mine' : live.length >= k.capacity ? (normPhone(me.phone) && waitlistFor(key).some((w) => w.phone === normPhone(me.phone)) ? 'waiting' : 'full') : 'form')
   const [waitPos, setWaitPos] = useState(() => { const ph = normPhone(me.phone); const i = ph ? waitlistFor(key).findIndex((w) => w.phone === ph) : -1; return i + 1 })
-  const [paid, setPaid] = useState(false)
   const [was, setWas] = useState(0) // PR2: cuántos había antes de anotarme, para el marcador
   const [askLeave, setAskLeave] = useState(false)
   const okName = !nameIssue(name), okPhone = !phoneIssue(phone) // MJ2-accesibilidad · mismas reglas que muestra MeFields
@@ -252,7 +251,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
   useEffect(() => () => window.clearTimeout(payTimer.current), [])
   const close = () => { window.clearTimeout(payTimer.current); onClose() }
 
-  const join = (pay: boolean) => {
+  const join = () => {
     if (stage === 'paying') return
     setTried(true)
     if (!okName) return nameRef.current?.focus()
@@ -267,7 +266,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       const before = store.signups[key] ?? []
       setFrozen(before) // congela la lista en el mismo paso en que entra el anotado: no hay cuadro con tu nombre antes del marcador
       setWas(before.length)
-      const ok = actions.signUp(k.id, date, { name: name.trim(), phone: normPhone(phone)! }, pay ? 'mercadopago' : undefined)
+      const ok = actions.signUp(k.id, date, { name: name.trim(), phone: normPhone(phone)! }, 'mercadopago')
       if (!ok) {
         setFrozen(null)
         const why = classJoinIssue(k.id, date, normPhone(phone)!)
@@ -275,11 +274,10 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
         return setStage(why === 'started' ? 'started' : 'full')
       }
       rememberClass(`${key}~${ok}`)
-      setPaid(pay)
       setStage('done')
     }
     // flushSync: el anotado nuevo (del store) y el paso "Anotado" entran en el mismo cuadro, no en dos
-    if (pay) { setStage('paying'); payTimer.current = window.setTimeout(() => flushSync(go), 1100) } else go()
+    setStage('paying'); payTimer.current = window.setTimeout(() => flushSync(go), 1100)
   }
   // MJ1-clases-3 · Lista de espera: mismos datos que para anotarse
   const wait = () => {
@@ -304,11 +302,10 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
       // R3-VERIF3-1 · El botón principal va en el pie fijo (como Reservar): con el teclado abierto sigue a la vista
       stage === 'full' ? <button type="submit" form="cls-wait" className="clh-ir"><b>Avisame si se libera</b><i aria-hidden><Bell size={26} /></i></button>
         : stage === 'form' || stage === 'paying' ? <>
-          {/* Pagar va primero y anotarse para pagar en el club, después (Lucas, 30/12) */}
+          {/* En la web solo se anota pagando; el efectivo se cobra en el club, que lo anota desde el Panel (Lucas, 2/1/27) */}
           <button type="submit" form="cls-join" className="clh-ir" disabled={stage === 'paying'}>
             <b>{stage === 'paying' ? 'Procesando pago…' : 'Anotarme y pagar'}</b><i>{stage === 'paying' ? <Loader2 className="spin" size={26} aria-hidden /> : money(price)}</i>
           </button>
-          <button type="button" className="clh-otro" onClick={() => join(false)} disabled={stage === 'paying'}><span>Anotarme y pagar en el club</span></button>
         </> : undefined}>
       <span ref={mark} hidden />
       {/* PR6-05: en el marcador la fecha va en el zócalo del tablero; acá arriba no se repite */}
@@ -374,7 +371,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
 
       {(stage === 'form' || stage === 'paying') && (
         // R2-clases · CB-8: es un formulario: Enter (o "Ir" del teclado del celular) en el último campo hace lo mismo que el botón principal: anotarse y pagar
-        <form id="cls-join" className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join(true) }}>
+        <form id="cls-join" className="ed-class-form" noValidate onSubmit={(e) => { e.preventDefault(); if (stage === 'form') join() }}>
           <MeFields name={name} phone={phone} setName={setName} setPhone={(v) => { setPhone(v); setDup(false) }} tried={tried} nameRef={nameRef} phoneRef={phoneRef}
             hint={k.level === 'Menores' ? 'Anotá el nombre del chico o la chica (8 a 14 años) y el WhatsApp de un adulto. Quedan guardados en este celular.' : 'El WhatsApp es para avisarte si la clase cambia o se suspende. Quedan guardados en este celular.'} />
           {dup && <p className="note card ed-class-dup" role="alert">Ya hay un lugar en esta clase con ese WhatsApp. Para verlo o bajarte, abrí «Tus clases» en el celular con el que te anotaste, o <ClubLink text={`Hola, ya hay alguien anotado con mi WhatsApp en la clase del ${when}.`}>escribile al club</ClubLink>.</p>}
@@ -387,7 +384,7 @@ function SignUpSheet({ k, date, onClose }: { k: ClassSlot; date: string; onClose
           caption={`${k.level} · ${when}\u00a0hs`} names={live.map((p, i) => (k.level === 'Menores' && i !== was ? '' : initials(p.name)))}>
           <h3 className="mo-title p6-mo p15-clase">Te esperamos, {name.trim().split(' ')[0]}</h3>
           <div className="mo-rest">
-            <p className="muted">Profe {k.coach} · {where}. {paid ? 'Tu lugar está pago.' : `Pagás ${money(price)} en el club antes de empezar.`} Si no podés ir, bajate desde «Tus clases», en esta misma pantalla.</p>
+            <p className="muted">Profe {k.coach} · {where}. Tu lugar está pago. Si no podés ir, bajate desde «Tus clases», en esta misma pantalla.</p>
             <button className="btn btn-primary btn-lg btn-block" onClick={onClose}><Check size={20} aria-hidden /> Listo</button>
           </div>
         </ScoreMoment>

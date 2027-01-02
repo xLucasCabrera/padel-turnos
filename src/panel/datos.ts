@@ -6,7 +6,7 @@ import {
 import { CAJA_CERRADA, YA_CONTADO, cajaCerrada } from '../undo'
 import { joinUrl } from '../views/Pay'
 import { bar, live, openCaja, sum, waiting, type Bar } from '../nexo/bar'
-import { gym, gymDebts, heldUntil, people, phoneKey, planText, slotText, type Gym, type Person as Socio } from '../nexo/gym'
+import { conProfe, precioTipo, slotStart, tipoDe, tipoVisita, gym, gymDebts, heldUntil, people, phoneKey, planText, slotText, type Gym, type Person as Socio } from '../nexo/gym'
 import { makeStore, today, type Base, type Method } from '../nexo/persist'
 import type { Ruta } from './ruta'
 
@@ -64,8 +64,9 @@ const itemsDe = (s: Estado, d: Debt): Item[] => {
   const b = s.bookings.find((x) => x.id === d.bookingId)!
   return d.dates.map((f) => ({ k: `${d.id}|${f}`, que: `${d.group}, ${fmtDay(f).toLowerCase()} ${timeOn(b, f)}`, monto: oweOn(s, b, f), medios: DOS, hacer: enCancha((m) => actions.payTurn(d.bookingId!, f, m, d.name)) }))
 }
-const itemMes = (g: Gym, who: { name: string; phone: string; visit?: string }): Item => ({
-  k: `mes|${phoneKey(who.phone) || who.visit}`, que: 'Un mes de gimnasio', monto: g.settings.priceMonth, medios: TODOS,
+const mesDe = (g: Gym, who: { phone: string; slot?: string }) => precioTipo(g, who.slot ? tipoVisita(g, { phone: who.phone, slot: who.slot }) : tipoDe(g, who.phone))
+const itemMes = (g: Gym, who: { name: string; phone: string; visit?: string; slot?: string }): Item => ({
+  k: `mes|${phoneKey(who.phone) || who.visit}`, que: 'Un mes de gimnasio', monto: mesDe(g, who), medios: TODOS,
   hacer: (m) => {
     if (m === 'efectivo' && cajaCerrada()) return CAJA_CERRADA
     if (!phoneKey(who.phone)) return 'Falta su WhatsApp. Cobrale desde Gimnasio, Turnos.'
@@ -139,25 +140,25 @@ export function tareasDe(s: Estado, g: Gym, b: Bar, c: Club, now: Date): Tarea[]
     if (n) out.push({ k: `c|${k.id}|${t}`, lugar: 0, nivel: 1, orden: +slotDate(t, k.time), que: `Cobrar la clase de las ${k.time}`, det: `${n} ${n === 1 ? 'anotado' : 'anotados'} sin pagar, con ${k.coach} en la ${cancha(k.courtId)}`, monto: n * classPriceOn(s.settings, t), ver: { sec: 'agenda', q: `${t}|${k.id}` }, verTexto: 'Ver anotados' })
   }
   for (const o of owedOf(s)) out.push({ k: `o|${o.id}`, lugar: 0, nivel: 1, orden: ms(fromIso(o.date)), que: `Resolver lo que pagó ${o.name}`, det: `${sueltoNo(o.what)}. ${o.why}`, monto: o.amount, nombre: o.name, tel: o.phone, devolver: o,
-    msg: `Hola ${primero(o.name)}, te escribimos de Nexo 46. Tenés ${money(o.amount)} pagados de una fecha que no se juega (${o.what}). ¿Preferís que te lo devolvamos o dejarlo a favor?`, ver: { sec: 'plata', sub: 'devolver' } })
+    msg: `Hola ${primero(o.name)}, te escribimos de Nexo 46. Tenés ${money(o.amount)} pagados de una fecha que no se juega (${o.what}). ${o.id.startsWith('c|') ? '¿Preferís que te lo devolvamos o dejarlo a favor?' : 'Decinos qué día y horario te queda bien y lo pasamos.'}`, ver: { sec: 'plata', sub: 'devolver' } })
   for (const bl of s.blocks) {
     if (bl.date < t || (bl.date === t && slotDate(t, bl.times[bl.times.length - 1]) < now)) continue
-    const faltan = blockHits(s, bl).filter((h) => !s.told?.[`${bl.id}|${h.key}`])
+    const faltan = [...blockHits(s, bl).map((h) => h.key), ...(bl.pasados ?? []).map((h) => `${h.key}|${h.a}`)].filter((k) => !s.told?.[`${bl.id}|${k}`])
     if (faltan.length) out.push({ k: `b|${bl.id}`, lugar: 0, nivel: bl.date === t ? 0 : 1, orden: ms(fromIso(bl.date)), que: `Avisar a ${faltan.length} ${faltan.length === 1 ? 'persona' : 'personas'} que la cancha está cerrada`, det: blockText(bl).replaceAll(' · ', ', '), ver: { sec: 'agenda', q: `${bl.date}|${bl.id}` }, verTexto: 'Ver a quiénes' })
   }
   // Gimnasio
   const ya = new Set<string>()
   for (const d of gymDebts(g)) {
     ya.add(d.key)
-    out.push({ k: `g|${d.key}`, lugar: 1, nivel: 1, orden: ms(slotDate(d.date, d.slot)), que: `Cobrarle el mes a ${d.name}`, det: `Vino ${dia(d.date)} de ${slotText(d.slot)} y no lo tiene pago`, monto: g.settings.priceMonth, nombre: d.name, tel: d.phone,
-      cobrar: { nombre: d.name, items: [itemMes(g, { name: d.name, phone: d.phone, visit: d.visit })] }, msg: `Hola ${primero(d.name)}, te falta pagar el mes de gimnasio en Nexo 46: ${money(g.settings.priceMonth)}. Lo podés pagar en la recepción. ¡Gracias!`, ver: { sec: 'personas', q: claveDe(d.name, d.phone) } })
+    out.push({ k: `g|${d.key}`, lugar: 1, nivel: 1, orden: ms(slotStart(d.date, d.slot)), que: `Cobrarle el mes a ${d.name}`, det: `Vino ${dia(d.date)} de ${slotText(d.slot)}${conProfe(d.slot)} y no lo tiene pago`, monto: mesDe(g, d), nombre: d.name, tel: d.phone,
+      cobrar: { nombre: d.name, items: [itemMes(g, { name: d.name, phone: d.phone, visit: d.visit, slot: d.slot })] }, msg: `Hola ${primero(d.name)}, te falta pagar el mes de gimnasio en Nexo 46: ${money(mesDe(g, d))}. Lo podés pagar en la recepción. ¡Gracias!`, ver: { sec: 'personas', q: claveDe(d.name, d.phone) } })
   }
   for (const p of people(g)) {
     if (!mesPorCobrar(p, t) || ya.has(p.key) || !p.plan) continue
     const u = p.pass?.until, vencido = !u || u < t
-    out.push({ k: `g|${p.key}`, lugar: 1, nivel: vencido || u === t ? 1 : 2, orden: ms(fromIso(u ?? p.plan.first)), que: `Cobrarle el mes a ${p.name}`, monto: g.settings.priceMonth, nombre: p.name, tel: p.phone,
+    out.push({ k: `g|${p.key}`, lugar: 1, nivel: vencido || u === t ? 1 : 2, orden: ms(fromIso(u ?? p.plan.first)), que: `Cobrarle el mes a ${p.name}`, monto: mesDe(g, { phone: p.phone }), nombre: p.name, tel: p.phone,
       det: !u ? `Se anotó y todavía no pagó. Su lugar se guarda hasta ${dia(heldUntil(g, p.plan))}` : u < t ? `Venció ${dia(u)}. Su lugar se guarda hasta ${dia(heldUntil(g, p.plan))}` : `Vence ${dia(u)}. ${planText(p.plan)}`,
-      cobrar: { nombre: p.name, items: [itemMes(g, p)] }, msg: `Hola ${primero(p.name)}, ${u ? `tu mes de gimnasio en Nexo 46 ${u < t ? 'venció' : 'vence'} ${dia(u)}` : 'te falta pagar el mes de gimnasio en Nexo 46'}. Son ${money(g.settings.priceMonth)}. ¡Gracias!`, ver: { sec: 'personas', q: claveDe(p.name, p.phone) } })
+      cobrar: { nombre: p.name, items: [itemMes(g, p)] }, msg: `Hola ${primero(p.name)}, ${u ? `tu mes de gimnasio en Nexo 46 ${u < t ? 'venció' : 'vence'} ${dia(u)}` : 'te falta pagar el mes de gimnasio en Nexo 46'}. Son ${money(mesDe(g, { phone: p.phone }))}. ¡Gracias!`, ver: { sec: 'personas', q: claveDe(p.name, p.phone) } })
   }
   // Las cajas que no dieron justo, hasta que alguien las explica
   for (const x of difs(s, b)) if (x.fecha >= iso(addDays(now, -40)) && !c.explica[x.k])
@@ -216,7 +217,7 @@ export function pagosDe(s: Estado, g: Gym, b: Bar): Pago[] {
   for (const x of [...s.singles, ...(s.gone ?? [])]) if (x.payment) out.push({ k: x.id, at: x.payment.paidAt, lugar: 0, nombre: x.name, tel: x.phone, que: `Turno único, ${fmtDay(x.date).toLowerCase()} ${x.time}`, medio: x.payment.method, monto: x.payment.amount ?? x.price, uso: x.date, anular: s.singles.includes(x) && !devuelto(`b|${x.id}`) ? anula(x.payment.paidAt, x.payment.method, [{ kind: 'suelto', id: x.id }]) : undefined })
   for (const [key, l] of Object.entries(s.signups)) { const [id, d] = key.split('|'), k = classById(id), baja = key.endsWith('|baja')
     l.forEach((p, i) => { if (p.payment) out.push({ k: `${key}|${i}`, at: p.payment.paidAt, lugar: 0, nombre: p.name, tel: p.phone, que: `Clase${k ? ` de ${k.level.toLowerCase()}` : ''}, ${fmtDay(d).toLowerCase()}`, medio: p.payment.method, monto: p.payment.amount ?? classPriceOn(s.settings, d), uso: d, anular: baja || devuelto(`c|${key}|${p.at}|${p.name}`) ? undefined : anula(p.payment.paidAt, p.payment.method, [{ kind: 'clase', key, at: `${p.at}|${p.name}` }]) }) }) }
-  for (const p of g.passes) out.push({ k: p.id, at: p.pay.at, lugar: 1, nombre: p.name, tel: p.phone, que: `Mes de gimnasio, hasta el ${fmtDay(p.until).toLowerCase()}`, medio: p.pay.method, monto: p.pay.amount, uso: p.from, anular: p.pay.method === 'efectivo' && !cerrada(p.pay.at) ? () => { gym.voidPay(p.id); return `Se anuló el mes de ${p.name}` } : undefined })
+  for (const p of g.passes) out.push({ k: p.id, at: p.pay.at, lugar: 1, nombre: p.name, tel: p.phone, que: `Mes de gimnasio${p.profe ? ` con ${primero(g.profes.find((x) => x.id === p.profe)?.name ?? 'la profe')}` : ''}, hasta el ${fmtDay(p.until).toLowerCase()}`, medio: p.pay.method, monto: p.pay.amount, uso: p.from, anular: p.pay.method === 'efectivo' && !cerrada(p.pay.at) ? () => { gym.voidPay(p.id); return `Se anuló el mes de ${p.name}` } : undefined })
   for (const v of b.sales) if (live(v)) v.pays.forEach((y, i) => out.push({ k: `${v.id}|${i}`, at: v.at, lugar: 2, nombre: v.who ?? `Venta ${v.num}`, tel: '', que: v.lines.map((l) => `${l.qty} ${l.name}`).join(', '), medio: y.method, monto: y.amount, uso: iso(new Date(v.at)),
     anular: i === 0 && !v.order && !meses[ymOf(iso(new Date(v.at)))] && bar.editable(b, v) ? () => (bar.voidSale(v.id) ? `Se anuló la venta ${v.num}` : 'La caja de esa venta ya se cerró') : undefined }))
   return out.sort((x, y) => y.at.localeCompare(x.at))
@@ -255,7 +256,7 @@ export function personasDe(s: Estado, g: Gym, b: Bar, now: Date, pagos = pagosDe
   for (const p of people(g)) de(p.name, p.phone).socio = p
   for (const d of debtsOf(s, now)) de(d.name, d.phone).debe.push(...itemsDe(s, d))
   const t = today(now), ya = new Set<string>()
-  for (const d of gymDebts(g)) { ya.add(d.key); de(d.name, d.phone).debe.push(itemMes(g, { name: d.name, phone: d.phone, visit: d.visit })) }
+  for (const d of gymDebts(g)) { ya.add(d.key); de(d.name, d.phone).debe.push(itemMes(g, { name: d.name, phone: d.phone, visit: d.visit, slot: d.slot })) }
   for (const p of people(g)) if (p.held && (!p.pass || p.pass.until < t) && !ya.has(p.key)) de(p.name, p.phone).debe.push(itemMes(g, p))
   for (const p of pagos) if (p.lugar !== 2) by.get(claveDe(p.nombre, p.tel))?.pagos.push(p)
   for (const o of creditsOf(s)) de(o.name, o.phone).favor.push(o)

@@ -420,7 +420,7 @@ function GroupDetail({ b, collected, debts, onGone }: { b: FixedBooking; collect
           <ul>
             <li>El horario queda libre desde hoy para otra reserva.</li>
             {debt > 0 ? <li className="bad">{t.name} debe {money(debt)}. Cobralo ahora o queda sin cobrar (no se le puede reclamar después desde el Panel).</li> : <li>No hay deuda pendiente.</li>}
-            {futurePaid > 0 && <li>Ya pagó {money(futurePaid)} de fechas que vienen: te queda en Caja y cobros, Devoluciones.</li>}
+            {futurePaid > 0 && <li>Ya pagó {money(futurePaid)} de fechas que vienen: no se devuelve.</li>}
             <li>Lo cobrado antes sigue en Movimientos.</li>
           </ul>
           <div className="mj3-row">

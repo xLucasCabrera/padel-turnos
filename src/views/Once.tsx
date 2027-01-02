@@ -90,7 +90,7 @@ export function Once({ court }: { court: string }) {
       <div {...quieto(paying)}>
       <p className="sheet-summary">{c.name} · {date && long(date)} · {time}<small>Una sola vez, de {time} a {time && addMinutes(time, 90)}</small></p>
       {date && holidayOf(date) && <p className="r22-hol">Ese día es {holidayOf(date)}: <ClubLink text={`Hola, ¿el club abre el ${fmtDay(date)}? Quiero jugar ese día.`}>confirmá con el club que abre</ClubLink>.</p>}
-      <form onSubmit={(e) => { e.preventDefault(); save() }}><MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} hint="El turno queda registrado a tu nombre cuando se confirma el pago." /><button type="submit" hidden /></form>
+      <form onSubmit={(e) => { e.preventDefault(); save() }}><MeFields name={name} phone={phone} setName={setName} setPhone={setPhone} tried={tried} hint="El turno queda registrado a tu nombre cuando se confirma el pago. Si cancelás, se pierde y no se devuelve la plata." /><button type="submit" hidden /></form>
       <DemoPago />
       </div>
     </Sheet>}

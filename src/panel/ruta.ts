@@ -7,7 +7,7 @@ export const SECCIONES = {
   hoy: [''], pendientes: [''],
   dar: ['cancha', 'fijo', 'clase', 'gimnasio'],
   agenda: ['dia', 'semana', 'fijos', 'clases'],
-  gimnasio: ['turnos', 'socios'],
+  gimnasio: ['turnos', 'socios', 'profe'],
   confiteria: ['vender', 'pedidos', 'cuentas', 'carta', 'ventas', 'caja'],
   personas: [''],
   plata: ['dia', 'cajas', 'devolver', 'mes', 'reportes'],

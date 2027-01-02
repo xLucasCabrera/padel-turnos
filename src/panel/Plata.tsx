@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Download, Lock, TriangleAlert } from 
 import { addMonths, creditsOf, debtsOf, fmtDay, iso, money, monthLabel, monthName, owedOf, ymOf } from '../store'
 import { METHODS, methodName, today } from '../nexo/persist'
 import { openCaja, sum, type Bar } from '../nexo/bar'
-import { gymDebts, people, type Gym } from '../nexo/gym'
+import { gymDebts, people, precioTipo, tipoDe, tipoVisita, type Gym } from '../nexo/gym'
 import { DayNav, Sure, Tabs, downloadCsv, hhmm, notify, plural } from '../nexo/bits'
 import { CajaView } from '../nexo/PanelBar'
 import { Occupancy, OwedList } from '../views/AdminOps'
@@ -27,7 +27,7 @@ export function Plata(p: P) {
       <div className="pn-filtros" role="group" aria-label="Qué caja">{[['', 'Recepción', 'canchas y gimnasio'], ['barra', 'Barra', 'confitería']].map(([id, t, d]) => <button key={t} type="button" aria-pressed={(r.q === 'barra' ? 'barra' : '') === id} onClick={() => ir({ sec: 'plata', sub: 'cajas', q: id }, true)}>{t} <small>{d}</small></button>)}</div>
       {r.q === 'barra' ? <CajaView b={p.b} /> : <CajaRecepcion s={s} c={p.c} pagos={p.pagos} />}
     </>}
-    {r.sub === 'devolver' && <>{n || creditsOf(s).length ? <Viejo><OwedList /></Viejo> : <div className="nx-blank"><Check size={30} aria-hidden /><strong>No hay nada para devolver</strong><p>Acá aparece lo que alguien pagó y no se va a jugar: una cancha cerrada o un turno cancelado.</p></div>}<Devueltas s={s} /></>}
+    {r.sub === 'devolver' && <>{n || creditsOf(s).length ? <Viejo><OwedList /></Viejo> : <div className="nx-blank"><Check size={30} aria-hidden /><strong>No hay nada para devolver</strong><p>Acá aparece lo que alguien pagó y no se va a jugar: una cancha cerrada sin otra para ofrecer, o una clase dada de baja. Si la persona cancela su turno, no se devuelve.</p></div>}<Devueltas s={s} /></>}
     {r.sub === 'mes' && <Mes {...p} />}
     {r.sub === 'reportes' && <><p className="nx-lead">Estos números son de las <b>canchas</b>: turnos y clases. El gimnasio y la confitería están en El mes.</p><Viejo><Reports /></Viejo><h2 className="pn-h2">Qué horarios se llenan</h2><Viejo><Occupancy /></Viejo></>}
   </>
@@ -39,6 +39,14 @@ function Devueltas({ s }: { s: Estado }) {
   if (!l.length) return null
   return <section className="nx-box"><h2>Historial</h2><ul className="nx-list is-tight">{(mas ? l : l.slice(0, 10)).map(([k, x]) => <li key={k}><span><strong>{x.name}</strong><small>{sueltoNo(x.what)}. {x.why}</small></span><span className="nx-r"><b>{money(x.amount)}</b><small>{x.how === 'devuelto' ? `Devuelto ${x.by === 'efectivo' ? 'en efectivo' : 'por Mercado Pago'}` : x.how === 'favor' ? 'Queda a favor' : 'Ya usó el saldo'}, {fmtDay(iso(new Date(x.at))).toLowerCase()}</small></span></li>)}</ul>
     {l.length > 10 && !mas && <button type="button" className="nx-btn is-wide" onClick={() => setMas(true)}>Ver las {l.length}</button>}</section>
+}
+
+/** Cada negocio cobra en su propia cuenta, las tres del dueño (Lucas, 2/1/27). Las clases van con las canchas. El efectivo no va a ninguna cuenta: queda en la caja. */
+function Cuentas({ pagos }: { pagos: Pago[] }) {
+  const m = (i: number, ...x: string[]) => suma(pagos.filter((p) => p.lugar === i && x.includes(p.medio)))
+  return <section className="nx-box pn-cuentas"><h2>Las tres cuentas</h2><p className="nx-sub">Lo de cada negocio va a su propia cuenta. El efectivo se cobra en el local y queda en la caja.</p>
+    <table className="pn-tabla"><thead><tr><th scope="col">Cuenta</th><th scope="col">Mercado Pago</th><th scope="col">Tarjeta y transferencia</th><th scope="col">Va a la cuenta</th></tr></thead>
+      <tbody>{['Canchas y clases', 'Gimnasio', 'Confitería'].map((n, i) => { const a = m(i, 'mercadopago'), t = m(i, 'tarjeta', 'transferencia'); return <tr key={n}><th scope="row">{n}</th><td data-t="Mercado Pago">{money(a)}</td><td data-t="Tarjeta y transferencia">{money(t)}</td><td data-t="Va a la cuenta"><b>{money(a + t)}</b></td></tr> })}</tbody></table></section>
 }
 
 function Dia({ s, b, now, pagos, r, ir }: P) {
@@ -55,6 +63,7 @@ function Dia({ s, b, now, pagos, r, ir }: P) {
         <div className="pn-filtros" role="group" aria-label="De qué negocio">{[null, 0, 1, 2].map((x) => <button key={`${x}`} type="button" aria-pressed={lugar === x} onClick={() => va({ q: x === null ? (date === t ? '' : date) : `${date}|${x}` })}>{x === null ? 'Todo el club' : LUGARES[x]}</button>)}</div></div>
       <dl>{METHODS.map((m) => <div key={m.id}><dt>{m.name}</dt><dd>{money(suma(ve.filter((p) => p.medio === m.id)))}</dd></div>)}</dl>
     </div>
+    {lugar === null && ve.length > 0 && <Cuentas pagos={ve} />}
     <section className="nx-box"><div className="nx-box-h"><h2>{plural(ve.length, 'cobro', 'cobros')}</h2>{ve.length > 0 && <button type="button" className="nx-btn is-quiet" onClick={csv}><Download size={16} aria-hidden /> Descargar Excel</button>}</div>
       {!ve.length && <p className="nx-empty">{date === t ? 'Todavía no entró nada hoy.' : 'No entró nada ese día.'}</p>}
       <ul className="pn-cobros">{(mas ? ve : ve.slice(0, 14)).map((p) => { const I = ICONOS[p.lugar]; return <li key={`${p.lugar}${p.k}`}><i title={LUGARES[p.lugar]}><I size={18} /><span className="nx-sr">{LUGARES[p.lugar]}</span></i><span><strong>{p.nombre}</strong><small>{hhmm(p.at)}, {p.que}</small></span><span className="nx-r"><b>{money(p.monto)}</b><small>{methodName(p.medio)}</small></span>
@@ -74,7 +83,7 @@ function Mes({ s, g, b, c, now, pagos, r, ir }: P) {
   const tot = filas.reduce((n, x) => ({ e: n.e + x.e, dev: n.dev + x.dev, gas: n.gas + x.gas, q: n.q + x.q }), { e: 0, dev: 0, gas: 0, q: 0 })
   const retiros = suma(sale.filter((x) => x.tipo === 'Retiro')), despues = suma(l.filter((p) => ymOf(p.uso) > ym)), antes = suma(l.filter((p) => ymOf(p.uso) < ym)), previo = suma(pagos.filter((p) => ymOf(iso(new Date(p.at))) < ym && ymOf(p.uso) === ym))
   const caja = openCaja(b), trabaCaja = caja && iso(new Date(caja.at)) <= hasta, sinExplicar = difs(s, b).filter((x) => ymOf(x.fecha) === ym && !c.explica[x.k]), hecho = c.meses[ym], termino = ym < este
-  const deben = debtsOf(s, now).reduce((n, d) => n + d.amount, 0) + (gymDebts(g).length + people(g).filter((p) => p.held && p.pass && p.pass.until < today(now) && !gymDebts(g).some((d) => d.key === p.key)).length) * g.settings.priceMonth + b.tabs.reduce((n, x) => n + sum(x.lines), 0)
+  const deben = debtsOf(s, now).reduce((n, d) => n + d.amount, 0) + suma(gymDebts(g).map((d) => ({ monto: precioTipo(g, tipoVisita(g, d)) }))) + suma(people(g).filter((p) => p.held && p.pass && p.pass.until < today(now) && !gymDebts(g).some((d) => d.key === p.key)).map((p) => ({ monto: precioTipo(g, tipoDe(g, p.phone)) }))) + b.tabs.reduce((n, x) => n + sum(x.lines), 0)
   const recep = new Set(l.filter((p) => p.lugar !== 2 && p.medio === 'efectivo').map((p) => iso(new Date(p.at))).filter((d) => d < today(now) && !s.closes.some((x) => x.date === d))).size
   const pasos: [boolean, string][] = [
     [termino, termino ? 'El mes ya terminó' : `Se puede cerrar desde el ${fmtDay(`${addMonths(ym, 1)}-01`).toLowerCase()}`],
@@ -91,6 +100,7 @@ function Mes({ s, g, b, c, now, pagos, r, ir }: P) {
         {retiros > 0 && <p className="nx-sub">Además se retiraron {money(retiros)} de las cajas. No es un gasto: es plata que cambió de lugar.</p>}</section>
       <section className="nx-box"><h2>Cómo pagaron</h2><ul className="pn-medios">{METHODS.map((x) => { const v = suma(l.filter((p) => p.medio === x.id)); return <li key={x.id}><span>{x.name}</span><b>{money(v)}</b><i aria-hidden style={{ transform: `scaleX(${tot.e ? v / tot.e : 0})` }} /></li> })}</ul>
         <p className="nx-sub">La comisión de Mercado Pago y del posnet se va a restar acá cuando estén conectados.</p></section>
+      <Cuentas pagos={l} />
       <section className="nx-box"><h2>Cuándo se usa</h2><ul className="pn-lineas">
         <li><span>Se pagó en {monthName(ym)} para usar más adelante</span><b>{money(despues)}</b></li>
         <li><span>Se pagó en {monthName(ym)} y era de meses anteriores</span><b>{money(antes)}</b></li>

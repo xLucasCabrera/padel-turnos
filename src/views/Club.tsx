@@ -29,7 +29,7 @@ export function ClubFaq({ hours, release, group, schedule }: { hours: number; re
       <h2>Preguntas</h2>
       <details>
         <summary>¿Y si una semana no puedo jugar?</summary>
-        <p>Si ya está paga y avisás {AVISO_H} h antes, la pasás a otro día desde esa misma fecha, acá arriba. Con menos tiempo, <ClubLink text={`Hola, soy ${group ?? 'titular de un turno fijo'} y hay una fecha que no puedo jugar.`}>escribile al club</ClubLink>.</p>
+        <p>Si ya está paga y avisás {AVISO_H} h antes, la pasás a otro día desde esa misma fecha, acá arriba. Con menos tiempo, <ClubLink text={`Hola, soy ${group ?? 'titular de un turno fijo'} y hay una fecha que no puedo jugar.`}>escribile al club</ClubLink>. Si la cancelás, se pierde y no se devuelve la plata.</p>
       </details>
       <details>
         <summary>¿Pierdo el turno si no pago una fecha?</summary>
@@ -39,7 +39,7 @@ export function ClubFaq({ hours, release, group, schedule }: { hours: number; re
       </details>
       <details>
         <summary>¿Cómo dejo el turno fijo?</summary>
-        <p>Le avisás al club por WhatsApp y el horario queda libre.</p>
+        <p>Le avisás al club por WhatsApp y el horario queda libre. Lo que ya pagaste no se devuelve.</p>
         {group && <a className="btn btn-ghost-dark" href={clubWa(`Hola, soy ${group}${schedule ? ` (${schedule})` : ''} y quiero dejar mi turno fijo.`)} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Dejar el turno fijo</a>}
       </details>
       <ClubContact text={group ? `Hola, soy ${group}. Tengo una consulta por mi turno fijo.` : undefined} />

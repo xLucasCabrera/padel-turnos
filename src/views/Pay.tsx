@@ -404,9 +404,9 @@ function TurnoUnico({ x, salir }: { x: Single; salir: () => void }) {
       </header>
       <div className="r22-tk"><h2 className="r22-tk-t"><span>{cuando}</span> <span>{x.time}</span> <em><i>{cierre ? 'no se juega.' : ya ? 'ya se jugó.' : x.espera && !pagado ? 'te espera.' : 'es tuyo.'}</i></em></h2><p className="r22-tk-s">{cancha}, de {x.time} a {addMinutes(x.time, 90)}</p></div>
       {!(cierre && !pagado) && <p className="uno-pago"><strong>{pagado ? `Pagaste ${money(pagado)}.` : `Falta pagar ${money(x.price)}.`}</strong> {pagado ? 'No queda nada por pagar.' : x.espera ? `Te guardamos la cancha hasta las ${String(new Date(x.espera).getHours()).padStart(2, '0')}:${String(new Date(x.espera).getMinutes()).padStart(2, '0')}.` : 'Se paga en el club.'}</p>}
-      {cierre && <p className="uno-pago"><strong>El club cerró esa cancha: {cierre.reason.toLowerCase()}.</strong> {pagado ? 'Escribile para pasar el turno a otro día o que te devuelvan la plata.' : 'No hay nada para pagar. Podés elegir otro horario.'}</p>}
+      {cierre && <p className="uno-pago"><strong>El club cerró esa cancha: {cierre.reason.toLowerCase()}.</strong> {pagado ? 'Escribile y te pasan el turno a otra cancha o a otro día.' : 'No hay nada para pagar. Podés elegir otro horario.'}</p>}
       {!pagado && !cierre && x.espera && <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => actions.paySingle(x.id, 'mercadopago')}>Pagar {money(x.price)} con Mercado Pago</button>}
-      {!ya && !(cierre && !pagado) && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.</p>}
+      {!ya && !(cierre && !pagado) && <p className="muted">¿No podés ir? <ClubLink text={`Hola, soy ${x.name}. Tengo un turno el ${fmtDay(x.date)} a las ${x.time} en la ${cancha} (código ${fmtCode(x.code!)}) y no puedo ir.`}>Avisale al club por WhatsApp</ClubLink>.{pagado ? ' Si cancelás, perdés el turno y no se devuelve la plata.' : ''}</p>}
       <a className="btn btn-ghost-dark btn-lg btn-block" href="#book">Reservar otro turno</a>
     </div>
   )

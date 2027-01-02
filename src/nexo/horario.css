@@ -7,3 +7,12 @@
 .gh-cobrar { flex: none; white-space: nowrap; }
 .nx.nx-sheet.nx-panel p.gh-codigo:not(#_g):not(#_g):not(#_g) { margin: 0; padding: 14px 10px; background: #eff1f0; color: #15181a !important; font: 400 clamp(46px, 14vw, 64px)/1.1 var(--display); text-align: center; user-select: all; }
 .gh-ahora summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--a); text-decoration-thickness: 2px; text-underline-offset: 5px; list-style: none; } .gh-ahora summary::-webkit-details-marker { display: none; }
+/* La profe del gimnasio (2/1/27) */
+.nx h2.gh-quien { margin: 0 0 8px; font-size: 20px; line-height: 1.2; }
+.gh-sem tbody th.gh-con { padding-top: 12px; text-align: left; color: var(--t); font-size: 16px; }
+.nx .gh-plan button { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; } .gh-plan small { font: 400 18px var(--display); white-space: nowrap; }
+.gh-turnos strong { font: 400 24px/1.2 var(--display) !important; } .gh-turnos small::first-letter { text-transform: uppercase; }
+.nx-slotbar.is-larga b { font-size: 16px; }
+.nx .dt-gim tbody th, .gh-sem tbody th { white-space: normal; line-height: 1.15; }
+html:root:not(#_a#_b#_c) .gh-plan button[aria-pressed="true"] small { color: #15181a !important; }
+@media (max-width: 599px) { .nx .nx-box-h:has(> .gh-cobrar):has(+ .gh-turnos) { flex-wrap: wrap; & > div { flex: 1 1 100%; } } }

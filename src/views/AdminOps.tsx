@@ -3,7 +3,7 @@ import { Plus, ArrowRightLeft, Check, Lock, MessageCircle, RotateCcw, X } from '
 import {
   futurePaid, scheduleText, canReschedule, FALTAS, reglaFaltas, losDias, absencesWith, canMarkAbsent, markAbsent, classEnd,
   titular, turnStatus, timeOn, COURTS, TIMES, WEEKDAYS, WEEK_ORDER, actions, addDays, addMinutes, blockText, fmtDay, fromIso, iso, money, payKey, slotAt,
-  slotDate, useStore, classKey, blockAt, classPriceOn, waitlistFor, oweOn, missingParts, blockHits, courtOn, creditsOf, owedOf, slotLive, 
+  slotDate, useStore, classKey, blockAt, classPriceOn, waitlistFor, oweOn, missingParts, blockHits, cuantosPasan, courtOn, creditsOf, owedOf, slotLive, 
   type Block, type BlockHit, type FixedBooking, type Owed, type ClassSlot, type Single,
 } from '../store'
 import { Sheet, initials, shieldTaps, waLink } from '../ui'
@@ -85,12 +85,12 @@ export function SingleInfoSheet({ id, onClose, cambiar = false }: { id: string; 
         </div>
         <p className="hint">{s.payment ? 'Lo que pagó sigue valiendo para la fecha nueva.' : 'El precio no cambia.'} Avisale por WhatsApp cuando lo cambies.</p>
       </> : <>
-        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Pasalo a otro día o resolvé la plata en Pendientes.' : ''}</p>}
+        {off && <p className="note card">Suspendido: la cancha está cerrada por {off.reason.toLowerCase()}. No se cobra.{paid ? ' Pasalo a otra cancha o a otro día.' : ''}</p>}
         {late && <p className="due-text">{slotLive(s.date, s.time) ? 'Está jugando ahora y no pagó' : 'Ya se jugó y no está pago'}: debe {money(s.price)}.</p>}
         {resuelto && <p className="note card">{resuelto.how === 'devuelto' ? `Ya se le devolvieron ${money(resuelto.amount)}` : `${money(resuelto.amount)} quedaron a su favor`}: este turno no se puede cambiar.</p>}
         {x && !resuelto && !(started && s.payment && !off) && <div className="pm-sheet-cancel r22-acts">
           <button className="btn btn-sm btn-ghost-dark" onClick={() => setTo({ courtId: s.courtId, date: s.date < todayIso() ? todayIso() : s.date, time: s.time })}><ArrowRightLeft size={16} /> Cambiar día, hora o cancha</button>
-          <ConfirmButton className="btn btn-sm btn-ghost-dark" yes={paid ? `¿Cancelar? Hay que devolver ${money(paid)}. Sí` : '¿Cancelar el turno? Sí'} onConfirm={() => { actions.cancelSingle(s.id); onClose() }}><X size={16} /> Cancelar el turno</ConfirmButton>
+          <ConfirmButton className="btn btn-sm btn-ghost-dark" yes={paid && !off ? `¿Cancelar? Pierde los ${money(paid)}, no se devuelven. Sí` : '¿Cancelar el turno? Sí'} onConfirm={() => { actions.cancelSingle(s.id); onClose() }}><X size={16} /> Cancelar el turno</ConfirmButton>
         </div>}
       </>}
     </Sheet>
@@ -98,30 +98,33 @@ export function SingleInfoSheet({ id, onClose, cambiar = false }: { id: string; 
 }
 
 /** R22 · A quiénes avisar de una cancha cerrada. Se abre al cerrarla y se puede volver a abrir desde el día. */
-export function BlockHitsSheet({ bl, onClose, fresh = false }: { bl: Block; onClose: () => void; fresh?: boolean }) {
+export function BlockHitsSheet({ bl: bl0, onClose, fresh = false }: { bl: Block; onClose: () => void; fresh?: boolean }) {
   const store = useStore()
+  const bl = store.blocks.find((x) => x.id === bl0.id) ?? bl0, pasados = bl.pasados ?? [], entran = cuantosPasan(store, bl), turnos = blockHits(store, bl).filter((h) => !h.key.startsWith('k')).length
   const hits = useMemo(() => blockHits(store, bl), [store.bookings, store.singles, store.signups, store.payments, bl]) // eslint-disable-line react-hooks/exhaustive-deps
-  const key = (h: BlockHit) => `${bl.id}|${h.key}`
+  const key = (h: BlockHit & { a?: string }) => `${bl.id}|${h.key}${h.a ? `|${h.a}` : ''}`
   const [otra, setOtra] = useState<BlockHit | null>(null)
   const fijo = otra?.key.startsWith('f') ? store.bookings.find((b) => otra.key.startsWith(`f${b.id}|`)) : undefined
-  const left = hits.filter((h) => !store.told?.[key(h)]).length
+  const todos: (BlockHit & { a?: string })[] = [...hits, ...pasados], left = todos.filter((h) => !store.told?.[key(h)]).length
   const back = hits.reduce((n, h) => n + h.paid, 0)
   const mueve = (h: BlockHit) => { if (!h.paid) return false; if (h.key.startsWith('f')) { const b = store.bookings.find((y) => h.key.startsWith(`f${y.id}|`)); return !!b && canReschedule(store, b, bl.date) } return store.singles.some((y) => y.id === h.key) && !store.resolved?.[`b|${h.key}`] }
   if (otra) return fijo ? <TurnSheet b={fijo} date={bl.date} onClose={() => setOtra(null)} /> : <SingleInfoSheet id={otra.key} cambiar onClose={() => setOtra(null)} />
-  const notice = (h: BlockHit) => `Hola ${first(h.name)}! Te avisamos de Nexo 46: el ${fmtDay(bl.date)} (${h.what}) la cancha no va a estar disponible por ${bl.reason.toLowerCase()}. Esa fecha queda suspendida y no se cobra.${h.paid ? ` Ya pagaste ${money(h.paid)}: decinos si preferís pasarlo a otro día, la devolución o dejarlo a favor.` : ''} Cualquier duda, respondé este mensaje.`
+  const notice = (h: BlockHit & { a?: string }) => h.a ? `Hola ${first(h.name)}! Te avisamos de Nexo 46: tu turno del ${fmtDay(bl.date).toLowerCase()} a las ${h.what.slice(-5)} pasa a la ${h.a}. El horario es el mismo${h.paid ? ' y ya está pago' : ''}. ¡Te esperamos!` : `Hola ${first(h.name)}! Te avisamos de Nexo 46: el ${fmtDay(bl.date)} (${h.what}) la cancha no va a estar disponible por ${bl.reason.toLowerCase()}. Esa fecha queda suspendida y no se cobra.${h.paid && !h.key.startsWith('k') ? ` Ya pagaste ${money(h.paid)}: decinos qué día y horario te queda bien y lo pasamos.` : h.paid ? ` Ya pagaste ${money(h.paid)}: decinos si preferís pasarlo a otro día, la devolución o dejarlo a favor.` : ''} Cualquier duda, respondé este mensaje.`
   return (
     <Sheet open onClose={onClose} title={fresh ? 'Cancha cerrada' : 'A quién avisar'} footer={<button className="btn btn-primary btn-lg btn-block" onClick={onClose}>Listo</button>}>
       {fresh ? <p className="mj3-op-ok" role="status"><Check size={18} /> Guardado: {blockText(bl)}.</p> : <p className="mj3-op-sub">{blockText(bl)}</p>}
-      {hits.length === 0 ? <p className="empty">No hay nadie anotado en ese horario.</p> : <>
-        <h4 className="mj3-op-h">{left ? `Faltan avisar (${left} de ${hits.length})` : 'Ya avisaste a todos'}</h4>
-        <ul className="mj3-op-list">
-          {hits.map((h) => {
+      {entran > 0 && <div className="note card warn-note"><div><p><strong>{entran === 1 ? turnos === 1 ? 'Hay otra cancha libre a la misma hora.' : `Para 1 de ${turnos} turnos hay otra cancha libre a la misma hora.` : `Para ${entran} de ${turnos} turnos hay otra cancha libre a la misma hora.`}</strong> Así nadie pierde su horario ni lo que pagó.</p>
+        <button className="btn btn-primary btn-block" onClick={() => actions.otraCancha(bl.id)}><ArrowRightLeft size={18} /> {entran === 1 ? 'Pasar 1 a otra cancha' : `Pasar ${entran} a otra cancha`}</button></div></div>}
+      {todos.length === 0 ? <p className="empty">No hay nadie anotado en ese horario.</p> : <>
+        <h4 className="mj3-op-h">{left ? `Faltan avisar (${left} de ${todos.length})` : 'Ya avisaste a todos'}</h4>
+        <ul className="mj3-op-list es-cierre">
+          {todos.map((h) => {
             const done = !!store.told?.[key(h)]
             return (
-              <li key={h.key}>
+              <li key={h.key + (h.a ?? '')}>
                 <span className="mj3-op-av" aria-hidden>{done ? <Check size={16} /> : initials(h.name)}</span>
-                <div className="pname"><strong>{h.name}</strong><small>{h.what}{h.paid ? ` · pagó ${money(h.paid)}` : ''}{h.phone ? '' : ' · sin WhatsApp cargado'}</small></div>
-                {mueve(h) && <button className="btn btn-sm btn-ghost-dark" onClick={() => setOtra(h)} aria-label={`Pasar a ${h.name} a otro día`}><ArrowRightLeft size={16} /> Otro día</button>}
+                <div className="pname"><strong>{h.name}</strong><small>{h.a && <b>Pasó a la {h.a}. </b>}{h.what}{h.paid ? ` · pagó ${money(h.paid)}` : ''}{h.phone ? '' : ' · sin WhatsApp cargado'}</small></div>
+                {!h.a && mueve(h) && <button className="btn btn-sm btn-ghost-dark" onClick={() => setOtra(h)} aria-label={`Pasar a ${h.name} a otro día`}><ArrowRightLeft size={16} /> Otro día</button>}
                 {h.phone ? <a className="btn btn-sm btn-ghost-dark mj3-op-wa" href={waLink(h.phone, notice(h))} target="_blank" rel="noopener noreferrer" onClick={() => actions.tell(key(h))} aria-label={`Avisarle a ${h.name} por WhatsApp`}><MessageCircle size={18} />{done ? 'Avisado' : 'Avisar'}</a>
                   : done ? <span className="paid-chip"><Check size={15} /> Avisado</span> : <button className="btn btn-sm btn-ghost-dark" onClick={() => actions.tell(key(h))} aria-label={`Marcar que ya le avisé a ${h.name}`}>Ya le avisé</button>}
               </li>
@@ -141,12 +144,12 @@ export function OwedList() {
   const owed = owedOf(store), credits = creditsOf(store)
   const [abre, setAbre] = useState<Owed | null>(null)
   if (!owed.length && !credits.length && !abre) return null
-  const msg = (n: string, a: number, w: string) => `Hola ${first(n)}! Te escribimos de Nexo 46. Tenés ${money(a)} pagados de una fecha que no se juega (${w}). ¿Preferís que te lo devolvamos o dejarlo a favor para otro turno?`
+  const msg = (n: string, a: number, w: string) => `Hola ${first(n)}! Te escribimos de Nexo 46. Tenés ${money(a)} pagados de una fecha que no se juega (${w}). ${w.startsWith('Clase') ? '¿Preferís que te lo devolvamos o dejarlo a favor para otro turno?' : 'Decinos qué día y horario te queda bien y lo pasamos.'}`
   return (
     <section className="r22-owed" aria-labelledby="r22-owed-h">
       {owed.length > 0 && <>
         <h3 id="r22-owed-h">Devolver o reprogramar <span>{money(owed.reduce((n, o) => n + o.amount, 0))}</span></h3>
-        <p className="hint">Pagaron una fecha que no se va a jugar. Se devuelve o queda a favor.</p>
+        <p className="hint">Pagaron algo que no se va a jugar y todavía no tiene otra cancha ni otro día.</p>
         <ul className="tz-items">
           {owed.map((o) => (
             <li key={o.id} className="tz-item">
@@ -391,7 +394,7 @@ export function BlockSheet({ onClose, court = '', date: d0 }: { onClose: () => v
             {fixed.length > 0 && <p><strong>Turnos fijos suspendidos esa fecha:</strong> {fixed.join(', ')}. No se les cobra.</p>}
             {single.length > 0 && <p><strong>Turnos únicos suspendidos:</strong> {single.map((x) => `${x.name} (${x.time})`).join(', ')}. No se les cobra.</p>}
             {classes.length > 0 && <p><strong>Clases suspendidas:</strong> {classes.join(', ')} ({hits.filter((h) => h.key.startsWith('k')).length} anotados).</p>}
-            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Quedan en Pendientes hasta que les des otra fecha, la devolución o un saldo a favor.</p>}
+            {paid.length > 0 && <p><strong>{paid.length} {paid.length === 1 ? 'persona ya pagó' : 'personas ya pagaron'}: {money(paid.reduce((t, h) => t + h.paid, 0))}.</strong> Al cerrar los podés pasar a otra cancha a la misma hora o, si no queda, a otro día.</p>}
             <p className="hint">Al cerrar te mostramos a quiénes avisar por WhatsApp ({hits.length}).</p>
           </div>
         </div>

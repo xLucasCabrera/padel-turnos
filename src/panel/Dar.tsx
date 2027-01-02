@@ -7,10 +7,11 @@ import { CAJA_CERRADA, cajaCerrada } from '../undo'
 import { fmtPhone, phoneIssue, typedPhone } from '../views/Join'
 import { appUrl, joinUrl } from '../views/Pay'
 import { Dentro } from '../nexo/Boton'
-import { ISSUE, SLOTS, faltaElegir, firstDate, gym, gymNow, heldPlans, lastPass, planText, slotText, weekLeft, type Gym } from '../nexo/gym'
+import { ISSUE, diasDe, eligeOtra, mismoTipo, noCobra, precioTipo, seDa, slotsDe, tipoDe, tipos, type Tipo, faltaElegir, firstDate, gym, gymNow, heldPlans, lastPass, planText, slotText, weekLeft, type Gym } from '../nexo/gym'
 import { METHODS, today, type Method } from '../nexo/persist'
 import { Tabs, first, hhmm, plural } from '../nexo/bits'
 import { plain } from '../nexo/bar'
+import { QueMes } from '../nexo/PanelGym'
 import { huecoEn, type Estado, type Persona } from './datos'
 import { link } from './Hoy'
 import type { Ir, Ruta } from './ruta'
@@ -36,12 +37,12 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
   const [veces, setVeces] = useState<Record<number, string>>({})
   // De la lista de clases se llega con la clase tocada: clase|fecha
   const [clase, setClase] = useState(que === 'clase' && qc ? r.q : '')
-  const [gd, setGd] = useState<number[]>([]), [gh, setGh] = useState('')
+  const [gd, setGd] = useState<number[]>([]), [gh, setGh] = useState(''), [gt, setGt] = useState<Tipo | null>(null)
   const forma = useRef<HTMLFormElement>(null), titulo = useRef<HTMLHeadingElement>(null), ocupado = useRef(false)
   const medios: { id: Method | 'link' | 'llega'; name: string }[] = que === 'gimnasio' ? METHODS : [...METHODS.filter((m) => m.id === 'efectivo' || m.id === 'mercadopago'), ...(que === 'cancha' ? [{ id: 'link' as const, name: 'Le mando el link' }] : que === 'clase' ? [{ id: 'llega' as const, name: 'Paga al llegar' }] : [])]
   /* Un doble clic en Cobrar no puede caer en "Dar otro turno" y llevarse el código */
   const desdeCod = useRef(0)
-  useEffect(() => { setErr('') }, [que, uno, veces, clase, gd, gh, nombre, tel, paga])
+  useEffect(() => { setErr('') }, [que, uno, veces, clase, gd, gh, gt, nombre, tel, paga])
   useEffect(() => { if (paga && !medios.some((m) => m.id === paga)) setPaga('') }, [que, paga]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (listo) { titulo.current?.focus({ preventScroll: true }); titulo.current?.scrollIntoView({ block: 'nearest' }) } }, [listo])
 
@@ -61,15 +62,23 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
   const claseOk = clases.flatMap((x) => x.l.map((y) => ({ ...y, d: x.d }))).find((x) => x.id === clase && x.n > 0)
   /* ── Gimnasio ── */
   const numero = normPhone(tel), socioPlan = numero ? heldPlans(g).find((p) => normPhone(p.phone) === numero) : undefined, pago = numero ? lastPass(g, numero) : undefined
-  const caso = que !== 'gimnasio' ? '' : socioPlan ? 'renueva' : numero && faltaElegir(g, numero) ? 'elige' : 'nuevo'
+  // Qué mes paga. El que ya lo tiene pago elige dentro de eso; el que renueva puede cambiar
+  const debeElegir = !!numero && !socioPlan && faltaElegir(g, numero), suyo = numero && (socioPlan || pago) ? tipoDe(g, numero) : null, gTipo: Tipo = debeElegir ? suyo! : [gt, suyo].find((x) => x && tipos(g).some((z) => mismoTipo(x, z))) ?? {}
+  const cambia = !!socioPlan && eligeOtra(g, numero!, gTipo), caso = que !== 'gimnasio' ? '' : socioPlan && !cambia ? 'renueva' : debeElegir ? 'elige' : 'nuevo'
+  const gDias = diasDe(g, gTipo), gOtro = socioPlan?.id, clave = `${gTipo.profe ?? ''}${gTipo.hasta ?? ''}`
+  useEffect(() => { // al cambiar de plan, lo marcado que no entra se desmarca
+    if (gh && (!slotsDe(g, gTipo).includes(gh) || (gTipo.hasta && gd.length > gTipo.hasta))) { setGd([]); setGh('') }
+  }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
   const gOk = gd.length > 0 && !!gh, desde = gOk ? firstDate(g, gd, gh) : ''
   const tocaGim = (d: number, h: string) => {
     if (h === gh && gd.includes(d)) { const n = gd.filter((x) => x !== d); setGd(n); if (!n.length) setGh(''); return }
     // Otra hora: se llevan los días que ya estaban, si ahí también entran
-    const n = WEEK_ORDER.filter((x) => x === d || gd.includes(x)); setGd(n.every((x) => weekLeft(g, x, h) > 0) ? n : [d]); setGh(h)
+    const n = WEEK_ORDER.filter((x) => x === d || gd.includes(x))
+    if (gTipo.hasta && n.length > gTipo.hasta) { setErr(`Ese plan es de ${gTipo.hasta} veces por semana. Sacá un día antes de sumar otro.`); return }
+    setGd(n.every((x) => weekLeft(g, x, h, gOtro) > 0) ? n : [d]); setGh(h)
   }
 
-  const precio = que === 'clase' ? classPriceOn(s.settings, claseOk?.d ?? t) : que === 'cancha' ? precioUno : que === 'fijo' ? (primera ? priceOn(s.settings, primera.date) : s.settings.pricePerSlot) : g.settings.priceMonth
+  const precio = que === 'clase' ? classPriceOn(s.settings, claseOk?.d ?? t) : que === 'cancha' ? precioUno : que === 'fijo' ? (primera ? priceOn(s.settings, primera.date) : s.settings.pricePerSlot) : precioTipo(g, gTipo)
   const conocidos = useMemo(() => { const q = plain(nombre.trim()); return q.length < 2 ? [] : todas.filter((p) => plain(p.nombre).includes(q) && !(p.nombre === nombre && (!p.tel || normPhone(p.tel) === normPhone(tel)))).slice(0, 4) }, [todas, nombre, tel])
 
   const falla = (m: string, campo?: string) => { setErr(m); if (campo) forma.current?.querySelector<HTMLElement>(`[name="${campo}"]`)?.focus() }
@@ -117,13 +126,14 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
         fin({ code: '', nombre: n, tel: quien.phone, que: `${May(largo(d))}, ${k.time}`, lineas: [`Clase de ${k.level.toLowerCase()} con ${k.coach}, ${cancha(k.courtId)}`, paga === 'llega' ? `Paga ${money(Number(precio))} al llegar` : `Pagó ${money(Number(precio))}`], ver: { sec: 'agenda', q: `${d}|${k.id}` },
           msg: `Hola ${first(n)}, ya tenés tu lugar en la clase de ${k.level.toLowerCase()} con ${k.coach} en Nexo 46: ${largo(d)} a las ${k.time}, ${cancha(k.courtId)}. ${paga === 'llega' ? `Son ${money(Number(precio))} y se pagan al llegar.` : 'Ya está paga.'}` })
       } else {
-        if (caso !== 'renueva' && gOk && gd.some((d) => weekLeft(g, d, gh) < 1)) return falla(ISSUE.full)
-        const p = caso === 'elige' ? pago! : gym.payMonth(quien, paga as Method, undefined, true)
+        if (caso !== 'renueva' && gOk && gd.some((d) => weekLeft(g, d, gh, gOtro) < 1)) return falla(ISSUE.full)
+        const traba = caso === 'elige' ? '' : noCobra(g, quien.phone, gTipo); if (traba) return falla(traba)
+        const p = caso === 'elige' ? pago! : gym.payMonth(quien, paga as Method, undefined, true, gTipo)
         if (!p?.code) return falla('No se pudo cobrar. Revisá los datos.')
         let horario = socioPlan ? planText(socioPlan) : ''
         if (caso !== 'renueva' && gOk) {
           const j = gym.join({ ...quien, days: gd, slot: gh, by: 'club' })
-          if ('issue' in j) { if (caso !== 'elige') gym.voidPay(p.id); return falla(`${ISSUE[j.issue]} No se cobró nada.`) }
+          if ('issue' in j) { if (caso !== 'elige') { gym.voidPay(p.id); if (cambia) gym.putPlan(socioPlan!) } return falla(`${ISSUE[j.issue]} No se cobró nada.`) }
           horario = planText(j.plan)
         }
         const hasta = lastPass(gymNow(), quien.phone)?.until ?? p.until
@@ -135,7 +145,7 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
     } finally { ocupado.current = false }
   }
   const fin = (x: Listo) => { desdeCod.current = Date.now(); setListo(x); setErr(''); buzz([12, 60, 18]) }
-  const otro = () => { setListo(null); setNombre(''); setTel(''); setPaga(''); setUno(null); setVeces({}); setClase(''); setGd([]); setGh(''); setPropio(null); setCopio(''); if (r.q) ir({ sec: 'dar', sub: que }, true) }
+  const otro = () => { setListo(null); setNombre(''); setTel(''); setPaga(''); setUno(null); setVeces({}); setClase(''); setGd([]); setGh(''); setGt(null); setPropio(null); setCopio(''); if (r.q) ir({ sec: 'dar', sub: que }, true) }
   const copiar = async () => { try { await navigator.clipboard.writeText(espera ? `${appUrl()}#pay-${listo!.code}` : fmtCode(listo!.code)); setCopio('Copiado') } catch { setCopio('No se pudo copiar') } }
 
   const elegido = que === 'clase' ? (claseOk ? { a: `${May(largo(claseOk.d))}, ${claseOk.k.time}`, b: `Clase de ${claseOk.k.level.toLowerCase()} con ${claseOk.k.coach}. ${claseOk.n === 1 ? 'Queda 1 lugar' : `Quedan ${claseOk.n} lugares`}` } : null) : que === 'cancha' ? (unoOk ? { a: `${May(largo(unoOk.date))}, ${unoOk.time}`, b: `${cancha(unoOk.court)}, hasta las ${addMinutes(unoOk.time, 90)}` } : null)
@@ -176,9 +186,10 @@ export function Dar({ s, g, todas, now, r, ir }: { s: Estado; g: Gym; todas: Per
         </>}
         {que === 'gimnasio' && <>
           <p className="dt-ayuda">{listo ? 'Lugares libres en cada turno.' : caso === 'renueva' ? 'Esta persona ya tiene su lugar. Para cambiarle el horario, andá a Gimnasio, Socios.' : 'Lugares libres en cada turno. Tocá los días que viene, o dejalo sin marcar y los elige con su código.'}</p>
-          <table className="dt-g dt-sem"><thead><tr><th><span className="nx-sr">Horario</span></th>{WEEK_ORDER.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
-            <tbody>{SLOTS.map((h) => <tr key={h}><th scope="row">{slotText(h)}</th>{WEEK_ORDER.map((d) => { const abre = g.settings.days.includes(d), n = abre ? weekLeft(g, d, h) : 0, on = caso !== 'renueva' && gh === h && gd.includes(d); return (
-              <td key={d}>{n > 0 ? <button type="button" className="dt-si" disabled={caso === 'renueva'} aria-pressed={on} aria-label={`${WEEKDAYS_LONG[d]} de ${slotText(h)}, ${plural(n, 'lugar', 'lugares')}`} onClick={() => tocaGim(d, h)}>{on ? <Check size={20} aria-hidden /> : <b>{n}</b>}</button> : <span className="dt-no" aria-label={abre ? 'Completo' : 'No abre'}><i aria-hidden>{abre ? 'Completo' : 'Cerrado'}</i>{abre && <b aria-hidden>0</b>}</span>}</td>) })}</tr>)}</tbody></table>
+          {!listo && !debeElegir && <QueMes g={g} value={gTipo} onChange={setGt} />}
+          <table className="dt-g dt-sem dt-gim"><thead><tr><th><span className="nx-sr">Horario</span></th>{gDias.map((d) => <th key={d} scope="col">{WEEKDAYS[d]}</th>)}</tr></thead>
+            <tbody>{slotsDe(g, gTipo).map((h) => <tr key={h}><th scope="row">{slotText(h)}</th>{gDias.map((d) => { const abre = seDa(g, d, h), n = abre ? weekLeft(g, d, h, gOtro) : 0, on = caso !== 'renueva' && gh === h && gd.includes(d); return (
+              <td key={d}>{n > 0 ? <button type="button" className="dt-si" disabled={caso === 'renueva'} aria-pressed={on} aria-label={`${WEEKDAYS_LONG[d]} de ${slotText(h)}, ${plural(n, 'lugar', 'lugares')}`} onClick={() => tocaGim(d, h)}>{on ? <Check size={20} aria-hidden /> : <b>{n}</b>}</button> : <span className="dt-no" aria-label={abre ? 'Completo' : 'No se da'}><i aria-hidden>{abre ? 'Completo' : '-'}</i>{abre && <b aria-hidden>0</b>}</span>}</td>) })}</tr>)}</tbody></table>
         </>}
       </section>
 

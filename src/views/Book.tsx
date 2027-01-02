@@ -191,7 +191,7 @@ export default function Book({ onBooked }: { onBooked: (id: string, code: string
       <Pasos pasos={once ? [
         ['Elegís y pagás', `${money(price)} por la cancha entera, en un solo pago.`],
         ['Queda a tu nombre', 'Se registra apenas se confirma el pago.'],
-        ['Venís a jugar', 'Si no podés venir, avisale antes al club.'],
+        ['Venís a jugar', 'Si cancelás o no venís, perdés el turno y no se devuelve la plata.'],
       ] : [
         ['Elegís días y horario', `Pagás la primera fecha, ${money(price)}, en un solo pago.`],
         ['Queda a tu nombre', 'El horario es tuyo todas las semanas.'],
@@ -256,7 +256,7 @@ function Booking({ bk, onGroup }: { bk: Booked; onGroup: () => void }) {
       )}
       <Mes dates={bk.dates} />
       {bk.note && <p className="qa2-skip">{bk.note}</p>}
-      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Avisando {AVISO_H} h antes podés cambiar la fecha. Si no vas, la perdés y lo pagado no se devuelve. {reglaFaltas(bk.dias)}</p>
+      <p className="mj1-rule">Cada semana te toca otra cancha, y después de estas fechas el turno sigue igual. Cada fecha se paga entera, de a una. {bk.release ? 'Si una no se paga a tiempo, se libera solo esa.' : 'Si una no se paga a tiempo, queda a tu nombre.'} Avisando {AVISO_H} h antes podés cambiar la fecha. Si cancelás o no vas, la perdés y lo pagado no se devuelve. {reglaFaltas(bk.dias)}</p>
       <div className="r22-done-b">
         <button type="button" className="btn btn-ghost-dark btn-lg btn-block js-go-group" onClick={onGroup}>Ver mi turno<ChevronRight size={20} strokeWidth={3} aria-hidden /></button>
       </div>
@@ -313,7 +313,7 @@ function BookSheet(p: {
         else reserve()
       }}>
       <MeFields name={me.name} phone={me.phone} setName={(name) => p.setMe({ ...me, name })} setPhone={(phone) => p.setMe({ ...me, phone })} tried={p.tried} sub="el turno queda a tu nombre"
-        hint={`Se registra cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Avisando ${AVISO_H}\u00a0h antes podés cambiar la fecha. Si no vas, la perdés y no se devuelve. ${reglaFaltas(p.dias)}`} />
+        hint={`Se registra cuando se confirma el pago. Las fechas que siguen se pagan de a una, hasta ${p.hours}\u00a0h antes. Avisando ${AVISO_H}\u00a0h antes podés cambiar la fecha. Si cancelás o no vas, la perdés y no se devuelve. ${reglaFaltas(p.dias)}`} />
       </div>
 
       <DemoPago />
