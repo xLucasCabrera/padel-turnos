@@ -132,9 +132,9 @@ function Reservar() {
           <Campo rotulo="Tu nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" required minLength={2} maxLength={60} disabled={yendo} />
           <Campo rotulo="Tu celular" ayuda="Con código de área, sin 0 ni 15." value={tel} onChange={(e) => setTel(e.target.value)} type="tel" autoComplete="tel" required maxLength={25} disabled={yendo} />
           <p>Es un solo pago por el turno entero. Queda registrado cuando se aprueba, y tenés {d.reserva} minutos para pagar.</p>
+          <p>{SIN_DEVOLUCION}</p>
           <Aviso>{error}</Aviso>
           <button className="boton" disabled={yendo}>{yendo ? 'Guardando el horario…' : `Pagar ${precio}`}</button>
-          <p className="gris">Si no podés venir, la plata no se devuelve. Si cancela el club, sí.</p>
         </form>
       </Ventana>}
     </main>
@@ -146,6 +146,8 @@ function useReloj(activo: boolean) {
   useEffect(() => { if (!activo) return; const i = setInterval(() => setT(Date.now()), 1000); return () => clearInterval(i) }, [activo])
   return t
 }
+/** Regla del club (Lucas, 02/01/2027): se lee antes de pagar y queda en la página del turno. */
+const SIN_DEVOLUCION = <><b>Si cancelás o no venís, perdés el turno y no se devuelve la plata.</b> Si cancela el club, sí.</>
 const DEVOLUCION = { pedida: 'La devolución espera la aprobación del club.', aprobada: 'Estamos devolviendo tu plata.', fallida: 'La devolución se demoró. El club ya está avisado.', hecha: 'Tu plata ya fue devuelta por el mismo medio con el que pagaste.' }
 
 function MiCompra({ llave }: { llave: string }) {
@@ -191,10 +193,10 @@ function MiCompra({ llave }: { llave: string }) {
   let titulo: string, tono = '', cuerpo: React.ReactNode
   if (c.estado === 'confirmada') {
     titulo = 'Turno confirmado'; tono = 'lima'
-    cuerpo = <>{resumen}<p>Mostrá este código en el club si te lo piden. Guardá esta página para volver a verlo.</p></>
+    cuerpo = <>{resumen}<p>Mostrá este código en el club si te lo piden. Guardá esta página para volver a verlo.</p><p className="gris">{SIN_DEVOLUCION}</p></>
   } else if (c.estado === 'pagando' && resta > 0 && !c.procesando) {
     titulo = 'Falta el pago'; tono = 'ambar'
-    cuerpo = <><p role="timer">El horario es tuyo por <b>{minutos}</b>.</p>{resumen}<p className="gris">¿Ya pagaste? Esperá en esta página: se confirma sola en unos segundos.</p>
+    cuerpo = <><p role="timer">El horario es tuyo por <b>{minutos}</b>.</p>{resumen}<p>{SIN_DEVOLUCION}</p><p className="gris">¿Ya pagaste? Esperá en esta página: se confirma sola en unos segundos.</p>
       <button className="boton" disabled={yendo} onClick={seguir}>{yendo ? 'Un momento…' : `Pagar ${plata(c.importe)}`}</button>
       <button className="boton liso" disabled={yendo} onClick={() => hacer(async () => { const x = await api<Compra>('compra/soltar', { llave }); setC(x); if (x.estado === 'liberada') irA(null) })}>Dejar este horario y elegir otro</button></>
   } else if (c.estado === 'pagando' || c.estado === 'verificando') {
