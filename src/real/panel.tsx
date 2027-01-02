@@ -245,7 +245,7 @@ function AnotarFijo({ cerrar }: { cerrar: () => void }) {
     <p><b>{frase(f.dias)}</b>, a nombre de {f.titular}. Código para entrar desde su celular: <b>{f.codigo}</b></p>
     <p className="gris">Primera fecha: {diaLargo(f.fechas[0].dia)}. Las otras quedan anotadas y se pagan de a una.</p><Cupon c={f.fechas.find((x) => x.id === f.primera)!} listo={cerrar} /></Ventana>
   return <Ventana titulo="Anotar un turno fijo" cerrar={cerrar}><Aviso>{falla}</Aviso>{!d ? !falla && <Cargando /> : <form className="ventana" style={{ padding: 0 }} onSubmit={(e) => { e.preventDefault(); hacer(async () => {
-    try { setF(await pedir<Fijo>('reservar_fijo', { dias: v, primera: primera.dia, importe: primera.precio, titular, telefono, llave: llave.current } satisfies PedidoFijo)) } catch (x) { if (x instanceof ErrorApi) { llave.current = nuevaLlave(); cargar() } throw x }
+    try { setF(await pedir<Fijo>('reservar_fijo', { dias: v, fechas: fechas.map((x) => x.dia), importe: primera.precio, titular, telefono, llave: llave.current } satisfies PedidoFijo)) } catch (x) { if (x instanceof ErrorApi) { llave.current = nuevaLlave(); cargar() } throw x }
   }) }}>
     {v.map((x, i) => <div key={i} className="dos">
       <label className="campo"><span>Día</span><select value={x.dia} onChange={(e) => cambiar(v.map((y, k) => (k === i ? { dia: +e.target.value, hora: '' } : y)))}>{[1, 2, 3, 4, 5, 6, 0].filter((n) => n === x.dia || !v.some((y) => y.dia === n)).map((n) => <option key={n} value={n}>{DIAS[n]}</option>)}</select></label>

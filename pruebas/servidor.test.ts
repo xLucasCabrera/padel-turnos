@@ -163,7 +163,7 @@ describe('Panel', () => {
 
 describe('turno fijo', () => {
   const W = new Date(dia(1) + 'T12:00Z').getUTCDay()
-  const fijo = (mas = {}) => ({ dias: [{ dia: W, hora: '09:30' }], primera: dia(1), titular: 'Caro', telefono: String(tel++), importe: 60000, llave: llave(), ...mas })
+  const fijo = (mas = {}) => ({ dias: [{ dia: W, hora: '09:30' }], fechas: [1, 8, 15, 22].map((n) => dia(n)), titular: 'Caro', telefono: String(tel++), importe: 60000, llave: llave(), ...mas })
   test('reserva, paga la primera, arranca, y paga otra fecha con la misma llave', async () => {
     const g = (await web.get('/api/fijos')).j; assert.equal(g.prueba, true); assert.equal(g.dias[W].horas.find((h: any) => h.hora === '09:30').fechas[0].dia, dia(1))
     const p = fijo(), r = await web.post('/api/fijos', p); assert.equal(r.estado, 200, JSON.stringify(r.j)); const f = r.j.fijo, orden = r.j.url.split('/').pop()

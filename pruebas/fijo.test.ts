@@ -80,6 +80,15 @@ describe('reservar un turno fijo', () => {
     const ve = (await llamar('fijo_disponibles')).dias[W].horas.find((x: { hora: string }) => x.hora === '20:00').fechas.map((x: { dia: string }) => x.dia)
     assert.deepEqual(ve, [dia(3), dia(17), dia(24)]); assert.deepEqual((await crear()).fechas.map((x) => x.dia), ve)
   })
+  test('se guardan todas las fechas que vio la persona, o ninguna', async () => {
+    const { p_primera: _, ...p } = pedido(), reservar = (n: number[], mas = {}) => llamar('fijo_reservar', { ...p, p_fechas: n.map((x) => dia(x)), ...mas }), antes = await ocupadas()
+    for (const c of ['c1', 'c2', 'c3']) await llamar('turno_crear', { p_cancha: c, p_dia: dia(10), p_hora: '20:00', p_titular: 'Beto', p_telefono: String(tel++), p_importe: 60000, p_llave_hash: huella(llave()) })
+    const conBeto = await ocupadas(); assert.notEqual(conBeto, antes)
+    await falla(reservar([3, 10, 17, 24]), 'cambio_la_fecha'); await falla(reservar([3, 17]), 'cambio_la_fecha'); await falla(reservar([]), 'datos_invalidos'); assert.equal(await ocupadas(), conBeto)
+    const f: Fijo = await reservar([24, 3, 17]); assert.deepEqual(f.fechas.map((x) => x.dia), [dia(3), dia(17), dia(24)])
+    assert.equal((await reservar([3, 17, 24])).id, f.id)
+    await pagar({ h: p.p_llave_hash as string }, f.primera); assert.equal((await reservar([3, 17, 24])).estado, 'activo') // el mismo pedido otra vez
+  })
   test('varios días, cada uno con su hora; paga la más cercana', async () => {
     const f = await crear({ p_dias: [{ dia: dow(dia(5)), hora: '18:30' }, { dia: W, hora: '20:00' }] }); assert.equal(f.fechas.length, 8); assert.equal(f.fechas[0].dia, F); assert.equal(f.primera, f.fechas[0].id); assert.equal(f.dias.length, 2)
   })

@@ -53,7 +53,8 @@ const diasDe = (v: unknown) => {
 function reservarFijo(env: Env, d: Datos, llave: string, mas: Datos) {
   const tel = telefono(texto(d.telefono, 40))
   if (!tel) throw new Falla('telefono_invalido', 400)
-  return rpc<Fijo>(env, 'fijo_crear', { p_dias: diasDe(d.dias), p_primera: dia(d.primera), p_titular: texto(d.titular, 60), p_telefono: tel, p_importe: numero(d.importe), p_llave_hash: llave, ...mas })
+  if (!Array.isArray(d.fechas) || d.fechas.length > 60) throw new Falla('datos_invalidos', 400)
+  return rpc<Fijo>(env, 'fijo_reservar', { p_dias: diasDe(d.dias), p_fechas: d.fechas.map(dia), p_titular: texto(d.titular, 60), p_telefono: tel, p_importe: numero(d.importe), p_llave_hash: llave, ...mas })
 }
 
 async function web(req: Request, env: Env, ruta: string): Promise<Response> {
@@ -82,6 +83,7 @@ async function web(req: Request, env: Env, ruta: string): Promise<Response> {
     const p_codigo = texto(d.codigo, 10).toUpperCase(), p_telefono = telefono(texto(d.telefono, 40))
     await frenar(env.LIMITE_ENTRAR, 'fijo:' + cliente); await frenar(env.LIMITE_ENTRAR, 'fijo:' + p_codigo) // que nadie pruebe códigos
     if (!p_telefono) throw new Falla('telefono_invalido', 400)
+    await frenar(env.LIMITE_ENTRAR, 'fijo:' + p_telefono)
     return json(await rpc(env, 'fijo_entrar', { p_codigo, p_telefono, p_llave_hash: h }))
   }
   // Una fecha de un turno fijo se paga y se mira con las mismas rutas que un turno único

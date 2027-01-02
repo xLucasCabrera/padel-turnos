@@ -34,7 +34,7 @@ Elegido por nosotros, se cambia en `club.ajustes` o en la migración: 30 minutos
 
 Cada fecha es una compra como la del turno único: se cobra, se mueve, se cancela y entra a la caja con las mismas funciones. Lo propio del turno fijo está en `club.fijos`, `club.fijo_dias` y la migración `turno_fijo`.
 
-1. Al reservar se guardan juntas las próximas 4 fechas de cada día. La primera queda 10 minutos para pagar; si no se paga, se sueltan todas.
+1. Al reservar se guardan juntas las próximas 4 fechas de cada día. Si alguna de las que se mostraron cambió, no se guarda ninguna y se avisa. La primera queda 10 minutos para pagar; si no se paga, se sueltan todas.
 2. Las demás quedan "agendadas": ocupan la cancha y no suman a la caja. Se pagan de a una hasta 24 horas antes; si no, se libera esa sola. Vale el momento en que empieza a pagar.
 3. Cada turno tiene un lugar en el sorteo de su horario. La cancha avanza una por semana, así pasa por las tres sin repetir ni chocar con otro turno fijo. Si esa cancha está ocupada, va otra libre; si no queda ninguna, esa semana se saltea y se ve antes de pagar.
 4. La persona pasa una fecha paga a otro día avisando 24 horas antes. Con dos faltas en el mes, recepción decide en Pendientes si pierde ese día. Lo pagado se respeta.

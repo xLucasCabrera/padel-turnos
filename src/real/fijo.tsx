@@ -78,7 +78,7 @@ export function NuevoFijo({ enPrueba }: { enPrueba: (v: boolean) => void }) {
   const pagar = () => hacer(async () => {
     const l = llave.current, antes = recordadoFijo(); recordar(l) // antes de pedir: si se corta la conexión, se puede recuperar
     try {
-      const r = await api<FijoReservado>('fijos', { dias: elegidos, primera: primera.dia, importe: primera.precio, titular: nombre, telefono: tel, llave: l } satisfies PedidoFijo)
+      const r = await api<FijoReservado>('fijos', { dias: elegidos, fechas: fechas.map((x) => x.dia), importe: primera.precio, titular: nombre, telefono: tel, llave: l } satisfies PedidoFijo)
       if (!r.url) return irA({ f: l, d: r.fijo.primera })
       history.replaceState(null, '', `/turno/?f=${l}`) // "atrás" desde Mercado Pago vuelve a su turno, no a un formulario vacío
       location.href = r.url

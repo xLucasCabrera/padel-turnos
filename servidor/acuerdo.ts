@@ -26,8 +26,8 @@ export type Reservado = { compra: Compra; url: string | null }
 export type ReglasFijo = { /** hasta cuántas horas antes se paga o se cambia una fecha */ horas: number; max_faltas: number; impaga_es_falta: boolean; /** sigue solo, semana a semana */ renueva: boolean }
 /** GET /api/fijos. `fechas`: las próximas de ese día y horario que tienen cancha; vacío = completo. */
 export type DisponiblesFijo = ReglasFijo & { hoy: string; precio: number; minutos: number; reserva: number; prueba: boolean; dias: { dia: number; horas: { hora: string; fechas: { dia: string; precio: number }[] }[] }[] }
-/** POST /api/fijos. `primera`: la primera fecha que se le mostró; `importe`: lo que sale esa fecha. */
-export type PedidoFijo = { dias: { dia: number; hora: string }[]; primera: string; titular: string; telefono: string; importe: number; llave: string }
+/** POST /api/fijos. `fechas`: todas las que se le mostraron; si alguna cambió no se guarda nada. `importe`: lo que sale la primera. */
+export type PedidoFijo = { dias: { dia: number; hora: string }[]; fechas: string[]; titular: string; telefono: string; importe: number; llave: string }
 export type FijoReservado = { fijo: Fijo; url: string | null }
 /** POST /api/fijo/ver { llave }, /api/fijo/entrar { codigo, telefono, llave }, /api/fijo/dejar { llave }. Cambiar: /api/fijo/cambiar { llave, fecha, dia, hora } */
 export type Fijo = ReglasFijo & {
@@ -67,7 +67,7 @@ export type Miembro = { usuario: string; nombre: string; rol: Rol; activo: boole
 export const ERRORES: Record<string, string> = {
   ocupado: 'Ese horario lo acaba de tomar otra persona. Elegí otro.',
   cambio_el_precio: 'El precio cambió. Revisalo antes de seguir.',
-  cambio_la_fecha: 'La primera fecha cambió: alguien tomó ese lugar recién. Revisala antes de seguir.',
+  cambio_la_fecha: 'Las fechas cambiaron recién: alguien tomó un lugar. No se cobró nada. Revisalas antes de seguir.',
   paso_el_plazo: 'Ya pasó el plazo para pagar esta fecha.',
   tarde_para_cambiar: 'Ya es tarde para cambiar esta fecha. Se cambia avisando antes.',
   se_paga_en_recepcion: 'Recepción está cobrando esta fecha en este momento.',
